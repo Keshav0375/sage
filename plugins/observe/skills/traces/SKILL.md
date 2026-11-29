@@ -6,7 +6,7 @@ argument-hint: "[days, default 7]"
 
 # /observe:traces
 
-1. Find the trace folder: the observe plugin option `trace_dir`, else `projects/.runtime/traces/`.
+1. Find the trace folder: the observe plugin option `trace_dir`, else `context/.runtime/traces/`.
 2. **Tokens.** Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/usage.py --days <N> --out <trace folder>`.
    It reads the Claude Code transcripts (main loop and every subagent, with type, depth and model)
    and writes `usage-<date>.md` and `usage-<date>.json` to the trace folder. Use its tables; do not
@@ -17,6 +17,6 @@ argument-hint: "[days, default 7]"
    last row per session) give live usage between reports.
 4. Report: tokens by agent type, model and depth; the main loop's share; the top 3 agent types by
    cache read; the top 3 tools by failure rate.
-5. Point out savings that follow the `brain:pipeline` token rules (an agent type on a tier above its
+5. Point out savings that follow the `boss:pipeline` token rules (an agent type on a tier above its
    need, large repeated reads, long replies pasted into the main loop, waves larger than 4). Do not
    change any rule yourself.

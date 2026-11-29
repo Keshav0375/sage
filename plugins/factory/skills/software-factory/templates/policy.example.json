@@ -1,0 +1,41 @@
+{
+  "_doc": "Factory policy. One file for every bound. See references/policy.md for the decision order.",
+  "version": 1,
+  "main": { "model": "opus", "effort": "medium" },
+  "roles": {
+    "coordinator": {
+      "model": "opus", "effort": "medium", "max_concurrent": 3, "timeout_min": 60,
+      "may_spawn": ["worker", "checker"],
+      "tools_deny": ["Edit", "NotebookEdit"],
+      "write": ["memory/workflows/{workflow}/**"]
+    },
+    "worker": {
+      "model": "sonnet", "effort": "low", "max_concurrent": 0, "timeout_min": 15,
+      "may_spawn": [],
+      "write": ["context/**", "memory/workflows/{workflow}/**"]
+    },
+    "checker": {
+      "model": "sonnet", "effort": "medium", "max_concurrent": 0, "timeout_min": 15,
+      "may_spawn": [],
+      "tools_deny": ["Edit", "NotebookEdit"],
+      "write": ["memory/workflows/{workflow}/**"]
+    }
+  },
+  "agents": {
+    "acme:researcher": { "role": "coordinator" },
+    "acme:web-scout": { "role": "worker", "model": "haiku" },
+    "acme:skeptic": { "role": "checker" }
+  },
+  "checkers": ["acme:skeptic"],
+  "budgets": { "workflow_usd": 20, "worker_usd": 2, "max_workers_per_workflow": 40, "max_depth": 3 },
+  "retry": { "max_attempts": 2, "escalate": ["haiku", "sonnet", "opus"] },
+  "prices": {
+    "_doc": "USD per million tokens. Check current prices before you rely on cost numbers.",
+    "opus": { "input": 4, "output": 20, "cache_write": 5, "cache_read": 0.2 },
+    "sonnet": { "input": 2, "output": 10, "cache_write": 2.5, "cache_read": 0.1 },
+    "haiku": { "input": 0.1, "output": 0.5, "cache_write": 0.125, "cache_read": 0.01 }
+  },
+  "capabilities": {
+    "acme-research": { "lead": "acme:researcher", "when": "the user asks for research on a topic" }
+  }
+}

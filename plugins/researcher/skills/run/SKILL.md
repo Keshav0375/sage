@@ -6,10 +6,11 @@ argument-hint: "<project> <goal or feature>"
 
 # /researcher:run
 
-You are the orchestrator (Opus). Load `brain:pipeline`. You spawn subagents, read their replies,
+Under the boss, `boss:researcher` (stages 0-1), `boss:designer` (stages 2-3) and `boss:planner`
+(stages 4-5) run these stages; this skill stays for a direct run. You are the orchestrator. Load `boss:pipeline`. You spawn subagents, read their replies,
 decide, and loop. You do not research, write arch files or create issues yourself.
 Progress lives in files, so the session can stop and resume at any stage:
-`projects/<p>/arch/*`, `epic/`, `state.md`.
+`context/<p>/arch/*`, `epic/`, `state.md`.
 
 **You run without Keshav, except for questions.** Evidence decides: the repo, its docs, the
 official docs, reference systems and papers. Ask Keshav only what no evidence can answer: his
@@ -18,16 +19,16 @@ evidence and differ only in preference. Collect such questions and ask them in o
 early as you can. Everything else you decide, record as an ADR with the strongest dissent, and
 continue. Keshav can overturn any ADR later with `/researcher:decide`.
 
-**Run state and handoffs.** At the start, call `mcp__brain__run_update` with the goal, `stage`
+**Run state and handoffs.** At the start, call `mcp__boss__run_update` with the goal, `stage`
 and `status: active`; update `stage`, `step` and `next` at every stage and wave boundary, and set
 `status: done` at the end. The mod keeps this state across compaction and usage-limit stops, so
 the run goes from stage 0 to stage 6 in one go: no hard stop between stages and no resume command
 for Keshav. A refused tool call from an agent (a guard or permission message) is a harness
-defect: fix the config the message names when it is under `projects/`, else report it, and resume
-the agent by SendMessage. Agent questions are answered by you (see `brain:pipeline` rule 6).
+defect: fix the config the message names when it is under `context/`, else report it, and resume
+the agent by SendMessage. Agent questions are answered by you (see `boss:pipeline` rule 6).
 
 ## Stage 0. Orient
-`mcp__brain__where` for the project card. If the project is not registered, run `/brain:register`
+`mcp__boss__where` for the project card. If the project is not registered, run `/boss:register`
 first. Read the existing `arch/` by section and `epic/` if present. Spawn `Explore` to
 summarize the repo's own docs (README, architecture, MVP and TODO files) and code. Decide which
 stage to start at: a project with a decided arch and no epics starts at stage 4.
@@ -48,7 +49,7 @@ Run it on the written arch. Fold every `improve` or `change` that the evidence s
 through `arch-writer`, with an ADR for each change.
 
 ## Stage 4. Plan → `/researcher:plan`
-`ticket-writer` per epic in waves of ≤ 4 with per-epic slices; you check the tickets against the arch; the
+`ticket-writer` per epic in waves of ≤ 3 with per-epic slices; you check the tickets against the arch; the
 ticket-writers write them as files in `epic/<E>-<slug>/tickets/`. No approval gate: the plan is ready when every check in `/researcher:plan` passes.
 
 ## Stage 5. Publish → `/researcher:publish`

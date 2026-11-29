@@ -6,7 +6,7 @@ argument-hint: "<project>"
 
 # /researcher:publish
 
-Load `brain:layout` for the file format.
+Load `boss:layout` for the file format.
 
 Keshav authorized the researcher to create GitHub Projects and issues on his own repos without
 asking. The owner and repos come from the registry and the git remotes. Ask him only when a repo
@@ -21,7 +21,7 @@ has no remote or its owner is not his account.
    published issues it names.
 3. **Publish.** Spawn `researcher:publisher` with the project, the `epic/` path, the owner and
    the repo map.
-4. **Verify (main session).** Read the epic and ticket files back: every one has an `issue` with
+4. **Verify (main session or its coordinator).** Read the epic and ticket files back: every one has an `issue` with
    a URL. Spot-check with `gh project item-list <number> --owner <owner> --format json` that the
    item count matches.
 5. **Board.** Run `/researcher:board <project>` (the `project_board.py` script): the first publish

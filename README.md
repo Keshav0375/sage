@@ -1,84 +1,75 @@
 # sage
 
-Sage is my agentic engineering harness for Claude Code. It plans a software project from research to
-architecture to tickets, and then builds it ticket by ticket, with one orchestrator and many small,
-cheap subagents. Every artifact of that work stays in this repo, so you can read how each project was
-planned: the sources, the competing designs, the decisions with their dissent, and the tickets.
-
-## How a project is planned
+Sage is my software factory on Claude Code. I talk to one agent, the **boss**. The boss turns an
+ask into a workflow and routes each step to a **coordinator** (Opus, reasons only). Each
+coordinator divides its step across cheap **workers** (Sonnet, Haiku) and has a **checker**
+verify every output. One policy file bounds every agent, and every step leaves an event, so the
+factory is cheap, safe, resumable and visible. Every artifact of the work stays in this repo.
 
 ```
-/researcher:run <project> <goal>
-  stage 1  research      scouts read official docs, papers, reference systems and the web
-                         -> projects/<p>/library/
-  stage 2  design        2-3 solution architects propose, a skeptic attacks the leader,
-                         the orchestrator decides  -> arch/decision-logs.md
-  stage 3  architecture  writers produce architecture.md, the diagram and deep-dive files,
-                         then a validation pass checks them against current docs
-  stage 4  plan          ticket writers split each epic into tickets with failing acceptance criteria
-                         -> epic/<E>/tickets/
-  stage 5  publish       GitHub Project, epic and ticket issues
-/builder:build <project> <epic>
-  per ticket: fetch context -> branch -> edit -> code review, security review, tests, arch check
-              -> verifier -> PR with green CI. I merge.
+me ─▶ BOSS  (main loop, Opus medium)                          plugins/boss
+        │  workflow: goal + done_when (the scope gate) + steps
+        ├─▶ boss:researcher ─▶ scouts, readers (Haiku/Sonnet) ─▶ skeptic checks
+        ├─▶ boss:designer   ─▶ solution architects, arch writer ─▶ skeptic, docs check
+        ├─▶ boss:planner    ─▶ ticket writers, publisher         ─▶ plan check → GitHub Project
+        ├─▶ boss:executor   ─▶ fetcher, brancher, editor, runner  ─▶ reviewers, verifier → PR, land
+        ├─▶ boss:reviewer   ─▶ code / security / arch checkers    ─▶ verifier
+        └─▶ gimme-job leads ─▶ scanners, evaluators, writer       ─▶ fact-checker, blind judge
+context/policy.json ── model, effort, concurrency, depth, time, retries, cost, tools, write paths
+memory/             ── events, workflow state, provenance, failures, KPIs → cards in chat
 ```
 
-The orchestrator (Opus) only splits work and decides. Subagents do the work on the cheapest model that
-is good enough, and a stronger agent checks every cheap step:
+The rules behind it are a portable skill, `factory:software-factory`: one front door, deciders vs
+workers, every bound in one enforced policy, own context per worker, **no agent declares its own
+success**, least privilege, a fixed event vocabulary, provenance on every artifact, state outside
+the work branch, failure memory, a scope gate, bounded cost, a plugin catalog, reproducible runs.
 
-| Tier | Agents |
+## Plugins
+
+| Plugin | Job |
 |---|---|
-| Opus | the orchestrator: decisions, questions to me, state |
-| Sonnet, medium/high effort | skeptic, solution architects, arch and ticket writers, code editor, reviewers, verifier |
-| Sonnet, low effort | docs reader, reference scout, context fetcher, arch warden |
-| Haiku, low effort | page reader (quotes only), web scout, publisher, git brancher, test runner, file finder |
+| **boss** | The front door. Enforces `context/policy.json` on every spawn (role, caps, tier, deadline, retry), every model request (model, effort, cost) and every tool call (tools, write paths, deadline, cancel). Runs the workflow lifecycle (start, step, cancel, timeout, retry, resume, complete), writes events and provenance, draws KPI cards, the board pane and the band. It also holds the project registry and card, the builder ticket ledger and ship gate, the destructive-command guard, the weekly budget guard, lazy MCP and the STE style (formerly the brain plugin). Coordinators: researcher, designer, planner, executor, reviewer. |
+| **factory** | The `software-factory` skill: the rules, references (roles and briefs, events and KPIs, the policy, an audit checklist) and templates for any harness. |
+| **researcher** | Research, architecture and planning workers and skills (`/researcher:*`). |
+| **builder** | Build workers, the build loop skill, `pr_land.py` and `board_set.py`. |
+| **gimme-job** | Job hunt: 145 scanners, ranking, gap analysis, versioned resume rewrites, blind judge. |
+| **observe** | Transcript token audit by agent type (`/observe:traces`). |
+| **time** (`plugins/ui`) | Status band: clock, tokens, cost, context, rate limits. |
 
-The brain mod enforces these tiers on every model request (`projects/routing.json`), and a project can
-override them in its own `routing.json`. Token controls: waves of at most 3 agents, replies of at most
-8 lines with the detail in files, and one continuous run per goal: a budget guard compacts the
-orchestrator when its context passes 50% and drops to one agent at a time when the usage window
-passes 75%.
-
-## Project layout
+## Use it
 
 ```
-projects/
-  registry.json, routing.json     projects and default model tiers
-  <project>/
-    state.md                      where the project is, open decisions, resume command
-    routing.json                  project-specific agent tiers
-    library/                      every source agents used: index.md, research/<round>/
-    arch/
-      architecture.md             the whole architecture, top down
-      architecture-diagram.md     full-flow Mermaid diagram, each node linked to its deep-dive
-      decision-logs.md            ADRs with reasoning and the strongest dissent
-      deep-dive/                  one small file per key component or concern
-      state.md
-    epic/
-      plan.md, README.md          phases, epic order, status
-      <E>-<slug>/epic.md + tickets/<E>-T<m>-<slug>.md
+/boss:run research RAG evaluation sets for finadvisor
+/boss:run design the retrieval v2 architecture from that research
+/boss:run create epics and tickets for retrieval v2
+/boss:run build E3
+/boss:run find jobs and fix my resume
 ```
 
-Example: [projects/finadvisor](projects/finadvisor), a multi-tenant compliance RAG assistant for
-financial advisors (US, EU, UK), with 38 ADRs, real-source research and 203 tickets.
-[projects/sentinel](projects/sentinel) is a built one: an autonomous DevOps incident-response agent on
-Azure (Datadog alert to multi-agent diagnosis to a revert PR that a human reviews), ported from its own
-control plane with 45 ADRs, 21 epics and 83 tickets, all merged.
+The boss starts a workflow, briefs coordinators, records each verified step and shows cards
+(`mcp__boss__kpi`). `/sage-board` opens every KPI in a pane; `python3 plugins/boss/scripts/board.py`
+writes the same board as HTML. A dead session loses nothing: the next one resumes from
+`memory/workflows/<id>/workflow.json`.
 
-## Repository
+## Layout
 
 ```
-.claude-plugin/marketplace.json   marketplace "hq"
-plugins/brain/        registry and context mod, model tiers, budget guard, guards, project layout
-plugins/researcher/   research and architecture agents and skills
-plugins/builder/      build loop agents and skills
-plugins/observe/      JSONL traces and token usage by agent type
-plugins/ui/           status line: clock, tokens, cost, context, rate limits
-projects/             the planned projects (see above)
+context/                     what the factory knows about the work (committed)
+  registry.json              projects and their repos
+  policy.json                the one policy: roles, agents, tiers, caps, budgets, retry, prices, routing
+  <project>/                 state.md, library/, arch/, epic/   (layout: boss:layout)
+  .runtime/                  builder ledger, worktrees, drafts (local)
+memory/                      what the factory did (see memory/README.md)
+  events/                    every event, JSONL (local)
+  workflows/<id>/            workflow.json, artifacts.jsonl (provenance), reports/ (local)
+  failures.jsonl             failures with reasons, read before each plan
+  resume/                    gimme-job data
+plugins/                     the plugins above
 ```
 
-Not committed: `projects/.runtime/` (traces, builder ledger, drafts) and `projects/*/library/files/`
-(raw downloads). Third-party documents without a reuse licence and anything secret stay there.
+Projects: [context/finadvisor](context/finadvisor), a multi-tenant compliance RAG assistant for
+financial advisors (US, EU, UK), and [context/sentinel](context/sentinel), an autonomous DevOps
+incident-response agent on Azure, built and merged.
 
 ## Install
 
@@ -87,17 +78,19 @@ other repo, run once:
 
 ```
 /plugin marketplace add ~/Projects/sage
-/plugin install brain@hq researcher@hq builder@hq observe@hq time@hq
+/plugin install boss@hq factory@hq researcher@hq builder@hq gimme-job@hq observe@hq time@hq
 ```
 
-Then set the `brain` option `context_dir` to `~/Projects/sage/projects` and the `observe` option
-`trace_dir` to `~/Projects/sage/projects/.runtime/traces` in `/config`, and run `/brain:setup`.
+boss finds `context/` and `memory/` from its own folder; set its `sage_root` option in `/config`
+only if the repo lives elsewhere. Set the `observe` option `trace_dir` to
+`~/Projects/sage/context/.runtime/traces`.
 
 ## Develop
 
 ```
 claude plugin validate ./plugins/<name>
-cd plugins/brain && claude plugin test
+cd plugins/boss && claude plugin test
+python3 -I plugins/boss/scripts/check_policy.py
 ```
 
-Tested with Claude Code 2.1.316.
+Tested with Claude Code 2.1.332.

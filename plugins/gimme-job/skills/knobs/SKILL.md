@@ -8,4 +8,4 @@ argument-hint: "show | set KEY.PATH VALUE | get KEY.PATH | presets | brief [--pr
 Run `python3 plugins/gimme-job/scripts/knobs.py <args>` and show the output.
 - `show` prints every knob, its value and where it came from (default / preset / user / flag).
 - `set` writes `memory/resume/knobs.toml` and validates against `config/knobs.schema.json` first.
-- Filters per source (exact API names) are listed in `projects/gimme-job/plan.md` section 6 and `projects/gimme-job/providers.md`.
+- Filters per source (exact API names) are listed in `context/gimme-job/plan.md` section 6 and `context/gimme-job/providers.md`.

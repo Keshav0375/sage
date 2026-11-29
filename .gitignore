@@ -1,10 +1,14 @@
-# harness runtime: traces, builder ledger, context packs, drafts. Local only.
-projects/.runtime/
-# the running session may still write here until it restarts with the new context_dir
-context/
+# harness runtime: builder ledger, worktrees, context packs, drafts. Local only.
+context/.runtime/
 
 # raw downloads (PDF, HTML, ZIP) agents fetched; the library index and research notes are committed
-projects/*/library/files/
+context/*/library/files/
+
+# boss runtime memory: raw events, worker replies and KPI snapshots stay local; workflow state,
+# provenance and failures are committed (no secrets or tool output go into them)
+memory/events/
+memory/workflows/*/reports/
+memory/kpi/
 
 # generated mod types
 plugins/*/.claude-plugin/types/
