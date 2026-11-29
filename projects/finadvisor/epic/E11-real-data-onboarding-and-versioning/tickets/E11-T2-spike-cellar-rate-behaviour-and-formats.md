@@ -4,13 +4,13 @@ title: "Spike: CELLAR rate behaviour and formats"
 epic: "E11"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/11-tech-stack.md#source-connectors-r4", "deep-dive/04-2-source-lifecycle-and-cells.md#4.15", "decision-logs.md#adr-26"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 269, "id": 6263705042, "url": "https://github.com/Keshav0375/FinAdvisor/issues/269"}
+arch_refs: ["deep-dive/11-tech-stack.md#source-connectors-r4","deep-dive/04-2-source-lifecycle-and-cells.md#4.15","decision-logs.md#adr-26"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":269,"id":6263705042,"url":"https://github.com/Keshav0375/FinAdvisor/issues/269"}
 branch: null
-pr: null
-updated: "2026-11-07"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/347"
+updated: "2026-11-23"
 ---
 
 ## Summary

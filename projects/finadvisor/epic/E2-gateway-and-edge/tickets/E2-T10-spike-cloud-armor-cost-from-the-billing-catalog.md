@@ -4,13 +4,13 @@ title: "Spike: Cloud Armor cost from the billing catalog"
 epic: "E2"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/10-open-questions.md#10", "deep-dive/04-components-and-responsibilities.md#4.2", "decision-logs.md#adr-012"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 48, "id": 6155627940, "url": "https://github.com/Keshav0375/FinAdvisor/issues/48"}
+arch_refs: ["deep-dive/10-open-questions.md#10","deep-dive/04-components-and-responsibilities.md#4.2","decision-logs.md#adr-012"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":48,"id":6155627940,"url":"https://github.com/Keshav0375/FinAdvisor/issues/48"}
 branch: null
-pr: null
-updated: "2026-11-01"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/349"
+updated: "2026-11-23"
 ---
 
 ## Summary

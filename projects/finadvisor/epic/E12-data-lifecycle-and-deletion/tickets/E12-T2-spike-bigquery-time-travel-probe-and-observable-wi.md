@@ -4,13 +4,13 @@ title: "Spike: BigQuery time-travel probe and observable windows"
 epic: "E12"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["decision-logs.md#adr-30", "decision-logs.md#adr-29", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#5.14"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 297, "id": 6263777625, "url": "https://github.com/Keshav0375/FinAdvisor/issues/297"}
+arch_refs: ["decision-logs.md#adr-30","decision-logs.md#adr-29","deep-dive/05-1-rls-indexes-versioning-and-deletion.md#5.14"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":297,"id":6263777625,"url":"https://github.com/Keshav0375/FinAdvisor/issues/297"}
 branch: null
-pr: null
-updated: "2026-11-07"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/351"
+updated: "2026-11-27"
 ---
 
 ## Summary

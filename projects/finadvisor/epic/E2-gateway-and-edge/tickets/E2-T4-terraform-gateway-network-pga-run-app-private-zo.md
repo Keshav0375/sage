@@ -4,13 +4,13 @@ title: "Terraform: gateway network (PGA, run.app private zone)"
 epic: "E2"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/08-security-and-privacy.md#8.3", "deep-dive/04-components-and-responsibilities.md#4.3", "decision-logs.md#adr-024"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 42, "id": 6155620869, "url": "https://github.com/Keshav0375/FinAdvisor/issues/42"}
+arch_refs: ["deep-dive/08-security-and-privacy.md#8.3","deep-dive/04-components-and-responsibilities.md#4.3","decision-logs.md#adr-024"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":42,"id":6155620869,"url":"https://github.com/Keshav0375/FinAdvisor/issues/42"}
 branch: null
-pr: null
-updated: "2026-11-01"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/342"
+updated: "2026-11-22"
 ---
 
 ## Summary

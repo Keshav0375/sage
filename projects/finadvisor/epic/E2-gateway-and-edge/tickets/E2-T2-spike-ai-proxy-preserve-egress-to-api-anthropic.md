@@ -4,13 +4,13 @@ title: "Spike: ai-proxy preserve egress to api.anthropic.com"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/10-open-questions.md#10", "deep-dive/06-interfaces-and-contracts.md#6.5", "deep-dive/08-security-and-privacy.md#8.3", "decision-logs.md#adr-011"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 40, "id": 6155618507, "url": "https://github.com/Keshav0375/FinAdvisor/issues/40"}
+arch_refs: ["deep-dive/10-open-questions.md#10","deep-dive/06-interfaces-and-contracts.md#6.5","deep-dive/08-security-and-privacy.md#8.3","decision-logs.md#adr-011"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":40,"id":6155618507,"url":"https://github.com/Keshav0375/FinAdvisor/issues/40"}
 branch: null
-pr: null
-updated: "2026-11-01"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/350"
+updated: "2026-11-23"
 ---
 
 ## Summary

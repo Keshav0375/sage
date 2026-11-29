@@ -4,13 +4,13 @@ title: "Remove LiteLLM and Kong resources from Terraform"
 epic: "E0"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: ["E0-T6"]
-arch_refs: ["deep-dive/01-context-and-goals.md#1", "decision-logs.md#adr-005", "deep-dive/04-components-and-responsibilities.md#4"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 8, "id": 6155572702, "url": "https://github.com/Keshav0375/FinAdvisor/issues/8"}
-branch: null
-pr: null
-updated: "2026-11-01"
+arch_refs: ["deep-dive/01-context-and-goals.md#1","decision-logs.md#adr-005","deep-dive/04-components-and-responsibilities.md#4"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":8,"id":6155572702,"url":"https://github.com/Keshav0375/FinAdvisor/issues/8"}
+branch: "chore/E0-T7-remove-litellm-and-kong-resources-from"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/335"
+updated: "2026-11-21"
 ---
 
 ## Summary

@@ -4,13 +4,13 @@ title: "Split unit and integration tests and add a dependency start script"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
-depends_on: ["E0-T3", "E0-T9", "E0-T11"]
-arch_refs: ["deep-dive/01-context-and-goals.md#1", "deep-dive/06-interfaces-and-contracts.md#6.6", "decision-logs.md#adr-021", "deep-dive/11-tech-stack.md#kafka-client"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 13, "id": 6155583763, "url": "https://github.com/Keshav0375/FinAdvisor/issues/13"}
-branch: null
-pr: null
-updated: "2026-11-01"
+status: "done"
+depends_on: ["E0-T3","E0-T9","E0-T11"]
+arch_refs: ["deep-dive/01-context-and-goals.md#1","deep-dive/06-interfaces-and-contracts.md#6.6","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#kafka-client"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":13,"id":6155583763,"url":"https://github.com/Keshav0375/FinAdvisor/issues/13"}
+branch: "feat/E0-T12-split-unit-and-integration-tests-and-add"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/345"
+updated: "2026-11-23"
 ---
 
 ## Summary

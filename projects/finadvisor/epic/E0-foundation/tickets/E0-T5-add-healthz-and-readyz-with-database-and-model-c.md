@@ -4,13 +4,13 @@ title: "Add /healthz and /readyz with database and model checks"
 epic: "E0"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
-depends_on: ["E0-T3", "E0-T4"]
-arch_refs: ["deep-dive/06-interfaces-and-contracts.md#6", "deep-dive/09-observability.md#9", "decision-logs.md#adr-006", "decision-logs.md#adr-018"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 6, "id": 6155570023, "url": "https://github.com/Keshav0375/FinAdvisor/issues/6"}
-branch: null
-pr: null
-updated: "2026-11-01"
+status: "done"
+depends_on: ["E0-T3","E0-T4"]
+arch_refs: ["deep-dive/06-interfaces-and-contracts.md#6","deep-dive/09-observability.md#9","decision-logs.md#adr-006","decision-logs.md#adr-018"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":6,"id":6155570023,"url":"https://github.com/Keshav0375/FinAdvisor/issues/6"}
+branch: "feat/E0-T5-add-healthz-and-readyz-with-database-and"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/337"
+updated: "2026-11-21"
 ---
 
 ## Summary

@@ -4,13 +4,13 @@ title: "Spike: eCFR terms page and API limits"
 epic: "E11"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/11-tech-stack.md#source-connectors-r4", "deep-dive/04-2-source-lifecycle-and-cells.md#4.15", "decision-logs.md#adr-26"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 279, "id": 6263727793, "url": "https://github.com/Keshav0375/FinAdvisor/issues/279"}
-branch: null
-pr: null
-updated: "2026-11-07"
+arch_refs: ["deep-dive/11-tech-stack.md#source-connectors-r4","deep-dive/04-2-source-lifecycle-and-cells.md#4.15","decision-logs.md#adr-26"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":279,"id":6263727793,"url":"https://github.com/Keshav0375/FinAdvisor/issues/279"}
+branch: "chore/E11-T3-spike-ecfr-terms-page-and-limits"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/340"
+updated: "2026-11-22"
 ---
 
 ## Summary

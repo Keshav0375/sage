@@ -4,13 +4,13 @@ title: "Spike: X-RL-Key keying and Valkey keys on Kong 3.9.4"
 epic: "E2"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/10-open-questions.md#10", "deep-dive/06-interfaces-and-contracts.md#6.5", "deep-dive/04-components-and-responsibilities.md#4.3", "decision-logs.md#adr-011"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 39, "id": 6155617124, "url": "https://github.com/Keshav0375/FinAdvisor/issues/39"}
+arch_refs: ["deep-dive/10-open-questions.md#10","deep-dive/06-interfaces-and-contracts.md#6.5","deep-dive/04-components-and-responsibilities.md#4.3","decision-logs.md#adr-011"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":39,"id":6155617124,"url":"https://github.com/Keshav0375/FinAdvisor/issues/39"}
 branch: null
-pr: null
-updated: "2026-11-01"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/343"
+updated: "2026-11-22"
 ---
 
 ## Summary

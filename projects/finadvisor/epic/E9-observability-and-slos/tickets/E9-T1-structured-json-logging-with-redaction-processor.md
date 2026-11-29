@@ -4,13 +4,13 @@ title: "Structured JSON logging with redaction processor"
 epic: "E9"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "blocked"
 depends_on: ["E0-T3"]
-arch_refs: ["deep-dive/09-observability.md#9.3", "ADR-018"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 207, "id": 6263598159, "url": "https://github.com/Keshav0375/FinAdvisor/issues/207"}
-branch: null
+arch_refs: ["deep-dive/09-observability.md#9.3","ADR-018"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":207,"id":6263598159,"url":"https://github.com/Keshav0375/FinAdvisor/issues/207"}
+branch: "feat/E9-T1-structured-json-logging-with-redaction"
 pr: null
-updated: "2026-11-07"
+updated: "2026-11-22"
 ---
 
 ## Summary

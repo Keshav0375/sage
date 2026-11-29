@@ -4,13 +4,13 @@ title: "Rewrite CI: lockfile installs, service containers, all checks"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
-depends_on: ["E0-T2", "E0-T4", "E0-T6", "E0-T9", "E0-T10", "E0-T12"]
-arch_refs: ["deep-dive/01-context-and-goals.md#1", "deep-dive/04-components-and-responsibilities.md#4", "decision-logs.md#adr-021", "deep-dive/11-tech-stack.md#cicd", "decision-logs.md#adr-027", "decision-logs.md#adr-017"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 14, "id": 6155584971, "url": "https://github.com/Keshav0375/FinAdvisor/issues/14"}
+status: "in_progress"
+depends_on: ["E0-T2","E0-T4","E0-T6","E0-T9","E0-T10","E0-T12"]
+arch_refs: ["deep-dive/01-context-and-goals.md#1","deep-dive/04-components-and-responsibilities.md#4","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#cicd","decision-logs.md#adr-027","decision-logs.md#adr-017"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":14,"id":6155584971,"url":"https://github.com/Keshav0375/FinAdvisor/issues/14"}
 branch: null
 pr: null
-updated: "2026-11-07"
+updated: "2026-11-23"
 ---
 
 ## Summary

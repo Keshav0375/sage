@@ -4,13 +4,13 @@ title: "fa-gateway Cloud Run service with Kong 3.9.4 image"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
-depends_on: ["E2-T3", "E2-T4"]
-arch_refs: ["deep-dive/04-components-and-responsibilities.md#4.1", "deep-dive/04-components-and-responsibilities.md#4.3", "deep-dive/08-security-and-privacy.md#8.3", "decision-logs.md#adr-011", "decision-logs.md#adr-012"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 43, "id": 6155622006, "url": "https://github.com/Keshav0375/FinAdvisor/issues/43"}
+status: "in_progress"
+depends_on: ["E2-T3","E2-T4"]
+arch_refs: ["deep-dive/04-components-and-responsibilities.md#4.1","deep-dive/04-components-and-responsibilities.md#4.3","deep-dive/08-security-and-privacy.md#8.3","decision-logs.md#adr-011","decision-logs.md#adr-012"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":43,"id":6155622006,"url":"https://github.com/Keshav0375/FinAdvisor/issues/43"}
 branch: null
 pr: null
-updated: "2026-11-01"
+updated: "2026-11-27"
 ---
 
 ## Summary

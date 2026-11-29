@@ -4,13 +4,13 @@ title: "Spike: Langfuse trace delete behaviour against a stub"
 epic: "E12"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["decision-logs.md#adr-30", "decision-logs.md#adr-29", "deep-dive/07-scaling-failure-modes-and-recovery.md#7.4#24"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 307, "id": 6263804421, "url": "https://github.com/Keshav0375/FinAdvisor/issues/307"}
+arch_refs: ["decision-logs.md#adr-30","decision-logs.md#adr-29","deep-dive/07-scaling-failure-modes-and-recovery.md#7.4#24"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":307,"id":6263804421,"url":"https://github.com/Keshav0375/FinAdvisor/issues/307"}
 branch: null
-pr: null
-updated: "2026-11-07"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/352"
+updated: "2026-11-27"
 ---
 
 ## Summary

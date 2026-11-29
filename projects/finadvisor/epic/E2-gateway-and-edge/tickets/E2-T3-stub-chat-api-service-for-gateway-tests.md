@@ -4,13 +4,13 @@ title: "Stub chat-api service for gateway tests"
 epic: "E2"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/04-components-and-responsibilities.md#4.3", "deep-dive/06-interfaces-and-contracts.md#6.5"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 41, "id": 6155619697, "url": "https://github.com/Keshav0375/FinAdvisor/issues/41"}
-branch: null
-pr: null
-updated: "2026-11-01"
+arch_refs: ["deep-dive/04-components-and-responsibilities.md#4.3","deep-dive/06-interfaces-and-contracts.md#6.5"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":41,"id":6155619697,"url":"https://github.com/Keshav0375/FinAdvisor/issues/41"}
+branch: "feat/E2-T3-stub-chat-api-service-for-gateway-tests"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/339"
+updated: "2026-11-22"
 ---
 
 ## Summary

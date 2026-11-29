@@ -4,13 +4,13 @@ title: "Spike: FCA Handbook API format and rate limit"
 epic: "E11"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/11-tech-stack.md#source-connectors-r4", "deep-dive/04-2-source-lifecycle-and-cells.md#4.15", "decision-logs.md#adr-26"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 258, "id": 6263690077, "url": "https://github.com/Keshav0375/FinAdvisor/issues/258"}
+arch_refs: ["deep-dive/11-tech-stack.md#source-connectors-r4","deep-dive/04-2-source-lifecycle-and-cells.md#4.15","decision-logs.md#adr-26"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":258,"id":6263690077,"url":"https://github.com/Keshav0375/FinAdvisor/issues/258"}
 branch: null
-pr: null
-updated: "2026-11-07"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/348"
+updated: "2026-11-23"
 ---
 
 ## Summary

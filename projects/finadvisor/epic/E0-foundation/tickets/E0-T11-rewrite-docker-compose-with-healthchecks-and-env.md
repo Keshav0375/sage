@@ -4,13 +4,13 @@ title: "Rewrite docker compose with healthchecks and env-driven host ports"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
-depends_on: ["E0-T2", "E0-T5", "E0-T6", "E0-T9", "E0-T10"]
-arch_refs: ["deep-dive/01-context-and-goals.md#1", "deep-dive/04-components-and-responsibilities.md#4", "decision-logs.md#adr-019", "decision-logs.md#adr-021", "deep-dive/11-tech-stack.md#local-orchestration"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 12, "id": 6155582481, "url": "https://github.com/Keshav0375/FinAdvisor/issues/12"}
-branch: null
-pr: null
-updated: "2026-11-01"
+status: "done"
+depends_on: ["E0-T2","E0-T5","E0-T6","E0-T9","E0-T10"]
+arch_refs: ["deep-dive/01-context-and-goals.md#1","deep-dive/04-components-and-responsibilities.md#4","decision-logs.md#adr-019","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#local-orchestration"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":12,"id":6155582481,"url":"https://github.com/Keshav0375/FinAdvisor/issues/12"}
+branch: "chore/E0-T11-rewrite-docker-compose-with-healthchecks"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/338"
+updated: "2026-11-21"
 ---
 
 ## Summary

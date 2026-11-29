@@ -4,13 +4,13 @@ title: "Add vitest and a frontend dev image"
 epic: "E0"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/01-context-and-goals.md#1", "decision-logs.md#adr-019", "decision-logs.md#adr-021", "deep-dive/11-tech-stack.md#frontend-tests"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 11, "id": 6155581154, "url": "https://github.com/Keshav0375/FinAdvisor/issues/11"}
-branch: null
-pr: null
-updated: "2026-11-01"
+arch_refs: ["deep-dive/01-context-and-goals.md#1","decision-logs.md#adr-019","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#frontend-tests"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":11,"id":6155581154,"url":"https://github.com/Keshav0375/FinAdvisor/issues/11"}
+branch: "chore/E0-T10-add-vitest-and-a-frontend-dev-image"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/334"
+updated: "2026-11-20"
 ---
 
 ## Summary

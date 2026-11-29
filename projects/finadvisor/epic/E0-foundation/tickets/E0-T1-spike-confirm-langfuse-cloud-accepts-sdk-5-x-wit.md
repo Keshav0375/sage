@@ -4,13 +4,13 @@ title: "Spike: confirm Langfuse Cloud accepts SDK 5.x with masking"
 epic: "E0"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/01-context-and-goals.md#1", "decision-logs.md#adr-018", "deep-dive/11-tech-stack.md#llm-observability"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 2, "id": 6155564875, "url": "https://github.com/Keshav0375/FinAdvisor/issues/2"}
-branch: null
-pr: null
-updated: "2026-11-01"
+arch_refs: ["deep-dive/01-context-and-goals.md#1","decision-logs.md#adr-018","deep-dive/11-tech-stack.md#llm-observability"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":2,"id":6155564875,"url":"https://github.com/Keshav0375/FinAdvisor/issues/2"}
+branch: "chore/E0-T1-spike-confirm-langfuse-cloud-accepts-sdk"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/344"
+updated: "2026-11-22"
 ---
 
 ## Summary

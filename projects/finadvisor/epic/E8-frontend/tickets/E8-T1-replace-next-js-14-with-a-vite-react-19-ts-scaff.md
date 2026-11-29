@@ -4,13 +4,13 @@ title: "Replace Next.js 14 with a Vite React 19 TS scaffold"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E0-T10"]
-arch_refs: ["deep-dive/04-components-and-responsibilities.md#4.4", "decision-logs.md#adr-019", "deep-dive/11-tech-stack.md"]
-issue: {"repo": "Keshav0375/FinAdvisor", "number": 190, "id": 6263565998, "url": "https://github.com/Keshav0375/FinAdvisor/issues/190"}
-branch: null
-pr: null
-updated: "2026-11-07"
+arch_refs: ["deep-dive/04-components-and-responsibilities.md#4.4","decision-logs.md#adr-019","deep-dive/11-tech-stack.md"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":190,"id":6263565998,"url":"https://github.com/Keshav0375/FinAdvisor/issues/190"}
+branch: "feat/E8-T1-replace-next-js-14-with-a-vite-react-19"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/341"
+updated: "2026-11-22"
 ---
 
 ## Summary
