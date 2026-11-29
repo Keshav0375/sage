@@ -16,7 +16,7 @@ machinery (caches, office enrichment, giant-board fallbacks) unless the source i
 - `tests/providers/test_<module>.py` — unittest, uses `tests.providers._helpers.ctx_with`.
 
 ## Contract (see `_base.py`, copy `greenhouse.py`)
-- Class attributes: `name`, `wave` (from `projects/gimme-job/providers.md`), `kind`, `tenant`, `hosts`.
+- Class attributes: `name`, `wave` (from `context/gimme-job/providers.md`), `kind`, `tenant`, `hosts`.
 - `detect(careers_url) -> Target | None` for tenant ATSs (return None for board-wide sources).
 - `fetch(target, ctx) -> list[Job]`; every job `.validate()`d; never invent fields.
 - Board-wide sources read `target.query` / `target.location` / `target.options` (e.g. keywords, country).

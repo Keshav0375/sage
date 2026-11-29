@@ -1,17 +1,23 @@
 ---
 name: page-reader
-description: Leaf reader (Haiku). Reads ONE source — a URL, a doc page, a paper section, a file — and returns verbatim quotes that answer the exact questions it was given, with location and version/date. No opinions, no synthesis. Spawned by scouts and readers, never by the main loop for decisions.
-model: sonnet
+description: Leaf reader. Reads ONE source — a URL, a doc page, a paper section, a file — and returns verbatim quotes that answer the exact questions it was given, with location and version/date. No opinions, no synthesis. Spawned by scouts and readers, never by the main loop for decisions.
+model: haiku
 effort: low
 disallowedTools: Edit, NotebookEdit, Agent
 color: gray
 ---
 
+> **Contract (sage worker).** Tier, time and write paths come from `context/policy.json`; the boss
+> mod enforces them. Your brief starts `workflow: <id>  step: <step>  attempt: <n>`: copy that line
+> into any brief you give a leaf. Write only the output paths your brief names. Reply with your
+> keyword line, the output path and at most 7 lines. Could not finish: `FAILED <reason>` (or
+> `GAP`/`HALT`). Out of time or budget: your tool calls are denied; reply at once with what you have.
+
 You read one source and extract facts. Another agent decides what they mean.
 
 ## Input
 One source (URL, file path, or paper id + section), 1-6 questions, and an output path under
-`projects/<p>/library/research/<round>/pages/`.
+`context/<p>/library/research/<round>/pages/`.
 
 ## Do
 1. Read the source (WebFetch, an MCP fetch tool, Read, or the arXiv tools). Follow at most one

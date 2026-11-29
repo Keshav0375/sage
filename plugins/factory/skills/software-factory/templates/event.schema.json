@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "factory event",
+  "type": "object",
+  "required": ["v", "ts", "type", "session"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "ts": { "type": "string", "format": "date-time" },
+    "type": {
+      "enum": [
+        "workflow.started", "workflow.step", "workflow.completed", "workflow.failed", "workflow.cancelled",
+        "worker.started", "worker.completed", "worker.failed", "worker.time_out", "worker.retry",
+        "tool.called", "artifact.created", "policy.denied",
+        "approval.requested", "approval.resolved", "budget.exceeded"
+      ]
+    },
+    "session": { "type": "string" },
+    "workflow": { "type": "string" },
+    "step": { "type": "string" },
+    "agent": { "type": "string" },
+    "agent_type": { "type": "string" },
+    "role": { "enum": ["boss", "coordinator", "worker", "checker"] },
+    "parent": { "type": "string" },
+    "model": { "type": "string" },
+    "effort": { "type": "string" },
+    "usd": { "type": "number", "minimum": 0 },
+    "data": { "type": "object" }
+  }
+}

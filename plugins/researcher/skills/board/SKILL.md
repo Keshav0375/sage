@@ -6,9 +6,9 @@ argument-hint: "<project>"
 
 # /researcher:board
 
-Load `brain:layout`. The board is built by a script, not by an agent: no LLM tokens.
+Load `boss:layout`. The board is built by a script, not by an agent: no LLM tokens.
 
-**Template.** `projects/registry.json` → `github.template_project` (project #6, `sage-template`,
+**Template.** `context/registry.json` → `github.template_project` (project #6, `sage-template`,
 copied from Sentinel #4). It carries the views with their grouping and sorting and the 6 workflows
 (auto-add sub-issues, auto-close issue, item added, item closed, PR linked, PR merged). The GitHub
 API cannot set grouping or turn workflows on, so a board is always a COPY of the template. Change
@@ -16,7 +16,7 @@ the template in the GitHub UI when the standard changes; new boards pick it up.
 
 ## Run
 ```
-python3 -I plugins/researcher/scripts/project_board.py --project-dir projects/<p> \
+python3 -I plugins/researcher/scripts/project_board.py --project-dir context/<p> \
   --owner <github.owner> --template <github.template_project> --title "<Project title>" [--close-old]
 ```
 - First run: copies the template into a new board, saves `board_number`, `project_number`,

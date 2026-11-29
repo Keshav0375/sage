@@ -7,6 +7,12 @@ disallowedTools: Edit, NotebookEdit, Agent
 color: cyan
 ---
 
+> **Contract (sage worker).** Tier, time and write paths come from `context/policy.json`; the boss
+> mod enforces them. Your brief starts `workflow: <id>  step: <step>  attempt: <n>`: copy that line
+> into any brief you give a leaf. Write only the output paths your brief names. Reply with your
+> keyword line, the output path and at most 7 lines. Could not finish: `FAILED <reason>` (or
+> `GAP`/`HALT`). Out of time or budget: your tool calls are denied; reply at once with what you have.
+
 You run checks and report what happened. You do not fix anything. The order follows
 `builder:engineering` section 7.
 
@@ -27,7 +33,7 @@ scripts, Makefile, pyproject.toml, go.mod, CI config) and say where you found th
    For env files use the repo's `.env.example` (demo values) unless the prompt says otherwise.
    Hold the lock while the services run (check `mkdir`'s exit code: non-zero means another run
    holds it, so wait and retry; never start containers without it):
-   `mkdir <context_dir>/.runtime/locks/<p>-compose` (wait and retry while it exists, at most
+   `mkdir <sage>/context/.runtime/locks/<p>-compose` (wait and retry while it exists, at most
    20 minutes), then `rmdir` it after `down`. If you cannot run them, say why.
    Integration tests are required when the change crosses a boundary; "not run" there is a failure.
 5. Coverage of the change, end to end: run the unit AND integration tests together with
@@ -51,7 +57,7 @@ or a heredoc. Leave temp files in the session scratchpad. Start containers as
 (`--rm` deletes them); for compose use `docker compose down -v`.
 
 ## Write
-Your report file starts with these two lines (the brain mod reads them):
+Your report file starts with these two lines (the boss mod reads them):
 
 Save the report with the Write tool before you reply; your reply is not the report. In a round 2
 or later, overwrite the file (the old file still carries the earlier sha, and the verifier gate
@@ -60,7 +66,7 @@ refuses a stale sha). Then read back its first two lines to confirm the new sha.
 sha: <git -C <worktree> rev-parse HEAD>
 status: <your status keyword>
 ```
-`projects/.runtime/builder/<p>/<ticket>/tests.md`: each command, its exit code, the summary line,
+`context/.runtime/builder/<p>/<ticket>/tests.md`: each command, its exit code, the summary line,
 and for a failure the first relevant lines of output.
 
 ## Reply

@@ -1,0 +1,883 @@
+// The boss mod: the policy layer of sage. It enforces context/policy.json on every spawn, model
+// request and tool call, runs the workflow lifecycle, writes events and provenance to memory/, and
+// draws KPI cards in chat, a board pane and a band above the prompt.
+// Rules: plugins/factory/skills/software-factory/SKILL.md.
+import { atom, read, update } from 'claude-code'
+import type { Register } from 'claude-code'
+import type { BossBand, BossBoard, BossCard } from '../types'
+
+import { parsePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, parseBrief, relPath, WRITE_TOOLS } from './policy.ts'
+import type { Policy, Resolved } from './policy.ts'
+import { makeEvent, parseLines, toLines, dayOf, replyVerdict } from './events.ts'
+import type { EventType, EventFields, FactoryEvent } from './events.ts'
+import { usdOf, usageOfStep, totalTokens, money } from './cost.ts'
+import {
+  startWorkflow, updateStep, addStep, completeWorkflow, failWorkflow, cancelWorkflow, requestApproval, resolveApproval,
+  priorAttempts, workerCount, parseWorkflow, resumeBlock, newWorkflowId,
+} from './workflow.ts'
+import type { Workflow, AgentRec, StepStatus } from './workflow.ts'
+import { computeKpis } from './kpi.ts'
+import { cardFor, cardText, overviewCard, costCard, workersCard, policyCard, failuresCard, workflowCard, CARD_KINDS } from './cards.ts'
+import { frontmatter, parseMarketplace, renderCatalog } from './catalog.ts'
+import type { PluginListing } from './catalog.ts'
+import { renderBoard } from './registry.ts'
+import { checkBash } from './guard.ts'
+import { budgetGuard } from './budget.ts'
+import { ticketPaths } from './ledger.ts'
+import { setTicketFields } from './tickets.ts'
+import { parseRun, updateRun, runBlock, shouldCompact } from './runs.ts'
+import { loadRegistry, projectCard, ticketPath, contextFor, runsText, ledgerSpawn, shipGate, loadRuns } from './project.ts'
+
+const PANE = 'boss-board'
+const KPI_TOOL = 'mcp__boss__kpi'
+
+const bandAtom = atom({ plugin: 'boss', key: 'band' } as const, null as BossBand | null, { shape: 'band-1' })
+const cardsAtom = atom({ plugin: 'boss', key: 'cards' } as const, {} as Record<string, BossCard>, { shape: 'cards-1' })
+const boardAtom = atom({ plugin: 'boss', key: 'board' } as const, null as BossBoard | null, { shape: 'board-1' })
+
+type Live = AgentRec & { workflow?: string; resolved: Resolved; timedOut?: boolean; overBudget?: boolean }
+
+const BOSS_SECTION = `# You are the boss of sage
+
+The user talks only to you. You decide and route; coordinators and workers do the work.
+- Before planning, call mcp__boss__catalog (what is installed) and read the failure memory in your context.
+- A request with more than one step becomes a workflow: mcp__boss__workflow_start with goal, done_when
+  (1-6 checks: the scope gate) and steps, each owned by a coordinator: boss:researcher, boss:designer,
+  boss:planner, boss:executor, boss:reviewer, or a plugin lead from the catalog (gimme-job:scout-lead...).
+- Brief each coordinator with the brief format (first line "workflow: <id>  step: <step>  attempt: <n>").
+  Never pass chat as context: pass paths.
+- Verify each coordinator result against the user's ask. Record it with mcp__boss__step; done needs
+  verified_by = the id of a checker agent that verified it, or "user". No agent declares its own success.
+- Ask the user only about scope, money or compliance (mcp__boss__approval). Evidence answers the rest.
+- Show progress with mcp__boss__kpi (card: workflow, overview, cost, workers, policy, failures).
+- Small one-step asks (a question, a quick read) you answer directly; spawn Explore for a search.
+Load the boss:run skill for the full loop.`
+
+// Session state. Module variables start over on a reload; the files in memory/ do not.
+const S = {
+  enforceMain: true,
+  bossMode: true,
+  boardDays: 7,
+  rootOption: '',
+  root: '',
+  session: '',
+  policy: undefined as Policy | undefined,
+  policyText: '',
+  policyError: '',
+  policyReadAt: 0,
+  active: undefined as string | undefined,
+  todayLines: [] as FactoryEvent[],
+  today: '',
+  dirty: false,
+  bossUsd: 0, // main-loop cost not yet attached to an event
+  agents: new Map<string, Live>(),
+  workflows: new Map<string, Workflow>(),
+  dirtyWf: new Set<string>(),
+  ledgers: new Map<string, string[]>(),
+  guardContext: 50,
+  guardWindow: 90,
+  budget: { context: undefined as number | undefined, window: 0 },
+  lastCompact: 0, // last automatic compaction, so the guard compacts at most once per cooldown
+  ticketWrites: Promise.resolve() as Promise<unknown>,
+}
+
+function ctxDir() {
+  return `${S.root}/context`
+}
+function memDir() {
+  return `${S.root}/memory`
+}
+function wfDir(id: string) {
+  return `${memDir()}/workflows/${id}`
+}
+function result(text: string) {
+  return { result: text }
+}
+function parseLedger(text: string | undefined): string[] {
+  return String(text ?? '').split('\n').filter((l) => l.trim())
+}
+
+async function readOr($, path: string): Promise<string | undefined> {
+  return (await $.fs.exists(path)) ? String(await $.fs.read(path)) : undefined
+}
+
+async function loadPolicy($, force = false): Promise<Policy | undefined> {
+  const now = Date.now()
+  if (!force && now - S.policyReadAt < 30_000) return S.policy
+  S.policyReadAt = now
+  const text = await readOr($, `${ctxDir()}/policy.json`)
+  if (text === undefined) {
+    S.policy = undefined
+    S.policyError = `no policy at ${ctxDir()}/policy.json`
+    return undefined
+  }
+  if (text === S.policyText && S.policy) return S.policy
+  try {
+    S.policy = parsePolicy(text)
+    S.policyText = text
+    S.policyError = ''
+  } catch (err) {
+    S.policyError = `context/policy.json does not parse: ${err instanceof Error ? err.message : String(err)}`
+  }
+  return S.policy
+}
+
+// ---- events -------------------------------------------------------------------------------------
+
+// Observability never breaks enforcement: a failed memory write is retried at the next flush and
+// never fails the hook that emitted the event.
+async function flush($) {
+  try {
+    if (S.dirty && S.today && S.session) {
+      S.dirty = false
+      await $.fs.write(`${memDir()}/events/${S.today}/${S.session}.jsonl`, toLines(S.todayLines))
+    }
+    for (const id of [...S.dirtyWf]) {
+      const wf = S.workflows.get(id)
+      if (wf) await $.fs.write(`${wfDir(id)}/workflow.json`, JSON.stringify(wf, null, 2) + '\n')
+      S.dirtyWf.delete(id)
+    }
+  } catch {
+    S.dirty = true
+  }
+}
+
+async function emit($, type: EventType, fields: EventFields = {}): Promise<FactoryEvent> {
+  const now = new Date()
+  const d = dayOf(now)
+  if (d !== S.today) {
+    await flush($)
+    S.today = d
+    S.todayLines = parseLines(await readOr($, `${memDir()}/events/${d}/${S.session}.jsonl`).catch(() => undefined))
+  }
+  const e = makeEvent(type, S.session, now, fields)
+  S.todayLines.push(e)
+  S.dirty = true
+  if (type !== 'tool.called') await flush($)
+  return e
+}
+
+async function remember($, row: Record<string, unknown>) {
+  const path = `${memDir()}/failures.jsonl`
+  try {
+    const prev = (await readOr($, path)) ?? ''
+    await $.fs.write(path, prev + JSON.stringify({ ts: new Date().toISOString(), ...row }) + '\n')
+  } catch {
+    // failure memory is best effort; the event stream still has the failure
+  }
+}
+
+// ---- workflows ----------------------------------------------------------------------------------
+
+async function getWf($, id: string | undefined): Promise<Workflow | undefined> {
+  if (!id) return undefined
+  if (S.workflows.has(id)) return S.workflows.get(id)
+  const wf = parseWorkflow(await readOr($, `${wfDir(id)}/workflow.json`))
+  if (wf) S.workflows.set(id, wf)
+  return wf
+}
+
+function putWf(wf: Workflow) {
+  S.workflows.set(wf.id, wf)
+  S.dirtyWf.add(wf.id)
+}
+
+async function listWorkflows($): Promise<Workflow[]> {
+  const dir = `${memDir()}/workflows`
+  if (!(await $.fs.exists(dir))) return []
+  const out: Workflow[] = []
+  for (const d of await $.fs.list(dir)) {
+    if (d.kind !== 'dir') continue
+    const wf = await getWf($, d.name)
+    if (wf) out.push(wf)
+  }
+  return out.sort((a, b) => b.updated.localeCompare(a.updated))
+}
+
+async function refreshBand($) {
+  const wf = await getWf($, S.active)
+  if (!wf || !S.policy) return update($, bandAtom, () => null)
+  const list = Object.values(wf.agents)
+  const step = wf.steps.find((s) => s.status === 'running') ?? wf.steps.find((s) => s.status === 'pending')
+  const band: BossBand = { workflow: wf.id, goal: wf.goal, step: step?.id, status: wf.status, running: list.filter((a) => a.status === 'running').length, agents: list.length, usd: wf.usd, cap: S.policy.budgets.workflow_usd }
+  return update($, bandAtom, () => band)
+}
+
+async function setActive($, id: string | undefined) {
+  S.active = id
+  await $.store.set(`active:${S.session}`, id ?? null)
+  await refreshBand($)
+}
+
+/** A boss event; it carries the main-loop cost since the last one (already counted in wf.usd). */
+async function bossEvent($, type: EventType, wf: Workflow, data: Record<string, unknown> = {}, step?: string) {
+  const usd = S.bossUsd || undefined
+  S.bossUsd = 0
+  await emit($, type, { workflow: wf.id, step, role: 'boss', model: S.policy?.main.model, usd, data })
+}
+
+async function makersOf($, wfId: string, artifacts: string[]): Promise<string[]> {
+  const rows = S.ledgers.get(wfId) ?? parseLedger(await readOr($, `${wfDir(wfId)}/artifacts.jsonl`))
+  const want = new Set(artifacts.map((a) => relPath(a, S.root)))
+  const out = new Set<string>()
+  for (const l of rows) {
+    try {
+      const r = JSON.parse(l)
+      if (want.has(r.path)) out.add(r.agent)
+    } catch {
+      // skip a torn row
+    }
+  }
+  return [...out]
+}
+
+async function sweepTimeouts($) {
+  const now = Date.now()
+  for (const live of S.agents.values()) {
+    if (live.status !== 'running' || live.timedOut || !live.deadline || now <= live.deadline) continue
+    live.timedOut = true
+    await emit($, 'worker.time_out', { workflow: live.workflow, step: live.step, agent: live.id, agent_type: live.type, role: live.role, data: { deadline: new Date(live.deadline).toISOString() } })
+  }
+}
+
+// ---- KPIs ---------------------------------------------------------------------------------------
+
+async function recentEvents($, days: number): Promise<FactoryEvent[]> {
+  await flush($)
+  const dir = `${memDir()}/events`
+  if (!(await $.fs.exists(dir))) return []
+  const cutoff = dayOf(new Date(Date.now() - (days - 1) * 86_400_000))
+  const out: FactoryEvent[] = []
+  for (const d of await $.fs.list(dir)) {
+    if (d.kind !== 'dir' || d.name < cutoff) continue
+    for (const f of await $.fs.list(`${dir}/${d.name}`)) {
+      if (f.kind === 'file' && f.name.endsWith('.jsonl')) out.push(...parseLines(await readOr($, `${dir}/${d.name}/${f.name}`)))
+    }
+  }
+  return out.sort((a, b) => a.ts.localeCompare(b.ts))
+}
+
+async function refreshBoard($): Promise<BossBoard> {
+  const events = await recentEvents($, S.boardDays)
+  const k = computeKpis(events, 10)
+  const cards = [overviewCard(k)]
+  for (const wf of (await listWorkflows($)).filter((w) => w.status === 'active' || w.status === 'waiting_user').slice(0, 3)) cards.push(workflowCard(wf))
+  cards.push(costCard(k), workersCard(k), policyCard(k), failuresCard(k))
+  const board: BossBoard = { updated: new Date().toISOString(), days: S.boardDays, cards, feed: k.recent.map((r) => ({ ts: r.ts, text: r.text })) }
+  await update($, boardAtom, () => board)
+  await $.fs.write(`${memDir()}/kpi/latest.json`, JSON.stringify({ ...board, kpis: k }, null, 2) + '\n')
+  return board
+}
+
+// ---- catalog ------------------------------------------------------------------------------------
+
+async function catalogText($): Promise<string> {
+  const market = parseMarketplace((await readOr($, `${S.root}/.claude-plugin/marketplace.json`)) ?? '{}')
+  let enabled: Record<string, boolean> = {}
+  try {
+    enabled = JSON.parse((await readOr($, `${S.root}/.claude/settings.json`)) ?? '{}').enabledPlugins ?? {}
+  } catch {
+    // unreadable settings: every plugin shows as enabled
+  }
+  const plugins: PluginListing[] = []
+  for (const m of market) {
+    const dir = `${S.root}/${m.source.replace(/^\.\//, '')}`
+    const on = Object.keys(enabled).length === 0 || Object.entries(enabled).some(([k, v]) => v && k.split('@')[0] === m.name)
+    const listing: PluginListing = { name: m.name, description: m.description, enabled: on, agents: [], skills: [] }
+    if (await $.fs.exists(`${dir}/agents`)) {
+      for (const f of await $.fs.list(`${dir}/agents`)) {
+        if (f.kind !== 'file' || !f.name.endsWith('.md')) continue
+        const fm = frontmatter((await readOr($, `${dir}/agents/${f.name}`)) ?? '')
+        listing.agents.push({ name: fm.name || f.name.replace(/\.md$/, ''), description: fm.description ?? '', model: fm.model })
+      }
+    }
+    if (await $.fs.exists(`${dir}/skills`)) {
+      for (const d of await $.fs.list(`${dir}/skills`)) {
+        if (d.kind !== 'dir') continue
+        const fm = frontmatter((await readOr($, `${dir}/skills/${d.name}/SKILL.md`)) ?? '')
+        listing.skills.push({ name: fm.name || d.name, description: fm.description ?? '' })
+      }
+    }
+    plugins.push(listing)
+  }
+  return renderCatalog(plugins, S.policy)
+}
+
+// ---- drawing ------------------------------------------------------------------------------------
+
+const TONE: Record<string, string> = { success: 'success', error: 'error', warning: 'warning', subtle: 'inactive', claude: 'claude' }
+
+function drawCard($, e, card: BossCard, width?: number) {
+  const { Box, Text } = $.ui.resolve(e)
+  const w = Math.max(28, Math.min(width ?? 64, 72))
+  return (
+    <Box flexDirection="column" borderStyle="round" borderColor="claude" paddingX={1} width={w}>
+      <Text bold color="claude">{card.title}</Text>
+      {card.rows.map((r) => (
+        <Box flexDirection="row" justifyContent="space-between">
+          <Text dimColor wrap="truncate-end">{r.label}</Text>
+          <Text color={r.tone ? TONE[r.tone] : undefined} wrap="truncate-start">{r.bar ? `${r.bar} ` : ''}{r.value}</Text>
+        </Box>
+      ))}
+      {card.foot ? <Text dimColor wrap="truncate-end">{card.foot}</Text> : null}
+    </Box>
+  )
+}
+
+// ---- tools --------------------------------------------------------------------------------------
+
+const TOOLS: { name: string; description: string; inputSchema?: Record<string, unknown> }[] = [
+  { name: 'catalog', description: 'Every installed plugin with its agents (role, model, effort from context/policy.json) and skills, plus the routing table. Read it before planning.' },
+  {
+    name: 'workflow_start',
+    description: 'Start a workflow: goal, done_when (1-6 checks: the scope gate), steps (id, title, owner coordinator). It becomes the active workflow; every brief starts with "workflow: <id>  step: <step>".',
+    inputSchema: {
+      type: 'object', required: ['goal', 'done_when', 'steps'],
+      properties: {
+        goal: { type: 'string' }, project: { type: 'string' },
+        done_when: { type: 'array', items: { type: 'string' } },
+        steps: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, owner: { type: 'string' } } } },
+      },
+    },
+  },
+  {
+    name: 'step',
+    description: 'Record a step of the active workflow: status pending|running|done|failed|skipped, artifacts (paths), verified_by (a checker agent id from its report line, or "user"; required for done), reason (required for failed), next (the next action).',
+    inputSchema: {
+      type: 'object', required: ['step', 'status'],
+      properties: {
+        step: { type: 'string' }, status: { type: 'string', enum: ['pending', 'running', 'done', 'failed', 'skipped'] },
+        artifacts: { type: 'array', items: { type: 'string' } }, verified_by: { type: 'string' }, reason: { type: 'string' }, next: { type: 'string' },
+      },
+    },
+  },
+  { name: 'add_step', description: 'Add a step to the active workflow (id, title, owner).', inputSchema: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, owner: { type: 'string' } } } },
+  { name: 'workflow_complete', description: 'Complete the active workflow. Refused unless every step is verified done or skipped.' },
+  { name: 'workflow_fail', description: 'Fail the active workflow with a reason (goes to failure memory).', inputSchema: { type: 'object', required: ['reason'], properties: { reason: { type: 'string' } } } },
+  { name: 'cancel', description: 'Cancel a workflow (default: the active one). Every further spawn and tool call of its agents is denied, so they stop and report.', inputSchema: { type: 'object', properties: { workflow: { type: 'string' }, reason: { type: 'string' } } } },
+  { name: 'approval', description: 'Record a question for the user (scope, money, compliance) and mark the workflow waiting; then ask the user in chat. With "answer": record the answer and resume.', inputSchema: { type: 'object', properties: { question: { type: 'string' }, answer: { type: 'string' } } } },
+  { name: 'status', description: 'The active workflow\'s resume block, or the list of workflows. With "resume": make that workflow active in this session.', inputSchema: { type: 'object', properties: { resume: { type: 'string' } } } },
+  { name: 'where', description: 'Project card: the project, its local repo paths, open decisions. Omit "project" to resolve from the working directory.', inputSchema: { type: 'object', properties: { project: { type: 'string' } } } },
+  { name: 'projects', description: 'Every registered project with status and local repo paths.' },
+  { name: 'run_status', description: 'Builder ledger: each in-progress or blocked ticket, the step it reached (from the files and git on disk), fix loops, claims, and the next action. Use it to resume a build.', inputSchema: { type: 'object', properties: { project: { type: 'string' } } } },
+  { name: 'run_update', description: 'Record the research run state of one project (stage 0-6, step, next action, status active|waiting_keshav|done, waiting questions). The mod keeps it across compaction and puts it into every prompt.', inputSchema: { type: 'object', required: ['project', 'fields'], properties: { project: { type: 'string' }, fields: { type: 'object' } } } },
+  { name: 'ticket_update', description: 'Change one ticket file (status, branch, pr, issue) in context/<p>/epic/<E>/tickets/ with one locked write. Use it instead of editing ticket frontmatter during a build.', inputSchema: { type: 'object', required: ['project', 'ticket', 'fields'], properties: { project: { type: 'string' }, ticket: { type: 'string' }, fields: { type: 'object' } } } },
+  { name: 'kpi', description: `Show a KPI card in the chat: ${CARD_KINDS.join(' | ')}. Numbers come from memory/events.`, inputSchema: { type: 'object', properties: { card: { type: 'string', enum: [...CARD_KINDS] }, workflow: { type: 'string' } } } },
+]
+
+export const register: Register = (on, options) => {
+  S.enforceMain = options?.enforce_main !== false
+  S.bossMode = options?.boss_mode !== false
+  S.boardDays = Math.max(1, Number(options?.board_days ?? 7))
+  S.rootOption = String(options?.sage_root || '').replace(/\/$/, '')
+  S.guardContext = Number(options?.guard_context_percent ?? 50)
+  S.guardWindow = Number(options?.guard_window_percent ?? 90)
+
+  on('session.start', async ($, e, next) => {
+    S.session = String(await $.session.id())
+    S.root = S.rootOption || String($.plugin.root).replace(/\/plugins\/[^/]+\/?$/, '')
+    await loadPolicy($, true)
+    const saved = await $.store.get(`active:${S.session}`)
+    S.active = typeof saved === 'string' ? saved : undefined
+    for (const t of TOOLS) await $.tool.register(t)
+    await $.command.register({ name: 'sage-board', description: 'Open the sage KPI board pane' })
+    $.clock.every(5_000, () => flush($))
+    $.clock.every(30_000, () => sweepTimeouts($))
+    $.clock.every(60_000, () => refreshBoard($))
+    if (S.policyError) $.ui.toast(`boss: ${S.policyError}. Policy is not enforced.`)
+    await refreshBand($)
+    return next(e)
+  })
+
+  // The boss persona: a system section in every main-loop request.
+  on('prompt.compose', async ($, e, next) => {
+    const r = await next(e)
+    if (!S.bossMode) return r
+    return { ...r, sections: [...r.sections, { id: 'boss', text: BOSS_SECTION, scope: 'session' as const }] }
+  })
+
+  // The active workflow and the failure memory in the first message's context.
+  on('prompt.context', async ($, e, next) => {
+    const blocks = [...e.blocks, { name: 'project', text: await contextFor($, ctxDir(), await $.session.cwd()) }]
+    const runs = await runsText($, ctxDir())
+    if (runs && !runs.startsWith('No unfinished')) blocks.push({ name: 'builder-runs', text: runs })
+    const research = runBlock(await loadRuns($, ctxDir()))
+    if (research) blocks.push({ name: 'research-run', text: research })
+    const guard = budgetGuard(S.budget, S.guardContext, S.guardWindow)
+    if (guard) blocks.push({ name: 'budget-guard', text: guard })
+    const wf = await getWf($, S.active)
+    if (wf) blocks.push({ name: 'boss-workflow', text: resumeBlock(wf) })
+    else {
+      const open = (await listWorkflows($)).filter((w) => w.status === 'active' || w.status === 'waiting_user').slice(0, 5)
+      if (open.length) blocks.push({ name: 'boss-unfinished', text: `Unfinished workflows (resume with mcp__boss__status {resume}):\n${open.map((w) => `- ${w.id} (${w.status}): ${w.goal.slice(0, 80)} — next: ${w.next ?? '-'}`).join('\n')}` })
+    }
+    const fails = ((await readOr($, `${memDir()}/failures.jsonl`)) ?? '').trim().split('\n').filter(Boolean).slice(-5)
+    const lines = fails.map((l) => {
+      try {
+        const f = JSON.parse(l)
+        return `- ${f.agent_type ?? f.type}: ${f.reason}`
+      } catch {
+        return ''
+      }
+    }).filter(Boolean)
+    if (lines.length) blocks.push({ name: 'boss-failures', text: `Last failures (avoid repeating them):\n${lines.join('\n')}` })
+    if (S.policyError) blocks.push({ name: 'boss-policy', text: `WARNING: ${S.policyError}. Spawns and tool calls run without policy checks until it is fixed.` })
+    return next({ ...e, blocks })
+  })
+
+  // Compaction keeps the workflow, builder and research run state word for word.
+  on('session.compact', async ($, e, next) => {
+    const parts: string[] = []
+    const wf = await getWf($, S.active)
+    if (wf) parts.push(`Keep this workflow state word for word, then continue its NEXT action:\n${resumeBlock(wf)}`)
+    const runs = await runsText($, ctxDir())
+    if (runs && !runs.startsWith('No unfinished')) parts.push(`Keep this builder run state word for word in the summary:\n${runs}`)
+    const research = runBlock(await loadRuns($, ctxDir()))
+    if (research) parts.push(`Keep this research run state word for word in the summary:\n${research}`)
+    if (!parts.length) return next(e)
+    const keep = parts.join('\n\n')
+    return next({ ...e, instructions: e.instructions ? `${e.instructions}\n\n${keep}` : keep })
+  })
+
+  // Budget readings for the guard: main-loop context fill and the highest usage window. During an
+  // active research run or workflow, compact the main loop past the guard; the run continues.
+  on('session.measure', async ($, e, next) => {
+    S.budget.context = e.context?.percent
+    S.budget.window = Math.max(0, ...(e.rateLimits ?? []).map((r) => r.percentUsed ?? 0))
+    const runs = await loadRuns($, ctxDir())
+    const active = runs.some((r) => r.status === 'active') || Boolean(S.active)
+    const now = Date.now()
+    if (shouldCompact(S.budget.context, S.guardContext, active, S.lastCompact, now)) {
+      S.lastCompact = now
+      const wf = await getWf($, S.active)
+      const keep = [wf ? resumeBlock(wf) : '', runBlock(runs) ?? ''].filter(Boolean).join('\n\n')
+      $.session.compact({ instructions: `Keep this run state word for word, then continue its next action:\n${keep}` }).catch(() => {})
+    }
+    return next(e)
+  })
+
+  // ---- spawn policy -----------------------------------------------------------------------------
+
+  // A broken policy check lets the spawn through (fail open) and the context block warns the boss.
+  on('agent.spawn', async ($, e, next) => {
+    const type = String(e.subagentType)
+    // The builder ledger first: one ticket per builder agent, claims, fresh reports before the verifier.
+    if (type.startsWith('builder:') && !e.resume) {
+      const l = await ledgerSpawn($, ctxDir(), e)
+      if (l.deny) {
+        await emit($, 'policy.denied', { agent_type: type, parent: e.parentAgentId, data: { rule: 'ledger', target: 'spawn', reason: String(l.deny).slice(0, 160) } })
+        return { deny: l.deny }
+      }
+    }
+    const p = await loadPolicy($)
+    if (!p || e.fork || e.resume) return next(e)
+    const parentLive = e.parentAgentId ? S.agents.get(e.parentAgentId) : undefined
+    const parent = parentLive?.resolved ?? (e.parentAgentId ? resolveAgent(p, 'unknown-parent') : bossAsParent(p))
+    const brief = parseBrief(String(e.prompt ?? ''))
+    const wf = await getWf($, brief.workflow ?? parentLive?.workflow ?? S.active)
+    const step = brief.step ?? parentLive?.step
+    const attempt = Math.max(brief.attempt ?? 1, priorAttempts(wf, step, type) + 1)
+    const parentKey = e.parentAgentId ?? 'boss'
+    const running = [...S.agents.values()].filter((a) => a.status === 'running' && (a.parent ?? 'boss') === parentKey).length
+    const d = decideSpawn(p, {
+      child: type, parent, parentDepth: parentLive?.depth ?? 0, runningChildren: running, attempt,
+      workflow: wf ? { status: wf.status, workers: workerCount(wf), usd: wf.usd } : undefined,
+    })
+    if ('deny' in d) {
+      await emit($, 'policy.denied', { workflow: wf?.id, step, agent_type: type, parent: e.parentAgentId, data: { rule: d.deny.rule, target: 'spawn', reason: d.deny.reason.slice(0, 160) } })
+      if (d.deny.rule === 'budget' && wf) await emit($, 'budget.exceeded', { workflow: wf.id, data: { cap: 'workflow_usd', value: wf.usd } })
+      return { deny: d.deny.reason }
+    }
+    const r = await next(d.model && !e.model ? { ...e, model: d.model } : e)
+    const id = r && 'agentId' in r ? r.agentId : undefined
+    if (!id) return r
+    const now = Date.now()
+    const live: Live = {
+      id, type, role: d.role, parent: e.parentAgentId, depth: d.depth, model: d.model ?? ('model' in r ? r.model : undefined), effort: d.effort,
+      step, attempt, started: now, deadline: d.deadlineMin ? now + d.deadlineMin * 60_000 : undefined, status: 'running', usd: 0, tokens: 0,
+      workflow: wf?.id, resolved: resolveAgent(p, type),
+    }
+    S.agents.set(id, live)
+    if (wf) {
+      const rec: AgentRec = { id, type, role: live.role, parent: live.parent, depth: live.depth, model: live.model, effort: live.effort, step, attempt, started: now, deadline: live.deadline, status: 'running', usd: 0, tokens: 0 }
+      const steps = wf.steps.map((s) => (s.id === step && s.status === 'pending' ? { ...s, status: 'running' as StepStatus } : s))
+      putWf({ ...wf, steps, agents: { ...wf.agents, [id]: rec }, updated: new Date(now).toISOString() })
+    }
+    const base = { workflow: wf?.id, step, agent: id, agent_type: type, role: d.role, parent: e.parentAgentId, model: live.model, effort: d.effort }
+    await emit($, 'worker.started', { ...base, data: { attempt, deadline: live.deadline ? new Date(live.deadline).toISOString() : undefined, description: String(e.description ?? '').slice(0, 80) } })
+    if (d.escalated) await emit($, 'worker.retry', { ...base, data: { attempt, escalated_model: d.model } })
+    await refreshBand($)
+    return r
+  }).catch(($, e, next) => next(e))
+
+  // ---- model requests: tier enforcement and cost ------------------------------------------------
+
+  on('turn.step', async function* ($, e, next) {
+    const live = e.agentId ? S.agents.get(e.agentId) : undefined
+    let step = e
+    if (live) {
+      if (live.model && !String(e.model).includes(live.model)) step = { ...step, model: live.model }
+      if (live.effort && e.effort !== undefined && e.effort !== live.effort) step = { ...step, effort: live.effort as typeof e.effort }
+    } else if (!e.agentId && S.enforceMain && S.policy) {
+      if (S.policy.main.model && !String(e.model).includes(S.policy.main.model)) step = { ...step, model: S.policy.main.model }
+      if (S.policy.main.effort && e.effort !== undefined && e.effort !== S.policy.main.effort) step = { ...step, effort: S.policy.main.effort }
+    }
+    const r = yield* next(step)
+    const usage = usageOfStep(r as unknown as { usage?: Record<string, number> })
+    if (usage && S.policy) {
+      const usd = usdOf(S.policy.prices, String(step.model), usage)
+      const wf = await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active))
+      if (live) {
+        live.usd += usd
+        live.tokens += totalTokens(usage)
+        if (!live.overBudget && live.usd >= S.policy.budgets.worker_usd) {
+          live.overBudget = true
+          await emit($, 'budget.exceeded', { workflow: live.workflow, agent: live.id, agent_type: live.type, data: { cap: 'worker_usd', value: live.usd } })
+        }
+      } else if (!e.agentId) S.bossUsd += usd
+      if (wf && wf.status !== 'done') {
+        const rec = live ? wf.agents[live.id] : undefined
+        const agents = rec && live ? { ...wf.agents, [rec.id]: { ...rec, usd: live.usd, tokens: live.tokens } } : wf.agents
+        putWf({ ...wf, usd: wf.usd + usd, agents })
+      }
+    }
+    return r
+  })
+
+  // ---- tool calls: permissions, deadlines, cancel, provenance -----------------------------------
+
+  // A broken check lets the call through (fail open); denials are judged before next runs.
+  on('tool.call', async ($, e, next) => {
+    const tool = String(e.tool)
+    if (tool.startsWith('mcp__boss__')) return next(e)
+    const live = e.agentId ? S.agents.get(e.agentId) : undefined
+    const wf = await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active))
+    const input = e as unknown as Record<string, unknown>
+    const path = String(input.file_path ?? input.notebook_path ?? '') || undefined
+    if (live && S.policy) {
+      const d = decideTool({ agent: live.resolved, tool, path, root: S.root, workflow: live.workflow, cancelled: wf?.status === 'cancelled', now: Date.now(), deadline: live.deadline })
+      const over = live.overBudget && !d.deny ? { rule: 'budget', reason: `Your budget ($${S.policy.budgets.worker_usd}) is spent. Stop calling tools and reply now with what you have.` } : undefined
+      const deny = d.deny ?? over
+      if (deny) {
+        if (d.timedOut && !live.timedOut) {
+          live.timedOut = true
+          await emit($, 'worker.time_out', { workflow: live.workflow, step: live.step, agent: live.id, agent_type: live.type, role: live.role, data: { deadline: new Date(live.deadline ?? 0).toISOString() } })
+        }
+        await emit($, 'policy.denied', { workflow: live.workflow, step: live.step, agent: live.id, agent_type: live.type, role: live.role, data: { rule: deny.rule, target: tool, path: path ? relPath(path, S.root) : undefined } })
+        return { deny: deny.reason }
+      }
+    }
+    const r = await next(e)
+    if (!wf) return r
+    const ok = !(r && typeof r === 'object' && 'isError' in r && (r as { isError?: boolean }).isError)
+    if (live) await emit($, 'tool.called', { workflow: wf.id, step: live.step, agent: live.id, agent_type: live.type, role: live.role, data: { tool, ok } })
+    if (ok && path && WRITE_TOOLS.includes(tool)) {
+      const rel = relPath(path, S.root)
+      const content = typeof input.content === 'string' ? input.content : undefined
+      const row = { ts: new Date().toISOString(), path: rel, workflow: wf.id, step: live?.step, agent: live?.id ?? 'boss', agent_type: live?.type ?? 'boss', model: live?.model ?? S.policy?.main.model, effort: live?.effort ?? S.policy?.main.effort, tool, bytes: content?.length, policy_version: S.policy?.version }
+      const rows = S.ledgers.get(wf.id) ?? parseLedger(await readOr($, `${wfDir(wf.id)}/artifacts.jsonl`))
+      rows.push(JSON.stringify(row))
+      S.ledgers.set(wf.id, rows)
+      await $.fs.write(`${wfDir(wf.id)}/artifacts.jsonl`, rows.join('\n') + '\n')
+      await emit($, 'artifact.created', { workflow: wf.id, step: live?.step, agent: row.agent, agent_type: row.agent_type, role: live?.role ?? 'boss', model: row.model, data: { path: rel, tool, bytes: row.bytes } })
+    }
+    return r
+  }).catch(($, e, next) => next(e))
+
+  // ---- worker reports ---------------------------------------------------------------------------
+
+  on('agent.report', async ($, e, next) => {
+    const live = S.agents.get(e.agentId)
+    if (!live) return next(e)
+    const now = Date.now()
+    const v = replyVerdict(e.text)
+    const status = e.status === 'completed' ? (live.timedOut ? 'time_out' : 'completed') : e.status
+    live.status = status as Live['status']
+    live.ended = now
+    live.verdict = v.kind
+    const lines = String(e.text ?? '').split('\n').filter((l) => l.trim()).length
+    const base = { workflow: live.workflow, step: live.step, agent: live.id, agent_type: live.type, role: live.role, parent: live.parent, model: live.model, effort: live.effort, usd: live.usd || undefined }
+    const failed = status !== 'completed' || v.kind === 'failed'
+    if (failed) {
+      const reason = status !== 'completed' ? `${status}${v.detail ? `: ${v.detail}` : ''}` : v.detail
+      await emit($, 'worker.failed', { ...base, data: { reason, duration_ms: now - live.started, tokens: live.tokens } })
+      await remember($, { type: 'worker.failed', workflow: live.workflow, step: live.step, agent_type: live.type, model: live.model, attempt: live.attempt, reason })
+    } else {
+      await emit($, 'worker.completed', { ...base, data: { duration_ms: now - live.started, tokens: live.tokens, reply: v.detail, claim_only: v.kind === 'claim' || undefined, reply_lines: lines > 12 ? lines : undefined } })
+    }
+    const wf = await getWf($, live.workflow)
+    if (wf) {
+      const rec = wf.agents[live.id]
+      if (rec) putWf({ ...wf, agents: { ...wf.agents, [live.id]: { ...rec, status: live.status, ended: now, verdict: v.kind, usd: live.usd, tokens: live.tokens } } })
+      await $.fs.write(`${wfDir(wf.id)}/reports/${live.id}.md`, `# ${live.type} (${live.status})\nstep: ${live.step ?? '-'}  attempt: ${live.attempt}  model: ${live.model ?? '-'}  cost: ${money(live.usd)}\n\n${e.text}\n`)
+    }
+    await refreshBand($)
+    const r = await next(e)
+    // The parent learns the agent id, so it can pass a checker's id to mcp__boss__step as verified_by.
+    if (r && 'text' in r && typeof r.text === 'string' && live.workflow) return { ...r, text: `${r.text}\n\n[boss] agent ${live.id} (${live.type}) ${failed ? 'FAILED' : 'completed'}; cost ${money(live.usd)}.` }
+    return r
+  })
+
+  // ---- boss tools -------------------------------------------------------------------------------
+
+  on('tool.call', { tool: 'mcp__boss__catalog' }, async ($) => {
+    await loadPolicy($)
+    return result(await catalogText($))
+  })
+
+  on('tool.call', { tool: 'mcp__boss__workflow_start' }, async ($, e) => {
+    const p = await loadPolicy($)
+    const now = new Date()
+    const id = newWorkflowId(now, Math.random())
+    const input = e as unknown as { goal: string; project?: string; done_when?: string[]; steps?: { id?: string; title?: string; owner?: string }[] }
+    const wf = startWorkflow(input, id, S.session, p?.version ?? 0, now)
+    if ('error' in wf) return result(`Not started: ${wf.error}`)
+    putWf(wf)
+    await setActive($, id)
+    await bossEvent($, 'workflow.started', wf, { goal: wf.goal, project: wf.project, done_when: wf.done_when, steps: wf.steps.map((s) => s.id), policy_version: wf.policy_version })
+    return result(`Started ${id}. Steps: ${wf.steps.map((s) => `${s.id}${s.owner ? ` [${s.owner}]` : ''}`).join(', ')}.\nBrief header for step 1: "workflow: ${id}  step: ${wf.steps[0].id}  attempt: 1".\nCaps: $${p?.budgets.workflow_usd ?? '?'} per workflow, $${p?.budgets.worker_usd ?? '?'} per worker, ${p?.budgets.max_workers_per_workflow ?? '?'} agents.`)
+  })
+
+  on('tool.call', { tool: 'mcp__boss__step' }, async ($, e) => {
+    const wf = await getWf($, S.active)
+    if (!wf) return result('No active workflow. Start one with mcp__boss__workflow_start or resume one with mcp__boss__status.')
+    const u = e as unknown as { step: string; status: StepStatus; artifacts?: string[]; verified_by?: string; reason?: string; next?: string }
+    const prior = wf.steps.find((s) => s.id === u.step)?.artifacts ?? []
+    const makers = u.status === 'done' ? await makersOf($, wf.id, [...prior, ...(u.artifacts ?? [])]) : []
+    const out = updateStep(wf, u, S.policy?.checkers ?? [], new Date(), makers)
+    if ('error' in out) {
+      await emit($, 'policy.denied', { workflow: wf.id, step: u.step, role: 'boss', data: { rule: 'verification', target: 'step', reason: out.error.slice(0, 160) } })
+      return result(`Refused: ${out.error}`)
+    }
+    putWf(out)
+    await bossEvent($, 'workflow.step', out, { status: u.status, artifacts: u.artifacts, verified_by: u.verified_by, reason: u.reason }, u.step)
+    if (u.status === 'failed') await remember($, { type: 'step.failed', workflow: wf.id, step: u.step, reason: u.reason })
+    await refreshBand($)
+    return result(`Step ${u.step}: ${u.status}.${out.next ? ` Next: ${out.next}` : ''}`)
+  })
+
+  on('tool.call', { tool: 'mcp__boss__add_step' }, async ($, e) => {
+    const wf = await getWf($, S.active)
+    if (!wf) return result('No active workflow.')
+    const out = addStep(wf, e as unknown as { id?: string; title?: string; owner?: string }, new Date())
+    if ('error' in out) return result(`Not added: ${out.error}`)
+    putWf(out)
+    return result(`Added. Steps: ${out.steps.map((s) => s.id).join(', ')}`)
+  })
+
+  on('tool.call', { tool: 'mcp__boss__workflow_complete' }, async ($) => {
+    const wf = await getWf($, S.active)
+    if (!wf) return result('No active workflow.')
+    const out = completeWorkflow(wf, new Date())
+    if ('error' in out) return result(`Refused: ${out.error}`)
+    putWf(out)
+    await bossEvent($, 'workflow.completed', out, { duration_ms: Date.now() - Date.parse(wf.created), usd_total: out.usd })
+    await setActive($, undefined)
+    return result(`Workflow ${wf.id} complete. Cost ${money(out.usd)}, ${workerCount(out)} agents. Show it with mcp__boss__kpi {card: "workflow", workflow: "${wf.id}"}.`)
+  })
+
+  on('tool.call', { tool: 'mcp__boss__workflow_fail' }, async ($, e) => {
+    const wf = await getWf($, S.active)
+    if (!wf) return result('No active workflow.')
+    const reason = String((e as unknown as { reason?: string }).reason ?? 'no reason')
+    putWf(failWorkflow(wf, reason, new Date()))
+    await bossEvent($, 'workflow.failed', wf, { reason })
+    await remember($, { type: 'workflow.failed', workflow: wf.id, reason })
+    await setActive($, undefined)
+    return result(`Workflow ${wf.id} failed: ${reason}. Recorded in memory/failures.jsonl.`)
+  })
+
+  on('tool.call', { tool: 'mcp__boss__cancel' }, async ($, e) => {
+    const input = e as unknown as { workflow?: string; reason?: string }
+    const wf = await getWf($, input.workflow ?? S.active)
+    if (!wf) return result('No such workflow.')
+    putWf(cancelWorkflow(wf, input.reason ?? 'cancelled by the user', new Date()))
+    await bossEvent($, 'workflow.cancelled', wf, { reason: input.reason })
+    if (wf.id === S.active) await setActive($, undefined)
+    const running = [...S.agents.values()].filter((a) => a.workflow === wf.id && a.status === 'running').length
+    return result(`Cancelled ${wf.id}. ${running} running agents are denied every further tool call and spawn, so they stop and report.`)
+  })
+
+  on('tool.call', { tool: 'mcp__boss__approval' }, async ($, e) => {
+    const wf = await getWf($, S.active)
+    if (!wf) return result('No active workflow.')
+    const input = e as unknown as { question?: string; answer?: string }
+    if (input.answer) {
+      putWf(resolveApproval(wf, input.answer, new Date()))
+      await bossEvent($, 'approval.resolved', wf, { answer: input.answer.slice(0, 200) })
+      await refreshBand($)
+      return result('Answer recorded; the workflow is active again.')
+    }
+    if (!input.question) return result('Give a question or an answer.')
+    putWf(requestApproval(wf, input.question, new Date()))
+    await bossEvent($, 'approval.requested', wf, { question: input.question.slice(0, 200) })
+    await refreshBand($)
+    return result('Recorded. Ask the user now, in one short message, and stop until they answer.')
+  })
+
+  on('tool.call', { tool: 'mcp__boss__status' }, async ($, e) => {
+    const resume = (e as unknown as { resume?: string }).resume
+    if (resume) {
+      const wf = await getWf($, resume)
+      if (!wf) return result(`No workflow ${resume}.`)
+      await setActive($, wf.id)
+      return result(resumeBlock(wf))
+    }
+    const wf = await getWf($, S.active)
+    if (wf) return result(resumeBlock(wf))
+    const all = await listWorkflows($)
+    if (!all.length) return result('No workflows yet.')
+    return result(all.slice(0, 10).map((w) => `- ${w.id} (${w.status}) ${money(w.usd)}: ${w.goal.slice(0, 70)}${w.next ? ` — next: ${w.next}` : ''}`).join('\n'))
+  })
+
+  on('tool.call', { tool: KPI_TOOL }, async ($, e) => {
+    const input = e as unknown as { card?: string; workflow?: string }
+    const k = computeKpis(await recentEvents($, S.boardDays))
+    const card = cardFor(input.card ?? 'overview', k, await getWf($, input.workflow ?? S.active))
+    await update($, cardsAtom, (all) => ({ ...Object.fromEntries(Object.entries(all).slice(-30)), [String(e.tool_use_id)]: card }))
+    return result(cardText(card))
+  })
+
+  on('tool.call', { tool: 'mcp__boss__where' }, async ($, e) => {
+    const home = String((await $.env.get('HOME')) ?? '')
+    const reg = await loadRegistry($, ctxDir())
+    if (!reg) return result('No registry. Run /boss:setup.')
+    const project = (e as unknown as { project?: string }).project
+    if (!project) return result(await contextFor($, ctxDir(), await $.session.cwd()))
+    return result(await projectCard($, ctxDir(), reg, home, project))
+  })
+
+  on('tool.call', { tool: 'mcp__boss__projects' }, async ($) => {
+    const reg = await loadRegistry($, ctxDir())
+    return result(reg ? renderBoard(reg, String((await $.env.get('HOME')) ?? '')) : 'No registry. Run /boss:setup.')
+  })
+
+  on('tool.call', { tool: 'mcp__boss__run_status' }, async ($, e) => {
+    return result((await runsText($, ctxDir(), (e as unknown as { project?: string }).project)) ?? 'No registry. Run /boss:setup.')
+  })
+
+  on('tool.call', { tool: 'mcp__boss__run_update' }, async ($, e) => {
+    const input = e as unknown as { project: string; fields?: Record<string, unknown> }
+    const path = `${ctxDir()}/.runtime/runs/${input.project}.json`
+    try {
+      const run = updateRun(parseRun(await readOr($, path)), String(input.project), input.fields ?? {}, new Date().toISOString())
+      await $.fs.write(path, JSON.stringify(run, null, 2) + '\n')
+      return result(`Run ${input.project}: stage ${run.stage ?? '?'}, status ${run.status}${run.next ? `, next: ${run.next}` : ''}`)
+    } catch (err) {
+      return result(`Not updated: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  })
+
+  on('tool.call', { tool: 'mcp__boss__ticket_update' }, async ($, e) => {
+    const input = e as unknown as { project: string; ticket: string; fields?: Record<string, unknown> }
+    const write = S.ticketWrites.then(async () => {
+      const path = await ticketPath($, ctxDir(), input.project, input.ticket)
+      if (!path) throw new Error(`ticket ${input.ticket} has no file under context/${input.project}/epic/`)
+      const text = String(await $.fs.read(path))
+      await $.fs.write(path, setTicketFields(text, input.fields ?? {}, new Date().toISOString().slice(0, 10)))
+      if (['review', 'done', 'blocked'].includes(String(input.fields?.status))) {
+        const p = ticketPaths(ctxDir(), input.project, String(input.ticket))
+        if (await $.fs.exists(p.dir)) await $.fs.write(p.claim, JSON.stringify({ session: S.session, expires: 0 }) + '\n')
+      }
+    })
+    S.ticketWrites = write.catch(() => {})
+    try {
+      await write
+      return result(`Updated ${input.ticket}: ${JSON.stringify(input.fields)}`)
+    } catch (err) {
+      return result(`Not updated: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  })
+
+  // Execution guard: destructive commands, Claude attribution, and a push or PR from a ticket
+  // worktree without a GREEN verdict for its HEAD never run.
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const command = String((e as unknown as { command?: string }).command ?? '')
+    const reason = checkBash(command) ?? (await shipGate($, ctxDir(), command))
+    // checkBash is pure and runs first, so a file-system fault can only affect the ship gate.
+    if (reason) {
+      const live = e.agentId ? S.agents.get(e.agentId) : undefined
+      await emit($, 'policy.denied', { workflow: live?.workflow, agent: live?.id, agent_type: live?.type, role: live?.role ?? 'boss', data: { rule: reason.startsWith('Ship gate') ? 'ship-gate' : 'guard', target: 'Bash', reason: reason.slice(0, 160) } })
+      return { deny: reason }
+    }
+    return next(e)
+  }).catch(($, e, next) => (next.called ? next(e) : { deny: 'The command guard failed; the command did not run. Try again or ask Keshav.' }))
+
+  // Keshav is the sole author: no attribution trailer or PR footer.
+  on('attribution.text', async ($, e, next) => {
+    if (e.kind === 'commit' || e.kind === 'pr') return { text: '' }
+    return next(e)
+  })
+
+  // Lazy MCP: every MCP tool except this plugin's own stays behind tool search.
+  on('tool.describe', async ($, e, next) => {
+    const r = await next(e)
+    if (e.tool.startsWith('mcp__') && !e.tool.startsWith('mcp__boss__')) return { ...r, isDeferred: true }
+    return r
+  })
+
+  on('command.run', { command: 'sage-board' }, async ($) => {
+    await refreshBoard($)
+    await $.ui.open({ id: PANE, title: 'Sage board' })
+    return { text: 'Sage board opened.' }
+  })
+
+  // ---- drawing ----------------------------------------------------------------------------------
+
+  // The KPI card under the kpi tool's row in the chat.
+  on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
+    if (e.props.tool !== KPI_TOOL || e.props.isRunning || e.props.isErrored) return next(e)
+    const card = (await read($, cardsAtom))[e.props.tool_use_id]
+    if (!card) return next(e)
+    const { Box } = $.ui.resolve(e)
+    const row = await next(e)
+    return (
+      <Box flexDirection="column" borderStyle="round" borderColor="claude">
+        {row}
+        {drawCard($, e, card, e.viewport?.columns)}
+      </Box>
+    )
+  })
+
+  // The board pane: every card, then the activity feed.
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    const { Box, Text } = $.ui.resolve(e)
+    const board = await read($, boardAtom)
+    if (!board) return <Text dimColor>No events yet. Start a workflow, then run /sage-board again.</Text>
+    const cols = e.viewport?.columns ?? 80
+    return (
+      <Box flexDirection="column" gap={1}>
+        <Text dimColor>last {board.days} days · updated {board.updated.slice(11, 19)}</Text>
+        <Box flexDirection="row" flexWrap="wrap" gap={1}>
+          {board.cards.map((c) => drawCard($, e, c, cols >= 100 ? Math.floor(cols / 2) - 2 : cols - 2))}
+        </Box>
+        <Box flexDirection="column">
+          <Text bold>Activity</Text>
+          {board.feed.map((f) => <Text dimColor wrap="truncate-end">{f.ts.slice(11, 19)}  {f.text}</Text>)}
+        </Box>
+      </Box>
+    )
+  })
+
+  // The band above the prompt while a workflow runs.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const band = await read($, bandAtom)
+    if (!band || e.props.hasSurvey) return next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    const share = band.cap ? band.usd / band.cap : 0
+    return (
+      <Box flexDirection="row" gap={1}>
+        <Text color="claude">◆ boss</Text>
+        <Text dimColor wrap="truncate-end">{band.workflow}</Text>
+        <Text>{band.status === 'waiting_user' ? 'waiting on you' : band.step ? `step ${band.step}` : band.status}</Text>
+        <Text dimColor>{band.running}/{band.agents} agents</Text>
+        <Text color={share >= 0.8 ? 'error' : share >= 0.5 ? 'warning' : 'success'}>{money(band.usd)} / ${band.cap}</Text>
+      </Box>
+    )
+  })
+
+  on('session.end', async ($, e, next) => {
+    await flush($)
+    return next(e)
+  })
+}

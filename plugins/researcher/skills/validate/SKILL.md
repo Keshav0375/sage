@@ -6,15 +6,15 @@ argument-hint: "<project> [arch section or ADR number]"
 
 # /researcher:validate
 
-## 1. Extract (main session)
-Read the target from `projects/<p>/arch/` (one section, one ADR, or the whole `architecture.md` and its deep-dive files by
+## 1. Extract (main session or its coordinator)
+Read the target from `context/<p>/arch/` (one section, one ADR, or the whole `architecture.md` and its deep-dive files by
 section). List:
 - every **decision** (what was chosen, and the reason given),
 - every **technology** it relies on (cloud services, databases, brokers, frameworks, libraries),
   with the version when known,
 - the **requirements as numbers** the design must meet.
 
-## 2. Gather (waves of ≤ 4 per `brain:pipeline`; independent inputs only)
+## 2. Gather (waves of ≤ 3 per `boss:pipeline`; independent inputs only)
 - One `researcher:docs-reader` per technology. Give each the decisions that rely on it and the
   numbers it must meet.
 - One `researcher:reference-scout` with the problem, the scale and the cloud in use: similar
@@ -24,7 +24,7 @@ section). List:
 ## 3. Challenge
 Spawn `researcher:skeptic` on the decisions that the evidence calls into question.
 
-## 4. Verdict per decision (main session)
+## 4. Verdict per decision (main session or its coordinator)
 One table: decision, verdict, evidence, suggested change.
 - **Keep**: the official docs confirm it and the references support it.
 - **Improve**: it holds, but the docs or the references show a better setting, pattern or limit
@@ -38,5 +38,5 @@ Inside `/researcher:run` or `/builder:build`, apply every `improve` or `change` 
 supports through `researcher:arch-writer`, with an ADR each, and report them. When Keshav runs
 this skill by itself, present the table and the top three improvements, and record his choices
 with `/researcher:decide`. Save the evidence to
-`projects/<p>/library/research/<round>/validate-<project>.md` and add a row for every source it cites to
-`projects/<p>/library/index.md`.
+`context/<p>/library/research/<round>/validate-<project>.md` and add a row for every source it cites to
+`context/<p>/library/index.md`.

@@ -1,0 +1,8 @@
+{
+  "name": "factory",
+  "displayName": "Factory principles",
+  "version": "0.1.0",
+  "description": "The software-factory skill: portable rules for any agent harness. One front door, deciders and workers, bounded cost, no self-certified success, least privilege, events, provenance, resumable lifecycle, KPI cards.",
+  "author": { "name": "Keshav" },
+  "license": "MIT"
+}

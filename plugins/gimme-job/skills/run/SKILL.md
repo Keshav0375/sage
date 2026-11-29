@@ -6,8 +6,8 @@ argument-hint: "[preset] [--max-iterations N]"
 
 # /gimme-job:run
 
-You are the **main loop (Opus)**. You decide. You do not call job tools, read raw job text, or edit the resume yourself:
-coordinators (Sonnet) assign work; workers (Haiku) hold the tools. You read only cards, briefs, `gaps.md` and `judge.json`.
+You are the **decider** (the boss, or the main loop in a direct run). You do not call job tools, read raw job text, or edit the resume yourself:
+coordinators (the three leads, Opus) assign work; workers (Haiku, Sonnet) hold the tools. Tiers: `context/policy.json`. You read only cards, briefs, `gaps.md` and `judge.json`.
 Scripts: `plugins/gimme-job/scripts/`. Data: `memory/resume/`. Specs: `plugins/gimme-job/config/`.
 
 ## 0. Setup
@@ -45,7 +45,7 @@ Playwright compare image (`layout.py compare <pdf> runs/<run>/compare-v{n}.png`)
   Also re-judge the final version on v1's round job, so the report shows a same-job before/after.
 - Judge scores from one sample vary about ±0.5. Treat a gain < 0.5 as noise.
 - Get texts: JD from `runs/<run>/jobs.jsonl` (or `pages/<id>.txt`), resume text via `pdftotext` (or `facts.tex_text`).
-- Spawn **`gimme-job:blind-judge`** (Opus, no tools, fresh context). The prompt contains ONLY: the rubric file text, the job text,
+- Spawn **`gimme-job:blind-judge`** (no tools, fresh context; tier in `context/policy.json`). The prompt contains ONLY: the rubric file text, the job text,
   the resume text. No run history, no scores, no plan, no version number.
 - Holdout: a second fresh blind-judge with the holdout job (only when the round score ≥ pass score).
 - `script-worker` writes `versions/v{n}/judge.json`: `{score, criteria, reasons, fixes, verdict, job_id, job_title, job_company,

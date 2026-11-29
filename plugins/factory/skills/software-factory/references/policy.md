@@ -1,0 +1,41 @@
+# The policy file
+
+One file, versioned, read on every decision. Example: `../templates/policy.example.json`.
+
+## Sections
+
+| Key | Holds |
+|---|---|
+| `version` | integer; recorded on each workflow |
+| `main` | the boss tier: model, effort |
+| `roles.<role>` | defaults for a role: model, effort, max_concurrent (children at once), timeout_min, tools_deny, write (path globs), may_spawn (roles) |
+| `agents.<type>` | one agent type: role, and any override (model, effort, timeout_min, write, spawns: exact child types) |
+| `checkers` | agent types that may verify a step |
+| `budgets` | workflow_usd, worker_usd, max_workers_per_workflow, max_depth |
+| `retry` | max_attempts, escalate (model ladder) |
+| `prices` | usd per million tokens per model family: input, output, cache_write, cache_read |
+| `capabilities.<plugin>` | lead agent, skills, and when to route there |
+
+## Decision order at a spawn
+
+1. Workflow cancelled → deny `cancelled`.
+2. Parent may spawn the child: the child type is in the parent's `spawns`, or the child's role is in the parent role's `may_spawn` → else deny `spawn-rule`.
+3. Depth ≤ `max_depth` → else deny `depth`.
+4. Running children of the parent < `max_concurrent` → else deny `concurrency`.
+5. Workers in the workflow < `max_workers_per_workflow` → else deny `worker-cap`.
+6. Workflow cost < `workflow_usd` → else deny `budget`.
+7. Attempt for (workflow, step, type) ≤ `max_attempts` → else deny `retry-limit`.
+8. Tier: explicit agent override, else role default; attempt 2+ climbs one step of `escalate`.
+9. Deadline: now + timeout_min.
+
+## Decision order at a tool call
+
+1. Agent of a cancelled workflow → deny `cancelled`.
+2. Past the deadline → deny `timeout` (once: emit `worker.time_out`), tell the agent to report.
+3. Tool in the role's `tools_deny` → deny `tool`.
+4. Write or edit outside the role's `write` globs → deny `write-path`.
+5. Else allow; a write records provenance.
+
+## Glob rules
+`*` matches inside one path part, `**` matches any depth. Globs are relative to the harness root.
+`{workflow}` expands to the active workflow's id.

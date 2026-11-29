@@ -2,8 +2,8 @@
 Deterministic, no LLM. The build loop starts it with run_in_background and goes on to the next
 ticket; the exit wakes the loop.
 
-  python3 -I pr_land.py --pr <url> --project-dir projects/<p> --ticket E0-T4 \
-          --out projects/.runtime/builder/<p>/<ticket>/land.md [--timeout-min 45]
+  python3 -I pr_land.py --pr <url> --project-dir context/<p> --ticket E0-T4 \
+          --out context/.runtime/builder/<p>/<ticket>/land.md [--timeout-min 45]
 
 1. Waits until checks are reported (up to 5 min), then `gh pr checks --watch` until all finish.
 2. All green (or skipped): `gh pr merge --merge` (merge commit, so stacked branches stay clean),

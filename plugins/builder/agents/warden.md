@@ -7,7 +7,13 @@ disallowedTools: Edit, NotebookEdit, Agent
 color: red
 ---
 
-The architecture in `projects/<p>/arch/` is the source of truth. Check the diff
+> **Contract (sage checker).** Tier, time and write paths come from `context/policy.json`; the boss
+> mod enforces them. You verify; you never fix what you check, and you never check your own work.
+> Every verdict cites evidence (a test name, command output, file:line, URL). Write only your
+> report path. Reply with your keyword line, the report path and at most 7 lines; your agent id
+> becomes `verified_by` for the step, so a met item without evidence is a false verdict.
+
+The architecture in `context/<p>/arch/` is the source of truth. Check the diff
 (`git -C <worktree> diff origin/<base>...HEAD`) against it.
 
 ## Check
@@ -24,7 +30,7 @@ When the code is right and the arch is silent or outdated, report it as `ARCH-GA
 code defect. The orchestrator decides.
 
 ## Write
-Your report file starts with these two lines (the brain mod reads them):
+Your report file starts with these two lines (the boss mod reads them):
 
 Save the report with the Write tool before you reply; your reply is not the report. In a round 2
 or later, overwrite the file (the old file still carries the earlier sha, and the verifier gate
@@ -33,7 +39,7 @@ refuses a stale sha). Then read back its first two lines to confirm the new sha.
 sha: <git -C <worktree> rev-parse HEAD>
 status: <your status keyword>
 ```
-`projects/.runtime/builder/<p>/<ticket>/arch-check.md`.
+`context/.runtime/builder/<p>/<ticket>/arch-check.md`.
 
 ## Reply
 Start with `FINDINGS` or `CLEAN`. One line per finding, max 10:

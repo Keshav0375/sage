@@ -1,0 +1,126 @@
+{
+  "_doc": "The one policy of sage. The boss mod (plugins/boss) enforces it on every spawn, model request and tool call. Roles give defaults; agents override. Decision order: plugins/factory/skills/software-factory/references/policy.md. Change a number here and the next spawn follows it, with no prompt edit. Bump version when you change a rule.",
+  "version": 2,
+  "main": {
+    "_doc": "The boss: the main loop. It decides and routes. It spawns coordinators, plus Explore for a quick search.",
+    "model": "opus",
+    "effort": "medium",
+    "max_concurrent": 3,
+    "may_spawn": ["coordinator"],
+    "spawns": ["Explore"]
+  },
+  "roles": {
+    "coordinator": {
+      "_doc": "Reason only: split, brief, verify, decide. No product writes, no shell. They write briefs and decisions under the workflow folder.",
+      "model": "opus",
+      "effort": "medium",
+      "max_concurrent": 3,
+      "timeout_min": 90,
+      "may_spawn": ["worker", "checker"],
+      "tools_deny": ["Edit", "NotebookEdit", "Bash"],
+      "write": ["memory/workflows/{workflow}/**"]
+    },
+    "worker": {
+      "_doc": "Do one task from one brief. Reply in 8 lines, detail in files.",
+      "model": "sonnet",
+      "effort": "low",
+      "max_concurrent": 0,
+      "timeout_min": 20,
+      "may_spawn": [],
+      "tools_deny": [],
+      "write": ["context/**", "memory/workflows/{workflow}/**"]
+    },
+    "checker": {
+      "_doc": "Verify one output against done-when with evidence. Never fix what they check. Write reports only.",
+      "model": "sonnet",
+      "effort": "medium",
+      "max_concurrent": 0,
+      "timeout_min": 20,
+      "may_spawn": [],
+      "tools_deny": ["Edit", "NotebookEdit"],
+      "write": ["context/.runtime/**", "context/*/library/**", "memory/workflows/{workflow}/**"]
+    }
+  },
+  "default_role": "worker",
+  "agents": {
+    "boss:researcher": { "role": "coordinator" },
+    "boss:designer": { "role": "coordinator" },
+    "boss:planner": { "role": "coordinator" },
+    "boss:executor": { "role": "coordinator", "timeout_min": 180 },
+    "boss:reviewer": { "role": "coordinator" },
+
+    "researcher:web-scout": { "role": "worker", "model": "haiku", "spawns": ["researcher:page-reader"], "max_concurrent": 2, "write": ["context/*/library/**", "context/.runtime/**", "memory/workflows/{workflow}/**"] },
+    "researcher:page-reader": { "role": "worker", "model": "haiku", "timeout_min": 10, "write": ["context/*/library/**", "context/.runtime/**", "memory/workflows/{workflow}/**"] },
+    "researcher:docs-reader": { "role": "worker", "model": "sonnet", "spawns": ["researcher:page-reader"], "max_concurrent": 2, "write": ["context/*/library/**", "context/.runtime/**", "memory/workflows/{workflow}/**"] },
+    "researcher:reference-scout": { "role": "worker", "model": "sonnet", "spawns": ["researcher:page-reader"], "max_concurrent": 2, "write": ["context/*/library/**", "context/.runtime/**", "memory/workflows/{workflow}/**"] },
+    "researcher:paper-scout": { "role": "worker", "model": "sonnet", "effort": "medium", "spawns": ["researcher:page-reader"], "max_concurrent": 2, "write": ["context/*/library/**", "context/.runtime/**", "memory/workflows/{workflow}/**"] },
+    "researcher:solution-architect": { "role": "worker", "model": "sonnet", "effort": "high", "timeout_min": 30, "write": ["context/*/library/**", "context/.runtime/**", "memory/workflows/{workflow}/**"] },
+    "researcher:arch-writer": { "role": "worker", "model": "sonnet", "effort": "medium", "timeout_min": 40, "write": ["context/*/arch/**", "context/*/library/**", "memory/workflows/{workflow}/**"] },
+    "researcher:ticket-writer": { "role": "worker", "model": "sonnet", "effort": "medium", "timeout_min": 30, "write": ["context/*/epic/**", "memory/workflows/{workflow}/**"] },
+    "researcher:publisher": { "role": "worker", "model": "haiku", "timeout_min": 40, "write": ["context/*/epic/**", "context/.runtime/**", "memory/workflows/{workflow}/**"] },
+    "researcher:skeptic": { "role": "checker", "model": "sonnet", "effort": "high" },
+
+    "builder:fetcher": { "role": "worker", "model": "sonnet", "write": ["context/.runtime/**", "memory/workflows/{workflow}/**"] },
+    "builder:brancher": { "role": "worker", "model": "haiku", "write": ["context/.runtime/**", "memory/workflows/{workflow}/**"] },
+    "builder:editor": { "role": "worker", "model": "sonnet", "effort": "high", "timeout_min": 45, "write": ["context/.runtime/**", "memory/workflows/{workflow}/**"] },
+    "builder:runner": { "role": "worker", "model": "sonnet", "effort": "low", "timeout_min": 30, "write": ["context/.runtime/**", "memory/workflows/{workflow}/**"] },
+    "builder:code-reviewer": { "role": "checker", "effort": "high" },
+    "builder:security-reviewer": { "role": "checker" },
+    "builder:warden": { "role": "checker", "effort": "low" },
+    "builder:verifier": { "role": "checker" },
+
+    "gimme-job:scout-lead": { "role": "coordinator" },
+    "gimme-job:analyst-lead": { "role": "coordinator" },
+    "gimme-job:writer-lead": { "role": "coordinator" },
+    "gimme-job:source-worker": { "role": "worker", "model": "haiku", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:mail-worker": { "role": "worker", "model": "haiku", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:signal-worker": { "role": "worker", "model": "haiku", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:script-worker": { "role": "worker", "model": "haiku", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:page-worker": { "role": "worker", "model": "haiku", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:extract-worker": { "role": "worker", "model": "haiku", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:evidence-worker": { "role": "worker", "model": "haiku", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:jd-evaluator": { "role": "worker", "model": "sonnet", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:gap-analyst": { "role": "worker", "model": "sonnet", "effort": "medium", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:resume-writer": { "role": "worker", "model": "sonnet", "effort": "high", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:layout-fixer": { "role": "worker", "model": "sonnet", "effort": "medium", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:fact-checker": { "role": "checker", "write": ["memory/resume/**", "memory/workflows/{workflow}/**"] },
+    "gimme-job:blind-judge": { "role": "checker", "effort": "high" },
+
+    "Explore": { "role": "worker", "model": "haiku", "timeout_min": 10, "write": [] },
+    "general-purpose": { "role": "worker", "model": "sonnet", "effort": "medium" },
+    "Plan": { "role": "checker", "model": "sonnet", "effort": "medium" }
+  },
+  "checkers": [
+    "researcher:skeptic",
+    "builder:code-reviewer", "builder:security-reviewer", "builder:warden", "builder:verifier",
+    "gimme-job:fact-checker", "gimme-job:blind-judge",
+    "Plan"
+  ],
+  "budgets": {
+    "_doc": "USD caps. At the cap, spawns stop and the boss asks Keshav. max_depth: boss 0, coordinator 1, worker 2, leaf 3.",
+    "workflow_usd": 30,
+    "worker_usd": 3,
+    "max_workers_per_workflow": 60,
+    "max_depth": 3
+  },
+  "retry": {
+    "_doc": "Attempt 2 of the same agent type on the same step climbs one model step. Past max_attempts: the step fails with a reason.",
+    "max_attempts": 2,
+    "escalate": ["haiku", "sonnet", "opus"]
+  },
+  "prices": {
+    "_doc": "USD per million tokens, from the Claude API model table (2026-11): Opus 5.5, Sonnet 5.5, Haiku 5.5. cache_write is 1.25x input (5-minute cache); Haiku cache_read assumed 0.1x input. Check before relying on cost numbers.",
+    "opus": { "input": 4, "output": 20, "cache_write": 5, "cache_read": 0.2 },
+    "sonnet": { "input": 2, "output": 10, "cache_write": 2.5, "cache_read": 0.1 },
+    "haiku": { "input": 0.1, "output": 0.5, "cache_write": 0.125, "cache_read": 0.01 },
+    "fable": { "input": 8, "output": 40, "cache_write": 10, "cache_read": 0.2 }
+  },
+  "capabilities": {
+    "research": { "lead": "boss:researcher", "skills": ["researcher:research"], "when": "research a topic, sources, prior art, papers, docs for a project" },
+    "design": { "lead": "boss:designer", "skills": ["researcher:architect", "researcher:decide", "researcher:validate"], "when": "architecture, ADRs, diagrams, deep-dives from research" },
+    "plan": { "lead": "boss:planner", "skills": ["researcher:plan", "researcher:publish", "researcher:board"], "when": "epics and tickets, GitHub Project with the design linked" },
+    "build": { "lead": "boss:executor", "skills": ["builder:build"], "when": "build an epic or tickets: branch, code, tests, PR, land" },
+    "review": { "lead": "boss:reviewer", "skills": ["builder:status"], "when": "review code, a PR, or verify a ticket" },
+    "jobs": { "lead": "gimme-job:scout-lead", "skills": ["gimme-job:run", "gimme-job:scan", "gimme-job:rank", "gimme-job:improve"], "when": "find jobs, rank them, rewrite the resume, judge it" }
+  }
+}

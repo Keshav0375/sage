@@ -1,6 +1,6 @@
 """Set one ticket's Status on the project's GitHub Project board. Deterministic, rerun-safe, no LLM.
 
-  python3 -I board_set.py --project-dir projects/<p> --ticket E0-T4 --status review
+  python3 -I board_set.py --project-dir context/<p> --ticket E0-T4 --status review
 
 Status keys follow the ticket frontmatter: todo, in_progress, review, done, blocked
 (board options: Backlog, In progress, In review, Done, Backlog).

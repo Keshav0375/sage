@@ -1,0 +1,49 @@
+{
+  "name": "boss",
+  "displayName": "Boss",
+  "version": "0.1.0",
+  "description": "The one front door and policy layer of sage: the boss routes to coordinators that run cheap workers under context/policy.json, with events, provenance, a resumable workflow lifecycle, KPI cards, the project registry and card, the builder ledger and ship gate, command guards, the budget guard, lazy MCP and the STE style.",
+  "author": {
+    "name": "Keshav"
+  },
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "sage_root": {
+      "type": "directory",
+      "title": "Sage root",
+      "description": "The sage repo (it holds context/ and memory/). Empty: two folders above this plugin.",
+      "required": false
+    },
+    "boss_mode": {
+      "type": "boolean",
+      "title": "Boss persona",
+      "description": "Add the boss section to the main loop's system prompt.",
+      "default": true
+    },
+    "enforce_main": {
+      "type": "boolean",
+      "title": "Enforce main tier",
+      "description": "Run the main loop on the model and effort in context/policy.json (main).",
+      "default": true
+    },
+    "board_days": {
+      "type": "number",
+      "title": "Board window (days)",
+      "description": "How many days of events the board and the KPI cards count.",
+      "default": 7
+    },
+    "guard_context_percent": {
+      "type": "number",
+      "title": "Context guard (%)",
+      "description": "Main-loop context fill at which the run state is saved and the session compacts by itself.",
+      "default": 50
+    },
+    "guard_window_percent": {
+      "type": "number",
+      "title": "Weekly token guard (%)",
+      "description": "Weekly token use at which the boss stops starting new work and keeps the last part of the week.",
+      "default": 90
+    }
+  }
+}

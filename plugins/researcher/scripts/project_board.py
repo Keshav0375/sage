@@ -1,7 +1,7 @@
 """Set up a project's GitHub Project board like the sage template (views, workflows, fields) and fill
 it from the epic and ticket files. Deterministic and rerun-safe; no LLM.
 
-  python3 -I project_board.py --project-dir projects/<p> --owner <login> --template <number>
+  python3 -I project_board.py --project-dir context/<p> --owner <login> --template <number>
           [--title <title>] [--close-old] [--dry-run]
 
 1. Board: reuse epic/README.md github.board_number when it is set and open; else copy the template

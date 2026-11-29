@@ -1,15 +1,20 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "hq",
-  "description": "Keshav's harness: brain (registry, context, guards, routing), researcher and builder agents, traces.",
+  "description": "Keshav's software factory: boss (front door, policy, registry, ledger, guards), factory principles, researcher, builder and gimme-job agents, traces, status band.",
   "owner": {
     "name": "Keshav"
   },
   "plugins": [
     {
-      "name": "brain",
-      "source": "./plugins/brain",
-      "description": "Project registry and tracker context, guards, model routing (main loop Opus, subagents Sonnet), lazy MCP, STE output style."
+      "name": "boss",
+      "source": "./plugins/boss",
+      "description": "The one front door and policy layer: the boss routes to coordinators that run cheap workers under context/policy.json, with events, provenance, a resumable workflow lifecycle, KPI cards, the project registry, the builder ledger and ship gate, command guards and the budget guard."
+    },
+    {
+      "name": "factory",
+      "source": "./plugins/factory",
+      "description": "The software-factory skill: portable rules for any agent harness (deciders vs workers, bounded cost, no self-certified success, events, provenance, lifecycle, KPIs)."
     },
     {
       "name": "researcher",

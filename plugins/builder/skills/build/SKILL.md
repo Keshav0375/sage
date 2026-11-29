@@ -5,9 +5,9 @@ description: The builder's autonomous main loop for a project — takes ticket f
 
 # /builder:build
 
-You are the main loop (Opus). Load `brain:pipeline`, `brain:layout` and `builder:engineering`.
+You are the loop's decider: `boss:executor` under the boss, or the main loop in a direct run. Load `boss:pipeline`, `boss:layout` and `builder:engineering`.
 You orchestrate and decide; subagents do every task. You never edit project code, run the tests
-or write reports yourself. Per-ticket files live in `projects/.runtime/builder/<p>/<ticket>/`.
+or write reports yourself. Per-ticket files live in `context/.runtime/builder/<p>/<ticket>/`.
 Scripts: `${CLAUDE_PLUGIN_ROOT}/scripts/` (`board_set.py`, `pr_land.py`).
 
 **You run without Keshav, to the end.** The ticket files, the arch and `builder:engineering` are
@@ -25,7 +25,7 @@ fetch → research → plan → build (tests first) → check (review, security,
 Keep at most **2 tickets in the build steps** (fetch to ship) and any number landing in the
 background. One check wave at a time when both tickets reach it together.
 
-## The ledger (the brain mod enforces it)
+## The ledger (the boss mod enforces it)
 - **Prompt header.** Every builder agent prompt starts with these lines, or the spawn is refused:
   ```
   project: <p>
@@ -43,22 +43,22 @@ background. One check wave at a time when both tickets reach it together.
   all fresh for HEAD.
 - **Ship gate.** `git push` and `gh pr create` from a ticket worktree are refused unless
   `verdict.md` is `GREEN` for HEAD. A commit after GREEN needs new checks.
-- **Models.** Every builder agent runs on Sonnet, fix loops too (Keshav's rule: Opus only for
-  reasoning and research). When a fix loop repeats, you (Opus) write a sharper fix list instead of
-  a bigger model.
+- **Models.** Tiers come from `context/policy.json` (the boss mod enforces them): workers on
+  Sonnet or Haiku, checkers on Sonnet. The second attempt of an agent on one ticket climbs one model
+  step. Before that, write a sharper fix list: most repeats are vague fix lists, not weak models.
 - **Ticket writes.** Change ticket frontmatter (`status`, `branch`, `pr`, `issue`) only with
-  `mcp__brain__ticket_update`.
+  `mcp__boss__ticket_update`.
 - **Board.** After every `ticket_update` of `status`, run
-  `python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/board_set.py --project-dir projects/<p> --ticket <key> --status <status>`.
-- **Resume.** `mcp__brain__run_status <project>` shows each open ticket's step from the files and
+  `python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/board_set.py --project-dir context/<p> --ticket <key> --status <status>`.
+- **Resume.** `mcp__boss__run_status <project>` shows each open ticket's step from the files and
   git on disk. Continue from that step; do not redo a step whose report is fresh. Record the run
-  state with `mcp__brain__run_update` at every step boundary (goal, step, next).
+  state with `mcp__boss__run_update` at every step boundary (goal, step, next).
 
 ## 0. Orient
 - On macOS, start `caffeinate -ims -t 86400` with Bash `run_in_background: true` at the start of a
   run (and again after 24 h). A sleeping Mac cuts every running agent mid-reply ("computer went to
   sleep") and each one needs a resume; it also leaves Docker hung.
-- `mcp__brain__where <project>` and `mcp__brain__run_status <project>`.
+- `mcp__boss__where <project>` and `mcp__boss__run_status <project>`.
 - Read the ticket frontmatter of the epic. Tickets `todo` whose `depends_on` are all `done` are
   **ready**. A dependency in `review` (PR open, landing) is also enough when the next ticket can
   stack on its branch; prefer to wait for the merge when it is minutes away.
@@ -111,7 +111,7 @@ three calls per message: larger batches often time out in the action-safety chec
 sent again.
 
 Resume note: a `SendMessage` to a builder agent must start with the same `project:`, `ticket:`,
-`worktree:` and `mode:` lines as a spawn, or the brain mod refuses the resume. Never start a line
+`worktree:` and `mode:` lines as a spawn, or the boss mod refuses the resume. Never start a line
 with `Ticket:` (capital T) inside a prompt; write `Ticket file:`.
 
 In parallel:
@@ -148,7 +148,7 @@ accepted out-of-scope items.
    real conflict comes back from the lander as `CONFLICT` and goes through a fix loop.
    `ticket_update` `status: review`, `pr: <url>`, and the board.
 2. Start the lander with Bash `run_in_background: true`:
-   `python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/pr_land.py --pr <url> --project-dir projects/<p> --ticket <key> --out projects/.runtime/builder/<p>/<key>/land.md`
+   `python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/pr_land.py --pr <url> --project-dir context/<p> --ticket <key> --out context/.runtime/builder/<p>/<key>/land.md`
 3. **Do not wait.** Go to step 0 and start the next ready ticket.
 4. When the lander exits (you are woken), read the first lines of `land.md`:
    - `MERGED` → `ticket_update status: done` (the lander already moved the card to Done). Tickets

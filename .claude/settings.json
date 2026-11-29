@@ -8,7 +8,8 @@
     "pr": ""
   },
   "enabledPlugins": {
-    "brain@hq": true,
+    "boss@hq": true,
+    "factory@hq": true,
     "researcher@hq": true,
     "builder@hq": true,
     "observe@hq": true,

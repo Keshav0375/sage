@@ -182,7 +182,7 @@
                   "W6"
                 ]
               },
-              "description": "Scanner waves to run (see projects/gimme-job/providers.md)"
+              "description": "Scanner waves to run (see context/gimme-job/providers.md)"
             },
             "max_jobs_per_target": {
               "type": "integer",

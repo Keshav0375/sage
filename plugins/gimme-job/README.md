@@ -11,7 +11,7 @@ new version, gates it, and loops with a blind judge until it scores **8.5+**. No
   → cards in chat + link to memory/resume/versions/v{n}/resume-v{n}.pdf
 ```
 
-The plan behind this plugin: [`projects/gimme-job/plan.md`](../../projects/gimme-job/plan.md). Source list: [`providers.md`](../../projects/gimme-job/providers.md).
+The plan behind this plugin: [`context/gimme-job/plan.md`](../../context/gimme-job/plan.md). Source list: [`providers.md`](../../context/gimme-job/providers.md).
 
 ## Commands
 | Command | What it does |
@@ -77,7 +77,7 @@ last line is less than `layout.min_last_line_fill` (0.80) full, text runs past t
 changes words only until the gate passes, then reads that image.
 
 ## Writing style
-Every agent report and resume line follows ASD-STE100 (`plugins/brain/output-styles/ste.md`): active voice, simplest words,
+Every agent report and resume line follows ASD-STE100 (`plugins/boss/output-styles/ste.md`): active voice, simplest words,
 one term per thing. The blind judge is the only agent without it (it must stay neutral).
 
 ## Before you commit
