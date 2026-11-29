@@ -525,7 +525,9 @@ export const register: Register = (on, options) => {
     const r = yield* next(step)
     const usage = usageOfStep(r as unknown as { usage?: Record<string, number> })
     if (usage && S.policy) {
-      const usd = usdOf(S.policy.prices, String(step.model), usage)
+      // Price by the model that answered (usage.model), else the one requested.
+      const answered = (r as unknown as { usage?: { model?: string } })?.usage?.model
+      const usd = usdOf(S.policy.prices, String(answered || step.model), usage)
       const wf = await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active))
       if (live) {
         live.usd += usd
