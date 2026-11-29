@@ -9,6 +9,7 @@ declare module 'claude-code' {
       band: Shaped<BossBand | null>
       cards: Shaped<Record<string, BossCard>>
       board: Shaped<BossBoard | null>
+      cmd: Shaped<Record<string, BossCard[]>>
     }
   }
 }

@@ -34,6 +34,8 @@ const KPI_TOOL = 'mcp__boss__kpi'
 const bandAtom = atom({ plugin: 'boss', key: 'band' } as const, null as BossBand | null, { shape: 'band-1' })
 const cardsAtom = atom({ plugin: 'boss', key: 'cards' } as const, {} as Record<string, BossCard>, { shape: 'cards-1' })
 const boardAtom = atom({ plugin: 'boss', key: 'board' } as const, null as BossBoard | null, { shape: 'board-1' })
+// Cards of the last /kpi run per argument, drawn in place of the command's output row.
+const cmdAtom = atom({ plugin: 'boss', key: 'cmd' } as const, {} as Record<string, BossCard[]>, { shape: 'cmd-1' })
 
 type Live = AgentRec & { workflow?: string; resolved: Resolved; timedOut?: boolean; overBudget?: boolean }
 
@@ -381,6 +383,7 @@ export const register: Register = (on, options) => {
     S.active = typeof saved === 'string' ? saved : undefined
     for (const t of TOOLS) await $.tool.register(t)
     await $.command.register({ name: 'sage-board', description: 'Open the sage KPI board pane' })
+    await $.command.register({ name: 'kpi', description: 'Draw sage KPI cards in the chat', argumentHint: `[${[...CARD_KINDS, 'all'].join('|')}] [workflow id]` })
     $.clock.every(5_000, () => flush($))
     $.clock.every(30_000, () => sweepTimeouts($))
     $.clock.every(60_000, () => refreshBoard($))
@@ -816,6 +819,32 @@ export const register: Register = (on, options) => {
     const r = await next(e)
     if (e.tool.startsWith('mcp__') && !e.tool.startsWith('mcp__boss__')) return { ...r, isDeferred: true }
     return r
+  })
+
+  // /kpi [card|all] [workflow]: the cards are drawn in the chat in place of the command's row;
+  // the row's text (what the model reads) is the same numbers as plain text.
+  on('command.run', { command: 'kpi' }, async ($, e) => {
+    const [kind = 'overview', wfId] = String(e.args ?? '').trim().split(/\s+/).filter(Boolean)
+    const k = computeKpis(await recentEvents($, S.boardDays), 10)
+    const wf = await getWf($, wfId ?? S.active)
+    const kinds = kind === 'all' ? [...CARD_KINDS] : (CARD_KINDS as readonly string[]).includes(kind) ? [kind] : ['overview']
+    const cards = kinds.filter((x) => x !== 'workflow' || wf).map((x) => cardFor(x, k, wf))
+    await update($, cmdAtom, (all) => ({ ...all, [String(e.args ?? '').trim()]: cards }))
+    return { text: cards.map(cardText).join('\n\n') }
+  })
+
+  on('ui.render', { component: 'CommandOutput' }, async ($, e, next) => {
+    if (e.props.command !== 'kpi' || e.props.isErrored) return next(e)
+    const cards = (await read($, cmdAtom))[e.props.args.trim()]
+    if (!cards?.length) return next(e)
+    const { Box } = $.ui.resolve(e)
+    const cols = e.viewport?.columns ?? 80
+    const w = cards.length > 1 && cols >= 100 ? Math.floor(cols / 2) - 2 : cols - 2
+    return (
+      <Box flexDirection="row" flexWrap="wrap" gap={1}>
+        {cards.map((c) => drawCard($, e, c, w))}
+      </Box>
+    )
   })
 
   on('command.run', { command: 'sage-board' }, async ($) => {

@@ -24,6 +24,7 @@ The vocabulary and the envelope are in
 `budget.exceeded`. An event never holds a secret, tool output or file content; it holds a path.
 
 ## See it
-- In chat: `mcp__boss__kpi` draws a card (overview, workflow, cost, workers, policy, failures).
+- In chat: type `/kpi [overview|workflow|cost|workers|policy|failures|all]`, or the boss calls
+  `mcp__boss__kpi`; both draw the card in the chat.
 - Beside the chat: `/sage-board` opens the board pane.
 - In a browser: `python3 plugins/boss/scripts/board.py` writes `memory/kpi/board.html`.

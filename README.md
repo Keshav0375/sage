@@ -47,7 +47,9 @@ the work branch, failure memory, a scope gate, bounded cost, a plugin catalog, r
 ```
 
 The boss starts a workflow, briefs coordinators, records each verified step and shows cards
-(`mcp__boss__kpi`). `/sage-board` opens every KPI in a pane; `python3 plugins/boss/scripts/board.py`
+(`mcp__boss__kpi`). You can draw them yourself at any time: `/kpi` (overview), `/kpi cost`,
+`/kpi workflow`, `/kpi workers`, `/kpi policy`, `/kpi failures`, or `/kpi all`. The cards draw in
+the chat in place of the command's output, on the terminal, desktop, VS Code and mobile. `/sage-board` opens every KPI in a pane; `python3 plugins/boss/scripts/board.py`
 writes the same board as HTML. A dead session loses nothing: the next one resumes from
 `memory/workflows/<id>/workflow.json`.
 
