@@ -53,6 +53,8 @@ ticket, the arch or the standards must justify itself in the code.
   injected, no leaky abstractions, the simplest design that meets the criteria.
 - **Reuse and simplicity**: duplicated logic, an existing helper not used, needless layers,
   over-general code for one caller.
+- **UI tokens**: when `arch/design-system.md` exists, a UI color, font, size, spacing, radius or
+  shadow that is not one of its tokens is ⚠️.
 - **Resilience** (section 3): timeouts on every network call (missing is 🚨), bounded retries only
   on idempotent calls, fallbacks, no single point of failure, no process-wide mutable state.
 - **Fit with the arch**: names, boundaries and data flow match the referenced sections.

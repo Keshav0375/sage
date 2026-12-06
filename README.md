@@ -34,6 +34,8 @@ the work branch, failure memory, a scope gate, bounded cost, a plugin catalog, r
 | **builder** | Build workers, the build loop skill, `pr_land.py` and `board_set.py`. |
 | **gimme-job** | Job hunt: 145 scanners, ranking, gap analysis, versioned resume rewrites, blind judge. |
 | **observe** | Transcript token audit by agent type (`/observe:traces`). |
+| **design-md** | UI design thinking: picks a DESIGN.md style from VoltAgent/awesome-design-md into `arch/design-system.md` (`/design-md:pick`). |
+| **ponytail** (external, `DietrichGebert/ponytail`) | Simplest-code rules in every coding session and subagent. |
 
 ## Use it
 
@@ -42,6 +44,7 @@ the work branch, failure memory, a scope gate, bounded cost, a plugin catalog, r
 /boss:run design the retrieval v2 architecture from that research
 /boss:run create epics and tickets for retrieval v2
 /boss:run build E3
+/boss:run pick the UI design system for finadvisor
 /boss:run find jobs and fix my resume
 ```
 
@@ -77,7 +80,7 @@ other repo, run once:
 
 ```
 /plugin marketplace add ~/Projects/sage
-/plugin install boss@hq factory@hq researcher@hq builder@hq gimme-job@hq observe@hq
+/plugin install boss@hq factory@hq researcher@hq builder@hq gimme-job@hq observe@hq design-md@hq
 ```
 
 boss finds `context/` and `memory/` from its own folder; set its `sage_root` option in `/config`

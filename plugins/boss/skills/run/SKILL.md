@@ -23,11 +23,16 @@ Decide the steps and their owners from the routing table:
 |---|---|---|
 | research X | `boss:researcher` | `context/<p>/library/research/<round>/synthesis.md` |
 | design / architecture | `boss:designer` | `context/<p>/arch/` |
+| UI look and feel, design system | `boss:designer` with `/design-md:pick` | `context/<p>/arch/design-system.md` |
 | epics and tickets | `boss:planner` | `context/<p>/epic/` + GitHub Project |
 | build epic or tickets | `boss:executor` | PRs, landed green |
 | review | `boss:reviewer` | verdict file |
 | jobs, resume | `gimme-job:scout-lead`, `analyst-lead`, `writer-lead` (follow `gimme-job:run`) | `memory/resume/` |
 | anything else | the lead the catalog names; none fits → say so and propose a plugin | |
+
+Coding steps run in ponytail mode: its hooks load the simplest-code rules into the main loop and
+every subagent. The arch, the acceptance criteria and `builder:engineering` (tests, config,
+timeouts, security) win over it. UI steps code to `arch/design-system.md` when it exists.
 
 Then `mcp__boss__workflow_start` with:
 - `goal`: one sentence, the result Keshav wants.

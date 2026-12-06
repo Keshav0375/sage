@@ -35,6 +35,11 @@
       "name": "gimme-job",
       "source": "./plugins/gimme-job",
       "description": "Job hunt loop: 145 in-house scanners + Composio job APIs + Gmail alerts, A-H ranking, gap analysis, versioned resume rewrites with a fact gate, blind-judge loop to 8.5+."
+    },
+    {
+      "name": "design-md",
+      "source": "./plugins/design-md",
+      "description": "UI design thinking: pick a DESIGN.md style from VoltAgent/awesome-design-md and save it as the binding arch/design-system.md."
     }
   ]
 }

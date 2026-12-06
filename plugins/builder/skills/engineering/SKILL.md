@@ -15,6 +15,11 @@ not say. A violation is a finding like any other.
 - Errors are typed or explicit. Never swallow an exception; log it with context or return it.
 - Pure logic stays separate from I/O, so the logic has fast unit tests.
 - Reuse the repo's existing helpers before adding new ones.
+- Simplest code (ponytail): no code the ticket does not need, stdlib and existing code before new
+  code, no abstraction with one caller. It never removes what these standards require: tests,
+  config knobs, timeouts, retries, security checks.
+- UI: when `arch/design-system.md` exists, every color, font, size, spacing, radius and shadow
+  comes from its tokens. No other values in UI code.
 
 ## 2. Configuration knobs (one place)
 - Every tunable value (timeouts, retries, limits, batch sizes, model names, URLs, feature flags,

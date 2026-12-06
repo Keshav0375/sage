@@ -1,0 +1,8 @@
+{
+  "name": "design-md",
+  "displayName": "design-md",
+  "version": "0.1.0",
+  "description": "UI look and feel from VoltAgent/awesome-design-md: pick a DESIGN.md style for a project and save it as the binding arch/design-system.md that builder agents code to.",
+  "author": { "name": "Keshav" },
+  "license": "MIT"
+}
