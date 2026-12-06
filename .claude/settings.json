@@ -13,7 +13,6 @@
     "researcher@hq": true,
     "builder@hq": true,
     "observe@hq": true,
-    "time@hq": true,
     "gimme-job@hq": true
   },
   "extraKnownMarketplaces": {

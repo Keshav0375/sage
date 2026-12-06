@@ -34,7 +34,6 @@ the work branch, failure memory, a scope gate, bounded cost, a plugin catalog, r
 | **builder** | Build workers, the build loop skill, `pr_land.py` and `board_set.py`. |
 | **gimme-job** | Job hunt: 145 scanners, ranking, gap analysis, versioned resume rewrites, blind judge. |
 | **observe** | Transcript token audit by agent type (`/observe:traces`). |
-| **time** (`plugins/ui`) | Status band: clock, tokens, cost, context, rate limits. |
 
 ## Use it
 
@@ -78,7 +77,7 @@ other repo, run once:
 
 ```
 /plugin marketplace add ~/Projects/sage
-/plugin install boss@hq factory@hq researcher@hq builder@hq gimme-job@hq observe@hq time@hq
+/plugin install boss@hq factory@hq researcher@hq builder@hq gimme-job@hq observe@hq
 ```
 
 boss finds `context/` and `memory/` from its own folder; set its `sage_root` option in `/config`

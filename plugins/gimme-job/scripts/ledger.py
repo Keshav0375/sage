@@ -67,12 +67,26 @@ def _source_of(tool: str, tin: dict) -> str:
     return tool
 
 
+def _is_gimme_job_call(tool: str, tin: dict) -> bool:
+    """True for calls that belong to a gimme-job run. Other sessions' calls stay out of the ledger,
+    so a run folder committed to git does not change on every tool call."""
+    if tool.startswith(("mcp__composio__", "mcp__Gmail__", "mcp__plugin_gimme-job")):
+        return True
+    if tool == "Bash":
+        return "gimme-job" in (tin or {}).get("command", "")
+    if tool in ("Agent", "Task"):
+        return str((tin or {}).get("subagent_type", "")).startswith("gimme-job:")
+    return False
+
+
 def hook_record(event: dict) -> None:
     path = _ledger_path()
-    if not path:
+    if not path or (path.parent / "DONE").exists():
         return
     tool = event.get("tool_name", "")
     tin = event.get("tool_input", {}) or {}
+    if not _is_gimme_job_call(tool, tin):
+        return
     status, reason = _classify(event.get("tool_response", ""))
     row = {"ts": time.time(), "tool": tool, "source": _source_of(tool, tin), "status": status, "reason": reason}
     if tool.startswith("mcp__composio__") and "MULTI_EXECUTE" in tool:
