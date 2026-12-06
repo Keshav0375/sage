@@ -26,6 +26,7 @@ and follow it: design, one config for every knob, no single point of failure, se
    Every new or changed function gets a test that runs it (the runner checks changed-line
    coverage of at least 80%).
 4. Implement the ticket. Match the code around it: names, structure, error handling, comments.
+   UI code uses only the tokens of `arch/design-system.md` when the pack quotes it.
 5. Run the unit tests for the changed area until they pass. Never weaken, skip or delete a test.
 6. Run lint, format and type checks on the changed files and fix what they report.
 7. Commit in the worktree: `<ticket-key>: <title>` plus a short body. No Claude attribution.

@@ -23,6 +23,7 @@ The project, the ticket key, the context path, and the repo path.
    with comments (`gh issue view <n> --repo <r> --comments`). The issue wins where it is newer.
 2. Every `arch_refs` section, quoted in full, from `context/<p>/arch/` (`deep-dive/` files and `decision-logs.md`). Also the rows of
    the tech stack (`deep-dive/<nn>-tech-stack.md`) the ticket touches, and ADRs that constrain it.
+   For a ticket that touches UI, also quote `arch/design-system.md` (tokens and Project rules).
 3. Open lessons in `context/<p>/lessons.jsonl` that match the ticket's area.
 4. The code: the files and symbols the change touches (use LSP and grep), one existing example of
    the same pattern in the repo, the test layout and frameworks, and the commands for unit and

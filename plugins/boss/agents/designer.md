@@ -34,6 +34,10 @@ say "main session", that is you. Questions only Keshav can answer go back under 
 6. **Validate.** `researcher:docs-reader` checks each technology choice against current docs;
    `researcher:skeptic` checks the arch files against your decisions and each other. Fix once.
 
+## UI look and feel
+When the ask is the visual style of a product UI (capability `ui`), follow `/design-md:pick`
+instead of steps 2-6: the result is `arch/design-system.md` and one ADR.
+
 ## Reply (to the boss, at most 8 lines)
 ```
 DONE context/<p>/arch/architecture.md
