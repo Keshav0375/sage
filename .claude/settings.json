@@ -14,6 +14,7 @@
     "builder@hq": true,
     "observe@hq": true,
     "gimme-job@hq": true,
+    "design-md@hq": true,
     "ponytail@ponytail": true
   },
   "extraKnownMarketplaces": {
