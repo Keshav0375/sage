@@ -1,5 +1,7 @@
 # harness runtime: builder ledger, worktrees, context packs, drafts. Local only.
 context/.runtime/
+# old layout (before the boss redesign): plugins installed from an older copy may still write here
+projects/
 
 # raw downloads (PDF, HTML, ZIP) agents fetched; the library index and research notes are committed
 context/*/library/files/

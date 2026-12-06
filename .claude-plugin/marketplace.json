@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "hq",
-  "description": "Keshav's software factory: boss (front door, policy, registry, ledger, guards), factory principles, researcher, builder and gimme-job agents, traces, status band.",
+  "description": "Keshav's software factory: boss (front door, policy, registry, ledger, guards), factory principles, researcher, builder and gimme-job agents, traces.",
   "owner": {
     "name": "Keshav"
   },
@@ -30,11 +30,6 @@
       "name": "observe",
       "source": "./plugins/observe",
       "description": "Tool and subagent traces for later analysis."
-    },
-    {
-      "name": "time",
-      "source": "./plugins/ui",
-      "description": "Status band above the prompt: clock, today's and all-time tokens and cost, context use, rate limits."
     },
     {
       "name": "gimme-job",
