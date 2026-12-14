@@ -7,6 +7,8 @@ export type Price = { input: number; output: number; cache_write: number; cache_
 
 export type RoleSpec = {
   model?: string
+  /** Highest model a brief may ask for (`model:` line); defaults to `model`. */
+  max_model?: string
   effort?: Effort
   max_concurrent: number
   timeout_min: number
@@ -37,6 +39,7 @@ export type Resolved = {
   type: string
   role: Role
   model?: string
+  max_model?: string
   effort?: Effort
   max_concurrent: number
   timeout_min: number
@@ -75,6 +78,8 @@ function roleSpec(raw: unknown, d: RoleSpec): RoleSpec {
   }
   const model = str(r.model) ?? d.model
   if (model) spec.model = model
+  const maxModel = str(r.max_model) ?? d.max_model
+  if (maxModel) spec.max_model = maxModel
   const effort = effortOf(r.effort) ?? d.effort
   if (effort) spec.effort = effort
   const write = 'write' in r ? strs(r.write) : d.write
@@ -92,6 +97,7 @@ export function parsePolicy(text: string): Policy {
     if (!role || role === 'boss') continue
     const spec: AgentSpec = { role }
     if (str(a.model)) spec.model = str(a.model)
+    if (str(a.max_model)) spec.max_model = str(a.max_model)
     if (effortOf(a.effort)) spec.effort = effortOf(a.effort)
     if ('max_concurrent' in a) spec.max_concurrent = num(a.max_concurrent, 0)
     if ('timeout_min' in a) spec.timeout_min = num(a.timeout_min, 15)
@@ -159,6 +165,8 @@ export function resolveAgent(p: Policy, type: string): Resolved {
   }
   const model = a?.model ?? base.model
   if (model) out.model = model
+  const maxModel = a?.max_model ?? base.max_model
+  if (maxModel) out.max_model = maxModel
   const effort = a?.effort ?? base.effort
   if (effort) out.effort = effort
   const write = a?.write ?? base.write
@@ -172,6 +180,10 @@ export function bossAsParent(p: Policy): Resolved {
 }
 
 /** One step up the escalation ladder; the same model at the top or when unknown. */
+const MODEL_RANK = ['haiku', 'sonnet', 'opus']
+/** Rank of a model alias or id; -1 when unknown (an unknown ask is ignored). */
+const rank = (m: string | undefined): number => (m ? MODEL_RANK.findIndex((x) => m.includes(x)) : -1)
+
 export function escalate(p: Policy, model: string | undefined): string | undefined {
   if (!model) return model
   const i = p.retry.escalate.findIndex((m) => model.includes(m))
@@ -185,6 +197,8 @@ export type SpawnInput = {
   runningChildren: number
   attempt: number
   workflow?: { status: string; workers: number; usd: number }
+  /** Model and effort the brief asks for, from the task (`model:` / `effort:` header lines). */
+  want?: { model?: string; effort?: Effort }
 }
 
 export type SpawnDecision = { deny: Deny } | { model?: string; effort?: Effort; deadlineMin: number; role: Role; escalated: boolean; depth: number }
@@ -208,10 +222,15 @@ export function decideSpawn(p: Policy, s: SpawnInput): SpawnDecision {
   }
   if (s.attempt > p.retry.max_attempts) return { deny: { rule: 'retry-limit', reason: `Attempt ${s.attempt} of ${s.child} passes the retry limit ${p.retry.max_attempts}. Mark the step failed with the reason, or ask the user.` } }
   const escalated = s.attempt > 1
-  const model = escalated ? escalate(p, c.model) : c.model
+  const ceiling = c.max_model ?? c.model
+  const asked = s.want?.model && rank(s.want.model) >= 0 && rank(s.want.model) <= rank(ceiling) ? s.want.model : c.model
+  // the retry ladder (policy retry.escalate) caps how far a retry climbs
+  const model = escalated ? escalate(p, asked) : asked
   const out: SpawnDecision = { deadlineMin: c.timeout_min, role: c.role, escalated, depth }
   if (model) out.model = model
-  if (c.effort) out.effort = c.effort
+  // a brief may set any effort up to high; higher needs the policy default
+  const effort = s.want?.effort && EFFORTS.indexOf(s.want.effort) <= Math.max(EFFORTS.indexOf('high'), EFFORTS.indexOf(c.effort ?? 'low')) ? s.want.effort : c.effort
+  if (effort) out.effort = effort
   return out
 }
 
@@ -269,13 +288,15 @@ export function decideTool(t: ToolInput): { deny?: Deny; timedOut?: boolean } {
 }
 
 /** The machine-read header of a brief: `workflow:`, `step:`, `attempt:` lines at the top. */
-export function parseBrief(prompt: string): { workflow?: string; step?: string; attempt?: number } {
-  const out: { workflow?: string; step?: string; attempt?: number } = {}
+export function parseBrief(prompt: string): { workflow?: string; step?: string; attempt?: number; model?: string; effort?: Effort } {
+  const out: { workflow?: string; step?: string; attempt?: number; model?: string; effort?: Effort } = {}
   for (const line of String(prompt).split('\n').slice(0, 8)) {
     for (const part of line.split(/\s{2,}|\t/)) {
-      const m = part.trim().match(/^(workflow|step|attempt):\s*(\S+)/)
+      const m = part.trim().match(/^(workflow|step|attempt|model|effort):\s*(\S+)/)
       if (!m) continue
       if (m[1] === 'attempt') out.attempt = Math.max(1, parseInt(m[2], 10) || 1)
+      else if (m[1] === 'model') { if (rank(m[2]) >= 0) out.model = m[2] }
+      else if (m[1] === 'effort') { const e = effortOf(m[2]); if (e) out.effort = e }
       else out[m[1] as 'workflow' | 'step'] = m[2]
     }
   }

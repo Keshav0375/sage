@@ -97,4 +97,24 @@ test('the brief header gives workflow, step and attempt', () => {
   expect(parseBrief('workflow: wf-1   step: research   attempt: 2\nrole: x\ngoal: y')).toEqual({ workflow: 'wf-1', step: 'research', attempt: 2 })
   expect(parseBrief('workflow: wf-1\nstep: design')).toEqual({ workflow: 'wf-1', step: 'design' })
   expect(parseBrief('just do it')).toEqual({})
+  expect(parseBrief('workflow: wf-1  step: s  attempt: 1\nmodel: haiku\neffort: low')).toEqual({ workflow: 'wf-1', step: 's', attempt: 1, model: 'haiku', effort: 'low' })
+  expect(parseBrief('model: gpt-9\neffort: huge')).toEqual({})
+})
+
+test('a brief routes model and effort by task, never past max_model', () => {
+  const Q = parsePolicy(JSON.stringify({
+    roles: { worker: { model: 'sonnet', effort: 'low' }, coordinator: { model: 'opus' } },
+    agents: { 'x:arch': { role: 'worker', max_model: 'opus' }, 'x:scout': { role: 'worker' } },
+    retry: { escalate: ['haiku', 'sonnet'] },
+  }))
+  const coord = resolveAgent(Q, 'x:coord-unknown')
+  const boss = bossAsParent(Q)
+  const spawn = (child: string, want: object, attempt = 1) => decideSpawn(Q, { child, parent: { ...coord, may_spawn: ['worker'] }, parentDepth: 1, runningChildren: 0, attempt, want })
+  expect(spawn('x:scout', { model: 'haiku', effort: 'medium' })).toMatchObject({ model: 'haiku', effort: 'medium' })
+  expect(spawn('x:scout', { model: 'opus' })).toMatchObject({ model: 'sonnet' })
+  expect(spawn('x:arch', { model: 'opus' })).toMatchObject({ model: 'opus' })
+  expect(spawn('x:scout', { effort: 'max' })).toMatchObject({ effort: 'low' })
+  expect(spawn('x:scout', {}, 2)).toMatchObject({ model: 'sonnet', escalated: true })
+  expect(spawn('x:scout', { model: 'haiku' }, 2)).toMatchObject({ model: 'sonnet' })
+  expect(boss.type).toBeDefined()
 })

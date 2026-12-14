@@ -1,6 +1,6 @@
 {
   "_doc": "The one policy of sage. The boss mod (plugins/boss) enforces it on every spawn, model request and tool call. Roles give defaults; agents override. Decision order: plugins/factory/skills/software-factory/references/policy.md. Change a number here and the next spawn follows it, with no prompt edit. Bump version when you change a rule.",
-  "version": 2,
+  "version": 3,
   "main": {
     "_doc": "The boss: the main loop. It decides and routes. It spawns coordinators, plus Explore for a quick search.",
     "model": "opus",
@@ -116,7 +116,8 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
-      ]
+      ],
+      "max_model": "opus"
     },
     "researcher:reference-scout": {
       "role": "worker",
@@ -129,7 +130,8 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
-      ]
+      ],
+      "max_model": "opus"
     },
     "researcher:paper-scout": {
       "role": "worker",
@@ -143,7 +145,8 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
-      ]
+      ],
+      "max_model": "opus"
     },
     "researcher:solution-architect": {
       "role": "worker",
@@ -154,7 +157,8 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
-      ]
+      ],
+      "max_model": "opus"
     },
     "researcher:arch-writer": {
       "role": "worker",
@@ -190,7 +194,8 @@
     "researcher:skeptic": {
       "role": "checker",
       "model": "sonnet",
-      "effort": "high"
+      "effort": "high",
+      "max_model": "opus"
     },
     "builder:fetcher": {
       "role": "worker",
@@ -382,18 +387,17 @@
   ],
   "budgets": {
     "_doc": "USD caps. At the cap, spawns stop and the boss asks Keshav. max_depth: boss 0, coordinator 1, worker 2, leaf 3.",
-    "workflow_usd": 30,
+    "workflow_usd": 90,
     "worker_usd": 3,
     "max_workers_per_workflow": 60,
     "max_depth": 3
   },
   "retry": {
-    "_doc": "Attempt 2 of the same agent type on the same step climbs one model step. Past max_attempts: the step fails with a reason.",
+    "_doc": "A real retry (an earlier agent of the same type on the same step failed or timed out) climbs one model step, never past sonnet and never past the agent's max_model. Past max_attempts: the step fails with a reason.",
     "max_attempts": 2,
     "escalate": [
       "haiku",
-      "sonnet",
-      "opus"
+      "sonnet"
     ]
   },
   "prices": {
@@ -482,5 +486,6 @@
       ],
       "when": "find jobs, rank them, rewrite the resume, judge it"
     }
-  }
+  },
+  "_doc_routing": "Task-based routing: a brief may add `model: <haiku|sonnet|opus>` and `effort: <low..high>` header lines. The mod honors them up to the agent's max_model (default: its policy model). Pick by the task: haiku for fetch/format, sonnet for most work, opus only for hard reasoning."
 }

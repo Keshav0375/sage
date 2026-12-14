@@ -2,6 +2,8 @@ workflow: {workflow id}
 step: {step id}
 attempt: {1}
 role: {worker agent type}
+model: {haiku | sonnet | opus — pick by the task: haiku fetch/format, sonnet most work, opus hard reasoning; capped by the agent's max_model}
+effort: {low | medium | high — by the task}
 budget: {usd} usd / {minutes} min
 goal: {one sentence: the result, not the method}
 inputs:

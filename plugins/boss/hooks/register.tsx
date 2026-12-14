@@ -481,6 +481,7 @@ export const register: Register = (on, options) => {
     const running = [...S.agents.values()].filter((a) => a.status === 'running' && (a.parent ?? 'boss') === parentKey).length
     const d = decideSpawn(p, {
       child: type, parent, parentDepth: parentLive?.depth ?? 0, runningChildren: running, attempt,
+      want: { model: brief.model, effort: brief.effort },
       workflow: wf ? { status: wf.status, workers: workerCount(wf), usd: wf.usd } : undefined,
     })
     if ('deny' in d) {
