@@ -57,6 +57,14 @@ def record(event: dict) -> dict:
         response = event.get("tool_response")
         if isinstance(response, dict):
             row["ok"] = not (response.get("is_error") or response.get("isError") or response.get("error"))
+    if name == "PostToolUseFailure":
+        row["tool"] = event.get("tool_name")
+        row["ok"] = False
+        row["error"] = str(event.get("error") or "")[:160]
+    if name == "SubagentStart":
+        row["model"] = event.get("model")
+    if name in ("SessionStart", "SessionEnd", "PreCompact"):
+        row["reason"] = event.get("source") or event.get("reason") or event.get("trigger")
     return row
 
 

@@ -3,7 +3,7 @@
 export const EVENT_TYPES = [
   'workflow.started', 'workflow.step', 'workflow.completed', 'workflow.failed', 'workflow.cancelled',
   'worker.started', 'worker.completed', 'worker.failed', 'worker.time_out', 'worker.retry',
-  'tool.called', 'artifact.created', 'policy.denied',
+  'tool.called', 'model.called', 'artifact.created', 'policy.denied', 'hook.error',
   'approval.requested', 'approval.resolved', 'budget.exceeded',
 ] as const
 

@@ -153,8 +153,15 @@ async function emit($, type: EventType, fields: EventFields = {}): Promise<Facto
   const e = makeEvent(type, S.session, now, fields)
   S.todayLines.push(e)
   S.dirty = true
-  if (type !== 'tool.called') await flush($)
+  // per-call events wait for the 5 s clock flush or the next event; the rest are written at once
+  if (type !== 'tool.called' && type !== 'model.called') await flush($)
   return e
+}
+
+// A hook that throws lets the event through (fail open), and the trace says so: nothing goes untraced.
+async function traceHookError($, hook: string, e, error: unknown) {
+  const err = error as { message?: string } | undefined
+  await emit($, 'hook.error', { agent: e.agentId ?? e.parentAgentId, agent_type: e.subagentType, data: { hook, target: e.tool, error: String(err?.message ?? error ?? 'unknown').slice(0, 160) } }).catch(() => {})
 }
 
 async function remember($, row: Record<string, unknown>) {
@@ -470,7 +477,12 @@ export const register: Register = (on, options) => {
       }
     }
     const p = await loadPolicy($)
-    if (!p || e.fork || e.resume) return next(e)
+    if (!p || e.fork || e.resume) {
+      const r = await next(e)
+      const id = r && 'agentId' in r ? r.agentId : e.resume?.agentId
+      await emit($, 'worker.started', { agent: id, agent_type: type, parent: e.parentAgentId, model: r && 'model' in r ? r.model : undefined, data: { fork: e.fork || undefined, resume: e.resume ? true : undefined, no_policy: !p || undefined, description: String(e.description ?? '').slice(0, 80) } })
+      return r
+    }
     const parentLive = e.parentAgentId ? S.agents.get(e.parentAgentId) : undefined
     const parent = parentLive?.resolved ?? (e.parentAgentId ? resolveAgent(p, 'unknown-parent') : bossAsParent(p))
     const brief = parseBrief(String(e.prompt ?? ''))
@@ -481,7 +493,7 @@ export const register: Register = (on, options) => {
     const running = [...S.agents.values()].filter((a) => a.status === 'running' && (a.parent ?? 'boss') === parentKey).length
     const d = decideSpawn(p, {
       child: type, parent, parentDepth: parentLive?.depth ?? 0, runningChildren: running, attempt,
-      want: { model: brief.model, effort: brief.effort },
+      want: { model: brief.model ?? e.model, effort: brief.effort },
       workflow: wf ? { status: wf.status, workers: workerCount(wf), usd: wf.usd } : undefined,
     })
     if ('deny' in d) {
@@ -489,7 +501,7 @@ export const register: Register = (on, options) => {
       if (d.deny.rule === 'budget' && wf) await emit($, 'budget.exceeded', { workflow: wf.id, data: { cap: 'workflow_usd', value: wf.usd } })
       return { deny: d.deny.reason }
     }
-    const r = await next(d.model && !e.model ? { ...e, model: d.model } : e)
+    const r = await next(d.model ? { ...e, model: d.model } : e)
     const id = r && 'agentId' in r ? r.agentId : undefined
     if (!id) return r
     const now = Date.now()
@@ -505,11 +517,14 @@ export const register: Register = (on, options) => {
       putWf({ ...wf, steps, agents: { ...wf.agents, [id]: rec }, updated: new Date(now).toISOString() })
     }
     const base = { workflow: wf?.id, step, agent: id, agent_type: type, role: d.role, parent: e.parentAgentId, model: live.model, effort: d.effort }
-    await emit($, 'worker.started', { ...base, data: { attempt, deadline: live.deadline ? new Date(live.deadline).toISOString() : undefined, description: String(e.description ?? '').slice(0, 80) } })
+    await emit($, 'worker.started', { ...base, data: { attempt, route: d.route, asked_model: brief.model ?? e.model, asked_effort: brief.effort, deadline: live.deadline ? new Date(live.deadline).toISOString() : undefined, description: String(e.description ?? '').slice(0, 80) } })
     if (d.escalated) await emit($, 'worker.retry', { ...base, data: { attempt, escalated_model: d.model } })
     await refreshBand($)
     return r
-  }).catch(($, e, next) => next(e))
+  }).catch(async ($, e, next) => {
+    await traceHookError($, 'agent.spawn', e, next.error)
+    return next(e)
+  })
 
   // ---- model requests: tier enforcement and cost ------------------------------------------------
 
@@ -525,8 +540,15 @@ export const register: Register = (on, options) => {
     }
     const r = yield* next(step)
     const usage = usageOfStep(r as unknown as { usage?: Record<string, number> })
+    const callUsd = usage && S.policy ? usdOf(S.policy.prices, String(step.model), usage) : undefined
+    // usd and tokens sit in data under other names, so the KPI sums (worker events) do not count them twice
+    await emit($, 'model.called', {
+      workflow: live?.workflow ?? (e.agentId ? undefined : S.active), step: live?.step, agent: live?.id ?? e.agentId ?? 'boss', agent_type: live?.type ?? (e.agentId ? undefined : 'boss'), role: live?.role ?? (e.agentId ? undefined : 'boss'),
+      model: String(step.model), effort: step.effort === undefined ? undefined : String(step.effort),
+      data: { asked_model: step.model !== e.model ? String(e.model) : undefined, asked_effort: step.effort !== e.effort ? String(e.effort) : undefined, input: usage?.input, output: usage?.output, cache_read: usage?.cacheRead, cost_usd: callUsd },
+    })
     if (usage && S.policy) {
-      const usd = usdOf(S.policy.prices, String(step.model), usage)
+      const usd = callUsd ?? 0
       const wf = await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active))
       if (live) {
         live.usd += usd
@@ -550,8 +572,14 @@ export const register: Register = (on, options) => {
   // A broken check lets the call through (fail open); denials are judged before next runs.
   on('tool.call', async ($, e, next) => {
     const tool = String(e.tool)
-    if (tool.startsWith('mcp__boss__')) return next(e)
     const live = e.agentId ? S.agents.get(e.agentId) : undefined
+    const who = { step: live?.step, agent: live?.id ?? e.agentId ?? 'boss', agent_type: live?.type ?? (e.agentId ? undefined : 'boss'), role: live?.role ?? (e.agentId ? undefined : 'boss') }
+    const okOf = (r: unknown) => !(r && typeof r === 'object' && 'isError' in r && (r as { isError?: boolean }).isError)
+    if (tool.startsWith('mcp__boss__')) {
+      const r = await next(e)
+      await emit($, 'tool.called', { workflow: live?.workflow ?? S.active, ...who, data: { tool, ok: okOf(r) } })
+      return r
+    }
     const wf = await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active))
     const input = e as unknown as Record<string, unknown>
     const path = String(input.file_path ?? input.notebook_path ?? '') || undefined
@@ -569,9 +597,9 @@ export const register: Register = (on, options) => {
       }
     }
     const r = await next(e)
+    const ok = okOf(r)
+    await emit($, 'tool.called', { workflow: wf?.id, ...who, data: { tool, ok, path: path ? relPath(path, S.root) : undefined } })
     if (!wf) return r
-    const ok = !(r && typeof r === 'object' && 'isError' in r && (r as { isError?: boolean }).isError)
-    if (live) await emit($, 'tool.called', { workflow: wf.id, step: live.step, agent: live.id, agent_type: live.type, role: live.role, data: { tool, ok } })
     if (ok && path && WRITE_TOOLS.includes(tool)) {
       const rel = relPath(path, S.root)
       const content = typeof input.content === 'string' ? input.content : undefined
@@ -583,13 +611,21 @@ export const register: Register = (on, options) => {
       await emit($, 'artifact.created', { workflow: wf.id, step: live?.step, agent: row.agent, agent_type: row.agent_type, role: live?.role ?? 'boss', model: row.model, data: { path: rel, tool, bytes: row.bytes } })
     }
     return r
-  }).catch(($, e, next) => next(e))
+  }).catch(async ($, e, next) => {
+    await traceHookError($, 'tool.call', e, next.error)
+    return next(e)
+  })
 
   // ---- worker reports ---------------------------------------------------------------------------
 
   on('agent.report', async ($, e, next) => {
     const live = S.agents.get(e.agentId)
-    if (!live) return next(e)
+    if (!live) {
+      const v = replyVerdict(e.text)
+      const failed = e.status !== 'completed' || v.kind === 'failed'
+      await emit($, failed ? 'worker.failed' : 'worker.completed', { agent: e.agentId, agent_type: e.subagentType, parent: e.parentAgentId, data: failed ? { reason: `${e.status}: ${v.detail}`.slice(0, 160) } : { reply: v.detail } })
+      return next(e)
+    }
     const now = Date.now()
     const v = replyVerdict(e.text)
     const status = e.status === 'completed' ? (live.timedOut ? 'time_out' : 'completed') : e.status
