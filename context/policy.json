@@ -116,8 +116,7 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
-      ],
-      "max_model": "opus"
+      ]
     },
     "researcher:reference-scout": {
       "role": "worker",
@@ -130,8 +129,7 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
-      ],
-      "max_model": "opus"
+      ]
     },
     "researcher:paper-scout": {
       "role": "worker",
@@ -145,8 +143,7 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
-      ],
-      "max_model": "opus"
+      ]
     },
     "researcher:solution-architect": {
       "role": "worker",
@@ -157,8 +154,7 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
-      ],
-      "max_model": "opus"
+      ]
     },
     "researcher:arch-writer": {
       "role": "worker",
@@ -194,8 +190,7 @@
     "researcher:skeptic": {
       "role": "checker",
       "model": "sonnet",
-      "effort": "high",
-      "max_model": "opus"
+      "effort": "high"
     },
     "builder:fetcher": {
       "role": "worker",
@@ -394,7 +389,7 @@
   },
   "retry": {
     "_doc": "A real retry (an earlier agent of the same type on the same step failed or timed out) climbs one model step, never past sonnet and never past the agent's max_model. Past max_attempts: the step fails with a reason.",
-    "max_attempts": 2,
+    "max_attempts": 3,
     "escalate": [
       "haiku",
       "sonnet"
@@ -487,5 +482,5 @@
       "when": "find jobs, rank them, rewrite the resume, judge it"
     }
   },
-  "_doc_routing": "Task-based routing: a brief may add `model: <haiku|sonnet|opus>` and `effort: <low..high>` header lines. The mod honors them up to the agent's max_model (default: its policy model). Pick by the task: haiku for fetch/format, sonnet for most work, opus only for hard reasoning."
+  "_doc_routing": "Model routing by depth and task: the main session (depth 0) and coordinators (depth 1) run on Opus. Every deeper agent (workers, checkers, leaves) runs on Sonnet or Haiku, never Opus. A brief may add `model: haiku|sonnet` and `effort: low|medium|high` lines; the mod honors them up to the agent's max_model, which defaults to its policy model (sonnet for workers and checkers). Use haiku for fetch/format/mechanical work and sonnet for writing, reasoning and checks."
 }
