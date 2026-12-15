@@ -119,6 +119,7 @@ export function computeKpis(events: FactoryEvent[], recentN = 8): Kpis {
       case 'policy.denied': k.denials.total++; inc(k.denials.byRule, String(d.rule ?? 'unknown')); break
       case 'artifact.created': k.artifacts++; break
       case 'tool.called': k.toolCalls++; break
+      case 'hook.error': inc(failures, `hook ${String(d.hook ?? '?')}: ${String(d.error ?? 'unknown').slice(0, 60)}`); break
       case 'approval.requested': k.approvalsPending++; break
       case 'approval.resolved': k.approvalsPending = Math.max(0, k.approvalsPending - 1); break
     }
@@ -130,7 +131,7 @@ export function computeKpis(events: FactoryEvent[], recentN = 8): Kpis {
   if (k.workers.started) k.workerFailureRate = (k.workers.failed + k.workers.timedOut) / k.workers.started
   k.medianWorkerMs = median(durations)
   k.topFailures = Object.entries(failures).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([reason, count]) => ({ reason, count }))
-  k.recent = events.filter((e) => e.type !== 'tool.called').slice(-recentN).reverse().map((e) => ({ ts: e.ts, type: e.type, text: describe(e) }))
+  k.recent = events.filter((e) => e.type !== 'tool.called' && e.type !== 'model.called').slice(-recentN).reverse().map((e) => ({ ts: e.ts, type: e.type, text: describe(e) }))
   return k
 }
 

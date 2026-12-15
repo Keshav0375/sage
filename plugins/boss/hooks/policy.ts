@@ -201,7 +201,10 @@ export type SpawnInput = {
   want?: { model?: string; effort?: Effort }
 }
 
-export type SpawnDecision = { deny: Deny } | { model?: string; effort?: Effort; deadlineMin: number; role: Role; escalated: boolean; depth: number }
+export type SpawnDecision = { deny: Deny } | { model?: string; effort?: Effort; deadlineMin: number; role: Role; escalated: boolean; depth: number; route: { model: Route; effort: Route } }
+
+/** Where a spawn's model or effort came from: the brief asked and got it, asked above the ceiling, or asked nothing. */
+export type Route = 'asked' | 'clamped' | 'default'
 
 export function decideSpawn(p: Policy, s: SpawnInput): SpawnDecision {
   const c = resolveAgent(p, s.child)
@@ -226,10 +229,11 @@ export function decideSpawn(p: Policy, s: SpawnInput): SpawnDecision {
   const asked = s.want?.model && rank(s.want.model) >= 0 && rank(s.want.model) <= rank(ceiling) ? s.want.model : c.model
   // the retry ladder (policy retry.escalate) caps how far a retry climbs
   const model = escalated ? escalate(p, asked) : asked
-  const out: SpawnDecision = { deadlineMin: c.timeout_min, role: c.role, escalated, depth }
-  if (model) out.model = model
   // a brief may set any effort up to high; higher needs the policy default
   const effort = s.want?.effort && EFFORTS.indexOf(s.want.effort) <= Math.max(EFFORTS.indexOf('high'), EFFORTS.indexOf(c.effort ?? 'low')) ? s.want.effort : c.effort
+  const routeOf = (want: string | undefined, got: string | undefined): Route => (!want ? 'default' : want === got ? 'asked' : 'clamped')
+  const out: SpawnDecision = { deadlineMin: c.timeout_min, role: c.role, escalated, depth, route: { model: routeOf(s.want?.model, asked), effort: routeOf(s.want?.effort, effort) } }
+  if (model) out.model = model
   if (effort) out.effort = effort
   return out
 }

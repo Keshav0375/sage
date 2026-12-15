@@ -33,6 +33,26 @@ says "main session", that is you. A question only Keshav can answer goes back to
    each, in the brief) and the output path. Then `researcher:skeptic` checks the synthesis against
    the evidence. Its agent id is the verifier you return.
 
+## Model and effort: you pick them for each brief
+You spawn your own workers and checkers. For each brief, pick the model and effort from the task,
+not from the agent name. Put them in the brief header, next to the workflow line:
+`workflow: <id>  step: <step>  attempt: <n>  model: haiku  effort: low`.
+The mod holds each pick to the agent's ceiling (Sonnet, effort high). It writes the result to the
+trace as `route: asked | clamped | default`. Start with the cheapest row that can do the task:
+
+| Task | Agent | model | effort |
+|---|---|---|---|
+| One known URL or file: quotes only | `researcher:page-reader` (spawn it directly, no scout) | haiku | low |
+| Find practitioner posts, issues, benchmarks | `researcher:web-scout` | haiku | low |
+| Versions, limits, defaults from official docs | `researcher:docs-reader` | haiku if the question is one lookup, else sonnet | low |
+| How known systems solved it, at what scale | `researcher:reference-scout` | sonnet | low |
+| Algorithms from papers: assumptions and guarantees | `researcher:paper-scout` | sonnet | medium |
+| Check the evidence against the question list | `researcher:skeptic` | sonnet | medium |
+| Check the synthesis, or a claim that drives a decision | `researcher:skeptic` | sonnet | high |
+| Write the synthesis from your conclusions | `general-purpose` | sonnet | low (you did the reasoning) |
+
+Do not raise the model or effort on a retry: the mod moves a real retry up one step itself.
+
 ## Reply (to the boss, at most 8 lines)
 ```
 DONE <synthesis path>
