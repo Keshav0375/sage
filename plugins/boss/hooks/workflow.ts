@@ -155,7 +155,8 @@ export function resolveApproval(wf: Workflow, answer: string, now: Date): Workfl
 /** How many agents of this type already ran for the step; the next spawn is that number plus one. */
 export function priorAttempts(wf: Workflow | undefined, step: string | undefined, type: string): number {
   if (!wf || !step) return 0
-  return Object.values(wf.agents).filter((a) => a.step === step && a.type === type).length
+  // only failed tries count: a second worker of the same type on a new task is not a retry
+  return Object.values(wf.agents).filter((a) => a.step === step && a.type === type && (a.status === 'failed' || a.status === 'time_out')).length
 }
 
 export const workerCount = (wf: Workflow): number => Object.keys(wf.agents).length

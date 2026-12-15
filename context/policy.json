@@ -1,6 +1,6 @@
 {
   "_doc": "The one policy of sage. The boss mod (plugins/boss) enforces it on every spawn, model request and tool call. Roles give defaults; agents override. Decision order: plugins/factory/skills/software-factory/references/policy.md. Change a number here and the next spawn follows it, with no prompt edit. Bump version when you change a rule.",
-  "version": 2,
+  "version": 3,
   "main": {
     "_doc": "The boss: the main loop. It decides and routes. It spawns coordinators, plus Explore for a quick search.",
     "model": "opus",
@@ -382,18 +382,17 @@
   ],
   "budgets": {
     "_doc": "USD caps. At the cap, spawns stop and the boss asks Keshav. max_depth: boss 0, coordinator 1, worker 2, leaf 3.",
-    "workflow_usd": 30,
+    "workflow_usd": 90,
     "worker_usd": 3,
     "max_workers_per_workflow": 60,
     "max_depth": 3
   },
   "retry": {
-    "_doc": "Attempt 2 of the same agent type on the same step climbs one model step. Past max_attempts: the step fails with a reason.",
-    "max_attempts": 2,
+    "_doc": "A real retry (an earlier agent of the same type on the same step failed or timed out) climbs one model step, never past sonnet and never past the agent's max_model. Past max_attempts: the step fails with a reason.",
+    "max_attempts": 3,
     "escalate": [
       "haiku",
-      "sonnet",
-      "opus"
+      "sonnet"
     ]
   },
   "prices": {
@@ -482,5 +481,6 @@
       ],
       "when": "find jobs, rank them, rewrite the resume, judge it"
     }
-  }
+  },
+  "_doc_routing": "Model routing by depth and task: the main session (depth 0) and coordinators (depth 1) run on Opus. Every deeper agent (workers, checkers, leaves) runs on Sonnet or Haiku, never Opus. A brief may add `model: haiku|sonnet` and `effort: low|medium|high` lines; the mod honors them up to the agent's max_model, which defaults to its policy model (sonnet for workers and checkers). Use haiku for fetch/format/mechanical work and sonnet for writing, reasoning and checks."
 }

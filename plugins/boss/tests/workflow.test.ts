@@ -61,8 +61,8 @@ test('complete only when every step is done or skipped; cancel blocks updates', 
 
 test('attempts, approvals, resume block, parsing and ids', () => {
   let w = wf()
-  w = { ...w, agents: { a1: agent('a1', 'researcher:web-scout'), a2: agent('a2', 'researcher:web-scout') } }
-  expect(priorAttempts(w, 'research', 'researcher:web-scout')).toBe(2)
+  w = { ...w, agents: { a1: agent('a1', 'researcher:web-scout'), a2: agent('a2', 'researcher:web-scout', { status: 'failed' }), a3: agent('a3', 'researcher:web-scout', { status: 'time_out' }) } }
+  expect(priorAttempts(w, 'research', 'researcher:web-scout')).toBe(2) // a completed worker on another task is not a retry
   expect(priorAttempts(w, undefined, 'researcher:web-scout')).toBe(0)
   w = requestApproval(w, 'raise the budget?', NOW)
   expect(w.status).toBe('waiting_user')
