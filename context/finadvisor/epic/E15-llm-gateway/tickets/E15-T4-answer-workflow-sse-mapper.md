@@ -1,0 +1,38 @@
+---
+key: "E15-T4"
+title: "Answer workflow (retrieve, answer, verify) and SSE mapper, 8 events, 15 s ping"
+epic: "E15"
+repo: "FinAdvisor"
+size: "M"
+status: "todo"
+depends_on: ["E15-T2", "E16-T6"]
+arch_refs: ["deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/12-ai-system.md#121-components-and-interfaces", "deep-dive/12-ai-system.md#1212-failure-modes-summary-per-stage-table-in-122", "decision-logs.md#adr-044"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":390,"id":7043469936,"node_id":"I_kwDOSfd6OM8AAAABo9LScA","url":"https://github.com/Keshav0375/FinAdvisor/issues/390"}
+branch: null
+pr: null
+updated: "2026-12-15"
+---
+## Summary
+Implement `chat_pipeline.answer(...)` as plain async functions with per-stage timeouts and the SSE mapper that turns pipeline output into the eight frozen SSE event types with a 15 s ping, freezing the SSE contract.
+
+## Description
+Why: "Fixed retrieve-first workflow as plain async functions; no tool loop on the default path (D1)" (12.2). Build `backend/src/chat_pipeline/` (`pipeline.py`, `sse.py`) and wire `POST /v1/chat` in the existing `backend/src/api/chat.py`.
+
+Interface (12.1): `answer(principal, question, idempotency_key) -> AsyncIterator[SseEvent]`, one function per stage, each with its own timeout. The stages this ticket owns are 3, 5-9 and 10-13 of the 12.2 table, calling these collaborators through injected protocols so the lane can merge before the others land: `Retriever.retrieve(principal, query, as_of) -> list[Passage]` (E16-T6; the confidence gate and parent expansion, stage 8, are called when present, else skipped and noted), `llm_gateway` (T2), `guard_in` / `guard_out.verify_sentence` (E19; a no-op pass-through stub is the default until E19 lands, flagged in logs), `answer_cache` (E16-T9; no-op until present). Insert `turn_events` seq 0 with `ON CONFLICT DO NOTHING` on `Idempotency-Key`; a duplicate replays the stored result; DB down gives 503 `UNAVAILABLE`.
+
+Behaviour:
+- Sentence gating (stage 11): buffer the first sentence until it has a citation and passes `verify_sentence`; later sentences gate the same way. A failed sentence is dropped and counted `verifier_fail`; more than 50% dropped gives `refusal UNVERIFIED`; a sentence cut by `max_tokens` is dropped; final `done` carries `verification: partial` when anything was dropped.
+- Gate fail or no passages: `refusal NO_FIRM_DOCUMENTATION`, $0 LLM, gateway not called.
+- Persist (stage 13) after `done`: message, `turn_events`, outbox rows; mid-stream failure persists the partial with `status=interrupted` and skips the cache write.
+
+SSE contract (12.8): events `meta`, `status`, `delta`, `citation` (emitted from the gateway `citation` event only after its sentence verifies), `refusal`, `degraded`, `error`, `done`; `: ping` comment every `SSE_PING_S=15` s while waiting (rerank, queue); response headers disable buffering (`Cache-Control: no-cache`, `X-Accel-Buffering: no`). Retry only before the first token. Pin FastAPI 0.168.1 and use `fastapi.sse` if the pinned release has it; else `sse-starlette` 3.6 (plan.md P4). State which one in the PR and update 11-tech-stack 11.1. The event JSON schemas live in `backend/src/chat_pipeline/sse_schema.py` and are exported to `docs/contracts/sse-events.json` for E21.
+
+Out of scope: verifier logic (E19), retrieval SQL and rerank (E16), answer cache logic (E16-T9), tier degrade and breaker (T5), CloudFront behaviour (S-A1, E14).
+
+## Acceptance criteria
+- [ ] Given the T3 cited-answer cassette and a fake retriever, when `answer()` runs, then the emitted event types are exactly `meta`, `status`*, `delta`+, `citation`+, `done` in that order, and `citation` never precedes the delta of its sentence (`backend/tests/chat_pipeline/test_sse_order.py::test_event_order_cited_answer`).
+- [ ] Given a clock advanced 31 s with no gateway output, when the stream is read, then it contains two `: ping` comments (`test_sse_order.py::test_ping_every_15s`).
+- [ ] Given the sentinel cassette, then the stream is `meta`, `refusal INSUFFICIENT_CONTEXT`, `done` with $0 further LLM; given a retriever returning no passages, `refusal NO_FIRM_DOCUMENTATION` and the gateway is never called (`test_refusals.py::test_sentinel_path`, `::test_no_passages_skips_llm`).
+- [ ] Given a verifier stub that fails 3 of 4 sentences, then `refusal UNVERIFIED`; given 1 of 4 fails, then `done` has `verification: partial` and the failed sentence text is absent from all `delta` events (`test_verify_gate.py::test_over_half_dropped`, `::test_failed_sentence_never_emitted`).
+- [ ] Given the mid-stream failure cassette, then `error UPSTREAM_INTERRUPTED` is emitted, the message row has `status=interrupted` and no answer-cache write occurs (`tests/integration/test_interrupted.py::test_partial_persisted_no_cache`).
+- [ ] Given two requests with the same Idempotency-Key, then the second replays the stored result and the gateway is called once (`tests/integration/test_idempotency.py::test_duplicate_replays`); `docs/contracts/sse-events.json` equals the generated schema (`test_sse_schema.py::test_export_is_current`).

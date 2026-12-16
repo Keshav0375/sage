@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "done"
 depends_on: ["E0-T3"]
-arch_refs: ["deep-dive/01-context-and-goals.md#1","decision-logs.md#adr-005","decision-logs.md#adr-006","deep-dive/06-interfaces-and-contracts.md#6.6"]
-issue: {"repo":"Keshav0375/FinAdvisor","number":7,"id":6155571397,"url":"https://github.com/Keshav0375/FinAdvisor/issues/7"}
+arch_refs: ["deep-dive/01-context-and-goals.md#1-context-and-goals-v3-aws","decision-logs.md#adr-005","decision-logs.md#adr-006","deep-dive/06-interfaces-and-contracts.md#66-configuration-keys"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":7,"id":6155571397,"node_id":"I_kwDOSfd6OM8AAAABbuaQxQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/7"}
 branch: "feat/E0-T6-remove-litellm-and-kong-wiring-call"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/332"
-updated: "2026-11-20"
+updated: "2026-12-15"
 ---
 
 ## Summary

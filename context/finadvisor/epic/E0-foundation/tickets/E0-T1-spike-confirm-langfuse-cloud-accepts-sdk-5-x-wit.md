@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "done"
 depends_on: []
-arch_refs: ["deep-dive/01-context-and-goals.md#1","decision-logs.md#adr-018","deep-dive/11-tech-stack.md#llm-observability"]
-issue: {"repo":"Keshav0375/FinAdvisor","number":2,"id":6155564875,"url":"https://github.com/Keshav0375/FinAdvisor/issues/2"}
+arch_refs: ["deep-dive/01-context-and-goals.md#1-context-and-goals-v3-aws","decision-logs.md#adr-018","deep-dive/11-tech-stack.md#116-observability-and-spend"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":2,"id":6155564875,"node_id":"I_kwDOSfd6OM8AAAABbuZ3Sw","url":"https://github.com/Keshav0375/FinAdvisor/issues/2"}
 branch: "chore/E0-T1-spike-confirm-langfuse-cloud-accepts-sdk"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/344"
-updated: "2026-11-22"
+updated: "2026-12-15"
 ---
 
 ## Summary

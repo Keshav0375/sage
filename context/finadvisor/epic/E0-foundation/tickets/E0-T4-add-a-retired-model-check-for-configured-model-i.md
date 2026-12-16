@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "done"
 depends_on: ["E0-T3"]
-arch_refs: ["decision-logs.md#adr-006","deep-dive/06-interfaces-and-contracts.md#6.6","deep-dive/01-context-and-goals.md#1"]
-issue: {"repo":"Keshav0375/FinAdvisor","number":5,"id":6155568723,"url":"https://github.com/Keshav0375/FinAdvisor/issues/5"}
+arch_refs: ["decision-logs.md#adr-006","deep-dive/06-interfaces-and-contracts.md#66-configuration-keys","deep-dive/01-context-and-goals.md#1-context-and-goals-v3-aws"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":5,"id":6155568723,"node_id":"I_kwDOSfd6OM8AAAABbuaGUw","url":"https://github.com/Keshav0375/FinAdvisor/issues/5"}
 branch: "feat/E0-T4-add-a-retired-model-check-for-configured"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/333"
-updated: "2026-11-20"
+updated: "2026-12-15"
 ---
 
 ## Summary

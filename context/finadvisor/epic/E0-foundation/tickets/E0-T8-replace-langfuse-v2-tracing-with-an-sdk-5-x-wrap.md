@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "in_progress"
 depends_on: ["E0-T1","E0-T3","E0-T6"]
-arch_refs: ["decision-logs.md#adr-018","deep-dive/01-context-and-goals.md#1","deep-dive/11-tech-stack.md#llm-observability"]
-issue: {"repo":"Keshav0375/FinAdvisor","number":9,"id":6155578560,"url":"https://github.com/Keshav0375/FinAdvisor/issues/9"}
+arch_refs: ["decision-logs.md#adr-018","deep-dive/01-context-and-goals.md#1-context-and-goals-v3-aws","deep-dive/11-tech-stack.md#116-observability-and-spend"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":9,"id":6155578560,"node_id":"I_kwDOSfd6OM8AAAABbuaswA","url":"https://github.com/Keshav0375/FinAdvisor/issues/9"}
 branch: null
 pr: null
-updated: "2026-11-27"
+updated: "2026-12-15"
 ---
 
 ## Summary

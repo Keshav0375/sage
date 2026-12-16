@@ -2,125 +2,177 @@
 
 > Part of [architecture](architecture.md) · deep-dive index: [deep-dive/README.md](deep-dive/README.md)
 
-The full flow of FinAdvisor v2 in one picture. Each component node ends with the deep-dive file (number) that holds its detail; the table below the diagram maps node, file and ADRs. Sources of this picture: the diagrams in `deep-dive/03`, `04`, `04-2` and `07` (one deployed cell shown; the second cell is designed and tested locally, see 07).
+FinAdvisor v3 on AWS (decision-v3 D1-D28, ADR-040 to ADR-053). Every node ends with the deep-dive file number that holds its detail. Six diagrams: context, containers, chat flow, ingest flow, deployment, delivery workflows. The v2 GCP diagrams are superseded (history in git).
+
+## 1. System context
+
+```mermaid
+flowchart LR
+    ADV["Advisor and tenant admin<br/>(browser SPA)<br/>01"]
+    SYS["FinAdvisor (AWS us-east-1, one cell use1-a)<br/>04"]
+    ANT["Anthropic API<br/>(Messages, Batches)<br/>03"]
+    VOY["Voyage AI<br/>(embed, rerank)<br/>03"]
+    LF["Langfuse Hobby<br/>09"]
+    SRC["Public sources<br/>(eCFR, SEC, EUR-Lex, legislation.gov.uk)<br/>03"]
+    GH["GitHub Actions<br/>(dispatch workflows)<br/>14"]
+    COG0["Amazon Cognito<br/>(login, JWKS)<br/>08"]
+    ADV -->|HTTPS SSE + REST| SYS
+    SYS -->|HTTPS direct, not via Kong| ANT
+    SYS -->|HTTPS direct| VOY
+    ADV -.->|PKCE login| COG0
+    SYS -.->|JWKS verify| COG0
+    SYS -->|HTTPS traces and scores| LF
+    SYS -->|HTTPS read-only| SRC
+    GH -->|OIDC, terraform, run-task| SYS
+```
+
+## 2. Containers and data stores
 
 ```mermaid
 flowchart TB
-    ADV["Advisor and tenant admin<br/>(browser SPA)<br/>01"]
+    ADV["Browser SPA (React)<br/>11"]
     subgraph edge["Edge"]
-        ALB["External ALB<br/>04"]
-        ARMOR["Cloud Armor<br/>04"]
-        SPA["SPA bucket (GCS)<br/>04"]
-        KONG["Kong fa-gateway<br/>04"]
-        VALKEY["Valkey rate-limit counters<br/>04"]
+        CF["CloudFront + WAF flag<br/>04"]
+        SPA[("S3 SPA bucket (OAC)<br/>04")]
+        ALB["ALB (prefix list + secret header)<br/>04"]
     end
-    CELLS["cells.json (signed)<br/>04-2"]
-    IDP["Identity Platform<br/>08"]
-    subgraph chat["chat-api (Cloud Run)"]
-        API["auth, principal, admin<br/>04"]
-        AGENT["agent, guardrails, llm<br/>04-1"]
-        RETR["retrieval (as_of, hybrid SQL, rerank)<br/>05-1"]
+    COG["Cognito one pool<br/>08"]
+    subgraph task["ECS service app: one Fargate ARM task (1 vCPU / 2 GB)"]
+        KONG["kong 3.9.5 DB-less (edge only)<br/>04"]
+        API["api (FastAPI): auth, principal, guards, retrieval, llm_gateway<br/>12"]
+        WORKER["worker (outbox relay)<br/>04-1"]
     end
-    MARM["Model Armor (flag, fallback)<br/>08"]
-    subgraph store["Cloud SQL Postgres 16 + pgvector (RLS)"]
-        SQL[("chunks, documents,<br/>versions, answer_cache<br/>05")]
-        OUTBOX[("outbox rows<br/>04")]
-        DELQ[("deletion_requests,<br/>source_purges (PUBLIC)<br/>05-1")]
-        ACLQ[("acl_change_requests<br/>05-1")]
-        LEDGER[("erasure_ledger<br/>05-1")]
+    RUNTASK["ecs run-task of api image<br/>(ingest, migrate, eval-probe, drills)<br/>14"]
+    subgraph vpc["VPC private subnets"]
+        PG[("RDS PG17 + pgvector 0.8.1 (RLS FORCE)<br/>chunks, answer_cache, outbox, ledgers<br/>05")]
     end
-    subgraph ingest["Ingest path (etl, etl-public)"]
-        SRC["Source publishers<br/>03"]
-        CONN["Source connectors<br/>04-2"]
-        BRONZE[("GCS bronze<br/>04-2")]
-        SCAN["Ingest scan and quarantine<br/>04-2"]
-        SILVER["Silver worker<br/>04-2"]
-        IDX["Indexer (atomic publish)<br/>04-2"]
+    subgraph s3["S3"]
+        BRZ[("bronze / silver / quarantine<br/>05")]
+        BOOT[("bootstrap bucket: state, evals, spend ledger, caches<br/>14")]
     end
-    subgraph events["Events and analytics"]
-        RELAY["outbox-relay (fa-worker)<br/>04"]
-        KAFKA["Confluent Kafka + Schema Registry<br/>06"]
-        BQSINK["bq-sink<br/>04"]
-        BQ[("BigQuery<br/>04")]
-    end
-    subgraph lifecycle["Lifecycle workers (fa-worker)"]
-        EW["erasure-worker<br/>04-2"]
-        ACLA["acl-applier<br/>04-2"]
-    end
-    LF["Langfuse Cloud<br/>09"]
-    subgraph egress["LLM egress boundary (US/global)"]
-        ANT["Anthropic<br/>08"]
-        VOY["Voyage (embed, rerank)<br/>08"]
-    end
-
-    ADV -->|"HTTPS"| ALB
-    ALB --> ARMOR
-    ARMOR -->|"/* static"| SPA
-    ARMOR -->|"/v1/* API and SSE"| KONG
-    KONG -->|"rate-limit counters"| VALKEY
-    KONG -->|"VPC, X-Serverless-Authorization"| API
-    API -->|"verify ID token (firebase.tenant)"| IDP
-    API -->|"home_cell check, 421 on mismatch"| CELLS
-    API --> AGENT
-    AGENT -->|"screen input"| MARM
-    AGENT --> RETR
-    RETR -->|"SQL as fa_app under RLS"| SQL
-    RETR -->|"embed query, rerank"| VOY
-    AGENT -->|"Messages API stream"| ANT
-    AGENT -->|"outbox rows in same tx"| OUTBOX
-    AGENT -.->|"masked spans"| LF
-    API -->|"admin writes"| ACLQ
-    API -->|"erasure requests"| DELQ
-
-    SRC --> CONN
-    CONN -->|"bytes by sha256"| BRONZE
-    BRONZE --> SCAN
-    SCAN -->|"pass"| SILVER
-    SILVER --> IDX
-    IDX -->|"one tx per document, doc lock"| SQL
-    IDX -->|"embed"| VOY
-    IDX -->|"tombstone check"| LEDGER
-
-    OUTBOX --> RELAY
-    RELAY -->|"produce, idempotent"| KAFKA
-    CONN -.->|"events, ids only"| KAFKA
-    KAFKA --> BQSINK
-    BQSINK --> BQ
-
-    DELQ -->|"poll, SKIP LOCKED"| EW
-    EW -->|"pull source_purges, enqueue own requests"| DELQ
-    EW -->|"tombstone first"| LEDGER
-    EW -->|"physical delete"| SQL
-    EW -->|"delete objects"| BRONZE
-    EW -->|"batched DML"| BQ
-    EW -->|"delete by trace id"| LF
-    ACLQ -->|"poll"| ACLA
-    ACLA -->|"acl_version bump"| SQL
+    ATH["Athena + Glue + dbt-athena (gold)<br/>05"]
+    SSM["SSM SecureString<br/>08"]
+    OBS["Langfuse Hobby, X-Ray, CloudWatch<br/>09"]
+    ADV --> CF
+    CF -->|static| SPA
+    CF -->|HTTP| ALB
+    ALB -->|HTTP| KONG
+    KONG -->|localhost| API
+    ADV -.->|PKCE login| COG
+    API -.->|JWKS verify| COG
+    API -->|asyncpg| PG
+    WORKER -->|SKIP LOCKED| PG
+    RUNTASK --> BRZ
+    RUNTASK --> PG
+    WORKER --> BRZ
+    BRZ --> ATH
+    API -.-> SSM
+    API -->|OTLP SigV4, SDK| OBS
 ```
 
-## Node map
+## 3. Key flow: chat request (retrieve-first RAG)
 
-| Node | Deep-dive file | ADRs |
-|---|---|---|
-| Advisor and tenant admin | `deep-dive/01-context-and-goals.md`, `deep-dive/03-system-context-and-boundaries.md` | ADR-010, ADR-032 |
-| External ALB, Cloud Armor | `deep-dive/04-components-and-responsibilities.md` (4.1, 4.2) | ADR-012 |
-| SPA bucket | `deep-dive/04-components-and-responsibilities.md` (4.4) | ADR-019 |
-| Kong fa-gateway, Valkey | `deep-dive/04-components-and-responsibilities.md` (4.3, 4.6), `deep-dive/06-interfaces-and-contracts.md` (6.5) | ADR-011, ADR-023 |
-| cells.json | `deep-dive/04-2-source-lifecycle-and-cells.md` (4.24), `deep-dive/07-scaling-failure-modes-and-recovery.md` (7.6) | ADR-031, ADR-033 |
-| Identity Platform | `deep-dive/08-security-and-privacy.md` (8.2) | ADR-010, ADR-032 |
-| auth, principal, admin | `deep-dive/04-components-and-responsibilities.md` (4.5) | ADR-002, ADR-004, ADR-010 |
-| agent, guardrails, llm | `deep-dive/04-1-key-flows.md` (flow 1), `deep-dive/04-2-source-lifecycle-and-cells.md` (4.25, 4.26) | ADR-005, ADR-006, ADR-007, ADR-009, ADR-036 |
-| retrieval | `deep-dive/05-1-rls-indexes-versioning-and-deletion.md` (5.6, 5.7) | ADR-004, ADR-008, ADR-015, ADR-027 |
-| Model Armor | `deep-dive/08-security-and-privacy.md` (8.6) | ADR-009, ADR-036, ADR-039 |
-| Cloud SQL, chunks, answer_cache | `deep-dive/05-data-model-and-storage.md` | ADR-002, ADR-003, ADR-027, ADR-035 |
-| outbox rows, outbox-relay | `deep-dive/04-components-and-responsibilities.md` (4.7) | ADR-013 |
-| deletion_requests, source_purges, acl_change_requests, erasure_ledger | `deep-dive/05-1-rls-indexes-versioning-and-deletion.md` (5.11) | ADR-022, ADR-029, ADR-030 |
-| Source publishers, Source connectors | `deep-dive/03-system-context-and-boundaries.md`, `deep-dive/04-2-source-lifecycle-and-cells.md` (4.15) | ADR-026 |
-| GCS bronze, Ingest scan and quarantine | `deep-dive/04-2-source-lifecycle-and-cells.md` (4.15, 4.25) | ADR-014, ADR-034, ADR-036 |
-| Silver worker, Indexer | `deep-dive/04-2-source-lifecycle-and-cells.md` (4.16, 4.17) | ADR-014, ADR-027, ADR-028, ADR-035 |
-| Confluent Kafka + Schema Registry | `deep-dive/06-interfaces-and-contracts.md` (6.4) | ADR-013, ADR-034 |
-| bq-sink, BigQuery | `deep-dive/04-components-and-responsibilities.md` (4.11) | ADR-014, ADR-023 |
-| erasure-worker | `deep-dive/04-2-source-lifecycle-and-cells.md` (4.19, 4.20) | ADR-029, ADR-030 |
-| acl-applier | `deep-dive/04-2-source-lifecycle-and-cells.md` (4.21) | ADR-022 |
-| Langfuse Cloud | `deep-dive/09-observability.md` | ADR-018 |
-| Anthropic, Voyage | `deep-dive/08-security-and-privacy.md` (8.7) | ADR-005, ADR-006, ADR-038 |
+```mermaid
+sequenceDiagram
+    participant U as Advisor (SPA)
+    participant K as kong (edge)
+    participant A as api (12)
+    participant P as Postgres (05)
+    participant V as Voyage
+    participant G as llm_gateway (12)
+    participant C as Anthropic
+    U->>K: POST /v1/chat (Bearer Cognito token)
+    K->>A: strip ids, rate limit, size limit, corr-id
+    A->>A: JWT verify (cached JWKS), principal, 421 on cell mismatch
+    A->>A: guard_in (Presidio, injection heuristics, as_of)
+    par cache and embed
+        A->>P: answer_cache lookup (exact key)
+        A->>V: embed query (voyage-4)
+    end
+    A->>P: hybrid SQL under RLS (HNSW + FTS, RRF k=60, top 30)
+    A->>V: rerank-3-lite to top 6
+    A->>A: confidence gate (fail: refusal NO_FIRM_DOCUMENTATION, $0 LLM)
+    A->>G: GatewayRequest (budget guard, slot, breaker)
+    G->>C: Sonnet 5.5 stream, search_result blocks, native Citations
+    C-->>G: deltas + citations_delta
+    G-->>A: events
+    A->>A: sentence verifiers (citation, numeric, PII-out)
+    A-->>U: SSE meta, status, delta, citation, done (: ping every 15 s)
+    A->>P: turn event + outbox rows (same transaction)
+```
+
+## 4. Key flow: ingest (document to index)
+
+```mermaid
+sequenceDiagram
+    participant R as ecs run-task ingest (api image, 14)
+    participant S as Public source (eCFR, SEC, EUR-Lex)
+    participant B as S3 bronze / quarantine / silver (05)
+    participant P as Postgres (05)
+    participant W as worker (outbox relay only, 04)
+    participant V as Voyage (embed)
+    participant H as Anthropic Haiku 5.5 (contextual retrieval)
+    participant A as Athena + dbt-athena (05)
+    R->>S: list, diff, fetch (Connector Protocol)
+    R->>B: put bronze/ by sha256 (immutable)
+    R->>R: ingest scan (injection, PII), failures to quarantine/
+    R->>R: Presidio, chunk <= 512 tokens with section path
+    R->>B: Parquet to silver/
+    R->>H: context line per chunk (arm A3)
+    R->>V: embed misses only (embedding cache)
+    R->>P: insert chunks under embedding_generations, flip active pointer; ingest_jobs + outbox rows (one transaction)
+    W->>P: SKIP LOCKED relay of outbox rows (no embedding, no indexing)
+    A->>B: dbt gold: corpus_stats, eval_results, llm_usage
+```
+
+## 5. Deployment (one environment, built and destroyed on dispatch)
+
+```mermaid
+flowchart TB
+    GH["GitHub Actions: bootstrap, infra, ingest+index, backend, frontend, evals, report, env-down, sweep<br/>14"]
+    subgraph boot["Bootstrap stack (persists, < $1/month)"]
+        BS3[("S3: tf state + lockfile, evals, ledger, caches<br/>14")]
+        ECR["ECR (arm64 images)<br/>14"]
+        OIDC["GitHub OIDC roles<br/>14"]
+        BUD["Budgets x2 + alarm topic<br/>09"]
+        LAM["TTL reaper Lambda (conditional on spike)<br/>14"]
+    end
+    subgraph env["Env stack (us-east-1, no NAT, TTL default 10 h)"]
+        CFD["CloudFront + WAF<br/>04"]
+        ALB2["ALB<br/>04"]
+        subgraph pub["Public subnets x2"]
+            ECS["ECS cluster, service app (kong, api, worker)<br/>04"]
+        end
+        subgraph priv["Private subnets x2"]
+            RDS[("RDS PG17 db.t4g.micro single-AZ<br/>05")]
+        end
+        S3E[("env S3 buckets + S3 gateway endpoint<br/>05")]
+        COG2["Cognito pool<br/>08"]
+        GL["Glue + Athena workgroup<br/>05"]
+    end
+    GH -->|OIDC| OIDC
+    GH -->|terraform apply / destroy| env
+    ECR --> ECS
+    CFD --> ALB2 --> ECS --> RDS
+    ECS --> S3E
+    LAM -.->|delete ECS, ALB, RDS at TTL+2h| env
+    BS3 -.->|ledger export at env-down| GH
+```
+
+## 6. Delivery workflows (manual dispatch, in order)
+
+```mermaid
+flowchart LR
+    BOOT["bootstrap<br/>14"] --> INFRA["infra (terraform apply)<br/>14"]
+    INFRA --> ING["ingest + index<br/>14"]
+    ING --> BE["backend (deploy app)<br/>14"]
+    BE --> FE["frontend (SPA to S3)<br/>14"]
+    FE --> EV["evals (target env)<br/>13"]
+    EV --> REP["report<br/>13"]
+    REP --> DOWN["env-down (terraform destroy)<br/>14"]
+    DOWN --> SW["sweep (tagging, Resource Explorer, aws-nuke dry-run)<br/>14"]
+    INFRA -.->|failure and not keep_on_fail| DOWN
+    ING -.->|failure| DOWN
+    BE -.->|failure| DOWN
+    TTL["TTL reaper: GitHub cron, then Lambda at TTL+2h<br/>14"] -.-> DOWN
+```

@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "done"
 depends_on: ["E0-T3","E0-T9","E0-T11"]
-arch_refs: ["deep-dive/01-context-and-goals.md#1","deep-dive/06-interfaces-and-contracts.md#6.6","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#kafka-client"]
-issue: {"repo":"Keshav0375/FinAdvisor","number":13,"id":6155583763,"url":"https://github.com/Keshav0375/FinAdvisor/issues/13"}
+arch_refs: ["deep-dive/01-context-and-goals.md#1-context-and-goals-v3-aws","deep-dive/06-interfaces-and-contracts.md#66-configuration-keys","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#112-data"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":13,"id":6155583763,"node_id":"I_kwDOSfd6OM8AAAABbubBEw","url":"https://github.com/Keshav0375/FinAdvisor/issues/13"}
 branch: "feat/E0-T12-split-unit-and-integration-tests-and-add"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/345"
-updated: "2026-11-23"
+updated: "2026-12-15"
 ---
 
 ## Summary

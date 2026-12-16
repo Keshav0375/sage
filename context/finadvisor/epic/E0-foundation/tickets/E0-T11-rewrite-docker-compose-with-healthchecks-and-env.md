@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "done"
 depends_on: ["E0-T2","E0-T5","E0-T6","E0-T9","E0-T10"]
-arch_refs: ["deep-dive/01-context-and-goals.md#1","deep-dive/04-components-and-responsibilities.md#4","decision-logs.md#adr-019","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#local-orchestration"]
-issue: {"repo":"Keshav0375/FinAdvisor","number":12,"id":6155582481,"url":"https://github.com/Keshav0375/FinAdvisor/issues/12"}
+arch_refs: ["deep-dive/01-context-and-goals.md#1-context-and-goals-v3-aws","deep-dive/04-components-and-responsibilities.md#4-components-and-responsibilities-v3-aws","decision-logs.md#adr-019","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#115-compute-network-iac-delivery"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":12,"id":6155582481,"node_id":"I_kwDOSfd6OM8AAAABbua8EQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/12"}
 branch: "chore/E0-T11-rewrite-docker-compose-with-healthchecks"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/338"
-updated: "2026-11-21"
+updated: "2026-12-15"
 ---
 
 ## Summary

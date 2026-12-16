@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "done"
 depends_on: ["E0-T2","E0-T3"]
-arch_refs: ["deep-dive/01-context-and-goals.md#1","deep-dive/04-components-and-responsibilities.md#4","decision-logs.md#adr-019","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#migrations"]
-issue: {"repo":"Keshav0375/FinAdvisor","number":10,"id":6155579937,"url":"https://github.com/Keshav0375/FinAdvisor/issues/10"}
+arch_refs: ["deep-dive/01-context-and-goals.md#1-context-and-goals-v3-aws","deep-dive/04-components-and-responsibilities.md#4-components-and-responsibilities-v3-aws","decision-logs.md#adr-019","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#112-data"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":10,"id":6155579937,"node_id":"I_kwDOSfd6OM8AAAABbuayIQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/10"}
 branch: "feat/E0-T9-alembic-baseline-from-schema-sql-and-the"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/336"
-updated: "2026-11-21"
+updated: "2026-12-15"
 ---
 
 ## Summary

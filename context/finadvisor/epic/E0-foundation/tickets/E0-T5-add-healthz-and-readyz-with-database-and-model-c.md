@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "done"
 depends_on: ["E0-T3","E0-T4"]
-arch_refs: ["deep-dive/06-interfaces-and-contracts.md#6","deep-dive/09-observability.md#9","decision-logs.md#adr-006","decision-logs.md#adr-018"]
-issue: {"repo":"Keshav0375/FinAdvisor","number":6,"id":6155570023,"url":"https://github.com/Keshav0375/FinAdvisor/issues/6"}
+arch_refs: ["deep-dive/06-interfaces-and-contracts.md#6-interfaces-and-contracts-v3-aws","deep-dive/09-observability.md#9-observability-v3-aws","decision-logs.md#adr-006","decision-logs.md#adr-018"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":6,"id":6155570023,"node_id":"I_kwDOSfd6OM8AAAABbuaLZw","url":"https://github.com/Keshav0375/FinAdvisor/issues/6"}
 branch: "feat/E0-T5-add-healthz-and-readyz-with-database-and"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/337"
-updated: "2026-11-21"
+updated: "2026-12-15"
 ---
 
 ## Summary
