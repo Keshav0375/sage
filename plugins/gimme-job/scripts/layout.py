@@ -99,7 +99,7 @@ def measure(pdf: Path, tex: Path | None = None) -> dict:
             continue
         cur = None
         if section == "SKILLS":
-            if t.endswith(":") and r["x0"] < lm + 2:
+            if r["x0"] < lm + 2:  # label; colon only exists in pdfTeX ActualText
                 skills.append({"label": t.rstrip(":"), "y0": r["y0"], "rows": 0, "x1": 0.0})
                 label_x = r["x0"]
             elif skills and r["x0"] > lm + 40:

@@ -16,11 +16,15 @@ dir="$(cd "$(dirname "$tex")" && pwd)"
 base="$(basename "$tex" .tex)"
 
 # resume.cls + contact.tex must be next to the .tex (or on TEXINPUTS)
-export TEXINPUTS="$dir:$PLUGIN/templates:$(dirname "$dir")/..:${TEXINPUTS:-}"
+# memory/resume is the first ancestor dir named "resume" that holds a versions/ folder
+root="$dir"; while [[ "$root" != "/" && ! -d "$root/versions" ]]; do root="$(dirname "$root")"; done
+export TEXINPUTS="$dir:$PLUGIN/templates:$root:${TEXINPUTS:-}"
 [[ -f "$dir/resume.cls" ]] || cp "$PLUGIN/templates/resume.cls" "$dir/resume.cls"
 
 if command -v tectonic >/dev/null 2>&1; then
-  (cd "$dir" && tectonic --keep-logs --outdir "$dir" "$base.tex" >"$dir/build.log" 2>&1) || { tail -30 "$dir/build.log"; exit 1; }
+  # tectonic ignores TEXINPUTS: pass each path as -Z search-path (finds memory/resume/contact.tex)
+  zs=(); IFS=: read -ra tp <<<"$TEXINPUTS"; for p in "${tp[@]}"; do [[ -n "$p" && -d "$p" ]] && zs+=(-Z "search-path=$p"); done
+  (cd "$dir" && tectonic --keep-logs "${zs[@]}" --outdir "$dir" "$base.tex" >"$dir/build.log" 2>&1) || { tail -30 "$dir/build.log"; exit 1; }
 elif command -v latexmk >/dev/null 2>&1; then
   (cd "$dir" && latexmk -pdf -interaction=nonstopmode -halt-on-error "$base.tex" >"$dir/build.log" 2>&1) || { tail -30 "$dir/build.log"; exit 1; }
 elif command -v pdflatex >/dev/null 2>&1; then
