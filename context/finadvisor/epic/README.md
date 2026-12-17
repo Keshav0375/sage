@@ -5,7 +5,9 @@ updated: "2026-12-15"
 
 # Epics (v3, AWS)
 
-GitHub project: https://github.com/users/Keshav0375/projects/7 (not yet synced to v3; the next step is the board).
+GitHub project: https://github.com/users/Keshav0375/projects/7 (synced to v3).
+
+Ticket keys on GitHub: `Fin-E{n}T{XX}` (file key `E16-T3` = issue title `[Fin-E16T03] ...`). Keshav codes the tickets on branch `master` (`main` stays default until v3 is done). PR titles into master must start with `[Fin-E{n}T{XX}]`; green PRs auto-merge and move the ticket (opened → In progress, merged → Dev complete). Board flow: Ready → In progress → Dev complete → In review → Closed, one epic at a time (FinAdvisor `.github/scripts/epic_flow.py`).
 
 The delivery plan (lanes, phases, tickets by lane, critical path, planner decisions) is in [plan.md](plan.md).
 Each epic folder holds `epic.md` and `tickets/`; the format is in the boss:layout skill.
