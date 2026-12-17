@@ -1,0 +1,34 @@
+---
+key: "E16-T8"
+title: "Add confidence gate with thresholds fitted on the golden set"
+epic: "E16"
+repo: "FinAdvisor"
+size: "M"
+status: "todo"
+depends_on: ["E16-T7", "E18-T3"]
+arch_refs: ["deep-dive/12-ai-system.md#1211-confidence-gate-d7", "deep-dive/12-ai-system.md#1210-config-keys-names-proposed-values-from-the-decision", "deep-dive/12-ai-system.md#1213-done-checks"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":409,"id":7043487775,"node_id":"I_kwDOSfd6OM8AAAABo9MYHw","url":"https://github.com/Keshav0375/FinAdvisor/issues/409"}
+branch: null
+pr: null
+updated: "2026-12-15"
+---
+## Summary
+`gate(passages) -> GateDecision` refuses when the rerank top score or the top1-top6 gap is below thresholds fitted by ROC on the golden set at refusal precision >= 0.9.
+
+## Description
+Quote 12.11: "Gate = rerank top score + top1-top6 score gap; thresholds fitted on the golden set by ROC at refusal precision >= 0.9, plus the sentinel path (ADR-008 change, r5-Q2). A refusal costs $0 LLM. Drift risk: thresholds shift when the rerank model changes; `eval-run` refits and the release gate checks the fitted values are committed."
+
+Build:
+- `backend/src/retrieval/gate.py`: `gate(passages) -> GateDecision(answer: bool, reason, score, gap)`; refuses (`answer=False`, refusal code `LOW_CONFIDENCE`) when `top.rerank_score < GATE_SCORE_MIN` or `(passages[0].rerank_score - passages[5].rerank_score) < GATE_GAP_MIN`; fewer than 6 passages uses the last available; no passages -> refuse. When `rerank_score` is None (degraded RRF order), the gate does not use rerank thresholds: refuse only on empty results (ASSUMPTION, arch is silent; reported as a question).
+- Thresholds live in a committed file `backend/src/retrieval/gate_thresholds.json` (`GATE_SCORE_MIN`, `GATE_GAP_MIN`, `rerank_model`, `fitted_on` golden-set hash, `precision`, `date`) loaded as config; env override allowed.
+- `backend/scripts/fit_gate.py`: reads the golden set (E18-T3 format: question, answerable flag, retrieved candidates with rerank scores or runs retrieval via the Retriever), sweeps a (score, gap) grid, picks thresholds maximising answered-recall subject to refusal precision >= 0.9, and writes the JSON. The "sentinel path" (answer-must-be-refused sentinel questions) is included in the refuse class.
+- Release check `scripts/check_gate_committed.py`: fails if `gate_thresholds.json.rerank_model` differs from the configured `RERANK_MODEL`.
+
+Out of scope: building the golden set (E18), the numeric gate (E19), refusal SSE mapping (E15-T4).
+
+## Acceptance criteria
+- [ ] Given passages with top score below `GATE_SCORE_MIN`, or a gap below `GATE_GAP_MIN`, when gated, then `answer=False` with reason `LOW_CONFIDENCE`; above both, `answer=True`: `backend/tests/unit/test_gate.py::test_refuse_and_answer_cases`.
+- [ ] Given a synthetic golden set with known separable scores, when `fit_gate.py` runs, then the written thresholds give refusal precision >= 0.9 on that set and the file contains `rerank_model` and `fitted_on`: `backend/tests/unit/test_fit_gate.py::test_fit_meets_precision`.
+- [ ] Given the real golden set (E18-T3) and recorded retrieval, when `fit_gate.py` runs in CI replay mode, then `gate_thresholds.json` is committed with precision >= 0.9 (command: `python backend/scripts/fit_gate.py --check`, exit 0; exits non-zero when the committed thresholds give < 0.9).
+- [ ] Given `RERANK_MODEL` changed but the JSON not refit, when `python scripts/check_gate_committed.py` runs, then exit 1: `backend/tests/unit/test_gate.py::test_stale_thresholds_detected`.
+- [ ] Given empty or degraded (no rerank_score) input, then no exception is raised and the documented decision is returned: `test_gate.py::test_degraded_and_empty`.

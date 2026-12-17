@@ -1,7 +1,47 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
+> **v3 status (AWS, ADR-040..053):** section 7.0 below is the current design; 7.1-7.6 are v2 (GCP) history kept for rationale, each with a v3 note under its heading.
 ## 7. Scaling, failure modes and recovery
 
-### 7.1 Failure modes
+### 7.0 v3 (AWS): failure modes, scale and recovery
+
+Compute is ONE ECS service `app` (one Fargate ARM task, 1 vCPU / 2 GB; containers kong, api, worker) behind CloudFront and an ALB, with RDS PG17 `db.t4g.micro` single-AZ (D18, D19, ADR-040). The single task and single-AZ database are accepted single points of failure for a demo environment that is rebuilt, not repaired. Per-request failure handling is in [12 section 12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9).
+
+| Failure | Detection | Behaviour | Recovery |
+|---|---|---|---|
+| `api` task crash or deploy | ALB unhealthy host, `fa-api-5xx` alarm | ECS replaces the task (about one minute); in-flight SSE ends with a closed stream, the SPA retries with a new Idempotency-Key | automatic |
+| CloudFront blocked or SSE buffered (UNCONFIRMED, spike S-A1) | `80-smoke` SSE order check | fall back to ALB HTTPS with an imported self-signed cert, SPA served by api (D22) | flag in Terraform |
+| RDS down | `/readyz`, 503 | chat 503 `UNAVAILABLE`; worker retries | rebuild env (no backups) |
+| Anthropic 429/529/5xx, breaker open | `degraded_total` | Haiku 5.5 tier, then retrieval-only | automatic after breaker window |
+| Voyage embed or rerank down | stage timeouts | FTS-only or RRF order, `retrieval_degraded` | automatic |
+| Presidio error | `GUARD_ERROR` | fail closed | fix and redeploy |
+| Cognito JWKS fetch fails | auth exception | last good keys kept 1 h; none: 503 | automatic |
+| Langfuse or X-Ray down | drop counters | no request impact | none needed |
+| Outbox relay stalled | `fa-outbox-lag` alarm | chat unaffected | restart `worker` |
+| Monthly LLM spend >= USD 25 | ledger | retrieval-only responses | next month or Keshav raises the stop |
+| `env-up` job fails | workflow status | `env-down` runs automatically unless `keep_on_fail` (D25) | re-dispatch |
+| TTL passes with the env still up | GitHub cron reaper (layer 1); bootstrap Lambda reaper at TTL+2h (layer 2, only if Lambda/EventBridge pass the free-plan spike) | env destroyed | none |
+| Sweep finds a crumb | `sweep-report.json`, red job | fail the workflow; names the resource | delete by hand, add to Terraform |
+| Free-plan account ends (6 months) | preflight (14-day check) | `env-up` refuses | new account or plan: out of scope |
+
+Scale envelope (frame): 3 synthetic firms, <= 20 users, <= 2 QPS sustained, 10 QPS burst; corpus S1-S4 ~2,000-2,600 chunks; design headroom 100k chunks on one HNSW index. Concurrency limits: 8 requests in flight through `llm_gateway` with a 2 s queue, DB pool 5 per task.
+
+Scale triggers (each is a new decision, not a default):
+| Trigger | Move |
+|---|---|
+| burst > 10 QPS or p95 miss from CPU | raise task size or `desired_count` (needs the pool budget re-checked against `db.t4g.micro` connections) |
+| chunks approach 100k | measure HNSW build memory (1 GB RAM), then bigger RDS class, LIST partitions (deferred, D12) |
+| need a second LLM route | Bedrock needs a paid plan (stub exists, flag off) |
+| need durable events | Kafka relay lane using the D28 outbox contract |
+| real client data | new ADR: compliance, egress, retention; out of scope here |
+| second region | cells runtime, tenant move (deferred, D27) |
+
+Recovery: no backups (`backup_retention_period=0`) and no PITR; the environment is rebuilt by `env-up` (target <= 60 min excluding bootstrap) and bronze and embedding caches in the bootstrap bucket make the rebuild re-embed only misses. Destroy target <= 25 min; sweep must find 0 env-tagged and 0 untagged billable resources (ADR-052).
+
+### 7.1 Failure modes (Superseded v2, GCP)
+
+> **v3 (AWS):** see 7.0 (v3 failure modes). The v3 stack has no Kafka, Valkey, Model Armor or Identity Platform on the request path; chat depends on RDS Postgres, Voyage, Anthropic and Cognito JWKS (cached).
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 Principle: chat depends on Cloud SQL, Voyage, Anthropic, Model Armor and Identity Platform; it never depends on Kafka, BigQuery, Langfuse or Valkey-backed features other than Kong rate limiting. `chat-api` has no Kafka client. Deletes and ACL changes depend on Postgres, not Kafka (R4-D6, R4-D7).
 
@@ -40,7 +80,7 @@ Principle: chat depends on Cloud SQL, Voyage, Anthropic, Model Armor and Identit
 | `eval-judge` or its topic down | judge lag | No effect on chat; sampled turns judged later | Replay from `eval.sample.v1` |
 | BigQuery sink error | sink exception | Retries, then DLQ; idempotent by `event_id` | Replay |
 | SSE connection drop | client | Client reconnects with `Last-Event-ID`; server replays persisted events | n/a |
-| chat-api instance dies mid-turn | no `done`, lease expiry | Replay endpoint emits `error TURN_INTERRUPTED` | Client resubmits with a new `Idempotency-Key` |
+| chat-api instance dies mid-turn | no `done`, lease expiry | Replay endpoint emits `error UPSTREAM_INTERRUPTED` | Client resubmits with a new `Idempotency-Key` |
 | Pooled connection reuse leak | L0 leak matrix | Prevented: only transaction-local `set_config(.., true)`; unset setting raises (fail closed) | Test blocks merge |
 | Hot tenant | per-tenant concurrency / token budget | `RATE_LIMITED` / `TENANT_BUDGET_EXCEEDED` for that tenant | Adjust `tenants.budgets` |
 | Rows land in DEFAULT `chunks` or `messages` partition | alert on non-empty | Treated as a bug (missing onboarding or maintenance) | Onboard the partition, move rows |
@@ -50,7 +90,11 @@ Principle: chat depends on Cloud SQL, Voyage, Anthropic, Model Armor and Identit
 
 10x load (r4/P-reliability.md §16): the new work is offline (ingest, reconcile, erasure). The chat path adds one equality predicate, one entitlement read per tool step and two regex gates. The Voyage backfill is capped at 25% of RPM so 10x ingest cannot starve queries. BigQuery allows 2 concurrent plus 20 queued DML statements per table, so erasure runs one batched DELETE per hour and 10x subjects still means one statement.
 
-### 7.2 Scale triggers
+### 7.2 Scale triggers (Superseded v2, GCP)
+
+> **v3 (AWS):** see 7.0 (v3 scale triggers). One Fargate task (1 vCPU / 2 GB) and one `db.t4g.micro`; the demo envelope is 3 firms, <= 20 users, <= 2 QPS sustained, 10 QPS burst.
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 | Trigger | Action | Source |
 |---|---|---|
@@ -76,7 +120,11 @@ Principle: chat depends on Cloud SQL, Voyage, Anthropic, Model Armor and Identit
 
 Scaling levers: `chat-api` concurrency and max instances (Cloud Run), `fa-gateway` max 2, worker pool instance count (no autoscaling), Cloud SQL tier (2 vCPU / 8 GiB; HA flag), partition per tenant. Connection budget: `max_connections` is 400 on 8 GiB; pool per instance x max instances over all services must stay <= 300, leaving headroom for migrations, dbt and Dagster (managed pooling is Enterprise Plus only).
 
-### 7.3 Recovery
+### 7.3 Recovery (Superseded v2, GCP)
+
+> **v3 (AWS):** v3 has no database backups (`backup_retention_period=0`); recovery = destroy and rebuild, re-embedding only embedding-cache misses (7.0).
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 - Ingest is replayable: bronze is immutable, stages are idempotent, chunk identity is the unique 8-column key `(tenant_id, document_id, provision_path, chunk_index, chunk_hash, valid_from, parser_version, embed_model)` (§5.10), and `(tenant_id, chunk_hash, embed_model)` is only a non-unique reuse index (a unique 3-column key would make text A, B, A impossible); replay after a parser fix re-parses, and `reconcile_lineage` makes late, out-of-order, withdrawn and replayed versions converge. A replay never resurrects a tombstone (uncached ledger guards). Re-embedding is a per-tenant generation flip, not a replay (ADR-035).
 - Analytics are rebuildable from Kafka and the Postgres outbox; BigQuery sinks dedupe by `event_id`.
@@ -85,7 +133,11 @@ Scaling levers: `chat-api` concurrency and max instances (Cloud Run), `fa-gatewa
 - At every demo start `demo-up` runs the erasure job first, then the canary (§9.8).
 - Deploys: tagged no-traffic revision, smoke test, then shift; rollback is a traffic shift to the previous revision; images by digest.
 
-### 7.4 Edge-case catalogue (ADR-026 to ADR-039)
+### 7.4 Edge-case catalogue (ADR-026 to ADR-039) (Superseded v2, GCP)
+
+> **v3 (AWS):** edge cases that still apply in v3 (silent edit, A-B-A text, duplicate across tenants, as_of, injection, numeric gate) are covered by the leak matrix and verifier tests in [05-1 section 5.16](05-1-rls-indexes-versioning-and-deletion.md#516-failure-modes-and-done-checks) and [12 section 12.13](12-ai-system.md#1213-done-checks); the Kafka, canary, backup-window and warehouse-DML rows are deferred.
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 Tiers: PR = docker compose on every pull request (budget under 12 min); nightly = on main, compose; weekly or demo start = uses providers or real sources, the cloud, or runs from `demo-up`. Items 1-10 are the brief's Track C.3 list in its order; numbering is the one the ADRs cite as "#N". Connectors run against recorded fixtures (VCR) in PR; live source smoke, the golden-200 run, guardrail sets, ablation arms, the canary and the restore drill run weekly or at demo start.
 
@@ -127,7 +179,11 @@ Tiers: PR = docker compose on every pull request (budget under 12 min); nightly 
 
 PR-gate additions to L0 (the leak matrix stays): contracts, race harness, as-of boundaries, numeric-gate property tests over locale formats (EN `1,234.56`, DE/FR `1.234,56` and `1 234,56`), footer matrix, role x tool matrix, replay idempotence, reconcile on fixtures per pair, cell isolation.
 
-### 7.5 Scale envelope: provider limits and re-embed times
+### 7.5 Scale envelope: provider limits and re-embed times (Superseded v2, GCP)
+
+> **v3 (AWS):** v3 provider limits: Anthropic usage tier for a new key may cap near 50 RPM (UNCONFIRMED), gateway throttles from `anthropic-ratelimit-*` headers; Voyage limits and free tier UNCONFIRMED (spike S-V1); `llm_gateway` allows 8 requests in flight with a 2 s queue; Athena scan cap 1 GB per workgroup.
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 All values are documented limits (read 2026-11-02), not measurements. Which Anthropic and Voyage tier the account has is not known; the Start tier is shown for Anthropic.
 
@@ -156,84 +212,8 @@ These are ceilings, not measurements; HNSW build time at 100k to 1M chunks is un
 
 Why contextual retrieval stays an ablation arm (default OFF): per 1k real 497K filings, voyage embedding is about $1.6 and the Model Armor scan about $2.6, Haiku batch headers with chunk-only context about $3, but whole-document context per chunk uncached is about $78 (1.56B input tokens at $0.05 per MTok), a 26x spread (r4/P-reliability.md §0). The first full ingest (about 7M tokens) exceeds the Model Armor free tier of 2M tokens by about 5M tokens, an overage of about $0.50 once (r4/S-skeptic-3.md).
 
-### 7.6 Regional cells, control plane and tenant move
+### 7.6 Regional cells, control plane and tenant move (Superseded v2, GCP)
 
-Control plane: the signed `cells.json` (GCS with a baked fallback, refreshed every 60 s), the global ALB and Identity Platform. No database in the control plane. Data plane: everything else, once per cell. Nothing is shared or replicated between cells: no Kafka cluster links (the destination must be Dedicated or Enterprise: https://docs.confluent.io/cloud/current/multi-cloud/cluster-linking/index.html), no replication, no cross-location BigQuery joins (https://docs.cloud.google.com/bigquery/docs/locations). Cloud Run behind a global ALB routes by latency and has no cross-region failover (https://docs.cloud.google.com/run/docs/multiple-regions), so the router pins by per-cell hostname. Only the `us` cell is deployed; the `eu` cell is designed and tested in `docker-compose.cells.yml` (K-R4-1).
+> **v3 (AWS):** one cell `use1-a`, no cells runtime, no tenant move (D27, ADR-049); static signed directory in the repo.
 
-```mermaid
-flowchart TB
-    subgraph cp["Control plane (global)"]
-        cellsjson["cells.json (signed, GCS + baked fallback)"]
-        alb["Global ALB"]
-        idp["Identity Platform (one tenant per firm)"]
-    end
-    llm["Anthropic + Voyage (US/global, all cells)"]
-    subgraph cellus["Cell us (deployed, us-central1)"]
-        runus["Cloud Run: fa-gateway, chat-api, fa-worker"]
-        squs[("Cloud SQL")]
-        gcsus[("GCS")]
-        bqus[("BigQuery dataset")]
-        kfus["Confluent cluster + Schema Registry"]
-        lfus["Langfuse account"]
-        kmsus["KMS keyring"]
-        maus["Model Armor endpoint"]
-    end
-    subgraph celleu["Cell eu (designed, local compose only)"]
-        runeu["Cloud Run: fa-gateway, chat-api, fa-worker"]
-        sqeu[("Cloud SQL")]
-        gcseu[("GCS")]
-        bqeu[("BigQuery dataset")]
-        kfeu["Confluent cluster + Schema Registry"]
-        lfeu["Langfuse account"]
-        kmseu["KMS keyring"]
-        maeu["Model Armor endpoint"]
-    end
-    alb -->|"HTTPS, per-cell hostname"| runus
-    alb -->|"HTTPS, per-cell hostname"| runeu
-    cellsjson -.->|"read every 60 s"| runus
-    cellsjson -.->|"read every 60 s"| runeu
-    idp -->|"ID token, firebase.tenant"| runus
-    idp -->|"ID token, firebase.tenant"| runeu
-    runus --> squs
-    runus --> gcsus
-    runus --> bqus
-    runus --> kfus
-    runus --> lfus
-    runus --> maus
-    runeu --> sqeu
-    runeu --> gcseu
-    runeu --> bqeu
-    runeu --> kfeu
-    runeu --> lfeu
-    runeu --> maeu
-    runus -->|"prompt, embed, rerank"| llm
-    runeu -->|"prompt, embed, rerank"| llm
-```
-
-The KMS keyrings (`kmsus`, `kmseu`) sign receipts and hold the tenant keys of their cell; they are not drawn with edges for readability.
-
-Tenant-move protocol (ADR-033). States: `active`, `freezing`, `copying`, `verifying`, `cutover`, `draining`, `source_erased`.
-
-```mermaid
-sequenceDiagram
-    participant op as Operator
-    participant src as Source cell
-    participant dst as Target cell
-    participant dir as cells.json
-    op->>src: start move(tenant)
-    src->>src: freezing: chat disabled, outbox drained to 0
-    src->>dst: copying: ordered per-table COPY, GCS prefix, BigQuery export and load
-    dst->>dst: verifying: row counts and per-table md5 of ids and hashes equal
-    alt verify fails or the target dies
-        dst-->>src: failure before cutover
-        src->>src: unfreeze the source
-        dst->>dst: delete partial target rows
-    else verify passes
-        op->>dir: cutover: publish a new signed version atomically
-        src->>src: tenant state moved, answers 421 TENANT_MOVED
-        Note over src: draining, 7-day grace
-        src->>src: source_erased via the erasure flow, receipt issued
-    end
-```
-
-Rules: the same `tenant_id` and the same `embed_model` are kept and embeddings are copied as-is; Langfuse traces do not move (deleted at the source, the target starts clean); a person moving firm moves no data, each firm erases under its own policy; an advisor's jurisdiction or tier change is an `entitlement_version` bump effective within 60 s (§7.1); a document reclassification keeps ADR-022 and takes the per-document advisory lock of ADR-028 so it cannot race an ingest.
+> The v2 text of 7.6 (control plane, data plane per cell, tenant-move sequence and diagram) is removed to keep this file under 250 lines; it is in git history and in ADR-031, ADR-032, ADR-033 (superseded runtimes).

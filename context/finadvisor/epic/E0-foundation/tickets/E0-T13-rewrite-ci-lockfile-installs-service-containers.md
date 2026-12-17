@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "in_progress"
 depends_on: ["E0-T2","E0-T4","E0-T6","E0-T9","E0-T10","E0-T12"]
-arch_refs: ["deep-dive/01-context-and-goals.md#1","deep-dive/04-components-and-responsibilities.md#4","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#cicd","decision-logs.md#adr-027","decision-logs.md#adr-017"]
-issue: {"repo":"Keshav0375/FinAdvisor","number":14,"id":6155584971,"url":"https://github.com/Keshav0375/FinAdvisor/issues/14"}
+arch_refs: ["deep-dive/01-context-and-goals.md#1-context-and-goals-v3-aws","deep-dive/04-components-and-responsibilities.md#4-components-and-responsibilities-v3-aws","decision-logs.md#adr-021","deep-dive/11-tech-stack.md#115-compute-network-iac-delivery","decision-logs.md#adr-027","decision-logs.md#adr-017"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":14,"id":6155584971,"node_id":"I_kwDOSfd6OM8AAAABbubFyw","url":"https://github.com/Keshav0375/FinAdvisor/issues/14"}
 branch: null
 pr: null
-updated: "2026-11-23"
+updated: "2026-12-15"
 ---
 
 ## Summary

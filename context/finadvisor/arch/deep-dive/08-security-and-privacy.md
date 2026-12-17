@@ -1,128 +1,146 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
-## 8. Security and privacy
+## 8. Security and privacy (v3, AWS)
+
+Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049. The v2 text (GCP: Identity Platform, Cloud Armor, Model Armor, Cloud DLP, Secret Manager, BigQuery, Kafka ACLs) is superseded and kept only as history in section 8.10. Intent: personal learning project, public corpus, 3 synthetic firms, no real clients, not an authorised firm (frame). Evidence: OWASP LLM Top 10 2025 https://genai.owasp.org/llm-top-10/ ; r5b-A3 (Presidio, Kong plugins); r5b-A4 (Kong ai-* drop `cache_control` and citations); r5b-A1 (network, IAM, SSM).
 
 ### 8.1 OWASP LLM Top 10 (2025) mapping
 
-Source https://genai.owasp.org/llm-top-10/ . Controls are the ones decided (ADR-009, amended in round 4 by ADR-036 and others).
-
-| ID | Risk | Controls in v2 | Test |
+| ID | Risk | v3 controls | Test |
 |---|---|---|---|
-| LLM01 | Prompt injection | Untrusted content (retrieved text, tool output) only inside JSON-encoded `tool_result` with a per-request random nonce (datamarking is an exploratory ablation arm only, on the model-visible copy); Model Armor input screen (behind a feature flag, timeout set from measured latency; fallback Presidio + heuristics, fail-open with an audit flag for prompts, ADR-036); **ingest scan** (§8.6): parse-time sanitiser, pattern list, Model Armor document screening, quarantine; input cap; tools take no tenant / tier / jurisdiction / `as_of` arguments, least privilege; role policy deny by default (§8.8); no LLM-based rails on the hot path | L3 refusal and promptfoo red team (injection); #5, #21 (slice G, LLMail-wrapped chunks, ASR line) |
-| LLM02 | Sensitive information disclosure | Presidio pseudonymization before embed / LLM / traces / logs; sentence-buffered output redaction; raw bytes only in bronze; RLS + single retrieval point; redacted-only events, traces (Langfuse `mask_otel_spans`), BigQuery; client sees tool name + status only; Kong `file-log` whitelist; no PII in logs (§8.7); subject rows carry a random `pseudonym_id`; private text leaves the cell only when the tenant's `llm_egress_ack` is true (§8.7) | L0 PII and leak matrix; L3; #26 |
-| LLM03 | Supply chain | Lockfile installs, trivy, pip-audit, gitleaks, images by digest, pinned versions (`deep-dive/11-tech-stack.md`), model ids from config + retirement check | CI |
-| LLM04 | Data and model poisoning | Ingest from bronze with sha256, contracts and blocking quality rules (Pandera, dbt, §6.8), **ingest injection scan and quarantine** (a chunk exists only if the version passed every gate, ADR-028), parser version recorded, `silent_edit` detection, mass-delete breaker, tenant-scoped writes (a tenant cannot write PUBLIC or another tenant), worker envelope check, suitability rules validated; contextual headers (default OFF) pass PII scrub and tier rules | L0 write leak matrix; ETL tests; #5, #12, #13 |
-| LLM05 | Improper output handling | React renders sanitized markdown only; deterministic citation verifier (every `[n]` in retrieved chunk ids, quote overlap); **locale-aware numeric grounding gate** per sentence (§8.6) that withholds an answer with an ungrounded figure; **licence footer** check (§8.8); server-emitted citation events with redacted excerpts; error codes not exception text | L0 citation verifier; numeric-gate property tests; #22; vitest |
-| LLM06 | Excessive agency | Tools read-only except `escalate_to_compliance` (server-side licenses, persisted); **role x tool x output-field policy as data in `policy.py`, default deny** (§8.8); `chat-api` has no write grant on content tables; max 3 iterations; no write tools for content; no shell, no web | L3; role x tool matrix generated from `policy.py`; #33 |
-| LLM07 | System prompt leakage | No secrets or tenant data in prompts; tenant / user / date text after the cache breakpoint; prompts versioned; assume the prompt is public | red team |
-| LLM08 | Vector and embedding weaknesses | RLS on chunks including both retrieval legs; LIST partitions per tenant with no partition grants; iterative scan so filters do not silently shrink results; ACL change = metadata UPDATE by the applier; every retrieval SQL carries the `valid_range @> as_of` predicate (CI check); one embedding model per tenant read, model literal from an allow-list; PII scrub before embed; Voyage `input_type` | L0 leak matrix; L1; #19 |
-| LLM09 | Misinformation | Retrieve-first with CRAG-style confidence gate ("no firm documentation"); every claim cited; citation verifier; staleness flags from today's date (for law, warnings by state: superseded, revoked, known pending); as-of check on every cited chunk; numeric gate; mixed-jurisdiction warning; degraded retrieval flagged in `meta`; judge differs from answer model | L2 faithfulness, gates; #9, #25 |
-| LLM10 | Unbounded consumption | Kong rate limits (IP, session key), request-size limit, input cap, `max_tokens`, max 3 iterations, per-tenant token budget and concurrency in FastAPI, explicit timeouts, circuit breaker, BigQuery `maximum_bytes_billed`, budget alerts | load test with stub LLM |
+| LLM01 | Prompt injection | Retrieved text goes in `search_result` blocks spotlighted as data ([12.7](12-ai-system.md#127-guardrails-d6-adr-045)); injection heuristics on input; ingest scan + `quarantine/` before indexing (8.6); no tool loop on the default path (D1), so no tool can be hijacked; the model never receives tenant, tier, jurisdiction or `as_of` as arguments; verifiers bind to citation ranges | injection ASR set in the eval harness ([13](13-evaluation-and-llmops.md)) |
+| LLM02 | Sensitive information disclosure | Presidio pseudonymize before embed, LLM, traces and logs; PII-out scan per sentence; RLS FORCE plus honeytoken per firm; redacted-only logs and traces (8.5) | PII and leak matrix; leak = 0 gate |
+| LLM03 | Supply chain | lockfile installs, trivy, pip-audit, gitleaks in PR CI ([14.3](14-delivery-workflows.md#143-pr-ci-d17)); images by digest; model ids from config with a `model_retirement_days` CI check (PR CI and the evals workflow; not a runtime metric) | CI |
+| LLM04 | Data and model poisoning | bronze immutable with sha256; ingest scan and quarantine; dbt tests as contracts (ADR-046); tenant-scoped writes (a tenant cannot write `public`) | write leak matrix; quarantine tests |
+| LLM05 | Improper output handling | native Citations + citation verifier + numeric gate before release; SPA renders sanitized markdown only; error codes, never exception text | verifier unit tests; vitest |
+| LLM06 | Excessive agency | default path has no tools; the exploratory `AGENTIC_FOLLOWUP` arm (max 2 extra rounds) is flag-off and read-only; `fa_app` has no write on content tables | L0 grants test |
+| LLM07 | System prompt leakage | no secrets or tenant data in prompts; volatile text after the cache breakpoint; assume the prompt is public | red team set |
+| LLM08 | Vector and embedding weaknesses | RLS on chunks for both retrieval legs; every retrieval SQL carries `valid_range @> as_of` (CI check); PII scrub before embed; one active embedding generation per read | leak matrix; CI SQL check |
+| LLM09 | Misinformation | retrieve-first, confidence gate and `<<INSUFFICIENT_CONTEXT>>` refusal at $0 LLM (D7); every claim cited; standing disclaimer (informational, no personalised advice; r5-Q3) | faithfulness >= 0.90, citation accuracy >= 0.95 gates |
+| LLM10 | Unbounded consumption | Kong rate limit and size limit; `max_tokens` 600; per-stage timeouts; LLM hard stop at $25/month (D24); 2 AWS Budgets; Athena workgroup scan cap 1 GB | load test on replay mode; budget drill |
 
-### 8.2 Authentication and tenant discovery
+### 8.2 Authentication and identity (D21, ADR-042)
 
-1. The SPA loads at `/t/<slug>`. It calls the public `GET /v1/tenants/{slug}` (Kong IP rate limit) and receives only `{display_name, idp_tenant_id}` from `fa_tenant_lookup` (D13m). Slugs can be enumerated at the Kong IP rate; the response carries nothing else.
-2. The SPA signs the user in against that Identity Platform tenant (one IdP tenant per firm; email/password now, SSO path later) and receives an ID token whose `firebase.tenant` claim names the IdP tenant (D15.3).
-3. Every API call sends `Authorization: Bearer <ID token>`. Kong strips client identity headers and never trusts or sets identity.
-4. `auth` verifies the token at project level with firebase-admin (`verify_id_token`: signature, `aud`, `iss`, `exp`), reads `firebase.tenant` and requires it to equal the tenant in the URL and the signed `cells.json` entry (ADR-032; see item 8). The IdP tenant id is mapped to `tenants.id` through `fa_tenant_lookup(p_idp_tenant_id)`; the token's `sub` maps to `advisors.idp_uid`. An unknown tenant or advisor is `UNAUTHENTICATED`. The claim name is verified in the first E1 ticket.
-5. `principal` loads tier, jurisdictions, licenses, role from `advisors` (60 s cache; the TTL is the revocation bound) and only then sets the transaction settings. Tokens carry identity only, never entitlements.
-6. Service-to-service: Kong adds a Google ID token in `X-Serverless-Authorization` (audience = chat-api URL). Cloud Run IAM checks only that header when both are present (https://docs.cloud.google.com/run/docs/authenticating/service-to-service ), so the user `Authorization` reaches FastAPI; "reaches the app unchanged" is inferred and confirmed by an E2 smoke test. FastAPI verifies the user token again.
-7. Identity Platform multi-tenancy needs billing enabled for more than 2 tenants; email/password tier free to 50k MAU (https://docs.cloud.google.com/identity-platform/docs/multi-tenancy ). IdP tenants are provisioned by an onboarding script (E1) and Terraform (E10).
-8. Multiple logins (ADR-032): one advisor in several firms has one Identity Platform tenant per firm, one `advisors` row per `(tenant_id, idp_uid)` and one token per firm; there is no identity merge, and identity is never an authorization input across firms. The SPA keeps one auth instance per firm and a firm switcher (`currentUser` does not change when `tenantId` is switched). The server verifies at project level, reads `firebase.tenant` and requires it to equal the tenant in the URL and the signed `cells.json` entry; a mismatch is 403 or 421. Whether one email can exist in two tenants is UNVERIFIED and is a spike that gates the E1 identity tickets (§10); if it fails, onboarding uses per-firm email aliases.
+1. One Cognito user pool. Users are admin-created (no self sign-up). Immutable custom attributes `custom:tenant_id` and `custom:role` (`advisor`, `compliance`, `admin`, mirrored to `users.role`, [05](05-data-model-and-storage.md)). The app client is created or updated in the `edge` stack because its callback URLs need the CloudFront domain ([14.4](14-delivery-workflows.md#144-environments-and-iac)). Managed login with Authorization-code + PKCE; the SPA holds no client secret.
+2. The `api` verifies `iss`, `aud`, `token_use`, `exp` and signature against a cached JWKS (https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-token.html). Kong does not verify JWTs (D21). The cache has a refresh on unknown `kid`.
+3. Middleware reads `custom:tenant_id`, maps `sub` to `users.idp_sub`, loads tier, jurisdictions and role from `users` (short cache; the TTL bounds revocation), compares `tenants.home_cell` with `use1-a` (421 on mismatch, D27), then sets transaction-local settings ([05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security)). Tokens carry identity only; entitlements come from the DB.
+4. Unknown tenant or user is `UNAUTHENTICATED`; no tenant-discovery endpoint exists in v3 (single pool, claim-based).
+5. No multi-login and no identity merge in v3 (D27). The claim name and "same email in two tenants" are checked in spike S-C2; the answer does not change v3 (one firm per user).
+6. Kong strips client-supplied identity headers (`X-User-Id`, `X-Tenant-Id`, any `X-Forwarded-User`); the api never reads them.
 
-### 8.3 Network
+### 8.3 Network and IAM (D18, D19, D20, D22)
 
 | Surface | Control |
 |---|---|
-| Internet | Only the external ALB with Cloud Armor (DDoS, WAF, geo). No `allUsers` binding on any service |
-| `fa-gateway` | Cloud Run ingress internal-and-cloud-load-balancing; invoker check disabled (the only service where it is); admin API off; status listener only. E10 checks the org policy `constraints/run.managed.requireInvokerIam` |
-| `chat-api` | Cloud Run ingress internal; `run.invoker` only for the Kong service account (via `X-Serverless-Authorization`) |
-| Cloud SQL | Private IP via PSC; no public IPv4 (fixes G-26) |
-| Cloud Run egress | Direct VPC egress `private-ranges-only` on all services and jobs (public SaaS APIs go out directly; no Cloud NAT); Private Google Access on the subnet; Cloud DNS private zone mapping `run.app` to `private.googleapis.com` so Kong reaches `chat-api` through the VPC (ADR-024). Startup probe on Cloud Run |
-| Service identity | One service account per service (gateway, chat-api, worker, each job), least privilege; no project-wide secretAccessor (G-50) |
-| Kafka / Schema Registry | TLS; one service account and API key per service; Kafka ACLs per service account (no RBAC) |
-| Kong egress route | `key-auth` (consumer `chat-api`) + `ip-restriction` to the VPC range |
-| CI to GCP | Workload Identity Federation, no JSON keys |
+| Internet | CloudFront only (HTTPS on `*.cloudfront.net`); WAF managed rules on CloudFront, flag `waf_enabled` default on. Fallback if CloudFront is blocked: ALB HTTPS with an imported self-signed certificate |
+| ALB | HTTP listener; security group allows only the CloudFront origin-facing prefix list; a listener rule requires the secret header from CloudFront (header value in SSM); any other request gets 403 |
+| Task | one Fargate ARM task (kong, api, worker on localhost); task SG inbound from the ALB SG only; egress 443 plus 5432 to the RDS SG; tasks sit in public subnets with a public IPv4 because there is no NAT (D20), but nothing inbound is reachable except from the ALB SG |
+| Kong | inbound edge only; never proxies `/v1/messages`; no admin API (DB-less), status listener on localhost |
+| RDS | private subnets (the only users of them), SG ingress from the task SG only, no public access, TLS enforced (`rds.force_ssl=1`, UNCONFIRMED on the free plan, falls back to `sslmode=require` in the client), pgvector 0.8.1, async pool 5 |
+| S3 | gateway endpoint; Block Public Access on; bucket policies deny non-TLS; bootstrap bucket versioned |
+| LLM egress | direct from `llm_gateway` to Anthropic and Voyage over 443 (D22); no Kong hop, so no `cache_control` or citation stripping (r5b-A4) |
+| CI to AWS | GitHub OIDC, three roles: plan-ro, env-admin, eval-rw; trust policy pins repo and branch/environment; no long-lived keys |
 
-### 8.4 Secrets
+IAM roles (least privilege, one per process):
 
-Secret Manager holds every secret (DB password per role, Kafka and Schema Registry keys per service, Anthropic, Voyage and Langfuse keys, the Kong egress `key-auth` key). Mounted per service account. Terraform never stores secret values in state in plaintext (G-27). The Settings class has no secret defaults and fails boot on a missing value (G-25). Gitleaks runs in CI. The Anthropic key is held by Kong when the egress route is used.
+| Role | Grants |
+|---|---|
+| task execution role | ECR pull, CloudWatch Logs write to `/fa/<env_id>/*`, read of the SSM parameters named in the task definition `secrets` |
+| `api` task role | S3 read on `silver/`; `xray:PutTraceSegments`, `cloudwatch:PutMetricData` (EMF is via logs, so likely none); no S3 write |
+| `worker` / ingest run-task role | S3 read/write on `bronze/`, `silver/`, `quarantine/`, `events/`; Athena and Glue on the env workgroup; read/write on the persist caches |
+| erasure run-task role | the worker grants plus S3 `DeleteObjectVersion` on the env buckets |
+| `eval-rw` (OIDC) | write `evals/` in the bootstrap bucket; invoke nothing else |
+| `env-admin` (OIDC) | create and destroy resources tagged `env=<id>`; scoped by a tag condition where the service supports it (ASSUMPTION: not all services do; the sweep is the backstop) |
+
+### 8.4 Secrets and keys (D23)
+
+SSM Parameter Store SecureString holds the Anthropic, Voyage and Langfuse keys, the DB password per role and the CloudFront secret header. Values are written at `env-up` from GitHub environment secrets and injected by the ECS `secrets` field; they are removed with the env. No Secrets Manager (D23). Terraform marks them sensitive; state lives in the encrypted bootstrap bucket. The Settings class has no secret defaults and refuses to boot on a missing value (E0-T3, done). Gitleaks runs in CI.
+
+KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureString uses the AWS-managed `aws/ssm` key, S3 uses SSE-S3, RDS storage encryption uses the AWS-managed key (ASSUMPTION: RDS free-plan encryption setting is on by default for new instances; verify in the `30-infra` plan). No per-subject keys, so crypto-shredding is not a v3 erasure mechanism (ADR-047). A customer-managed key costs money (R5), so it is deferred.
 
 ### 8.5 Leak-path controls
 
-| Ref | Leak path | Control |
-|---|---|---|
-| D13a | Write into another tenant or into PUBLIC; FK existence probes | INSERT / UPDATE / DELETE policies own-tenant only, never PUBLIC; only `fa_etl_public` writes PUBLIC; `fa_app` has no write on content tables; composite FKs; L0 matrix tests writes as well as reads |
-| D16.3 | Direct access to a partition around the parent's policies | Partitions carry no grants; startup and CI assert it; L0 tests direct partition SELECT / INSERT as `fa_app` / `fa_worker` give permission denied |
-| D16.4 | Advisor raises their own tier or role | `advisors` UPDATE only when `app.role = 'tenant_admin'`; L0 test |
-| D16.6 | Cross-tenant or PUBLIC event processed by a worker | Pipeline consumers reject `envelope.tenant_id` ≠ key or tenant = PUBLIC to `dlq.v1` |
-| D13i | Cached answer served across tenants, tiers or after ACL change | `answer_cache` has RLS + FORCE; key includes tenant, tier, jurisdiction set, corpus and ACL versions, entitlement version, prompt version, model, normalized redacted question; hit re-runs the citation verifier and staleness; purged by the applier on ACL change and delete; exact match only; turns that called a side-effect tool are not cached |
-| D13j | Kafka payloads on a cluster without in-cluster RBAC | Payload minimisation (ids, hashes, scores and flags; chat events carry no answer or excerpt text), one service account + key per service, Kafka ACLs per service account, DLQ payloads redacted; per-tenant topics rejected; FCA content never enters Kafka; revisit at "real client data" |
-| D13k, D15.5 | BigQuery exposure | Redacted text only; per-tenant authorized views are primary, row access policies second; `maximum_bytes_billed` on every query |
-| D13l | Langfuse Cloud Hobby | Traces carry metadata, hashes, redacted text, tagged by tenant; `capture_input` / `capture_output` off on sensitive spans; `mask_otel_spans`; acceptable while there is no real client data (real public documents and private demo publisher documents are allowed, ADR-038); at "real client data" self-host Langfuse v4 or drop third-party tracing; account per cell; deletion is provider-bound (§2.7) |
-| D13n | dbt or gold models bypass RLS | dbt runs as `fa_dbt`; gold = `security_invoker` views or incremental models with a tenant predicate; CI asserts RLS enabled, forced and policies present for every table in tenant schemas; `SECURITY DEFINER` functions banned except `fa_tenant_lookup` |
-| D13o | PII via telemetry | OTel / DB instrumentation with SQL parameter capture off; no request bodies in logs or spans; errors carry codes |
-| D16.9, D16.10 | Tokens or bodies in gateway logs or Valkey keys | Kong `file-log` whitelist (no `Authorization`, bodies or query strings); rate-limit key is `sha256(Authorization)` |
-| MVP | Session-level `SET` leaking tier across pooled requests (G-19) | `set_config(..., true)` inside short transactions; no `SET ROLE`; L0 pooled-reuse test |
-| MVP | Tool payloads to client (G-04) | Client receives tool name + status only |
-| ADR-036 | Indirect injection in an ingested document | Ingest scan and quarantine (§8.6); chunks never written for a quarantined version; JSON-encode + nonce at query time; citation verifier and numeric gate compare against the original chunk text fetched by id |
-| ADR-036 | Ungrounded number or date in an answer | Numeric grounding gate per sentence (§8.6); a failing sentence withholds the answer (`ANSWER_WITHHELD numeric_ungrounded`) with an escalate offer |
-| ADR-036 | Tool or output field used by a role that should not have it | `policy.py` role x tool x output-field table, default deny; a tool without a policy row fails CI (§8.8) |
-| ADR-036 | Quoting beyond the licence | `licence_footer` from `attribution_text` per licence class; a missing footer blocks release; `publisher` quote cap (§8.8) |
-| K-R4-3, ADR-026 | Private publisher document leaks to another tenant, the repo or a public eval set | `private_demo`: firm tenant only (RLS), private bucket, never committed, private eval items run only where the private bucket is mounted; refused unless `llm_egress_ack` is true |
-| ADR-026, ADR-029 | FCA purge needs to reach firm messages and cache rows | `purge_source('fca_api')` runs as the PUBLIC owner role and writes a row to the PUBLIC `source_purges` table; each firm tenant's `erasure-worker` pulls it and inserts its own `deletion_requests` under its own role; no cross-tenant write (D13a stands); FCA content and chat answer text never in Kafka or BigQuery |
-| ADR-028 | Erased data resurrected by a late write, replay or restore | Tombstone first under the advisory lock; every sink guards with an uncached ledger read; end-of-window re-sweep; `erasure-replay` after any restore; `tombstone_violations_total` = 0 |
-| ADR-029 | PII in logs | Logs carry `pseudonym_id` or `advisor_hash` only, never bodies, prompts, queries, tool payloads or exception text; `_Default` retention 7 d; Kong `file-log` whitelist |
-| ADR-031 | Request served by the wrong cell | `principal` checks `home_cell` before any DB read; 421 with a cell hint; each cell holds only its tenants' rows |
-| ADR-038 | Private text leaves the cell without consent | `tenants.llm_egress_ack` default false, must be true before private ingest; three named egress paths (§8.7) |
-
-PII handling summary: Presidio pseudonymization (`en_core_web_sm`; reversible within the request only) runs before embedding, before the LLM, before traces and logs; output is redacted sentence by sentence before streaming. Presidio gives no recall guarantee (community project); the L0 PII tests and L2 evals measure it. Presidio covers EN; DE and FR PII recall is measured before any claim is made (ADR-036, §10), and until then a prompt that carries redacted DE/FR text may still contain PII (ADR-038).
-
-### 8.6 Ingest scan, quarantine and the numeric gate (ADR-036)
-
-Real third-party text (publisher PDFs, ESMA and FCA content) can carry hidden or injected instructions; Model Armor GA status, latency, SLA and precision are NOT FOUND (image screening is Preview; V-docs-ai.md Q3), and the spotlighting result is a 2023 study on GPT-3.5 and GPT-4 without Claude (https://arxiv.org/abs/2403.14720 [PREPRINT]). No single layer is trusted.
-
-| Layer | Control |
+| Leak path | Control |
 |---|---|
-| Ingest scan (a) | Parse-time sanitiser: drops script and style, comments, hidden or off-screen text, zero-width and bidi characters, long base64 runs; records a diff count per document |
-| Ingest scan (b) | Deterministic pattern list: instruction-override phrases, role markers, tool-call syntax, URLs outside an allow-list |
-| Ingest scan (c) | Model Armor document screening, windowed under 65,536 tokens and 4 MB, throttled to <= 300 QPM of the shared 1,200 QPM (https://docs.cloud.google.com/model-armor/quotas); `EXECUTION_SKIPPED` fails closed into quarantine |
-| Quarantine | Version `status = quarantined`, bytes under `quarantine/`, never silver; chunks are never written; operator `release` or `reject` is recorded; a compliance officer sees a summary, never raw quarantined text |
-| Query time | ADR-009 unchanged plus a per-request random nonce: JSON-encode spotlighting by default; datamarking is exploratory ablation arm A-INJ-2 on the model-visible copy only. Prompt Guard 2 and InjecGuard-class classifiers are ablation arms only (Llama 4 licence, CPU latency NOT FOUND, over-defense on words like "must" and "ignore") |
-| Numeric grounding gate | Deterministic, per sentence, before release. Locale-aware extraction of numbers and dates into `(Decimal, unit)`: EN `1,234.56`, DE/FR `1.234,56` and `1 234,56` (including the narrow no-break space), percent, bps, currency, ISO and long dates in EN/DE/FR. Each must appear in a cited span of that sentence's `[n]`. Rounding is allowed only to the precision the answer states; bps and % are whitelisted; identifiers (CELEX, article and rule numbers, `2014/65/EU`) and the as-of date are excluded; derived figures only from a deterministic `calc` tool whose inputs are grounded. An ungrounded number withholds the answer ("figure X not found in cited sources") with an escalate offer. No paper tests a plain regex gate, so the false-reject rate is measured (line <= 3% proposed) |
-| Compliance checks | `licence_footer`; jurisdiction label per citation plus a mixed-jurisdiction warning; as-of validity; staleness by state for law texts (§8.8) |
+| Cross-tenant read or write; write into `public` | RLS ENABLE + FORCE on every table; policies by role; four roles `fa_owner`, `fa_app`, `fa_worker`, `fa_eval`; `fa_app` has no write on content; leak matrix in PR CI and on the `env` target ([05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security)) |
+| Startup with a superuser, BYPASSRLS or owner role, or a table without FORCE RLS | startup and `/readyz` assertions refuse to run ([05](05-data-model-and-storage.md)) |
+| Settings leaking across pooled requests | transaction-local `set_config(..., true)`; no `SET ROLE`; unset raises (fail closed) |
+| Advisor raises own tier or role | `users` UPDATE by `admin` only; `tenant_id` immutable; leak-matrix case |
+| Cached answer across tenants, tiers or after an ACL change | `answer_cache` key carries tenant, tier set, `acl_version`, `corpus_epoch`, `as_of`, `embed_gen`, `prompt_version`, model; hit re-verifies under RLS (D8, ADR-048); purge on erase |
+| Wrong cell | principal returns 421 before any DB read (D27) |
+| SECURITY DEFINER abuse | only `erase_subject()`; CI fails on any other |
+| PII in logs and traces | JSON logs with `trace_id`, `request_id`, `tenant_id`, `user_hash`, `event`, `error_code`; no bodies, queries, prompts, exception text; SQL parameter capture off; Langfuse `capture_input`/`capture_output` off on sensitive spans and `mask_otel_spans` ([09](09-observability.md#91-tracing)) |
+| Tokens or bodies in gateway logs | Kong access log whitelist (no `Authorization`, bodies or query strings); rate-limit key is `sha256` of the client IP or token, never the raw token |
+| Athena or gold bypass of RLS | gold tables hold counts, hashes and redacted fields only; the dbt role has no access to Postgres; workgroup scan cap 1 GB |
+| Tampered or poisoned ingest | bronze immutable with sha256; quarantine path (8.6) |
+| Honeytoken surfacing across firms | per-firm honeytoken strings; any cross-firm appearance fails the release gate (D10, [13.6](13-evaluation-and-llmops.md#136-release-gate)) |
 
-Evidence: ADR-036; FinGround arXiv 2604.23588 [PREPRINT]; InjecGuard https://arxiv.org/abs/2410.22770 [PREPRINT]; FinRegQA-EU arXiv 2609.36856 [ABS] (judges reward citation density, so citation quality stays deterministic).
+### 8.6 Kong at the edge, ingest scan and the numeric gate
 
-### 8.7 Data egress, residency and erasure (ADR-038, ADR-029, ADR-030)
+**Kong (D22, R4).** Kong 3.9.5 OSS, DB-less, plain reverse proxy at the inbound edge only. Plugins (free, no Enterprise): `request-transformer` or `pre-function` (strip client identity headers), `rate-limiting` (local policy; one task, so no shared store), `request-size-limiting`, `correlation-id`; response buffering off for SSE (`: ping` every 15 s, ALB idle 300 s). No `ai-proxy`, `ai-prompt-guard` or other `ai-*` plugin and no Enterprise plugin: they require ai-proxy, drop `cache_control` and citations, and the Kong 3.10+ licence changes (r5b-A4). The prompt guard and PII scrub are in-app (D6). Which plugins load unlicensed is checked by spike S-K1 and `kong config parse` in CI. The v2 `file-log` to BigQuery audit is replaced by CloudWatch/S3 (ADR-041).
 
-Documented wording (ADR-038): "Data at rest (database, search index, document store, warehouse, event streams, traces) stays in the tenant's home cell, except the declared global data (ADR-031). Prompt text and embedding and rerank inputs are processed by Anthropic and Voyage, which are US/global."
+**Ingest scan (ADR-045).** (a) Parse-time sanitiser: drops script and style, comments, hidden text, zero-width and bidi characters, long base64 runs; diff count recorded per document. (b) Deterministic pattern list: instruction-override phrases, role markers, tool-call syntax, URLs outside an allow-list. (c) Presidio PII scan. A failing version is `quarantined`, its bytes go to `quarantine/`, no chunk is written, and an operator `release` or `reject` is recorded. The v2 Model Armor document screening step is gone (ADR-045).
 
-- Three egress paths for private text: the Anthropic prompt, Voyage embedding (ingest and query) and Voyage rerank. Each tenant has `llm_egress_ack` (default false); it must be true before private ingest, and it is true for the demo tenants. The flag records the tenant's acceptance of these paths; it is not a residency or zero-retention claim. PUBLIC law is unaffected. Provider retention is outside the erasure promise; Voyage offers zero-day retention only after an organization admin opts out in the dashboard (a payment method on file is required and the opt-out cannot be reversed), publishes no data region, and its default training use is not stated (https://docs.voyageai.com/docs/faq); Anthropic first-party processing is US/global and Anthropic Batch is not ZDR-eligible (https://platform.claude.com/docs/en/build-with-claude/data-residency).
-- Cells do not isolate an LLM-provider outage. No EU-only processing claim is made. A Vertex EU path needs verification and a new ADR.
-- Model Armor is called on its regional endpoint per cell and is not one of the three egress paths.
-- Erasure promise and windows: §2.7. Physical delete on all live stores; Postgres queue; ledger replay after any restore; no per-subject KMS keys (cost per key and the effect on backups is undocumented); store settings in §5.14.
-- PII in logs: none. Logs carry `pseudonym_id` or `advisor_hash`; retention 7 d.
-- Text already streamed to an advisor, and messages that hold text from a later-erased document, are handled as follows: the persisted message is `refused` after an entitlement abort; message rows citing an erased document are in erasure scope through `retrieval_chunk_ids` (ADR-033).
+**Query time.** Presidio pseudonymize input (fail closed); injection heuristics; results spotlighted; sentence-gated release. Verifiers, numeric gate and PII-out scan are in [12.5](12-ai-system.md#125-verifiers-bound-to-citation-ranges). The numeric gate is a regex check that every number in a sentence appears in that sentence's `cited_text`; its false-reject rate is measured in the eval harness (v2 proposed <= 3%, a measured value is still open).
 
-### 8.8 Role policy, licence footers and source terms (ADR-036, ADR-026)
+Presidio "may not find all" PII (r5b-A3); DE/FR recall is unmeasured and the corpus is mostly EN (US/EU/UK public sources), so no claim is made beyond the PII test set.
 
-Role policy lives in `policy.py` as a table of role x tool x output field, default deny. A tool without a policy row fails CI; the role x tool matrix test is generated from the table.
+### 8.7 Data egress and the demo posture
 
-| Role | Tools and outputs |
+- Three egress paths leave AWS with text: the Anthropic prompt, Voyage embeddings (ingest and query) and Voyage rerank. Langfuse Cloud receives traces (ids, hashes, redacted text) and CloudWatch/X-Ray stay in the account. All data is public documents and synthetic firm documents; there is no real client data (frame, R5).
+- `tenants.llm_egress_ack` is a column on `tenants` ([05](05-data-model-and-storage.md); default false, true for demo tenants): private text leaves only when true. It is acceptance, not a residency claim.
+- Provider retention is outside the erasure promise (Anthropic and Voyage). No EU-only or residency claim is made; one region (us-east-1) and one cell (D27).
+- The standing disclaimer ("informational only, no personalised advice; not an authorised firm") is in STATIC_POLICY and the UI footer (r5-Q3).
+
+### 8.8 Role policy and licence footers
+
+Application roles come from Cognito `custom:role` and `users.role`: `advisor` (answer, citations, own conversations), `compliance` (advisor rights plus the quarantine summary, never raw quarantined text), `admin` (user and tier administration through the API, no answer tools). Because the default path has no tools (D1), the v2 role x tool matrix reduces to role x endpoint x output field, kept as data in the api and tested by a generated matrix test (ASSUMPTION: the v2 `policy.py` idea carries; the table is set in the tickets).
+
+Licence footers carried from v2 (not cloud-specific; ADR-036 licence part is not superseded): the footer is built from the document's `licence_class` and a missing footer blocks release. Classes in the public corpus (D10): `us_gov` (eCFR, S2: unofficial compilation, not authentic), `eu_consolidated_ccby`, `esma_transformed`, `ogl` (wording in the v2 text, ADR-026; `ogl_fca`, `publisher` and `private_demo` classes are dropped: FCA is not a source, R3). Source terms: FINRA terms forbid bulk copy (source dropped).
+
+### 8.9 Erasure (D13, D14, ADR-047)
+
+The mechanism and the probe are in [05-1](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047): `erasure_ledger` first, `erase_subject()`, S3 object and version deletion, Parquet rewrite and gold rebuild, persist-cache deletion, one `erasure_proof` row. Security properties: the ledger holds salted hashes, never content; the write guard reads the ledger uncached; `erase_subject()` is EXECUTE-granted only to `fa_worker`; the proof row records per-store results.
+
+Not claimed: provider retention (Anthropic, Voyage); Postgres backups (retention 0, none exist, D19); signed receipts, canary drill and ledger replay (deferred, ADR-047).
+
+**Langfuse erasure: OPEN.** Langfuse Cloud keeps traces for 30 days of access and holds ids and hashes only. Whether a best-effort delete by trace id works on Hobby is UNCONFIRMED; decision-v3 leaves it open (05-1 5.15 item 6, 09.7). Until resolved, the erasure promise excludes Langfuse; the control is data minimisation (no document text in traces) and the 30-day window. Listed in architecture section 6.
+
+### 8.10 Open and superseded
+
+Open (for architecture section 6): Langfuse trace delete (8.9); RDS TLS enforcement and encryption defaults on the free plan; `env-admin` tag-condition coverage; Kong unlicensed plugin set (S-K1); numeric-gate false-reject rate; Presidio DE/FR recall; Cognito claim behaviour (S-C2); CloudFront availability (S-A1).
+
+Superseded (v2, GCP): Identity Platform tenants and `firebase.tenant`, `X-Serverless-Authorization`, Cloud Run invoker rules, Cloud Armor, Cloud SQL private IP via PSC, Direct VPC egress, Secret Manager, Workload Identity Federation, Model Armor screening, Cloud DLP, BigQuery authorized views and `maximum_bytes_billed`, Kafka ACLs and DLQ rules, per-cell Langfuse accounts, FCA purge fan-out through Kafka, tombstone sweeps and `erasure-replay`, multi-login (ADR-032). Replaced by ADR-040, 041, 042, 045, 046, 047, 049.
+
+### 8.11 Config keys, failure modes and done-checks
+
+Config keys (typed `Settings`, no secret defaults; values set in the owning ticket, none invented here):
+
+| Key | Meaning |
 |---|---|
-| advisor | `search_firm_kb`, `lookup_product_factsheet`, `lookup_suitability_rule`, `calc`, `escalate_to_compliance`; output fields: quote cap, `show_raw_excerpt`, internal notes off |
-| compliance_officer | advisor tools plus the quarantine summary (never raw quarantined text) and full excerpts of the tenant's documents |
-| tenant_admin | no LLM tools; admin is API only |
+| `waf_enabled` (Terraform var; env `WAF_ENABLED`) | WAF on CloudFront, default on (D22) |
+| `rate_limit_per_min`, `request_max_bytes` | Kong rate and size limits (values in [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9)) |
+| `home_cell` | `use1-a`; 421 on mismatch (D27) |
+| `cognito_issuer`, `cognito_audience`, `jwks_refresh_s` | JWT verification (8.2) |
+| `presidio_fail_mode` | `closed` for input and ingest (8.6) |
+| `llm_monthly_hard_stop_usd` (env `LLM_MONTHLY_HARD_STOP_USD`) | 25 (D24) |
+| `model_retirement_days` | CI check window (8.1) |
 
-Licence footers are built from `document_versions.attribution_text` per cited `licence_class`; a missing footer blocks release (#22).
+Failure modes:
 
-| `licence_class` | Required footer text |
+| Failure | Behaviour |
 |---|---|
-| `esma_transformed` | "drafted using material downloaded from ESMA's website" plus a non-endorsement statement (https://www.esma.europa.eu/about-esma/legal-notice-and-data-protection) |
-| `eu_consolidated_ccby` | "consolidated text, not authentic, only the OJ is authentic" plus the CC BY 4.0 indicate-changes line (https://eur-lex.europa.eu/content/legal-notice/legal-notice.html) |
-| `ogl` | OGL attribution (https://legislation.github.io/data-documentation/reuse-licence.html) |
-| `ogl_fca` | "(c) FCA" credit (https://handbook.fca.org.uk/footer-widget/terms-and-conditions) |
-| `us_gov` | label eCFR text as an unofficial compilation, not authentic |
-| `publisher` | quote cap (default 40 words) plus attribution; `private_demo` documents are firm-tenant only |
+| JWKS fetch fails | keep last good keys 1 h, then 401 |
+| Presidio error on input | reject `GUARD_ERROR` (fail closed) |
+| Ingest scan hit | version `quarantined`, bytes to `quarantine/`, no chunk written |
+| Startup finds superuser, BYPASSRLS, owner role or a table without FORCE RLS | api refuses to start; `/readyz` red |
+| Wrong cell | 421 before any DB read |
+| SSM parameter missing | task fails to start; `env-up` auto `env-down` |
+| Honeytoken from another firm appears in an answer | release gate fails |
 
-Source terms that shape the design: the FCA API terms (cl.13) let FCA revoke access and require deletion, and cl.35.3 bars crawlers (hence API only and the purge in §8.5); FINRA terms forbid bulk copy and ML use (source dropped, https://www.finra.org/terms-of-use). A legal view on publisher documents is pending (evidence-r4.md §0.3).
+Done-checks (for the planner):
+- Leak matrix (read, write, `public` write, cache) passes in PR CI and on the `env` target with 0 leaks.
+- Grants test: `fa_app` has no write on content tables; `erase_subject()` is EXECUTE for `fa_worker` only.
+- No long-lived AWS key in GitHub secrets; OIDC trust pins repo and environment.
+- Sweep finds no public RDS, no open ALB SG rule beyond the CloudFront prefix list.
+- Injection and PII sets run in the eval harness and report ASR and PII recall ([13](13-evaluation-and-llmops.md)).
+- gitleaks, trivy and pip-audit green; `model_retirement_days` check green.

@@ -1,0 +1,122 @@
+> Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
+## 13. Evaluation and LLMOps (v3, AWS)
+
+Records D15-D17 and rulings R1-R3 of `library/research/r5/decision-v3.md`; ADR-050 (supersedes ADR-037 and the ADR-017 gate), ADR-052 (delivery). Sample-size arithmetic is proposal B section 4 (Connor paired formula; reproduces the r5b table n=666 at delta 0.05, pd 0.15, alpha 0.0125, m=4) and a second assertion for the Holm ladder m=3 (alpha 0.0167, z=2.394). Related: [AI system](12-ai-system.md), [observability](09-observability.md), [data](05-data-model-and-storage.md).
+
+### 13.1 Components
+
+| Component | What it is | Interface |
+|---|---|---|
+| Eval harness | Python package, targets `local` and `env` | `eval run --suite {smoke,ladder,full,judge-calib} --target {local,env} --arms ... --budget-usd N` writes the report (13.7) |
+| `local` target | GitHub-hosted runner + pgvector service container | PR smoke, retrieval ladder, golden filters; no AWS needed |
+| `env` target | live API URL of an `env-up` environment | e2e quality run in the `evals` job; needs the ingested corpus |
+| Replay store | committed cassettes + fixed vectors for 40 fixture items | `llm_mode=replay` in `llm_gateway`: 0 live calls; `record` is a manual dispatch input |
+| `golden-gen` workflow | env-less, Message Batches | `n_candidates` (600), `batch=true`; output `golden-candidates.jsonl` artifact |
+| Labelling tools | CLI for span verification; Langfuse annotation queue (1 on Hobby) for the 150 judge labels | writes `labels/*.jsonl` (git) |
+| Judge | reference-guided, binary, pointwise (Opus 5.5 for calibration) | `judge(question, answer, reference, evidence) -> {pass: bool, rationale}` structured output (aux call) |
+| Stats module | paired cluster-level tests | exact McNemar, sign-flip permutation, Holm, Wilson CI, Lee correction |
+
+### 13.2 Golden set (D15, D16)
+
+- Size and shape: ~400 items in >= 80 clusters, <= 5 items per cluster (400 = 5 x 80). Cluster unit = provision (CFR section, EU article/annex, UK SI provision) or one fund. Supply is ample: Part 275 alone has dozens of sections, ~50 funds, plus EU/UK provisions (ESTIMATE >= 200 units). Unanswerable items (~15%, ASSUMPTION) attach to the nearest provision cluster.
+- Slices: >= 30 items per jurisdiction (US 140 / EU 130 / UK 130); smaller slices use exact tests or stay exploratory.
+- Human-verified core: 150 items with verified evidence spans (~6 h, serial human work). 150 judge labels (~3-4 h). Total labelling ~10-11 h (replaces ADR-037's 39-56 h, ruling R2).
+- Pipeline: `golden-gen` (Opus 5.5 generates ~600 candidates; Sonnet 5.5 closed-book x3 filters items answerable without evidence; Haiku 5.5 entailment filter) -> candidate JSONL -> Keshav verifies spans -> PR to `eval/golden/` (git canonical; mirrored to bootstrap S3). Public-corpus and synthetic firm documents only (D10); private publisher items are dropped (ruling R3).
+- Honeytokens: per-firm strings in synthetic documents; used by leak probes (cross-tenant, tier, jurisdiction must be 0).
+- Pilot: a 30-item pilot measures the discordant-pair rate pd before the confirmatory run (pd 0.15 is unmeasured).
+- Schedule: schedule the 150-item verify batch right after `golden-gen`; the judge-label batch right after phase 2 (needs ~150 system outputs). Human labelling is the longest serial item of the critical path (D26).
+
+### 13.3 Judge gate (R2)
+
+- Gate: TPR >= 0.8 and TNR >= 0.8 (point estimates) on pooled dev+test over 150 human labels; replaces ADR-037 rho^2 >= 0.4. At balanced classes TPR = TNR = 0.8 gives phi^2 = 0.36; rho^2 >= 0.4 would need ~0.816, so the bars are near-equal and the conflict was label cost (arithmetic, proposal B section 4).
+- Sample: 150 balanced labels, 40-45% dev. Dev alone gives ~32 per class and a Wilson half-width ~10.7 points, so a CI-lower-bound gate would need 31 of 32 correct; pooled dev+test gives ~64 per class (interval 0.80-0.95 at 0.9; r5-Q4). Hence point estimate gates; Wilson CI informational.
+- Reporting: every pass rate is Lee-corrected (r5b-A6); phi reported, not gating; the report flags "sign flip" when the corrected delta between arms differs in sign from the raw delta.
+- Judge model: Opus 5.5 for calibration. Haiku 5.5 becomes the sampled online judge only if it also clears 0.8 / 0.8 on the same 150 labels; otherwise Sonnet 5.5. The judge differs from the answer model where possible.
+- Cross-vendor audit (boss ruling 1): ~50 public or synthetic items judged by a non-Anthropic model; Cohen kappa >= 0.6 is informational. Provider at $0 is UNCONFIRMED (free API tier only); if none exists the audit is skipped.
+- Timing: calibration waits for ~150 system outputs (after the skeleton and phase 2). Until the judge passes, the PR gate stays deterministic (13.5).
+- Evidence: r5-Q4, r5b-A6 (recipe rests on one secondary source, WEAK).
+
+### 13.4 Arm set and ladder
+
+Confirmatory arms (R1, the four-arm ladder):
+
+| Arm | Pipeline | Contrast |
+|---|---|---|
+| A0 | dense-only with section-path prefix | baseline |
+| A1 | A0 + hybrid FTS/RRF | A0 -> A1 |
+| A2 | A1 + rerank-3-lite | A1 -> A2 |
+| A3 | A2 + LLM contextual retrieval (Haiku 5.5, ingest-time) | A2 -> A3 |
+
+- Three adjacent paired contrasts, Holm m=3 (worst-case alpha 0.05/3 = 0.0167, z=2.394), power 0.8. Primary metric: deterministic evidence-span recall@10 per item (no judge, no answer call, ~$0 per run except re-embedding). Secondary, descriptive: MRR, gold-version-in-top-5; citation accuracy and faithfulness only on the final pipeline via the calibrated judge.
+- Sample size (pd 0.15, unmeasured): delta 0.08 needs n = 243 independent items; delta 0.10 needs 154. Clustering (design effect 1.5-2x SE, i.e. 2.25-4x variance) leaves effective n 100-178 for 400 items: MDE ~10 points (deff 2.25) to ~13 (deff 4); unclustered MDE ~7. A 5-point confirmatory claim is not reachable at 400 items. Rule: inconclusive means the component is off by default. Analysis: per-cluster aggregation, exact McNemar and sign-flip permutation, Holm; paired SE (arXiv 2411.00640).
+- Cluster floor >= 80 at <= 5 per cluster; ADR-037's 40-cluster floor (200 items) is superseded.
+- Exploratory arms in the same harness, never promoted alone: ADR-037's four (contextual vs prefix, voyage-context-4 vs plain, rerank-3 vs lite, structured lookup vs table chunks) plus `AGENTIC_FOLLOWUP`. Cohere Rerank 4 Fast rejected (new data processor). Each exploratory arm declares its own metric before running.
+- Embedding cost: re-embed only cache misses; ladder run ~$1 (ESTIMATE, B section 7).
+
+### 13.5 Offline and online evaluation
+
+| Layer | When | Cost | Content |
+|---|---|---|---|
+| Deterministic PR smoke | every PR, <= 5 min | $0 LLM | 40 fixtures in replay mode: SSE order, verifier behaviour, refusal and sentinel paths, retrieval filters, leak probes on the pgvector service container, plus a `fa_worker` cross-tenant leak case (the worker role, run as a firm tenant, must read and write zero rows of another firm) |
+| Retrieval ladder | on retrieval or index change, `local` target | ~$1 | recall@10 per arm, paired stats |
+| Full quality run | before release, `env` target, `eval-run --suite full` | ~$9.5 live or ~$5 on Batches (ESTIMATE; Batch support for Opus 5.5 assumed) | 400 answers + judge: citation accuracy, faithfulness, leaks, refusal precision, TTFT |
+| Judge calibration | once per judge or rubric change | Opus 5.5 | 150 labels, TPR/TNR |
+| Online sampling | live traffic | judge tokens, bounded by budget | sampled completed turns: outbox `eval.sample` row (ids, hashes, flags, no text); worker reads the redacted turn under RLS, scores with the calibrated judge, writes Langfuse scores and `eval_scores` |
+| Guard sets | each release | $0-low | injection ASR (direct and indirect), PII set per language; precision, recall, p95 per guard |
+| Offline NLI / AutoAIS | report metric only | low | citation support; never on the hot path (r5-Q3) |
+
+`EVAL_SAMPLE_RATE=0.05` (ASSUMPTION default; value not set in the decision, v2 used 5-10%); bounded by the Langfuse unit counter ([09](09-observability.md#93-langfuse-hobby-and-unit-budget)). Thumbs feedback is stored and sent as score.
+
+### 13.6 Release gate
+
+A release (merge of prompt, model, retrieval or index change to `main`, or a demo env certified) requires all of:
+
+| Gate | Threshold | Source |
+|---|---|---|
+| Citation accuracy | >= 0.95 | frame |
+| Faithfulness | >= 0.90 | frame |
+| Cross-tenant, tier, jurisdiction leaks | = 0 (honeytokens) | frame |
+| Recall@k regression | <= 2 points vs last release | frame |
+| Judge | TPR and TNR >= 0.8 on the 150 labels (only when a judge-based metric gates) | R2 |
+| PR smoke | green, 0 live calls | D17 |
+| Gate thresholds committed | gate score / gap values refit and committed after any rerank-model change | D7 |
+| Spend | `eval-run` stays within `budget_usd`; hard stop $25/month | D24 |
+
+Before the judge passes, only the deterministic rows gate. A failed gate blocks the release; "inconclusive" for an ablation means the component stays off.
+
+### 13.7 Prompt and model versioning, report format (D17)
+
+- Prompts: Git canonical, `prompts/<name>/<hash>.md`; mirrored to Langfuse labels best-effort (Hobby prompt access UNCONFIRMED). `prompt_version` (hash) is in the answer-cache key, every Langfuse generation and every report. Cassettes rot when prompts change; `record` mode is a manual dispatch input and a PR that changes a prompt must carry refreshed cassettes.
+- Models: model ids pinned in config (`ANSWER_MODEL`, `DEGRADE_MODEL`, judge model); a model change is a release that reruns the full run, refits the gate and records `model` in the report. `model_retirement_days` is a check in the evals / PR CI workflow (not a CloudWatch metric): it fails the run when a pinned model id is within the configured days of its retirement date.
+- Embedding model changes use `embedding_generations` and the active pointer ([05-1](05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations)); the ladder reruns on the new generation before the pointer flips.
+- Report: versioned JSON (`schema_version`, `run_id`, git sha, `prompt_version`, models, corpus_epoch, embed_gen, arms, per-metric Lee-corrected values, CIs, sign-flip flags, gate verdict, cost) + Markdown job summary + S3 `evals/<run_id>/report.json` in the bootstrap bucket + Langfuse dataset-run scores. Reports live in git (summary) plus bootstrap S3 and survive env-down.
+- Workflow: `eval-run` inputs `env_id`, `suite`, `arms`, `budget_usd`; `llm_mode` `live` or `replay`.
+
+### 13.8 Config keys (names proposed)
+
+`EVAL_TARGET={local,env}`, `LLM_MODE={live,replay}`, `EVAL_BUDGET_USD`, `EVAL_SAMPLE_RATE=0.05` (ASSUMPTION), `GOLDEN_PATH=eval/golden/`, `JUDGE_MODEL`, `JUDGE_TPR_MIN=0.8`, `JUDGE_TNR_MIN=0.8`, `RECALL_REGRESSION_MAX_PTS=2`, `CITATION_ACCURACY_MIN=0.95`, `FAITHFULNESS_MIN=0.90`, `REPLAY_FIXTURES=40`.
+
+### 13.9 Failure modes
+
+| Failure | Handling |
+|---|---|
+| Cassettes stale after prompt change | PR smoke fails on cassette hash mismatch; re-record by manual dispatch |
+| Judge below 0.8 / 0.8 | stay deterministic; revise rubric; re-label only the disagreeing items; do not lower the bar |
+| Spend near $25 | `eval-run` aborts at `budget_usd`; gateway retrieval-only |
+| Labelling late | critical path stalls; ladder and retrieval metrics (no judge) still run |
+| Underpowered contrast | report "inconclusive"; component off by default |
+| Langfuse unit cap hit | sampler drops online scoring first; reports still land in git/S3 |
+
+### 13.10 Done-checks
+
+- `eval run --suite smoke --target local` passes offline in <= 5 min with 0 live calls.
+- Golden set validator: >= 80 clusters, <= 5 items per cluster, jurisdiction slices >= 30, every item has evidence spans or an unanswerable flag.
+- Stats module tested against the r5b table (n=666 at delta 0.05, pd 0.15, alpha 0.0125).
+- Stats module (m=3, Holm, D16): alpha 0.0167, z=2.394; reproduces n=625 at delta 0.05, 243 at 0.08 and 154 at 0.10 (pd 0.15, power 0.8).
+- Judge calibration report shows TPR, TNR, Wilson CI, phi, Lee-corrected rates.
+- A full run produces the versioned report in git, S3 and Langfuse, with gate verdict.
+- Exploratory arms run in the harness and are blocked from changing defaults.
+
+### 13.11 Open
+
+Discordant-pair rate pd (30-item pilot); free non-Anthropic judge; Langfuse Hobby prompt API access; DeepEval and DataMorgana availability unread (r5b open gaps); `EVAL_SAMPLE_RATE` value.

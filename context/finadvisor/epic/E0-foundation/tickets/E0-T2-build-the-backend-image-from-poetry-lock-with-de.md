@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "done"
 depends_on: []
-arch_refs: ["deep-dive/01-context-and-goals.md#1","deep-dive/04-components-and-responsibilities.md#4","decision-logs.md#adr-021","decision-logs.md#adr-019"]
-issue: {"repo":"Keshav0375/FinAdvisor","number":3,"id":6155566176,"url":"https://github.com/Keshav0375/FinAdvisor/issues/3"}
+arch_refs: ["deep-dive/01-context-and-goals.md#1-context-and-goals-v3-aws","deep-dive/04-components-and-responsibilities.md#4-components-and-responsibilities-v3-aws","decision-logs.md#adr-021","decision-logs.md#adr-019"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":3,"id":6155566176,"node_id":"I_kwDOSfd6OM8AAAABbuZ8YA","url":"https://github.com/Keshav0375/FinAdvisor/issues/3"}
 branch: "feat/E0-T2-build-the-backend-image-from-poetry-lock"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/331"
-updated: "2026-11-20"
+updated: "2026-12-15"
 ---
 
 ## Summary

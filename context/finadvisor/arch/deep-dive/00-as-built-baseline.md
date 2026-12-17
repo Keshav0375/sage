@@ -1,5 +1,9 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
+
+> **v3 note.** This file is as-built history of the MVP at d6c2bd3 (GCP, Cloud Run, Cloud SQL, LiteLLM, Next.js). It is not the target. v3 targets AWS us-east-1 on the free plan ([architecture](../architecture.md), [decision-v3](../../library/research/r5/decision-v3.md), ADR-040 to ADR-053). GCP names below describe the MVP as it was written and are history only; the gap register (section 13) is still referenced by [01](01-context-and-goals.md) 1.4.
 # FinAdvisor MVP: as-built baseline
+
+> **v3 header.** History only: this baseline describes the MVP at d6c2bd3. v3 moves the target to AWS us-east-1 (ECS Fargate, RDS PG17 + pgvector, Cognito, S3, Athena) and centres the architecture on the AI system; see [decision-v3](../../library/research/r5/decision-v3.md) (D1-D28, ADR-040 to ADR-053) and [architecture.md](../architecture.md). Gap register and as-built facts below stay valid for the code; any target-state GCP text is superseded.
 
 ## 0. Status
 

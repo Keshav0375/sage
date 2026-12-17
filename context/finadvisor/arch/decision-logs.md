@@ -1,8 +1,268 @@
 # finadvisor: decisions (ADRs)
 
+v2 ADRs (001-039) describe the GCP design; where marked superseded, ADR-040..053 rule.
+
 Newest first. Each entry: status (date, decided-by), context, options with costs, evidence (docs, papers, council), decision, dissent, what it makes harder later, trigger to revisit.
 
+## ADR-053: Build order: walking skeleton and lanes
+
+**Status.** Accepted 2026-12-13 (v3 re-plan, wf-20261213-1421-3a8e). decided-by: boss. Source: `library/research/r5/decision-v3.md` D26; proposal B section 6 (`memory/workflows/wf-20261213-1421-3a8e/proposals/B-production.md`); r5-Q6 (`library/research/r5/synthesis.md`).
+
+**Context.** The v2 plan has 13 epics and 300+ tickets in one long chain with GCP resources. Delivery risk sits in the cloud pieces (CloudFront, destroy, sweep) and in human labelling, which no code can speed up.
+
+**Options.** (1) Keep the v2 epic order. (2) Layer by technology, then integrate at the end. (3) A thin end-to-end walking skeleton that includes destroy and sweep, then parallel lanes behind frozen interfaces (chosen).
+
+**Decision.** Phase 1 = walking skeleton: bootstrap + OIDC, PR CI, `env-up`, `env-down` + `sweep`, VPC, RDS, Cognito, SSM, S3, api with JWT verify and RLS on all tables, S2 (eCFR Part 275) ingested, hybrid retrieval, `llm_gateway` v0, native-citation answer, SSE, Langfuse trace, Kong 3.9.5 plain proxy, CloudFront + ALB, the SPA with login, a 10-item recorded eval smoke. Phase 0 spikes S-A1, S-K1, S-C1, S-V1, S-O1, S-D1, S-C2 run first, in parallel, each blocking one decision. Phases 2-5: quality core, LLMOps loop, data platform, later lanes. Eight lanes (L-INFRA, L-GATEWAY, L-RAG, L-DATA, L-EVAL, L-SAFE, L-OBS, L-UI) start after the interfaces `GatewayRequest/GatewayEvent`, `Retriever` result, SSE contract and eval report schema are frozen. Human labelling (about 10-11 h) is the longest serial item. The v2 ticket plan is retired; merged work is kept as done.
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** The frozen interfaces become the coupling point; a change to one needs a joint change across lanes.
+
+**Trigger to revisit.** A spike fails and removes a skeleton piece; the labelling estimate is wrong by more than 2x.
+
+**Status of earlier decisions.** Retires ADR-025 (v2 planning resolutions) as a live decision.
+
+## ADR-052: Delivery: dispatch workflows, TTL, destroy and sweep
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D25, D17, D19; proposal B section 5; `library/research/r5b/synthesis.md` r5b-A8.
+
+**Context.** There is no always-on environment on the AWS free plan. Money leaks through forgotten resources, so build, destroy and proof of destroy must be one tested path. GitHub or Lambda can fail, so the TTL has two layers.
+
+**Options.** (1) Continuous deploy to a long-lived env. (2) Manual dispatch env built and destroyed per session (chosen). (3) Budget alarms as the only guard (Budgets refresh three times a day, so they detect late; r5b-A8).
+
+**Decision.** Workflows in order: bootstrap -> infra -> ingest+index -> backend -> frontend -> evals -> report, then env-down + sweep ([deep-dive/14](deep-dive/14-delivery-workflows.md)). A failed `env-up` auto-runs `env-down` unless `keep_on_fail`. TTL default 10 h: layer 1 = GitHub cron reaper every 30 min; layer 2 = bootstrap Lambda reaper that deletes ECS service, ALB and RDS at TTL + 2 h, only if Lambda and EventBridge pass the free-plan spike. Sweep = tagging API + Resource Explorer + direct API checks + `aws-nuke` dry-run (informational) + next-day Cost Explorer check. RDS backups off (`backup_retention_period=0`). Targets: build <= 60 min (bootstrap excluded), destroy <= 25 min, 0 env-tagged and 0 untagged billable resources. Cost estimate to recompute for one task: AWS ~$22.3 per demo-month of 160 h (cap ~$30), < $1 after destroy (ESTIMATE).
+
+**Dissent.** None.
+
+**What it makes harder later.** Every demo starts from nothing; timings depend on the embedding cache (D12). The 25 min destroy cap is an estimate until measured. Destroy time and CloudFront disable time are ESTIMATES until measured. A forgotten env costs about $0.14 per hour (ESTIMATE from the ~$22.3 per 160 h envelope, one task).
+
+**Proved by.** Forced failure in ingest triggers auto env-down; a forgotten env is reaped (ttl_hours=1); sweep finds 0 resources.
+
+**Trigger to revisit.** Destroy exceeds 25 min; free-plan limits block Lambda or CloudFront.
+
+**Status of earlier decisions.** Supersedes ADR-020, ADR-021.
+
+## ADR-051: Observability and spend control on AWS
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D24; proposal B D24; r5b-A8.
+
+**Context.** The v2 stack used Cloud Logging, BigQuery sinks and Cloud Monitoring. v3 has $0 extra and one cell.
+
+**Options.** (1) Self-hosted Langfuse. (2) Langfuse Hobby + OTel to X-Ray + CloudWatch EMF (chosen). (3) DynamoDB spend ledger (rejected: extra service).
+
+**Decision.** Langfuse Hobby for traces, generations and scores, with a client-side unit counter. OTel to X-Ray via OTLP with SigV4. CloudWatch EMF, at most 10 metrics; JSON logs with trace id; 4 alarms and 2 Budgets. The spend ledger is a Postgres table in the env, exported to the bootstrap S3 bucket at env-down; preflight reads S3. Live LLM calls hard-stop at $25/month. See [deep-dive/09](deep-dive/09-observability.md).
+
+**Dissent.** None.
+
+**What it makes harder later.** The ledger is lost if env-down export fails; Langfuse Hobby unit limits cap sampling. Langfuse erasure is open. Langfuse prompt access on Hobby is UNCONFIRMED (prompts are Git-canonical). Spend between env-down and the next preflight is only as fresh as the S3 export.
+
+**Trigger to revisit.** Hobby units run out; OTLP SigV4 spike S-O1 fails.
+
+**Status of earlier decisions.** Supersedes the GCP parts of ADR-018 (Langfuse keep).
+
+## ADR-050: Evaluation: four-arm ladder, judge gate, harness
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D15, D16, D17, rulings R1-R3; r5-Q4; r5b-A6.
+
+**Context.** ADR-037 set four arms, 200 items, 40 clusters and a rho^2 >= 0.4 judge gate costing 39-56 h of labelling. r5 and r5b show the cost, not the strictness, was the conflict (balanced TPR = TNR = 0.8 gives phi^2 = 0.36).
+
+**Options.** (1) Keep ADR-037. (2) Four-arm ladder, TPR/TNR gate, 150 labels (chosen).
+
+**Decision.** Confirmatory arms A0 dense + section-path prefix, A1 +hybrid/RRF, A2 +rerank-3-lite, A3 +contextual retrieval; three adjacent paired contrasts, Holm m=3, primary metric deterministic evidence-span recall@10; 400 items, >= 80 clusters, <= 5 per cluster. ADR-037's four arms become exploratory. Judge gate: TPR and TNR >= 0.8 on pooled dev+test over 150 labels; Wilson CI informational; Lee-corrected pass rates; phi reported. Private publisher items dropped (R3). Harness targets `local` and `env`; PR smoke is replay mode with 0 live calls; prompts Git-canonical and mirrored to Langfuse best-effort; versioned report. See [deep-dive/13](deep-dive/13-evaluation-and-llmops.md).
+
+**Dissent.** None; the 5-point confirmatory claim is not reachable at 400 items (stated in B).
+
+**What it makes harder later.** The PR gate stays deterministic until the judge passes calibration; human labelling is serial.
+
+**Trigger to revisit.** Pilot paired-disagreement rate differs strongly from the assumed 0.15; judge fails 0.8/0.8.
+
+**Status of earlier decisions.** Supersedes ADR-037, and the gate part of ADR-017.
+
+## ADR-049: Tenancy, one cell, cell-ready keys
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D12, D13, D27; r5-Q5; r5-Q7.
+
+**Context.** v2 planned LIST partitions, regional cells with a signed directory, a tenant move protocol and per-firm logins. The demo has one region and 3 synthetic firms.
+
+**Options.** (1) Keep v2 runtimes. (2) One cell, keep the keys and RLS (chosen).
+
+**Decision.** RLS ENABLE + FORCE on every table; roles `fa_owner`, `fa_app`, `fa_worker`, `fa_eval`. One cell `use1-a`; keys carry `cell_id`, `tenants.home_cell`; principal middleware returns 421 on mismatch; signed directory is static signed JSON in the repo. LIST partitions deferred (2.5k chunks; RLS + tenant_id index). No tenant-move runtime, no multi-login. See [deep-dive/05](deep-dive/05-data-model-and-storage.md), [05-1](deep-dive/05-1-rls-indexes-versioning-and-deletion.md).
+
+**Dissent.** None.
+
+**What it makes harder later.** A second cell needs the move protocol and directory service built.
+
+**Trigger to revisit.** A second region or real tenants.
+
+**Status of earlier decisions.** Supersedes the runtime parts of ADR-003, ADR-031, ADR-033.
+
+## ADR-048: Answer cache in Postgres
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D8; r5-Q2 (semantic caches ~30% judge mismatch, arXiv 2411.13820).
+
+**Context.** ElastiCache adds an always-billed node for about 2 QPS.
+
+**Options.** (1) Valkey/ElastiCache. (2) Postgres table (chosen).
+
+**Decision.** Exact sha256 key over normalised question, tenant, tier set, `acl_version`, `corpus_epoch`, `as_of`, `embed_gen`, `prompt_version`, model; TTL 24 h; a hit re-fetches the cited chunks under RLS and re-runs the verifiers. No Valkey.
+
+**Dissent.** None.
+
+**What it makes harder later.** Shared rate-limit state would need a lane (Valkey) if more tasks are added.
+
+**Trigger to revisit.** More than one task; hit rate measured above the break-even.
+
+**Status of earlier decisions.** Supersedes the store part of ADR-015 (key kept).
+
+## ADR-047: Erasure, lighter variant
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D13, D14; r5-Q5; r5b (no Iceberg).
+
+**Context.** ADR-029 and ADR-030 specify signed receipts, a canary drill, ledger replay and BigQuery time-travel probes. BigQuery is gone and the data is public plus synthetic.
+
+**Options.** (1) Keep v2. (2) Ledger, `erase_subject()`, simple proof row, Parquet rewrite probe (chosen).
+
+**Decision.** Append-only `erasure_ledger`, `erase_subject()`, one `erasure_proof` row. Probe on plain Parquet: erase = rewrite + rebuild gold; assert 0 rows and no S3 key holds the id. No Iceberg, no signed receipts, no canary drill, no ledger replay in v3. Lands in phase 4. See [05-1](deep-dive/05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047).
+
+**Dissent.** None.
+
+**What it makes harder later.** A real-client claim would need the dropped proofs. Langfuse trace erasure is open. Langfuse trace delete is OPEN and UNCONFIRMED: the promise excludes Langfuse and provider retention.
+
+**Trigger to revisit.** Real personal data enters the system.
+
+**Status of earlier decisions.** Supersedes ADR-029, ADR-030.
+
+## ADR-046: Data platform: outbox, S3 layers, Athena, dbt
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D11, D12, D14, D28; r5-Q5; r5b-A1.
+
+**Context.** v2 used Kafka on Confluent, Dagster and BigQuery. None is free-plan friendly.
+
+**Options.** (1) Keep Kafka + Dagster + BigQuery. (2) Postgres outbox + worker, S3 layers, Athena + Glue + dbt-athena (chosen). Redshift Serverless and Aurora Serverless v2 rejected (unavailable on the free plan).
+
+**Decision.** Outbox-first worker (`ingest_jobs`, `outbox`, `SKIP LOCKED`); S3 `bronze/` (immutable, sha256), `silver/`, `quarantine/`; Connector Protocol with two implementations; Athena + Glue + dbt-athena with gold `corpus_stats`, `eval_results`, `llm_usage`; dbt tests as contracts; one quarantine table, no UI; embedding cache and bronze cache in a bootstrap persist bucket. Kafka runtime deferred behind the D28 outbox contract (UUIDv7 `event_id`, `(aggregate_id, aggregate_seq)` order, at-least-once, JSON Schema per event type, no text payloads, relay reads `xmin < pg_snapshot_xmin(pg_current_snapshot())`).
+
+**Dissent.** None.
+
+**What it makes harder later.** Kafka later lane must keep the contract; reconciliation is deferred.
+
+**Trigger to revisit.** Throughput beyond one worker; a need for replay.
+
+**Status of earlier decisions.** Supersedes the runtime parts of ADR-013, ADR-014 and the reconciliation and UI parts of ADR-034.
+
+## ADR-045: Guardrails on AWS
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D6; r5b-A3, A4; OWASP LLM Top 10 https://genai.owasp.org/llm-top-10/ .
+
+**Context.** v2 used Model Armor and Cloud DLP (GCP). Bedrock ApplyGuardrail on the hot path has unconfirmed streaming and is a paid plan item; Kong ai-* plugins drop `cache_control` and citations (r5b-A4).
+
+**Options.** (1) Bedrock ApplyGuardrail. (2) Layered in-app guards (chosen).
+
+**Decision.** Presidio, injection heuristics, spotlighted results, ingest scan + quarantine, output verifiers, PII-out scan. Kong is edge hygiene only. No Model Armor, no Cloud DLP, no ApplyGuardrail on the hot path. See [deep-dive/08](deep-dive/08-security-and-privacy.md), [12](deep-dive/12-ai-system.md).
+
+**Dissent.** None.
+
+**What it makes harder later.** Presidio recall for DE/FR is unmeasured; the numeric gate false-reject rate is open.
+
+**Trigger to revisit.** Measured PII recall below target; a paid plan.
+
+**Status of earlier decisions.** Supersedes the GCP parts of ADR-009, ADR-036 and the Model Armor item of ADR-039.
+
+## ADR-044: Answer contract, streaming and verifiers
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D1, D3, D5, D7; r5-Q1; https://www.anthropic.com/engineering/building-effective-agents .
+
+**Context.** v2 had a tool-loop orchestration and a score-only gate. Native Citations give cited ranges and fix verifier binding.
+
+**Options.** (1) Tool loop with structured output. (2) Retrieve-first fixed workflow with native Citations and free text (chosen).
+
+**Decision.** Fixed retrieve-first async functions with per-stage timeouts; the answer call uses native Citations (`search_result` blocks), free text, no `output_config.format`; insufficient context = leading sentinel `<<INSUFFICIENT_CONTEXT>>`; `max_tokens` 600, prompt asks <= 180 words. SSE events `meta,status,delta,citation,refusal,degraded,error,done`; `: ping` every 15 s; retry only before first token; sentence-gated release. Confidence gate = rerank top score + top1-top6 gap fitted on the golden set, plus the sentinel path; refusal costs $0 LLM. `AGENTIC_FOLLOWUP` (max 2 extra rounds) is a flagged exploratory arm. Latency budgets: TTFT p50 < 2.0 s, p95 < 3.5 s; full answer p95 < 8 s.
+
+**Dissent.** None.
+
+**What it makes harder later.** Sentence gating costs about 350 ms of TTFT (ESTIMATE). Citation field names are UNCONFIRMED until spike S-C1.
+
+**Trigger to revisit.** Spike S-C1 shows Citations unsupported on a model.
+
+**Status of earlier decisions.** Supersedes the loop of ADR-007, the gate of ADR-008 and the verifier binding of ADR-009.
+
+## ADR-043: LLM gateway, models and fallback
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D2, D4, D9, D24; r5b-A1, A4.
+
+**Context.** ADR-005 and ADR-006 assumed Priority Tier and an optional Vertex route. v3 is on the free plan with one vendor.
+
+**Options.** (1) Bedrock live route (rejected: cross-Region, paid plan). (2) In-process gateway, Anthropic API direct (chosen).
+
+**Decision.** In-process `llm_gateway` with one `LLMGateway.stream(GatewayRequest)` interface. Answer Sonnet 5.5; degrade tier Haiku 5.5 (`degraded` event); last tier retrieval-only passages ($0); Opus 5.5 offline only. Two `cache_control` breakpoints (static system; end of compacted history), volatile results after. Bedrock adapter is a stub, flag off. No Vertex route, no Priority Tier. Hard stop of live calls at $25/month. LLM mean <= $0.03 per answer.
+
+**Dissent.** None.
+
+**What it makes harder later.** A single vendor is a single point of failure for answers; the last tier keeps the product usable.
+
+**Trigger to revisit.** Paid plan; Anthropic rate tier too low (S-C1).
+
+**Status of earlier decisions.** Supersedes ADR-005, ADR-006.
+
+## ADR-042: Identity: Cognito one pool with tenant claim
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D21; https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-token.html .
+
+**Context.** Identity Platform multi-tenancy (ADR-010) and per-firm logins (ADR-032) are GCP and over-built for 3 synthetic firms.
+
+**Options.** (1) One pool per firm. (2) One pool, immutable tenant claim (chosen).
+
+**Decision.** Cognito, admin-created users, immutable `custom:tenant_id` and `custom:role`, managed login with Authorization-code + PKCE. The api verifies `iss`, `aud`, `token_use`, `exp` against a cached JWKS; Kong does not verify JWTs. No multi-login. Spike S-C2 checks same email in two tenants; it does not gate v3.
+
+**Dissent.** None.
+
+**What it makes harder later.** A user in two firms is not possible.
+
+**Trigger to revisit.** A real multi-firm user.
+
+**Status of earlier decisions.** Supersedes ADR-010, ADR-032.
+
+## ADR-041: Edge: CloudFront, ALB, Kong OSS at the edge
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D22, R4; r5b-A4; spike S-A1 pending.
+
+**Context.** Cloud Armor and the Cloud Run gateway are GCP. Kong ai-* plugins strip citations and cache_control, so Kong cannot sit on the LLM path.
+
+**Options.** (1) ALB only with ACM cert (needs a domain). (2) CloudFront -> ALB -> Kong (chosen). (3) Fallback: ALB HTTPS with an imported self-signed cert, SPA served by api.
+
+**Decision.** CloudFront (HTTPS on `*.cloudfront.net`) -> ALB (HTTP, locked by CloudFront prefix list + secret header) -> Kong 3.9.5 DB-less (strip ids, rate limit, size limit, corr-id, no-buffer SSE) -> api. SPA on S3 via CloudFront OAC. WAF on CloudFront, flag default on. ALB idle timeout 300 s. LLM egress goes direct from `llm_gateway`, not through Kong. Audit goes to CloudWatch and S3, not Cloud Logging and BigQuery.
+
+**Dissent.** None.
+
+**What it makes harder later.** CloudFront availability on the free plan is unconfirmed (S-A1); the fallback has a self-signed cert. Kong 3.9.5 is a bump from the 3.9.4 in E2-T5 and in the retired v2 text (Kong OSS ends at 3.9.x). CloudFront availability on the free plan is UNCONFIRMED (spike S-A1).
+
+**Trigger to revisit.** S-A1 fails; Kong OSS plugin set differs (S-K1).
+
+**Status of earlier decisions.** Supersedes ADR-012, ADR-023 and the scope of ADR-011.
+
+## ADR-040: AWS target platform on the free plan
+
+**Status.** Accepted 2026-12-13 (v3). decided-by: boss on Keshav's intent (personal learning project, $0 extra). Source: decision-v3 D18-D20, D23; `library/research/r5b/synthesis.md` r5b-A1.
+
+**Context.** The v2 target was GCP (Cloud Run, Cloud SQL, GCS, Secret Manager, Direct VPC egress). Keshav moved to AWS on the free plan in us-east-1, Langfuse Hobby, public corpus, no real clients. Free-plan limits rule out Aurora Serverless v2 and Redshift Serverless.
+
+**Options.** (1) Stay on GCP. (2) AWS ECS Fargate + RDS (chosen). (3) Lambda-based compute (rejected: SSE streaming and Kong sidecar fit a task).
+
+**Decision.** us-east-1; Terraform. ONE ECS service `app`: one Fargate ARM task (1 vCPU / 2 GB) with containers kong, api and worker on localhost; ingest, migrate, eval-probe and drills are `ecs run-task` of the api image. RDS PG17 db.t4g.micro single-AZ in private subnets, pgvector 0.8.1, async pool 5, no RDS Proxy, no backups, no log exports. VPC with 2 public and 2 private (RDS only) subnets; no NAT; S3 gateway endpoint; task SG inbound from the ALB only, egress 443 plus 5432 to the RDS SG. SSM Parameter Store SecureString for keys, injected by ECS `secrets`, written at env-up and destroyed with the env; no Secrets Manager. SPA on S3.
+
+**Dissent.** None.
+
+**What it makes harder later.** One task is a single point of failure by design (demo); tasks have public IPv4 because there is no NAT.
+
+**Proved by.** `env-up` reaches green smoke in <= 60 min; sweep finds 0 resources after destroy.
+
+**Trigger to revisit.** Free-plan limits block a service (spike results); a real-client use.
+
+**Status of earlier decisions.** Supersedes ADR-019, ADR-024. Cloud Run, Cloud SQL, GCS, Secret Manager and Direct VPC egress are retired.
+
 ## ADR-039: Stage 3 validation changes
+
+**Superseded by ADR-045 (Model Armor item) (2026-12-13).**
 
 **Status.** Accepted 2026-11-07 (round 4, stage 3). decided-by: researcher (orchestrator decisions R4-D18 and R4-D19). Source: `projects/finadvisor/library/research/r4/decision-r4.md` (section "Stage 3 validation decisions"). Amends ADR-002 (note), ADR-008, ADR-009, ADR-010, ADR-013, ADR-018, ADR-023, ADR-025, ADR-026 to ADR-029, ADR-035 to ADR-038 by dated blocks.
 
@@ -74,6 +334,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 ## ADR-037: Real golden set, guardrail sets, ablation protocol and statistics
 
+**Superseded by ADR-050 (2026-12-13).**
+
 **Status.** Accepted 2026-11-02 (round 4). decided-by: researcher (orchestrator decision R4-D15, R4-D16; Keshav K-R4-4). Source: decision-r4.md; r4/P-reliability.md §12; r4/S-skeptic-3.md. Amends ADR-017 and ADR-016.
 
 **Context.** No human-verified US/EU/UK advisor-regulation QA set exists, and FinanceBench, FinDER and FinTextQA are non-commercial. K-R4-4 asks for 200 items labelled by Keshav with gains of about 5 points or more and above 100 effective items after clustering. P-reliability's ICC 0.3 had no source and its 6-per-document cap gave n_eff about 80-101 (S-skeptic-3).
@@ -101,6 +363,8 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 **Amended 2026-11-07 (planning).** Statistics fixed by R4-D20 (E7-E10 Q11-Q13): labels are binary pass/fail; rho is the phi coefficient (Spearman on 0/1); gate rho^2 >= 0.4; alpha 0.05/4 (Holm worst case), power 0.8, sign-flip simulation for the detectable effect; at least 25 synthetic probe cases stay outside the 200 (security gates, no cluster statistics); the 30-item intra-rater relabel adds about 6-8 h to the labelling (total about 46-63 h, ESTIMATE). Config keys `EVAL_PRIVATE_BUCKET_URI`, `JUDGE_MIN_RHO2` (06 §6.6). Link: [decision-r4.md](../library/research/r4/decision-r4.md).
 
 ## ADR-036: Guardrails on real data: ingest scan, numeric gate, licence footers, role policy
+
+**Superseded by ADR-045 (Cloud DLP and Model Armor parts) (2026-12-13).**
 
 **Status.** Accepted 2026-11-02 (round 4). decided-by: researcher (orchestrator decision R4-D14). Source: decision-r4.md; r4/P-reliability.md §11; r4/S-skeptic-3.md. Amends ADR-009.
 
@@ -155,6 +419,8 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 ## ADR-034: Data contracts, quarantine and reconciliation
 
+**Superseded by ADR-046 (reconciliation, UI) (2026-12-13).**
+
 **Status.** Accepted 2026-11-02 (round 4). decided-by: researcher (orchestrator decision R4-D12). Source: decision-r4.md; r4/P-reliability.md §9; r4/S-skeptic-3.md. Amends ADR-014 and ADR-013 (contracts).
 
 **Context.** Real sources return 200 with an HTML error page, drop fields, change layouts and shrink listings. A chunk in Postgres must mean that the version passed every gate; quality checks in one tool cannot be that gate (Dagster blocking behaviour across runs is undocumented).
@@ -179,6 +445,8 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 ## ADR-033: Tenant move protocol (copy, verify, cutover, erase)
 
+**Superseded by ADR-049 (runtime) (2026-12-13).**
+
 **Status.** Accepted 2026-11-02 (round 4). decided-by: researcher (orchestrator decision R4-D10). Source: decision-r4.md; r4/P-reliability.md §8; r4/S-skeptic-3.md H9. Amends ADR-022 (reclassification lock).
 
 **Context.** K-R4-1 asks for designed and locally tested cells, so a firm must be able to change cell, and people, entitlements and documents also move.
@@ -202,6 +470,8 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 ## ADR-032: Multiple logins: one Identity Platform tenant per firm, no cross-firm identity merge
 
+**Superseded by ADR-042 (2026-12-13).**
+
 **Status.** Accepted 2026-11-02 (round 4). decided-by: researcher (orchestrator decision R4-D11). Source: decision-r4.md; r4/P-reliability.md §8; r4/S-skeptic-3.md. Builds on ADR-010.
 
 **Context.** One advisor may belong to several firms. Identity Platform tenants are user silos; whether one email can exist in two tenants is UNVERIFIED (pages silent). Client facts: `currentUser` does not change when `tenantId` is switched, and `tenantId` is not persisted on reload.
@@ -224,6 +494,8 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 **Trigger to revisit.** The spike fails; per-tenant OIDC or session-cookie problems; more than 50 tenants (ADR-010).
 
 ## ADR-031: Regional cells with a signed static directory and per-cell PUBLIC ingest
+
+**Superseded by ADR-049 (runtime) (2026-12-13).**
 
 **Status.** Accepted 2026-11-02 (round 4). decided-by: researcher (orchestrator decision R4-D10 on K-R4-1). Source: decision-r4.md; r4/P-reliability.md §8; r4/S-skeptic-3.md. Related: ADR-002, ADR-013, ADR-038.
 
@@ -249,6 +521,8 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 ## ADR-030: Proof of deletion: receipts, canary drill and the tombstone invariant
 
+**Superseded by ADR-047 (2026-12-13).**
+
 **Status.** Accepted 2026-11-02 (round 4). decided-by: researcher (orchestrator decision R4-D6, R4-D9, R4-D12). Source: decision-r4.md; r4/P-reliability.md §7; r4/S-skeptic-3.md H1.
 
 **Context.** "Erased within N days" is the maximum over per-store windows, and no end-to-end erasure was ever measured (evidence-r4.md §2.3). BigQuery fail-safe and Cloud SQL PITR logs are documented windows and are not observable. Demo-on-demand stops the system, so a weekly cron cannot run.
@@ -272,6 +546,8 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 **Trigger to revisit.** Langfuse documents a confirmation; an observable fail-safe probe appears; the demo runs always-on.
 
 ## ADR-029: Erasure architecture: store windows, unlinking, ledger replay, no per-subject KMS
+
+**Superseded by ADR-047 (2026-12-13).**
 
 **Status.** Accepted 2026-11-02 (round 4). decided-by: researcher (orchestrator decision R4-D6, R4-D9; skeptic S-skeptic-3 #7, H2, H12). Source: decision-r4.md; r4/P-reliability.md §6; r4/P-simplicity.md (queue). Amends ADR-013 (topic retention).
 
@@ -374,7 +650,11 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 **Amended 2026-11-07 (validation).** `purge_source` is a pull model: it erases the PUBLIC rows, bumps `source_epoch` and writes one row to a PUBLIC `source_purges` table that every tenant may read; each firm tenant's `erasure-worker` run, under that tenant's own role, polls it and inserts its own `deletion_requests`. `fa_etl_public` gets no INSERT on firm tables, and ADR-002 D13a stands. Chat events carry no answer or excerpt text, so FCA text cannot reach Kafka or BigQuery through them (ADR-013 amended). No `source_state` table exists; cursor, overlap and `last_listing_at` live on `source_registry`. R4-D19 M5, M6; V-consistency.md S3.
 
+**Amended 2026-12-13 (v3).** The connector framework is carried with two implementations (D11) and sources S1-S5 only (D10). v3 drops these tables (deep-dive 05, 5.x "Not carried"): `source_registry`, `source_observations` (two-strike withdrawal), `reconciliation_manifests`, `lineage_edges`, `pseudonym_map`, `deletion_requests`, `tenant_usage`, `acl_change_requests`, `fund_rr_facts`. The FCA Handbook connector and FCA purge are dropped. Each returns only through a new decision.
+
 ## ADR-025: Planning resolutions for the v2 tickets
+
+**Superseded by ADR-053 (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: researcher (orchestrator resolutions R1-R85, round 3 ticket questions). Source: `projects/finadvisor/library/research/resolutions-r3.md`. Amends ADR-010 (R19). Items K1-K5 are account and money inputs for Keshav, not design.
 
@@ -512,6 +792,8 @@ Inputs from Keshav (accounts and money, not design)
 
 ## ADR-024: VPC egress mode: Direct VPC egress private-ranges-only, no Cloud NAT
 
+**Superseded by ADR-040 (2026-12-13).**
+
 **Status.** Accepted 2026-11-01. decided-by: researcher (orchestrator rulings D15.2, D16.12). Resolves G-11 (wiring) and keeps G-26 closed.
 
 **Context.** Kong must reach `chat-api` (ingress internal) through the VPC, while every service also calls public SaaS APIs (Anthropic, Voyage, Model Armor, Confluent, Langfuse). An all-traffic egress route needs Cloud NAT for the public calls.
@@ -532,6 +814,8 @@ Inputs from Keshav (accounts and money, not design)
 **Trigger to revisit.** The spike fails: switch to all-traffic egress + Cloud NAT (about +$32/month) and record an ADR.
 
 ## ADR-023: Gateway audit through Cloud Logging and BigQuery
+
+**Superseded by ADR-041 (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: researcher (orchestrator ruling D16.9). Resolves G-48.
 
@@ -555,6 +839,8 @@ Inputs from Keshav (accounts and money, not design)
 **Amended 2026-11-07 (validation).** BigQuery `chat_audit` and `eval_events` receive ids, hashes, scores and flags only, never answer, question or excerpt text (R4-D19 M5; ADR-013). Gateway audit is unchanged.
 
 ## ADR-022: Asynchronous ACL changes through acl_change_requests and an acl-applier worker
+
+**Superseded by ADR-049 (v3, 2026-12-13).** `acl_change_requests` and the `acl-applier` are dropped; ACL changes are a seed or migration step and `acl_version` still bumps and keys the cache (deep-dive 05).
 
 **Status.** Accepted 2026-11-01. decided-by: researcher (orchestrator rulings D14.8, D14.9, D16.8). Resolves G-20, G-21 (no app write on content tables).
 
@@ -580,6 +866,8 @@ Inputs from Keshav (accounts and money, not design)
 
 ## ADR-021: CI/CD with GitHub Actions, WIF and a gated deploy
 
+**Superseded by ADR-052 (2026-12-13).**
+
 **Status.** Accepted 2026-11-01. decided-by: researcher. Resolves G-05, G-06, G-28, G-47, G-51.
 
 **Context.** The MVP CI cannot install its tools (`dev` extra missing), the eval gate cannot run, images build from unpinned floors, Terraform has no pipeline and image tags default to `latest`. One developer needs a pipeline that is cheap, keyless and blocks regressions.
@@ -600,6 +888,8 @@ Inputs from Keshav (accounts and money, not design)
 **Trigger to revisit.** CI cost or duration grows past the budget; more than one developer needs preview environments.
 
 ## ADR-020: Demo-on-demand operations and Cloud SQL sizing
+
+**Superseded by ADR-052 (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: researcher, on Keshav's input (budget $100-200/month, demo-on-demand; cloud prod is real but scales to zero).
 
@@ -623,6 +913,8 @@ Inputs from Keshav (accounts and money, not design)
 
 ## ADR-019: Compute mapping: one image, three entrypoints, Cloud Run, Vite SPA
 
+**Superseded by ADR-040 (2026-12-13).**
+
 **Status.** Accepted 2026-11-01. decided-by: researcher (Keshav's inputs: keep FastAPI, React + TypeScript). Resolves G-13, G-49, G-51.
 
 **Context.** One developer, learning goals, scale-to-zero, SSE streaming, continuous Kafka consumers, batch ETL.
@@ -644,6 +936,8 @@ Inputs from Keshav (accounts and money, not design)
 **Trigger to revisit.** Retrieval needs separate scaling (ADR-004); a consumer needs autoscaling; SSR/SEO needs for the frontend.
 
 ## ADR-018: Observability and Langfuse Cloud
+
+**Superseded by ADR-051 (GCP parts) (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: researcher. Resolves G-15, G-40, G-41, G-44.
 
@@ -668,6 +962,8 @@ Inputs from Keshav (accounts and money, not design)
 **Amended 2026-11-07 (validation).** The trigger "real firm data" reads, as ADR-038 states: real public documents and private demo publisher documents are allowed; real client data is still not. Langfuse keeps metadata, hashes and redacted text only, and trace erasure is provider-bound (ADR-029). This block is the amendment that ADR-038 refers to (V-consistency.md S16).
 
 ## ADR-017: Evaluation strategy and deploy gate
+
+**Superseded by ADR-050 (gate) (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: researcher. Resolves G-06, G-54, G-56.
 
@@ -715,6 +1011,8 @@ Inputs from Keshav (accounts and money, not design)
 
 ## ADR-015: Exact-match answer cache
 
+**Superseded by ADR-048 (store only) (2026-12-13).**
+
 **Status.** Accepted 2026-11-01. decided-by: researcher.
 
 **Context.** Repeated questions cost an LLM call; in a regulated multi-tenant product a wrong cache hit is a leak or a stale answer.
@@ -737,6 +1035,8 @@ Inputs from Keshav (accounts and money, not design)
 **Amended 2026-11-02 (round 4).** The key in the decision above gains three inputs (ADR-027): `as_of` date, `embed_model` and the PUBLIC `source_epoch`. Any version publish, supersede, retire, withdraw or erase bumps the tenant `corpus_version` in the same transaction and deletes `answer_cache` rows whose `source_document_ids` contain the document (GIN index). The FCA purge bumps `source_epoch` and runs a per-tenant erase job for cached answers quoting FCA text (ADR-026). Hit-time re-verification stays, and a cited chunk must satisfy `valid_range @> as_of`. `answer_cache` is a live store in the erasure scope (24 h, ADR-029).
 
 ## ADR-014: ETL stack: Dagster, dbt, BigQuery, bronze/silver/gold
+
+**Superseded by ADR-046 (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: researcher, on Keshav's explicit goal to learn ETL / data engineering and his data input (synthetic per-tenant corpus + a real public source). Resolves G-03, G-07, G-39, G-62.
 
@@ -761,6 +1061,8 @@ Inputs from Keshav (accounts and money, not design)
 **Amended 2026-11-02 (round 4).** The stack stays; the original decision above stands except as follows. Silver path is versioned per document: `silver/tenant_id=/doc_id=/version=` (was tenant / dt), so erasure deletes by prefix and a parser bump re-parses (ADR-027). Real connectors write `source_observations` (ADR-026). Quality: Pandera with `PANDERA_VALIDATION_DEPTH=SCHEMA_AND_DATA`, dbt `contract: enforced` on tables, Dagster blocking checks advisory only (the atomic indexer gate is the control, ADR-028), a `quarantine/` prefix, and reconcile pairs (ADR-034). BigQuery: `max_time_travel_hours=48` on every dataset including dbt-created ones; FCA content never lands in BigQuery; subject rows carry `pseudonym_id` (ADR-029). OpenLineage is dropped (`dagster-openlineage` 0.2.1 stalled); lineage is an own table, never a gate (ADR-030).
 
 ## ADR-013: Kafka on Confluent Cloud Basic, Schema Registry, transactional outbox
+
+**Superseded by ADR-046 (runtime) (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: researcher, on Keshav's goal that Kafka is a first-class learning part and that dev runs Kafka locally.
 
@@ -788,6 +1090,8 @@ Inputs from Keshav (accounts and money, not design)
 
 ## ADR-012: Edge: external ALB + Cloud Armor, same origin
 
+**Superseded by ADR-041 (2026-12-13).**
+
 **Status.** Accepted 2026-11-01. decided-by: researcher. Resolves G-02, G-13, G-46.
 
 **Context.** The MVP exposes backend and frontend with `allUsers` invoker and no load balancer, WAF or CORS.
@@ -807,6 +1111,8 @@ Inputs from Keshav (accounts and money, not design)
 **Trigger to revisit.** Cloud Armor cost verification fails the idle budget; budget change.
 
 ## ADR-011: Kong as the edge API gateway (Keshav's decision)
+
+**Superseded by ADR-041 (scope) (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: Keshav ("include kong for rate limiting and proxy plugins as well we need it"). Binding. Resolves G-02, G-10, G-11, G-14, G-46, G-48.
 
@@ -829,6 +1135,8 @@ Inputs from Keshav (accounts and money, not design)
 **Trigger to revisit.** Any spike fails (record a conditional ADR); 3.9.x stops receiving fixes; Keshav drops the requirement.
 
 ## ADR-010: Authentication with Identity Platform multi-tenancy and tenant discovery
+
+**Superseded by ADR-042 (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: researcher. Resolves G-01.
 
@@ -853,6 +1161,8 @@ Inputs from Keshav (accounts and money, not design)
 **Amended 2026-11-07 (validation).** `auth` verifies the ID token at project level and requires the `firebase.tenant` claim to equal the tenant in the URL and the signed `cells.json` entry (ADR-032); the tenant-aware `auth_for_tenant(...).verify_id_token` procedure of the decision text is dropped (V-consistency.md S23).
 
 ## ADR-009: Guardrails (OWASP LLM Top 10 2025)
+
+**Superseded by ADR-044 (verifier binding) and ADR-045 (GCP parts) (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: researcher. Resolves G-04, G-17, G-23, G-37, G-38, G-41, G-42, G-45, G-55.
 
@@ -879,6 +1189,8 @@ Inputs from Keshav (accounts and money, not design)
 
 ## ADR-008: Hybrid retrieval, rerank, confidence gate and chunking
 
+**Superseded by ADR-044 (gate) (2026-12-13).**
+
 **Status.** Accepted 2026-11-01. decided-by: researcher. Resolves G-33, G-34, G-35, G-36, G-52, G-62.
 
 **Context.** MVP retrieval is dense-only IVFFlat on an empty table, `input_type="document"` for queries, filters applied after the ANN scan (short results), no rerank, no gate.
@@ -904,6 +1216,8 @@ Inputs from Keshav (accounts and money, not design)
 
 ## ADR-007: Retrieve-first orchestration and conversation state
 
+**Superseded by ADR-044 (loop) (2026-12-13).**
+
 **Status.** Accepted 2026-11-01. decided-by: researcher. Resolves G-22, G-32, G-53.
 
 **Context.** MVP is a ReAct loop of up to 5 non-streaming LLM calls with the DB connection held open; no conversation memory.
@@ -925,6 +1239,8 @@ Inputs from Keshav (accounts and money, not design)
 
 ## ADR-006: Models and prompt caching
 
+**Superseded by ADR-043 (2026-12-13).**
+
 **Status.** Accepted 2026-11-01. decided-by: researcher. Resolves the urgent retirement of `claude-sonnet-4-20250514` (G-58).
 
 **Context.** `claude-sonnet-4-20250514` retired 2026-06-15 (app and evals fail today); `claude-sonnet-4-5` retires 2026-11-30; `claude-haiku-4-5` deprecation ~2026-10-15. `temperature`, `top_p`, `top_k` removed in the API on 2026-10-21 (400).
@@ -945,6 +1261,8 @@ Inputs from Keshav (accounts and money, not design)
 **Trigger to revisit.** Any deprecation notice; price change; a model passes the eval gate at lower cost.
 
 ## ADR-005: Drop LiteLLM; in-process LLMClient with same-provider fallback
+
+**Superseded by ADR-043 (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: researcher (Kong egress interaction: ADR-011). Resolves G-08, G-09, G-10, G-24, G-31.
 
@@ -988,6 +1306,8 @@ Inputs from Keshav (accounts and money, not design)
 **Trigger to revisit.** Retrieval needs separate scaling, or a second consumer of retrieval appears: extract it to its own Cloud Run service with its own role.
 
 ## ADR-003: LIST partitions of chunks by tenant
+
+**Superseded by ADR-049 (runtime) (2026-12-13).**
 
 **Status.** Accepted 2026-11-01. decided-by: researcher (skeptic correction D13b replaced the original HASH decision).
 

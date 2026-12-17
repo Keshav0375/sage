@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "done"
 depends_on: []
-arch_refs: ["deep-dive/06-interfaces-and-contracts.md#6.6","deep-dive/01-context-and-goals.md#1","decision-logs.md#adr-006","decision-logs.md#adr-005"]
-issue: {"repo":"Keshav0375/FinAdvisor","number":4,"id":6155567512,"url":"https://github.com/Keshav0375/FinAdvisor/issues/4"}
+arch_refs: ["deep-dive/06-interfaces-and-contracts.md#66-configuration-keys","deep-dive/01-context-and-goals.md#1-context-and-goals-v3-aws","decision-logs.md#adr-006","decision-logs.md#adr-005"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":4,"id":6155567512,"node_id":"I_kwDOSfd6OM8AAAABbuaBmA","url":"https://github.com/Keshav0375/FinAdvisor/issues/4"}
 branch: "feat/E0-T3-one-typed-config-that-fails-boot-on-miss"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/330"
-updated: "2026-11-20"
+updated: "2026-12-15"
 ---
 
 ## Summary

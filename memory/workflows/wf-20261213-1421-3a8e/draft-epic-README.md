@@ -1,0 +1,26 @@
+---
+github: {"owner": "Keshav0375", "status_field": "Status", "project_number": 7, "project_url": "https://github.com/users/Keshav0375/projects/7", "project_id": "PVT_kwHOBTMg2M4BqpYO", "linked": true, "status_options_set": true, "milestones": {"0": 1, "1": 2, "2": 3, "3": 4, "4": 5}, "previous_project_number": 5, "board_number": 7}
+updated: "2026-12-15"
+---
+
+# Epics (v3, AWS)
+
+GitHub project: https://github.com/users/Keshav0375/projects/7 (not yet synced to v3; the next step is the board).
+
+The delivery plan (lanes, phases, tickets by lane, critical path, planner decisions) is in [plan.md](plan.md).
+Each epic folder holds `epic.md` and `tickets/`; the format is in the boss:layout skill.
+The 315 v2 tickets are archived in [_v2/](_v2/) and mapped keep / merge-into / close in [v2-ticket-map.md](v2-ticket-map.md).
+
+| Epic | Lane | Title | Tickets | Issue |
+|---|---|---|---|---|
+| E0 | L-FOUND | Foundation (carried from v2; 12 done) | 15 | https://github.com/Keshav0375/FinAdvisor/issues/1 |
+| E14 | L-INFRA | Infra and delivery | 15 | |
+| E15 | L-GATEWAY | LLM gateway and answer workflow | 8 | |
+| E16 | L-RAG | RAG core | 12 | |
+| E17 | L-DATA | Data platform | 11 | |
+| E18 | L-EVAL | Evaluation and LLMOps | 13 | |
+| E19 | L-SAFE | Safety | 7 | |
+| E20 | L-OBS | Observability | 8 | |
+| E21 | L-UI | SPA | 6 | |
+
+Total: 9 epics, 95 tickets. First slice: plan.md section 3, "First slice".

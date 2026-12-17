@@ -1,33 +1,26 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
-## 10. Open questions
+## 10. Open questions (v3, AWS)
 
-Spikes and measurements only; every decided item is in `decision-logs.md` (ADR-026 to ADR-039 for round 4). Each spike runs first in its epic and its result is recorded as an ADR or an ADR addendum (conditional ADRs are named in ADR-011, ADR-020 and ADR-024). Values the brief left open are set by the implementing ticket and appear in §6.6 as "set in Ex". Items marked UNVERIFIED are facts the docs do not state.
+Spikes and unverified facts only; every decided item is in `decision-logs.md` (ADR-040 to ADR-053) and [decision-v3](../../library/research/r5/decision-v3.md). Each spike is a phase 0 task (days 1-2, parallel, <= half a day, each blocks one decision; D26) and its result is recorded as an ADR addendum. The five spikes with gates and fallbacks are in [architecture part 6](../architecture.md#6-risks-and-unconfirmed-spikes). The v2 list (Kong `X-Serverless-Authorization`, private-DNS `run.app`, Cloud SQL start time, Model Armor latency, Identity Platform same-email, Confluent limits, BigQuery time travel, second-region prices, publisher-document legal view) is superseded and kept in git history.
 
-### 10.1 Platform spikes (rounds 1-3, still open)
+### 10.1 Phase 0 spikes
 
-1. **Kong SSE pass-through (E2).** Verify tokens stream without buffering through ALB, Kong (`response_buffering: false`, `request_buffering: false`, `read_timeout` 3,600,000 ms) and chat-api. Pass: SSE through Kong adds <= 50 ms p95 over a direct chat-api stream (D16.16). Fail: ADR on routing the SSE route around Kong.
-2. **`X-Serverless-Authorization` passthrough smoke test (E2).** A Kong `pre-function` sets `X-Serverless-Authorization` (metadata-server ID token, audience = chat-api URL) and Cloud Run IAM accepts it while the user `Authorization` header reaches FastAPI unchanged (documented for IAM; "unchanged" is inferred). Fail: ingress internal only plus application JWT on that hop, recorded as an ADR.
-3. **Private-DNS `run.app` egress (E2 / E10).** With Direct VPC egress `private-ranges-only`, Private Google Access and a Cloud DNS private zone mapping `run.app` to `private.googleapis.com`, Kong reaches `chat-api` (ingress internal) through the VPC. Fail: all-traffic egress + Cloud NAT (about +$32/month) with an ADR (ADR-024).
-4. **ai-proxy `preserve` egress (E2).** `route_type: preserve` (or a plain proxy service) to `api.anthropic.com` with streaming and tool use in the native Messages format, protected by `key-auth` + `ip-restriction`. Pass: `LLMClient` uses the internal Kong route (API key from env, global LLM rate limit, `log_statistics`). Fail: `LLMClient` calls Anthropic directly and the egress route is dropped (ADR).
-5. **Kong `X-RL-Key` behaviour (E2).** The `pre-function` sets `X-RL-Key = sha256(Authorization)` before `rate-limiting` runs, the limit keys on it, and raw tokens never reach Valkey keys.
-6. **Cloud SQL start time (E10).** The stopped-to-RUNNABLE time is not documented; measure it. Also confirm stopped-instance billing is storage only, the basis of the idle budget.
-7. **Rerank latency and TPM (E3).** Measure the default `rerank-3-lite` p95 against the 700 ms target, and the TPM / QPS of the account by model (official table: `rerank-3-lite` 4M TPM, `rerank-3` 2M TPM, 2,000 RPM, times the Voyage tier; https://docs.voyageai.com/docs/rate-limits); request the tier upgrade before load tests. The confirmatory ablation arm 3 (`rerank-3` vs `rerank-3-lite`) decides whether the full model is worth it; `RERANK_CANDIDATES` is set on recall and latency.
-8. **Docling on 497K, KID fee tables and inline XBRL (E6 / E11).** Confirm Docling parses the EDGAR 497K HTML, KID cost tables and inline-XBRL tables; chunk sizes measured with Voyage `count_tokens`; TEDS spot check on 20 KID cost tables (feeds ablation arm 4).
-9. **Cloud Armor and Confluent cost (E2 / E5 / E10).** The Cloud Armor ~$6-10/month and the Confluent Basic ~$0-5/month in the idle budget are UNVERIFIED; confirm in billing.
+| Id | Question | Gates | Fallback |
+|---|---|---|---|
+| S-A1 | CloudFront on the free plan; SSE through it; read timeout 30 s with 15 s pings | D22 edge, D5 | ALB HTTPS with an imported self-signed cert, SPA served by api |
+| S-K1 | Kong 3.9.5 SSE no-buffer; which OSS plugins load unlicensed (rate-limiting, request-size-limiting, correlation-id, request-transformer) | D22, 06.5 | TBD (not in decision-v3) |
+| S-C1 | `search_result` spec and field names; Haiku 5.5 and Sonnet 5.5 citation support; Sonnet 5.5 TTFT and thinking behaviour; Anthropic rate tier; cache write cost | D2, D3, D9 | degrade tier without native citations, `verification: partial` ([12.3](12-ai-system.md)) |
+| S-V1 | Voyage latency, default dim, free tier | D9, D12 | none decided (TBD) |
+| S-O1 | Python OTLP/SigV4 exporter to X-Ray | D24 | ADOT sidecar, then logs-only ([09.1](09-observability.md)) |
+| S-D1 | Athena + dbt-athena on plain Parquet rewrite + gold rebuild | D14 | Parquet rewrite + proof row; Iceberg deferred (dev 7) |
+| S-C2 | Cognito: same email in two tenants; custom attribute claim in the token | D21 | none decided (D27 says no multi-login) |
+| Lambda | Lambda/EventBridge on the free plan | D25 TTL layer 2 (dev 5) | GitHub cron reaper only |
 
-### 10.2 Round-4 UNVERIFIED facts to spike or measure
+### 10.2 Unverified facts carried from proposal B (UNCONFIRMED)
 
-10. **Identity Platform: the same email in two tenants (E1 spike, gates the E1 identity tickets; R4-D18 V5).** The pages are silent (V-docs-ai.md Q4). Pass: one email can hold an account in two Identity Platform tenants, with separate `currentUser` per auth instance. Fail: per-firm email aliases and a new ADR (ADR-032). E1 is not built, so the result costs no rework.
-11. **Model Armor latency (E4).** Latency, SLA and precision are NOT FOUND. Measure from the Cloud Run region (p50, p95, p99) before `MODEL_ARMOR_TIMEOUT_MS` is fixed; also measure the first-sentence latency of the numeric gate and the items missing from the §2.1 budget (Kong hop, `auth` and `principal`, Presidio on the prompt, cache lookup, cold start). Measure the first stage (embed then hybrid SQL, serial) against the 600 ms p95 target (estimates 0.25 s + 0.30 s = 0.55 s, R4-D19 M3). Model Armor is behind a feature flag with a Presidio + heuristics fallback because no GA, SLA or latency is published (R4-D18 V3).
-12. **Presidio recall (E4).** Benchmark `presidio-analyzer` 2.2.x with `en_core_web_sm` for latency, and measure DE and FR PII recall on the guardrail sets of §2.10 before any DE/FR claim; the pass line (recall >= 0.90 on must-redact classes) is the author's proposal. Until measured, ADR-009 keeps "no recall guarantee" and ADR-038 notes that redacted prompts may still carry PII.
-13. **Second-region prices (ADR-031).** Verified prices do not exist; the ESTIMATE of $15-40/month on demand or $90-150 standing is UNVERIFIED. Also unpriced: ALB host rules per cell, Cloud SQL stopped-instance billing in a second region, Claude on Vertex AI in an EU region (availability UNVERIFIED).
-14. **Cloud SQL PITR log retention days.** Resolved by the docs check (V-docs-db.md): Enterprise range 1-7 d, default 7; set 7 and confirm in the console (ADR-029 amended). Whether PITR log retention continues while the instance is stopped is still silent in the docs (covered by item 15).
-15. **Backup expiry while the instance is stopped (E12 spike, R4-D18 V5).** A stopped instance takes no new backups, and whether old backups still expire on schedule is not documented (backups, PITR and start-stop pages are silent). Test it on a non-prod instance (§7.4 #31); the "backups within 7 d" promise holds only if they do.
-16. **Recall with superseded rows (E3 spike).** pgvector iterative scan post-filters superseded rows under RLS and LIST partitions with no recall guarantee. Spike with 30% superseded rows; the trigger for the partial index `WHERE is_current` is a recall or p95 miss (ADR-027).
-17. **Ambiguous date formats in the `as_of` parser (E11).** A date such as `03/04/2024` differs between US and EU advisors, and "under the 2023 rules" has no unique date. The locale rule is decided in E11.
-18. **HNSW build time at 100k to 1M chunks (E3).** Unmeasured; also the Voyage backfill throughput, which the 20 min and 200 min figures of §7.5 only bound.
-19. **Kafka limits on Basic.** The maximum of `retention.ms` on Basic was not found, and `segment.ms` 1 d must be confirmed on the real topics (minimum 4 h is documented).
-20. **Langfuse deletion.** No confirmation is returned and the deletion rate limit has no number; the canary measures when a trace disappears, and the 24 h alert covers a miss.
-21. **Two-cell compose footprint.** RAM of 4-6 GB for the two-cell docker compose suite is an ASSUMPTION; measure it.
-22. **Golden-set detectable effect.** The effect size the 200 items can detect is computed after the 30-item pilot and recorded (no ICC is assumed); labelling effort (about 39-56 h) is an ESTIMATE; judge-human agreement (rho^2 >= 0.4) decides whether the judged tier can gate.
-23. **Publisher-document legal view (evidence-r4.md §0.3).** Whether private demo use of KIDs, 497K and ADV brochures is acceptable is pending counsel; K-R4-3 accepted the risk. FCA revocation behaviour is drilled quarterly.
+pgvector iterative scan flags; cache write multiplier and Sonnet 5.5 thinking-token billing; CloudFront disable duration (affects the 25 min destroy cap); Cost Explorer API charge; S3 `force_destroy` on versioned objects; aws-nuke dry-run default and tag filters; ADOT sidecar status; free non-Anthropic judge for the informational audit (ASSUMPTION: a free API tier, else skipped); Anthropic API tier for a new key (may cap near 50 RPM); Batch support for Opus 5.5 (ASSUMPTION); Presidio DE/FR recall (unmeasured, English only); `halfvec(1024)` vs `vector(1024)` (ASSUMPTION carried from v2); Langfuse Hobby over-limit behaviour (unspecified, 09.3); HNSW build time and re-size trigger at 100k chunks on 1 GB RAM (05).
+- Langfuse erasure (delete) path: Hobby deletion is provider-bound; open.
+- RDS TLS enforcement: force_ssl and client verification not decided; open.
+- env-admin IAM tag condition: restricting env-admin to env-tagged resources not decided; open.
+
+Source: proposal B "UNCONFIRMED list", `memory/workflows/wf-20261213-1421-3a8e/proposals/B-production.md`.

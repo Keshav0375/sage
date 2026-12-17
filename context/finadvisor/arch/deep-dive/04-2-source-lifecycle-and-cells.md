@@ -1,5 +1,10 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
-### 4.15 Source connector framework (R4-D1, R4-D2; ADR-026)
+> **v3 status (AWS, ADR-040..053):** sections marked "Superseded v2, GCP" are history; the v3 replacement is the note under each heading. v3 data and indexing: [05](05-data-model-and-storage.md), [05-1](05-1-rls-indexes-versioning-and-deletion.md); AI system: [12](12-ai-system.md).
+### 4.15 Source connector framework (R4-D1, R4-D2; ADR-026) (Superseded v2, GCP)
+
+> **v3 (AWS):** Connector Protocol with 2 implementations only: HTTP fetch (declared User-Agent, <= 10 req/s) and committed-file. Skeleton S2 (eCFR Part 275, committed); phase 2 S3 (EUR-Lex, committed), S4 (legislation.gov.uk, script), S1 (SEC 497K, 50-fund sample, script); S5 eval seed only. `fca_api`, `publisher` and `etl-public` are dropped. See [05 section 5.6](05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28) (D10, D11, ADR-046).
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 Runs inside the `etl` (firm tenants) and `etl-public` (PUBLIC, per cell) jobs. One interface for every source: `list() -> [ListingItem]`, `changes(cursor) -> [Observation]`, `fetch(item) -> bytes`, `classify(item) -> {jurisdiction, tier, licence_class, language, authoritative}`. Connectors run against recorded fixtures (VCR) in the PR gate; live source smoke runs weekly.
 
@@ -26,7 +31,11 @@ Change capture rules (every source):
 - Contracts at the boundary: `SourceObservation`, `docs.*` and `chunks.*` events are Pydantic-derived JSON Schemas in Schema Registry (BACKWARD, CI check); a source returning 200 with an HTML error page fails the contract and is quarantined (R4-D12, ADR-034).
 - FCA content lives only in the PUBLIC tenant and never enters Kafka or BigQuery (R4-D8): the `fca_api` path runs in-process in `etl-public`; ingest analytics for it carry source id, counts and opaque ids, never text or titles.
 
-#### Data-flow view
+#### Data-flow view (Superseded v2, GCP)
+
+> **v3 (AWS):** bronze `bronze/{tenant}/{sha256}` -> silver Parquet -> ingest scan -> `quarantine/` or chunks in RDS Postgres -> outbox -> `events/` Parquet in S3 -> dbt-athena gold. No Kafka runtime, no BigQuery. Flow steps in [05 section 5.6](05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28).
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 ```mermaid
 flowchart LR
@@ -52,6 +61,8 @@ The solid path is the same for tenant and PUBLIC ingest; for tenants the stages 
 
 ### 4.16 reconcile_lineage (R4-D3; ADR-027; from P-simplicity D5)
 
+> **v3 (AWS):** simplified: range merge by `chunk_hash` at publish, no `lineage_edges` or reconciliation manifests; see [05-1 section 5.13](05-1-rls-indexes-versioning-and-deletion.md#513-bitemporal-versioning). The text below still describes the intent.
+
 One idempotent function `reconcile_lineage(document_id)`, called by the tenant path (`indexer`) and the PUBLIC path (`etl-public`) so the two paths cannot drift.
 - Input: every non-withdrawn, non-quarantined `document_versions` row of the document in `valid_range` order, plus its silver Parquet. Output: the target chunk set keyed by chunk identity `(tenant_id, document_id, provision_path, chunk_index, chunk_hash, valid_from, parser_version, embed_model)` (§5.10).
 - Applied as a diff in one transaction under the document's advisory lock (§4.17): insert missing rows (embedding only hashes that have no vector yet for the active `embed_model`), extend `valid_range` where the same chunk hash continues into the next version (no embed call), close superseded rows (`valid_range` upper and `system_range` upper set, never overwritten), delete extras.
@@ -60,11 +71,15 @@ One idempotent function `reconcile_lineage(document_id)`, called by the tenant p
 
 ### 4.17 Indexer atomic publish and lock order (R4-D5; ADR-028)
 
+> **v3 (AWS):** publish transaction order (close old rows, insert new, flip status, bump `corpus_epoch` last) is kept; see [05-1 section 5.13](05-1-rls-indexes-versioning-and-deletion.md#513-bitemporal-versioning).
+
 - The indexer is the only writer of `chunks`. It embeds first, outside any transaction, then runs ONE transaction per document: (1) `pg_advisory_xact_lock(hash(tenant_id, doc_id))`; (2) check there is no ledger tombstone for `(tenant_id, doc_key, sha256)` (uncached point read) and that the version has `contract_passed AND scan_passed`; (3) apply the `reconcile_lineage` diff; (4) set the version `active`; (5) delete `answer_cache` rows whose `source_document_ids` contain the document; (6) write `processed_events`; (7) bump the tenant's `corpus_version` row last. A chunk that exists therefore means its version passed every gate; Dagster blocking checks are advisory only, because their behaviour across runs is undocumented (evidence-r4.md §2.2).
 - **Lock order for publish and erasure alike: one document per transaction, advisory lock first, tenant `corpus_version` row last,** retry with jitter. `pg_advisory_xact_lock` only (safe under pooling). A multi-document erasure is a series of single-document transactions, so it cannot deadlock with an indexer waiting on the `corpus_version` row (S-skeptic-3 #10). The `acl-applier` takes the same lock.
 - Delete during ingest has two outcomes only: the indexer wins the lock (rows exist, the erasure then deletes them) or the erasure wins (the indexer sees the tombstone and writes nothing); the silver worker checks before and after writing Parquet.
 
 ### 4.18 as_of resolver (R4-D4; ADR-027)
+
+> **v3 (AWS):** kept: `as_of` from date parser, else UI chip, else DB `current_date`, never from the model; it is a hard filter in both legs of the hybrid statement ([05-1 section 5.12](05-1-rls-indexes-versioning-and-deletion.md#512-vector-index-fts-and-the-hybrid-statement-d12)).
 
 - `retrieval.resolve_as_of` takes the date from, in order: an explicit date or year found in the question by a deterministic parser; the UI as-of chip; otherwise `current_date` read from Postgres in UTC inside the transaction. The model never sets, changes or sees a tool argument for `as_of`.
 - Ranges are half-open `[from, to)`; dates are UTC calendar days. The answer echoes the `as_of` date it used, and the SSE `meta` event carries it.
@@ -74,9 +89,15 @@ One idempotent function `reconcile_lineage(document_id)`, called by the tenant p
 
 ### 4.19 Erasure worker (R4-D6, R4-D9; ADR-029, ADR-030)
 
+> **v3 (AWS):** replaced by the lighter variant: ledger row, `erase_subject()`, S3 object and version delete, Parquet rewrite + gold rebuild, one `erasure_proof` row; no signed receipts, canary or replay (ADR-047). See [05-1 section 5.15](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047).
+
 Role `erasure-worker` in `fa-worker` (role `fa_worker` plus DELETE on the extra tables, §5.13). Physical delete on every live store; no Kafka on the delete path; no per-subject KMS keys (cost per key, undocumented effect on backups; the quota objection was corrected by the skeptic and is not the reason).
 
-#### Deletion flow
+#### Deletion flow (Superseded v2, GCP)
+
+> **v3 (AWS):** one worker path to Postgres, S3 and the Parquet warehouse; probe = 0 rows and no S3 key holds the id. See [05-1 section 5.15](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047).
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 ```mermaid
 flowchart TB
@@ -117,7 +138,11 @@ flowchart TB
 
 Evidence: store windows evidence-r4.md §2.3; BigQuery https://docs.cloud.google.com/bigquery/docs/time-travel ; GCS https://cloud.google.com/storage/docs/soft-delete ; Cloud SQL https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/backups ; Confluent https://docs.confluent.io/cloud/current/topics/manage.html . Model providers (Anthropic, Voyage) retain under their own terms and are outside the promise; text already shown to an advisor is not recalled.
 
-### 4.20 purge_source('fca_api'): pull model with a PUBLIC `source_purges` table (R4-D8, R4-D19 M6; ADR-026, ADR-029)
+### 4.20 purge_source('fca_api'): pull model with a PUBLIC `source_purges` table (R4-D8, R4-D19 M6; ADR-026, ADR-029) (Superseded v2, GCP)
+
+> **v3 (AWS):** dropped: no FCA connector and no firm-pull model in v3. A withdrawn public source is an `erase_subject()` run on the `public` tenant.
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 - Runs as the PUBLIC owner role (`fa_etl_public`, job `purge-source`): erases every FCA version, chunk, bronze and silver object, found through `lineage_edges`, with a receipt; suspends the connector (it also auto-suspends on 401 / 403 or a revocation notice).
 - In the same transaction it bumps `source_epoch` on the PUBLIC tenant row, which makes every earlier cached answer unreachable (cache key, §5.7), and writes one row to the PUBLIC table `source_purges` (`purge_id`, `source_id`, `requested_at`; §5.11). Every tenant may read PUBLIC rows (SELECT own-or-PUBLIC).
@@ -127,10 +152,16 @@ Evidence: store windows evidence-r4.md §2.3; BigQuery https://docs.cloud.google
 
 ### 4.21 acl-applier, polling (R4-D7; ADR-022 amended)
 
+> **v3 (AWS):** deferred in v3: ACL changes are a seed or migration step in the demo; `acl_version` still bumps and keys the answer cache ([05 section 5.3](05-data-model-and-storage.md#53-tables)).
+
 - Polls `acl_change_requests` (partial index on `status = 'pending'`) with `FOR UPDATE SKIP LOCKED`; Kafka (ADR-013) keeps analytics and audit events only. Behaviour is in §4.7 and Flow 3; it handles ACL and reclassification changes only, document deletes are `deletion_requests` rows written by `admin` (§4.19). It takes the per-document advisory lock of §4.17 so a reclassification cannot race an ingest or an erasure.
 - Test: stop Kafka, tighten an ACL: the answer is refused within 60 s.
 
-### 4.22 Reconciliation job (R4-D12; ADR-034)
+### 4.22 Reconciliation job (R4-D12; ADR-034) (Superseded v2, GCP)
+
+> **v3 (AWS):** deferred (ADR-034 change): dbt tests are the contracts and one quarantine table holds failures; reconciliation job and BigQuery comparisons are a later lane.
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 Job `reconcile`, hourly only while the system runs. It compares only versions idle for more than 30 minutes, and manifests are keyed on `parser_version`, so a parser bump produces a planned re-baseline event, not an alert storm.
 
@@ -147,13 +178,21 @@ Job `reconcile`, hourly only while the system runs. It compares only versions id
 
 Quality rules that quarantine a version instead of indexing it (dbt contracts and tests, Pandera, Dagster blocking checks): licence class and attribution non-null; jurisdiction and tier non-null; eCFR part has the expected section ids; every CELEX arrives with all language versions or none; chunk token bounds; no empty `provision_path`; scan passed. More than 5% of a batch quarantined pauses the connector. OpenLineage is dropped (stale package); `lineage_edges` is our own table.
 
-### 4.23 Canary drill at demo start (R4-D9; ADR-030)
+### 4.23 Canary drill at demo start (R4-D9; ADR-030) (Superseded v2, GCP)
+
+> **v3 (AWS):** deferred (ADR-047): no canary drill in v3; the erasure probe in [05-1 section 5.15](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047) is the check.
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 - Run by `demo-up` (Flow 5) after the erasure job, not by a weekly cron: a synthetic canary advisor with unique tokens is driven through chat, a trace, events and BigQuery, then erased; the time each OBSERVABLE store reaches zero is recorded (Postgres, index, cache, GCS, Langfuse, Kafka topic scan, BigQuery current rows). Stores with multi-day windows (Kafka, BigQuery) are recorded at the first later demo start after their window closes.
 - BigQuery fail-safe, Cloud SQL PITR logs and provider retention are documented windows, not observable; the canary does not claim to measure them. Published numbers are the maxima over recorded canaries, replacing the draft wording only for the observable stores.
 - Compose runs the same drill minus provider windows.
 
-### 4.24 Cell directory, 421 handling and tenant move (R4-D10, R4-D11; ADR-031, ADR-032, ADR-033, ADR-038)
+### 4.24 Cell directory, 421 handling and tenant move (R4-D10, R4-D11; ADR-031, ADR-032, ADR-033, ADR-038) (Superseded v2, GCP)
+
+> **v3 (AWS):** one cell `use1-a`; keys carry `cell_id`, `tenants.home_cell`; principal middleware returns 421 on mismatch; the signed directory is a static signed JSON in the repo; no tenant-move runtime, no multi-login; one Cognito pool with `custom:tenant_id` (D27, D21, ADR-049, ADR-042).
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 - A cell is the whole data plane of one region: Cloud Run services, Cloud SQL, GCS, BigQuery dataset (location per cell), Confluent cluster, Langfuse account, KMS keyring. Only `us-central1` is deployed; a second cell exists as a two-cell docker compose suite (`docker-compose.cells.yml`: networks `cell-us` and `cell-eu`, separate Postgres, Kafka, schema registry, a router container serving `cells.json`). A real second region and Claude on Vertex EU are costed options only.
 - **Cell directory:** a signed static `cells.json` (entries: slug, `tenant_id`, `idp_tenant_id`, `home_cell`, endpoints), kept in GCS with a baked fallback, read at start and refreshed every 60 s; no control-plane database. It changes only through onboarding or the move protocol.
@@ -163,7 +202,11 @@ Quality rules that quarantine a version instead of indexing it (dbt contracts an
 - **Multiple logins:** one Identity Platform tenant per firm, one token per firm, no identity merge (§4.5 `auth`). The same-email-in-two-tenants test is a spike ticket that gates the Identity Platform tickets in E1.
 - **Tenant move** (`move-tenant` job): `active`, `freezing`, `copying`, `verifying`, `cutover`, `draining`, `source_erased`. Freeze = chat disabled for the tenant and outbox drained; copy per table into the target cell; verify by row counts and per-table hashes; cutover = publish a new signed `cells.json`; the source tenant answers 421 and is erased after a grace period through the erasure flow (§4.19). A failure before cutover unfreezes the source and deletes partial target rows. Langfuse traces do not move.
 
-### 4.25 Guardrail ingest scan and quarantine (R4-D14; ADR-036)
+### 4.25 Guardrail ingest scan and quarantine (R4-D14; ADR-036) (Superseded v2, GCP)
+
+> **v3 (AWS):** ingest scan = Presidio + injection heuristics at ingest, a hit moves the version to S3 `quarantine/` and writes `quarantine_items`; fail closed on scanner error. Query-time guards: [12 section 12.7](12-ai-system.md#127-guardrails-d6-adr-045) (ADR-045).
+
+> Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 A stage of the `silver` worker (in-process in `etl-public` for PUBLIC), after parse and before anything is written to silver:
 1. Parse-time sanitiser: drop script and style, comments, hidden or off-screen text, zero-width and bidi characters, long base64 runs; keep a per-document diff count.
@@ -174,9 +217,13 @@ Classifier arms (Prompt Guard 2, InjecGuard-class) are ablation arms only. Evide
 
 ### 4.26 Numeric grounding gate (R4-D14; ADR-036)
 
+> **v3 (AWS):** numeric gate is part of the sentence verifier: every number must appear in the `cited_text` of that sentence ([12 section 12.5](12-ai-system.md#125-verifiers-bound-to-citation-ranges)).
+
 Deterministic, per sentence, in `guardrails`, before release. It extracts numbers and dates with locale-aware patterns (EN `1,234.56`; DE / FR `1.234,56`, `1 234,56` including the narrow no-break space; percent, basis points, currency; EN / DE / FR dates) into `(Decimal, unit)`. Each must appear in a cited span of THAT sentence's `[n]`, compared against the ORIGINAL chunk text fetched by id (any datamarking is stripped before comparison). Rounding is allowed only to the precision the answer states; bps and percent are whitelisted as equivalent; identifiers (CELEX numbers, article and rule numbers) are excluded by pattern; the as-of date is exempt; derived figures only through a deterministic `calc` tool whose inputs are grounded. A sentence with a number and no `[n]`, or an ungrounded number, withholds the answer with "figure X not found in cited sources" and an escalate offer (counted by reason). A failing sentence is withheld and the answer ends with `ANSWER_WITHHELD` plus the reason; sentences already released before it stay released (R4-D20). `acl.changes.v1` is an analytics topic only; the ACL path polls Postgres (ADR-022 amended). No paper tests a plain regex gate (evidence-r4.md §E5), so our own false-reject rate is measured and gated (release gate, ADR-037).
 
 ### 4.27 Embedding generations and embed-backfill (R4-D13; ADR-035)
+
+> **v3 (AWS):** embedding generations and the active pointer are kept; see [05-1 section 5.14](05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations); the cache `sha256(chunk)+model` lives in the bootstrap bucket.
 
 - A generation is a set of `chunks` rows with a given `embed_model`, beside the active one; `embed_generations` tracks `building`, `validating`, `active`, `retired`, and `tenants.active_embed_model` selects the one queries use (§5.10). The `embed-backfill` job embeds every distinct chunk content with the new model (Voyage batch) under its own semaphore at 25% of the RPM limit; recomputed time is about 20 min at 100k chunks and 200 min at 1M (ceilings, not measurements).
 - While building, the indexer writes both generations; erasure and withdrawal delete by `doc_id`, so they hit both.

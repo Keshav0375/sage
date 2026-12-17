@@ -1,92 +1,115 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
-## 9. Observability
+## 9. Observability (v3, AWS)
 
-### 9.1 Traces
-- OpenTelemetry end to end: Kong `opentelemetry` (`traceparent`) to `chat-api` (FastAPI, asyncpg / SQLAlchemy, Voyage and Anthropic HTTP calls) to workers (`traceparent` carried in Kafka headers) to Cloud Trace (free to 2.5M spans/month). SQL parameter capture off; no request bodies in spans (D13o).
-- Span names: `chat.turn`, `auth.verify`, `principal.load`, `guard.input`, `guard.model_armor`, `guard.numeric_gate`, `guard.footer`, `embed.query`, `retrieval.hybrid_sql`, `retrieval.rerank`, `retrieval.gate`, `llm.stream`, `guard.output`, `persist.turn`, `outbox.relay`, `consumer.<role>`, `ingest.scan`, `connector.<source>`, `reconcile.<pair>`, `erasure.<store>`.
-- Langfuse Cloud (Python SDK 5.x, behind one wrapper; the v2 `trace()/span()/generation()` calls are gone, G-15): one trace per turn with generations (model, usage, cache read), retrieval span (chunk ids, scores), gate result. `@observe` with `capture_input=False` / `capture_output=False` on sensitive spans and `mask_otel_spans` for export masking (the legacy `mask=` does not cover OTel spans); input is scrubbed text only; tagged by `tenant_id`; never blocks the request path.
+Rewrite for D24 and ADR-051 (supersedes the GCP parts of ADR-018). Intent: learn how production LLM observability fits inside free tiers. Related: [AI system](12-ai-system.md) (what is traced), [evaluation](13-evaluation-and-llmops.md) (scores), [data](05-data-model-and-storage.md) (`llm_ledger`, gold `llm_usage`). Evidence: r5b-A7 (https://langfuse.com/pricing , https://aws-otel.github.io/docs/getting-started/x-ray , https://aws.amazon.com/cloudwatch/pricing/ ) read 2026-12-13; Terraform and workflow facts r5b-A8.
 
-### 9.2 Metrics (log-based and OTel, in Cloud Monitoring)
+### 9.1 Tracing
+
+| Layer | Tool | What | Notes |
+|---|---|---|---|
+| LLM traces | Langfuse Cloud Hobby, Python SDK 5.x behind one wrapper (the v2 `trace()/span()/generation()` calls are gone) | one trace per turn: generations (model, usage, cache read/write, TTFT), retrieval span (chunk ids, scores), gate result, verifier counts, scores (judge, feedback) | `capture_input=False` / `capture_output=False` on sensitive spans; `mask_otel_spans` for export masking; scrubbed text only; tagged `tenant_id`, `prompt_version`, `env_id`; never blocks the request path |
+| Infra traces | OpenTelemetry to AWS X-Ray, OTLP/HTTP with SigV4 to `https://xray.us-east-1.amazonaws.com/v1/traces` | spans of 9.1.1 across `api` and `worker` | requires X-Ray Transaction Search; the ADOT X-Ray exporter is deprecated; Python SigV4 exporter UNCONFIRMED (spike S-O1); fallback ADOT sidecar, then logs-only |
+
+Correlation: Kong sets the correlation id at the edge; the `api` creates the root span, reads or sets `traceparent`, puts the trace id in every log line and the Langfuse trace metadata. SQL parameter capture off; no request bodies in spans.
+
+#### 9.1.1 Span names
+`chat.turn`, `auth.verify`, `principal.load`, `guard.input`, `cache.lookup`, `embed.query`, `retrieval.hybrid_sql`, `retrieval.rerank`, `retrieval.gate`, `llm.stream` (attributes: model, tokens, cache read), `verify.sentence`, `guard.output`, `persist.turn`, `outbox.relay`, `ingest.<stage>`, `connector.<source>`, `erasure.<store>`. `llm_gateway` and L-OBS share this span contract (D26).
+
+### 9.2 Metrics and logs
+
+CloudWatch Embedded Metric Format, at most 10 metric names (alarms and dimensions multiply cost; proposed set, ASSUMPTION on names):
 
 | Metric | Meaning |
 |---|---|
-| `chat_ttft_ms`, `chat_total_ms` | TTFT and full answer latency (SLO inputs) |
-| `retrieval_first_stage_ms`, `rerank_ms` | embed + SQL, rerank latency |
-| `rerank_fallback_total{reason}`, `rerank_429_total`, `retrieval_degraded_ratio` | rerank fallbacks, rate limits and the share of degraded turns |
-| `gate_refusals_total` | confidence gate refusals |
-| `guard_blocks_total{guard}` | Model Armor, input cap, citation verifier, PII blocks |
-| `guard_hits_total{guard,reason}`, `guard_skipped_total`, `guard_latency_ms{guard}` | per-guardrail hits, `EXECUTION_SKIPPED` and latency, against the 150 ms p95 rule of §2.1 (ADR-036) |
-| `quarantined_total{reason}` | versions quarantined by the ingest scan or a contract rule |
-| `numeric_gate_reject_total{reason}` | answers withheld by the numeric grounding gate, by reason |
-| `guard_precision{guard}`, `guard_recall{guard}` | measured weekly by the eval run on the sets of §2.10 and written as gauges; a measurement, not a live rate |
-| `reconcile_mismatch_total{pair}`, `ann_selfhit_rate` | reconciliation findings per pair; ANN self-hit canary (§9.7) |
-| `tombstone_violations_total` | tombstoned data found present in a store; must be 0 |
-| `erasure_oldest_pending_age_s`, `erasure_receipts_open` | oldest `deletion_requests` row not executed (pages > 4 h); receipts waiting for phase 2 |
-| `source_frozen{source_id,reason}`, `connector_listing_items{source}`, `source_silent_edit_total{source_id}` | breaker state, last listing size, silent edits (names follow E11; R4-D20 Q9) |
-| `canary_failed` | 1 when the erasure canary did not reach zero in a store inside its documented window; CRITICAL (E12-T21) |
-| `erasure_canary_time_to_zero_s{store}` | per-store canary time to zero (gauge; exact name set in E12-T21) |
-| `erasure_langfuse_unconfirmed` | Langfuse deletes not confirmed; alerts at 24 h |
-| `public_manifest_drift` | PUBLIC manifest differs from the store contents (E12/E13) |
-| `llm_egress_refused_total` | private ingest refused because `llm_egress_ack` is false |
-| `llm_fallback_total`, `llm_breaker_state` | fallback and breaker |
+| `chat_ttft_ms`, `chat_total_ms` | SLO inputs |
+| `retrieval_stage_ms`, `rerank_ms` | stage latency vs the 600 / 700 ms p95 budgets |
+| `degraded_total` | turns with `retrieval_degraded` or model `degraded` |
+| `refusal_total` | gate, sentinel, policy, unverified refusals (reason in logs) |
+| `verifier_fail_total` | sentences dropped by citation, numeric or PII-out checks |
+| `llm_spend_mtd_usd` (gauge) | month-to-date `SUM(cost_usd)` from `llm_ledger`, emitted after each ledger append (provider spend is outside AWS billing, so this is the only live source); replaces the former `llm_cost_usd_total`, so the set stays 10 |
 | `answer_cache_hit_ratio` | cache effectiveness |
-| `outbox_oldest_age_s`, `consumer_lag{group}` | event pipeline health |
-| `acl_apply_lag_s` | time from `acl_change_requests.requested_at` to `applied_at` |
-| `dlq_messages_total` | poison messages |
-| `tenant_budget_rejections_total{tenant}` | per-tenant limits |
-| `default_partition_rows` | rows in the DEFAULT `chunks` / `messages` partitions (bug signal) |
-| `db_connections_in_use` | against the 300-connection pool budget |
-| `llm_cost_usd_total{provider,model}` | LLM spend from token counts and a price table in config; the budget alert uses GCP billing plus this metric (ADR-025 R73) |
-| `readiness_failing` | 1 while `/readyz` fails (ADR-025 R74) |
-| `model_retirement_days` (gauge) | days until the nearest retirement date of a configured model (ADR-025 R6, R74) |
-| `citation_rejected_total` | unverified `[n]` markers stripped by the citation verifier (ADR-025 R46) |
-| `outbox_unpublished` (OTel gauge) | outbox rows with `published_at IS NULL`; emitted by E5, moved to the metrics registry by E9-T5 (ADR-025 R55, R71) |
-| Kong `prometheus` series | scraped locally; exported to Cloud Monitoring via OTel in the cloud |
+| `outbox_oldest_age_s` | relay health |
 
-### 9.3 Logs
-Structured JSON to stdout, redacted before writing: `ts`, `severity`, `trace`, `request_id`, `tenant_id`, `advisor_hash`, `event`, `error_code`. No request bodies, queries, prompts, tool payloads or exception text for clients. Kong's `file-log` audit goes to Cloud Logging and a log sink exports it to BigQuery `gateway_audit`. Logging costs $0.50/GiB after 50 GiB per project (evidence-r2.md).
+Everything else (guard hits and latency per guard, breaker state, quarantine count, gate score distribution, unit counter) is a structured log event, aggregated later in gold `llm_usage` and `corpus_stats` or read in Langfuse; it is not a CloudWatch metric. OTel GenAI semantic conventions are "Status: Development" (names may change), so the EMF names are ours.
 
-### 9.4 Health
-`/healthz` (liveness) and `/readyz` (DB role flags, FORCE RLS, partition grants, pgvector >= 0.8, Kafka reachability (degraded for chat), model availability, verifier initialised) as in §6.1. Kong status listener for the gateway. `demo-prewarm` calls `/readyz` from inside the VPC.
+Logs: JSON to stdout, redacted before writing: `ts`, `level`, `trace_id`, `request_id`, `tenant_id`, `user_hash`, `event`, `error_code`, `env_id`. No request bodies, queries, prompts or exception text for clients. Log groups are created by Terraform (pre-created so env-down deletes them), `/fa/<env_id>/{kong,api,worker}`; retention `LOG_RETENTION_DAYS=3` (ASSUMPTION default, 5 GB/month free). No log export from RDS. Kong access log goes to the same groups (audit in CloudWatch and S3).
 
-### 9.5 SLOs and alerts
+### 9.2.1 Config keys
 
-| SLO | Target | Applies to |
+`LOG_RETENTION_DAYS=3` (ASSUMPTION default), `EVAL_SAMPLE_RATE=0.05` (ASSUMPTION default, also in [13.8](13-evaluation-and-llmops.md#138-config-keys-names-proposed)), `LANGFUSE_UNIT_CAP=50000`, `LLM_MONTHLY_HARD_STOP_USD=25`, `PREFLIGHT_LEDGER_MAX_USD=20`, `PREFLIGHT_AWS_MTD_MAX_USD=22`, `LOG_MAX_FIELD_CHARS=4096` (max characters per log field after redaction; longer values are truncated with a marker, E9-T1). ASSUMPTION: key names for the last three (values from 9.5).
+
+### 9.3 Langfuse Hobby and unit budget
+
+Hobby: free, 50k units/month, 2 users, 30-day data access, prompt management, LLM-as-judge, 1 annotation queue; Core is $29/month (not used). "Additional usage: not available", so treat 50k as a hard cap with unspecified over-limit behaviour (r5b-A7).
+- Client-side unit counter and sampler in the wrapper: counts units per trace, generation and score; the month counter is kept in a Postgres row and exported with the ledger so it survives env-down (ASSUMPTION; reset by month).
+- Units per request: to measure. At ~500 demo requests a month (B section 7) the cap allows ~100 units per request (arithmetic).
+- Degrade order when the counter passes a soft line (value to set): drop online judge scoring first, then generation detail on cache hits, then non-error traces; error and refusal traces are kept; at the cap the wrapper stops sending and logs `langfuse_cap`.
+- Prompts are Git-canonical; Langfuse labels are a best-effort mirror ([13.7](13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17)). Annotation queue is used for the 150 judge labels.
+- Fallback if Hobby is too small: Grafana Cloud free (10k series, 50 GB logs, 50 GB traces, 14 days). Self-hosted Langfuse is rejected: the official AWS Terraform is EKS + Aurora + ElastiCache + ClickHouse + NAT and takes 30-45 minutes to destroy, against the no-crumbs rule.
+
+### 9.4 Alarms and SLOs
+
+SLOs (frame; measured on the `env` target after warm-up, cold first request excluded): TTFT p50 < 2.0 s, p95 < 3.5 s; full answer p95 < 8 s; retrieval stage p95 < 600 ms; rerank p95 < 700 ms. No availability SLO: the env is up for demo sessions only (160 h/month design) and destroyed after.
+
+Four CloudWatch alarms (CloudWatch free tier covers 10; one SNS email topic, proposed set, ASSUMPTION):
+| Alarm | Condition |
+|---|---|
+| `fa-api-5xx` | ALB target 5xx rate or unhealthy host count > 0 for 5 min |
+| `fa-ttft-p95` | `chat_ttft_ms` p95 > 3500 for 15 min |
+| `fa-llm-spend` | `llm_spend_mtd_usd` >= 25 USD (the hard-stop line, D24) |
+| `fa-outbox-lag` | `outbox_oldest_age_s` > 300 for 10 min |
+
+Two AWS Budgets in the bootstrap stack (2 are free): monthly cost USD 30 with alerts at 80% and 100%; and a second at USD 22 actual (the preflight refusal line). Budgets refresh about 3 times a day (8-12 h gaps), so they are not a leak detector; the post-destroy sweep and next-day Cost Explorer check are ([r5b-A8](../../library/research/r5b/synthesis.md)). Retrieval-only mode, breaker open > 5 min and `degraded_total` spikes are visible on the dashboard but do not page (no on-call; one demo owner).
+
+One CloudWatch dashboard per env (chat latency, degrade and refusal, cost, outbox), created and destroyed by Terraform (3 dashboards free).
+
+### 9.5 Spend control
+
+- Ledger: Postgres table `llm_ledger` in the env, appended by `llm_gateway` after every provider call (Anthropic and Voyage, tokens and cost from the price table). No DynamoDB.
+- Hard stop: month-to-date ledger >= USD 25 makes `llm_gateway` return retrieval-only (stage 9 of [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9)); `eval-run` takes `budget_usd` and aborts at it.
+- Export: env-down step 1 writes the ledger rows (and the Langfuse unit counter) to the bootstrap S3 bucket; env-up preflight reads that S3 object, so month-to-date spans environments. Preflight fails when ledger MTD >= USD 20, AWS month-to-date actual > USD 22 (Budgets API), or the account is within 14 days of its 6-month end.
+- Anthropic and Voyage spend is outside AWS billing; AWS Budgets only covers AWS (and Bedrock) spend.
+
+### 9.6 Health
+
+`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, Voyage and Anthropic keys present, verifier initialised, JWKS loaded). ALB health check uses `/healthz`; `80-smoke` in `env-up` calls `/readyz` through CloudFront.
+
+### 9.7 What survives destroy
+
+| Survives env-down | Goes with the env |
+|---|---|
+| Langfuse Cloud data (30-day access; Langfuse erasure is OPEN (see architecture section 6); 08.9 excludes it for now), Budgets, bootstrap S3 (state, ledger export, eval reports, golden set, caches), ECR, SNS alarm topic (created by bootstrap) | CloudWatch logs, metrics, alarms, dashboards, X-Ray traces, RDS data |
+
+### 9.8 Free-tier limits (watch list)
+
+| Service | Limit | Behaviour near the limit |
 |---|---|---|
-| Availability (one SLO, with burn-rate alert) | 99.5% monthly of chat requests not failing | `prod` profile only |
-| Latency | TTFT p95 < 3.5 s (p50 < 2.0 s), full answer p95 < 8 s | `demo` and `prod` (measured; estimates) |
-| Retrieval | first stage p95 <= 600 ms, rerank p95 < 700 ms | both |
+| Langfuse Hobby | 50k units/month, 2 users, 30-day access | sampler degrade order (9.3) |
+| CloudWatch | 5 GB logs, 10 alarms, 3 dashboards, 10 custom metrics (free allowance), alarms $0.10 per metric beyond free | stay at <= 10 metric names, 4 alarms |
+| X-Ray | 100k traces free; span index $0.75 per million | sample traces; Transaction Search only on the demo env |
+| AWS Budgets | 2 free | 2 defined |
+| Athena | scan cap 1 GB per workgroup | dbt run fails, gold stale |
+| Anthropic / Voyage | own rate tier and free tier (UNCONFIRMED) | gateway throttles from `anthropic-ratelimit-*` headers |
 
-Severity words (R4-D20 Q10): "page" = a CRITICAL email alert, "ticket" = a WARNING (one email channel, R75); a FAILED canary (`canary_failed`) is CRITICAL.
+### 9.9 Failure modes
 
-Alert thresholds (ADR-025 R72): outbox oldest age > 300 s; ACL apply lag > 120 s; consumer lag > 1000 for 10 min; availability burn rate 14.4x over 1 h and 6x over 6 h. The DEFAULT-partition alert window is 30 min, and the `maintenance` job runs every 15 min in demo mode (R76, R21). Notification channel: email to `alert_email` (R75).
+| Failure | Behaviour |
+|---|---|
+| Langfuse unreachable or capped | request unaffected; drop and count `langfuse_drop` in logs |
+| X-Ray exporter fails | spans dropped; logs carry trace id; fallback chain 9.1 |
+| CloudWatch EMF write fails | log line only; no request impact |
+| Ledger write fails after a provider call | log with request id; reconcile from Langfuse generation usage; next call still checks the stored total |
+| Clock or month boundary | ledger month key from UTC date; counter resets per month |
 
-Alerts: availability burn rate (thresholds above), degraded turns > 5% in 15 min, rerank 429 > 0, LLM fallback in use, outbox oldest age, ACL applier lag, consumer lag, DLQ non-empty, DEFAULT partition non-empty, readiness failing, model retirement soon, the reconciliation alerts of §9.7, `erasure_oldest_pending_age_s` > 4 h, `tombstone_violations_total` > 0, a frozen connector, a Langfuse delete not honoured after 24 h, and the budget alerts: a **$180/month total alert guards the $200 ceiling** (R4-D16, `BUDGET_ALERT_USD`), plus the LLM share (`LLM_MONTHLY_BUDGET_USD` 75) from GCP billing and `llm_cost_usd_total`; eval runs are capped by `EVAL_BUDGET_USD`. Dashboards in Cloud Monitoring (one per concern: chat, retrieval, events, cost, data lifecycle). Epic E9, with E12 for the lifecycle alerts.
+### 9.10 Done-checks
 
-### 9.6 Evaluation signals
-Offline: Langfuse datasets and `run_experiment`. Online (L4): `chat-api` writes an `eval.sample.v1` outbox row (ids, chunk ids, hashes and flags, no text) for a `EVAL_SAMPLE_RATE` fraction (5-10%) of completed turns; the `eval-judge` worker consumes the topic, reads the redacted question / answer / cited excerpts from Postgres `messages` by `message_id` under the tenant's role (a message that has been erased is skipped), scores them with `claude-haiku-5-5` (judge differs from the answer model), and writes the scores to Langfuse and to the `eval_scores` table (tenant RLS). Thumbs feedback is stored in `feedback` and sent as `FeedbackRecorded`. Results flow to BigQuery through `eval.events.v1`. Langfuse-side evaluators are not used.
+- A smoke request shows one Langfuse trace with generation usage, one X-Ray trace with the span names of 9.1.1 (or the documented fallback), and the same trace id in the log line.
+- Exactly <= 10 EMF metric names exist; exactly 4 alarms and 2 Budgets exist after `env-up`; none remain after `env-down` + `sweep` except the Budgets and the bootstrap SNS topic in bootstrap.
+- Test: ledger at 25 USD makes the next request return retrieval-only with `$0` LLM.
+- Test: preflight fails with a ledger fixture of 20 USD.
+- Logs contain no prompt, question or answer text (grep test on the smoke run).
+- Unit counter persists across an env-down/up cycle.
 
-### 9.7 Reconciliation alerts (ADR-034)
+### 9.11 Superseded (v2, GCP)
 
-Job `reconcile` runs hourly only while the system runs and compares only versions idle > 30 min. A stopped system raises no alert; the first run at the next start catches up. Manifests are keyed on `parser_version`, so a parser bump is a planned re-baseline event, not an alert storm. Exact equality, no tolerance.
-
-| Pair | Check | Alert |
-|---|---|---|
-| source to bronze | every `present` observation has a GCS object whose sha256 metadata equals the observation | ticket after 2 runs |
-| bronze to silver | `n_chunks` and `chunk_set_hash = sha256(sorted(chunk_hash))` per version | ticket |
-| silver to Postgres chunks | same count and hash recomputed from `chunks`; every child has an embedding for the active `embed_model` | ticket |
-| index | ANN self-hit canary: 50 sampled chunks queried with their own vectors return themselves in the top 5; `ann_selfhit_rate` >= 0.99 | page below 0.95 |
-| Postgres to BigQuery | per day `count` and `md5(string_agg(event_id ORDER BY event_id))` of published outbox rows vs `ingest_events` | ticket |
-| cell to cell | PUBLIC manifest (document count and `chunk_set_hash` per version) equal | ticket on drift |
-| tombstones | absence in Postgres, GCS, BigQuery (current), Langfuse and cache; hourly for 24 h after any erasure, then daily | page |
-| BigQuery settings | every dataset, including dbt-created ones, has `max_time_travel_hours = 48` | page |
-
-### 9.8 Deletion receipts and the canary at demo start (ADR-030, R4-D9)
-
-- Receipts: phase 1 "executed" from `erasure_steps` within hours; phase 2 "windows closed" after each store's window, signed by `erasure-verify`. `erasure_receipts_open` shows what waits for phase 2. A Langfuse delete that is not honoured is retried, alerts at 24 h and leaves the receipt at phase 1.
-- Canary: `demo-up` runs the `erasure` job first, then after `demo-prewarm` drives a synthetic canary advisor with unique tokens through chat, a trace, events and BigQuery, erases it and records when each observable store reaches zero. A FAILED canary does not stop `demo-up`; it raises the CRITICAL alert, reports store and age and triggers an `erasure-verify` re-sweep. It runs at each demo start, not on a weekly cron, because the system is often stopped. Compose runs the same drill nightly minus provider windows.
-- Not observed: the BigQuery fail-safe, Cloud SQL PITR logs and provider retention are documented windows; the canary and receipts mark them `documented` or `provider`, never measured (§6.9).
-
-### 9.9 Guardrail measurement (ADR-036, ADR-037)
-
-Precision, recall and latency per guardrail are measured weekly on the eval sets of §2.10 (PII, direct injection, indirect injection, golden-200 slices) and exported as the gauges of §9.2, with live counters for hits, skips and latency. Rule: a guard whose p95 adds more than 150 ms to the critical path moves to async-after-first-sentence or is dropped. Numeric-gate false rejects on correct answers are tracked against the proposed 3% line. Model Armor latency is measured from the Cloud Run region before its timeout is fixed (§10).
+Cloud Trace, Cloud Monitoring log-based metrics (the long v2 metric list), Cloud Logging with a sink to BigQuery `gateway_audit`, Kong `prometheus` export, Kafka consumer-lag and DLQ metrics, hourly reconciliation alerts, the erasure canary, deletion receipts, `$180/month` and `$200` ceiling alerts, and the 99.5% availability SLO with burn-rate alerts. Reconciliation and the canary are deferred (ADR-034, ADR-047); the v2 text is in git history.
