@@ -17,7 +17,7 @@ updated: "2026-12-15"
 `python -m src.entrypoint jobs migrate` upgrades an empty database to a schema identical to `backend/db/schema.sql`, and the image gets its `api` and `jobs` entrypoints.
 
 ## Description
-Why: G-12: `schema.sql` is never applied by the app and there is no migration tool. plan.md E0: "Alembic baseline created from `schema.sql`; `migrate` entrypoint"; done when "Alembic upgrade on an empty database equals the baseline schema". ADR-019: one image with entrypoints `api | worker | jobs`; §4.8: the `migrate` job runs Alembic upgrade before traffic (in the cloud as `fa_owner`; roles arrive in E1, so locally it runs as the configured `DB_USER`).
+Why: G-12: `schema.sql` is never applied by the app and there is no migration tool. plan.md E0: "Alembic baseline created from `schema.sql`; `migrate` entrypoint"; done when "Alembic upgrade on an empty database equals the baseline schema". ADR-019: one image with entrypoints `api | worker | jobs`; §4.8: the `migrate` job runs Alembic upgrade before traffic (in the cloud as `fa_owner`; roles arrive in v2-E1, so locally it runs as the configured `DB_USER`).
 
 Build:
 - Add Alembic 1.20 (deep-dive/11-tech-stack.md) as a main dependency and re-lock.
@@ -25,7 +25,7 @@ Build:
 - `backend/src/entrypoint.py`: `python -m src.entrypoint api` starts uvicorn (`0.0.0.0`, port from `PORT`, default 8000, one process); `python -m src.entrypoint jobs migrate` runs `alembic upgrade head`; any other command exits 2 with usage. Set the Dockerfile `ENTRYPOINT ["python","-m","src.entrypoint"]` and `CMD ["api"]` for the runtime stage (the dev stage keeps its reload command).
 - Copy `alembic.ini` and `migrations/` into the image.
 
-Out of scope: the target data model, partitioning, roles and RLS v2 (E1 adds further revisions), the `worker` entrypoint (E5; see questions), tenant onboarding flag.
+Out of scope: the target data model, partitioning, roles and RLS v2 (v2-E1 adds further revisions), the `worker` entrypoint (v2-E5; see questions), tenant onboarding flag.
 
 ## Acceptance criteria
 - [ ] Given an empty Postgres (`pgvector/pgvector:0.8.5-pg16`), when `python -m src.entrypoint jobs migrate` runs, then it exits 0 and `SELECT version_num FROM alembic_version` returns `0001`; a second run exits 0 and changes nothing (integration test).

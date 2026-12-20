@@ -234,7 +234,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Dissent.** None.
 
-**What it makes harder later.** CloudFront availability on the free plan is unconfirmed (S-A1); the fallback has a self-signed cert. Kong 3.9.5 is a bump from the 3.9.4 in E2-T5 and in the retired v2 text (Kong OSS ends at 3.9.x). CloudFront availability on the free plan is UNCONFIRMED (spike S-A1).
+**What it makes harder later.** CloudFront availability on the free plan is unconfirmed (S-A1); the fallback has a self-signed cert. Kong 3.9.5 is a bump from the 3.9.4 in E7-T15 and in the retired v2 text (Kong OSS ends at 3.9.x). CloudFront availability on the free plan is UNCONFIRMED (spike S-A1).
 
 **Trigger to revisit.** S-A1 fails; Kong OSS plugin set differs (S-K1).
 
@@ -277,9 +277,9 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 - V2 BigQuery: project default `default_max_time_travel_hours = 48` via `ALTER PROJECT`; the per-dataset setting stays as a check; dbt sets no dataset options (ADR-029).
 - V3 Model Armor: behind a feature flag with a fallback (Presidio + heuristics): ingest quarantine fails closed, prompts fail open with an audit flag (ADR-036, ADR-009).
 - V4 `llm_egress_ack` wording: Voyage zero-day retention only after an irreversible org-admin opt-out; Voyage publishes no region; Anthropic first-party is US/global; the flag is acceptance, not a residency claim (ADR-038).
-- V5 Spikes: Cloud SQL backup expiry while stopped (E12); Identity Platform same email in two tenants (E1, gates the identity tickets). PITR log retention: Enterprise 1-7 d, set 7.
-- M1 Chunk identity is the 05-1 8-column key; generations are unique on it (it includes `embed_model`); the 3-column key is a non-unique reuse index (ADR-035, deep-dive 07, plan E6).
-- M3 First-stage retrieval p95 <= 600 ms (embed then SQL, serial, 0.25 + 0.30 s estimated), measured in the E3 spike; TTFT 2.0 s p50 and 3.5 s p95 unchanged; the 02 budget and the E3 gate are recomputed. Dissent: the MVP's 300 ms is rejected because the arch's own estimate cannot meet it.
+- V5 Spikes: Cloud SQL backup expiry while stopped (v2-E12); Identity Platform same email in two tenants (v2-E1, gates the identity tickets). PITR log retention: Enterprise 1-7 d, set 7.
+- M1 Chunk identity is the 05-1 8-column key; generations are unique on it (it includes `embed_model`); the 3-column key is a non-unique reuse index (ADR-035, deep-dive 07, plan v2-E6).
+- M3 First-stage retrieval p95 <= 600 ms (embed then SQL, serial, 0.25 + 0.30 s estimated), measured in the v2-E3 spike; TTFT 2.0 s p50 and 3.5 s p95 unchanged; the 02 budget and the v2-E3 gate are recomputed. Dissent: the MVP's 300 ms is rejected because the arch's own estimate cannot meet it.
 - M5 `chat.audit.v1` and `eval.sample.v1` carry ids, chunk ids, hashes, scores and flags only; text stays in Postgres `messages` (ADR-013, ADR-023).
 - M6 FCA purge is a pull model: a PUBLIC `source_purges` table; each firm tenant's `erasure-worker` inserts its own `deletion_requests`; `fa_etl_public` gets no INSERT on firm tables; ADR-002 D13a stands (ADR-026, ADR-029).
 - M7 Cache purge on document delete belongs to the `erasure-worker`, not the `acl-applier` (deep-dive 05-1 §5.7).
@@ -287,24 +287,24 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Dissent.** The MVP's 300 ms first-stage target (rejected, M3). An INSERT-only exception on ADR-002 D13a instead of the pull model (rejected: it keeps a PUBLIC role writing firm rows).
 
-**What it makes harder later.** The 600 ms first stage leaves 0.05 s of p95 slack over the estimate, so the E3 spike must measure both legs; the prompt path fails open when Model Armor and its flag are off, so the audit flag must be watched; a firm tenant that never runs its `erasure-worker` never applies an FCA purge, so `demo-up` runs the worker first; the `eval-judge` can no longer replay text from Kafka and skips messages that were erased.
+**What it makes harder later.** The 600 ms first stage leaves 0.05 s of p95 slack over the estimate, so the v2-E3 spike must measure both legs; the prompt path fails open when Model Armor and its flag are off, so the audit flag must be watched; a firm tenant that never runs its `erasure-worker` never applies an FCA purge, so `demo-up` runs the worker first; the `eval-judge` can no longer replay text from Kafka and skips messages that were erased.
 
-**Proved by.** E3 spike (first stage p95 and rerank p95 on the default model). #15 with the pull model and no FCA or answer text in Kafka and BigQuery. Leak matrix: no `fa_etl_public` write on firm tables. E1 same-email spike; E12 stopped-instance backup spike. L0: private ingest with `llm_egress_ack=false` stays refused.
+**Proved by.** v2-E3 spike (first stage p95 and rerank p95 on the default model). #15 with the pull model and no FCA or answer text in Kafka and BigQuery. Leak matrix: no `fa_etl_public` write on firm tables. v2-E1 same-email spike; v2-E12 stopped-instance backup spike. L0: private ingest with `llm_egress_ack=false` stays refused.
 
 **Trigger to revisit.** Measured first stage above 600 ms; Model Armor publishes GA, SLA and latency; a `rerank-3` gain measured by arm 3; Voyage publishes a region or changes its retention terms.
 
 **Amended 2026-11-07 (planning).** Stage 4 ticket planning decisions ([decision-r4.md R4-D20](../library/research/r4/decision-r4.md)):
-- Table owners: `source_purges` E12-T6, `erasure_ledger` and `deletion_requests` E12-T5, `tenant_moves` E13-T13, `pseudonym_map` E1-T23, `document_versions` E11-T4/T5; `erasure_ledger` SELECT for `fa_etl_public` and the sink roles.
-- `tenants` columns `cell_id`, `residency_class`, `source_epoch` (E1-T4; `HOME_CELL` default "us"), `llm_egress_ack` (E11-T14), `active_embed_model` (E12-T25); `conversations` and `messages` carry `pseudonym_id` (E1-T23).
+- Table owners: `source_purges` v2-E12-T6, `erasure_ledger` and `deletion_requests` v2-E12-T5, `tenant_moves` v2-E13-T13, `pseudonym_map` v2-E1-T23, `document_versions` v2-E11-T4/T5; `erasure_ledger` SELECT for `fa_etl_public` and the sink roles.
+- `tenants` columns `cell_id`, `residency_class`, `source_epoch` (v2-E1-T4; `HOME_CELL` default "us"), `llm_egress_ack` (v2-E11-T14), `active_embed_model` (v2-E12-T25); `conversations` and `messages` carry `pseudonym_id` (v2-E1-T23).
 - `as_of`: ISO 8601 always accepted; numeric dates follow the advisor's jurisdiction; the parsed date is echoed.
 - Numeric gate: a failing sentence is withheld and the answer ends with `ANSWER_WITHHELD` + reason; earlier sentences stay released. `acl.changes.v1` is analytics only.
-- New refusal code `LLM_EGRESS_NOT_ACKNOWLEDGED`; config keys `ERASURE_MAX_ATTEMPTS`, `EMBED_BLUE_KEEP_DAYS`, `EMBED_MODEL_ALLOWLIST` (owner E3-T5), `MODEL_ARMOR_ENABLED`, `CELLS_PUBLIC_KEY`.
+- New refusal code `LLM_EGRESS_NOT_ACKNOWLEDGED`; config keys `ERASURE_MAX_ATTEMPTS`, `EMBED_BLUE_KEEP_DAYS`, `EMBED_MODEL_ALLOWLIST` (owner v2-E3-T5), `MODEL_ARMOR_ENABLED`, `CELLS_PUBLIC_KEY`.
 - `cells.json` signed with Ed25519 over RFC 8785 canonical JSON; `/resolve` is a Kong route to `chat-api` (`CellDirectory`).
 - Operator release / reject / unfreeze: admin CLI only, no API endpoint in the demo.
-- E7-E10 planning ([changes-E7-E10.md](../library/research/r4/changes-E7-E10.md) Q1-Q16): `GET /v1/admin/quarantine/summary` (compliance role, counts and reason codes only); per-citation `source_class` (public, firm, private_demo); `GET /v1/conversations/{id}` returns stored footers; the SPA follows `cell_hint` only when it matches `/resolve`.
+- v2-E7-E10 planning ([changes-E7-E10.md](../library/research/r4/changes-E7-E10.md) Q1-Q16): `GET /v1/admin/quarantine/summary` (compliance role, counts and reason codes only); per-citation `source_class` (public, firm, private_demo); `GET /v1/conversations/{id}` returns stored footers; the SPA follows `cell_hint` only when it matches `/resolve`.
 - Config keys `KMS_RECEIPT_KEY_ID`, `LEDGER_EXPORT_BUCKET`, `KAFKA_VERIFY_API_KEY` / `KAFKA_VERIFY_API_SECRET`, `EVAL_PRIVATE_BUCKET_URI`, `JUDGE_MIN_RHO2` (06 §6.6).
 - Jobs: `erasure` (one erasure-worker pass, `fa_worker`, first at `demo-up`), `ledger-export` daily, `erasure-replay` manual after restore, `erasure-verify` hourly at :30 while running; canary after `demo-prewarm` and non-blocking (04 §4.8, §4.12).
-- 09 §9.2 adopts the E11/E12 metric names and adds `canary_failed`, `erasure_langfuse_unconfirmed`, `public_manifest_drift` and the per-store canary gauge; "page" = CRITICAL email, "ticket" = WARNING, FAILED canary CRITICAL.
+- 09 §9.2 adopts the v2-E11/E12 metric names and adds `canary_failed`, `erasure_langfuse_unconfirmed`, `public_manifest_drift` and the per-store canary gauge; "page" = CRITICAL email, "ticket" = WARNING, FAILED canary CRITICAL.
 - ADR-037 amended: binary labels, rho = phi, alpha 0.05/4, power 0.8, sign-flip simulation, at least 25 probe cases outside the 200, intra-rater relabel adds about 6-8 h.
 
 ## ADR-038: Residency promise wording and the LLM egress rule
@@ -345,7 +345,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 2. Fixed n_eff claim with a design effect from an assumed ICC. Rejected: no source for ICC.
 3. 200-item own set, document-clustered analysis, few confirmatory arms (chosen).
 
-**Evidence.** https://arxiv.org/abs/2411.00640 (clustered SE, paired analysis); https://arxiv.org/abs/2311.09476 (ARES, PPI); Sartori and Garcia arXiv 2605.27789 [ABS]; Mangla arXiv 2603.23533 [PREPRINT]; evidence-r4.md §1.5-1.7, §E7; Anthropic pricing https://platform.claude.com/docs/en/about-claude/pricing (Sonnet 5.5 $2/$10 per MTok).
+**Evidence.** https://arxiv.org/abs/2411.00640 (clustered SE, paired analysis); https://arxiv.org/abs/2311.09476 (ARES, PPI); Sartori and Garcia arXiv 2605.27789 [ABS]; Mangla arXiv 2603.23533 [PREPRINT]; evidence-r4.md §1.5-1.7, §v2-E7; Anthropic pricing https://platform.claude.com/docs/en/about-claude/pricing (Sonnet 5.5 $2/$10 per MTok).
 
 **Decision.** 200 items, public/private split (private items from 497K, KIDs, ADV run only where the private bucket is mounted, K-R4-3). Sampling: the cluster unit is the PROVISION or PRODUCT, not the whole file (a CFR section, an EU article or annex, a COBS chapter section, a legislation.gov.uk provision, or one fund, KID or brochure), at least 40 clusters and at most 5 items per cluster (R4-D17). Analysis at cluster level: per-document aggregation then sign-flip permutation, exact McNemar for binary metrics; no fixed n_eff claim; the detectable effect is computed after a 30-item pilot and recorded. At most 4 confirmatory ablation arms with Holm; other arms are exploratory and cannot enter the default pipeline alone (D-R4-3); slices under 30 items use exact tests or stay exploratory. The four confirmatory arms (R4-D17): (1) LLM contextual retrieval vs the free section-path prefix; (2) voyage-context-4 vs plain chunks; (3) `rerank-3` vs `rerank-3-lite` (default; the full model enters only with a measured gain, amended 2026-11-07); (4) structured lookup (SEC RR facts, KID fee tables) vs table chunks. Exploratory only: datamarking, single-shot query decomposition, cross-lingual query translation, others. The temporal validity filter is a correctness control, not an arm. Tier-1 deterministic metrics (evidence-span recall@10, MRR, gold-version-in-top-5, numeric-in-span, footer present, ASR); tier-2 Haiku 5.5 judge gates only if judge-human rho^2 >= 0.4. Ablation runs use the Message Batches API (50% off). Release gates (proposed lines, not sourced): citation verified >= 0.95, faithfulness >= 0.90, zero ungrounded numbers, zero cross-tenant/ACL/cross-cell leaks, correct refusal >= 0.90, recall@10 non-inferior (paired lower bound >= -2 pp), numeric-gate false rejects <= 3%, injection ASR <= 3 of 300. Guardrail sets: ai4privacy openpii (CC-BY-4.0), Gretel finance, Lakera gandalf (MIT), LLMail-Inject (MIT); licence recorded at integration.
 Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, first two months about $45; a budget alert at $180/month guards the $200 ceiling; `EVAL_BUDGET_USD` caps eval runs.
@@ -360,7 +360,7 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 **Amended 2026-11-07 (validation).** Confirmatory arm 3 is `rerank-3` vs `rerank-3-lite` (the default model and the arm now match; the full model enters only with a measured gain, D-R4-3; R4-D18 V1). `rerank-2.5` leaves the design. The K-R4-4 criterion "above 100 effective items after clustering by source document" is replaced by the pilot-based detectable effect. With a floor of 40 clusters and a cap of 5 per cluster, 200 items means exactly 5 items in each of 40 clusters; the floor is raised if the corpus yields more usable provisions (V-consistency.md S7). Judge acceptance is judge-human rho^2 >= 0.4 only.
 
-**Amended 2026-11-07 (planning).** Statistics fixed by R4-D20 (E7-E10 Q11-Q13): labels are binary pass/fail; rho is the phi coefficient (Spearman on 0/1); gate rho^2 >= 0.4; alpha 0.05/4 (Holm worst case), power 0.8, sign-flip simulation for the detectable effect; at least 25 synthetic probe cases stay outside the 200 (security gates, no cluster statistics); the 30-item intra-rater relabel adds about 6-8 h to the labelling (total about 46-63 h, ESTIMATE). Config keys `EVAL_PRIVATE_BUCKET_URI`, `JUDGE_MIN_RHO2` (06 §6.6). Link: [decision-r4.md](../library/research/r4/decision-r4.md).
+**Amended 2026-11-07 (planning).** Statistics fixed by R4-D20 (v2-E7-E10 Q11-Q13): labels are binary pass/fail; rho is the phi coefficient (Spearman on 0/1); gate rho^2 >= 0.4; alpha 0.05/4 (Holm worst case), power 0.8, sign-flip simulation for the detectable effect; at least 25 synthetic probe cases stay outside the 200 (security gates, no cluster statistics); the 30-item intra-rater relabel adds about 6-8 h to the labelling (total about 46-63 h, ESTIMATE). Config keys `EVAL_PRIVATE_BUCKET_URI`, `JUDGE_MIN_RHO2` (06 §6.6). Link: [decision-r4.md](../library/research/r4/decision-r4.md).
 
 ## ADR-036: Guardrails on real data: ingest scan, numeric gate, licence footers, role policy
 
@@ -389,7 +389,7 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 **Trigger to revisit.** Measured Model Armor latency or false positives outside tolerance; numeric-gate false rejects above 3%; a Claude-tested spotlighting result.
 
-**Amended 2026-11-07 (validation).** Model Armor sits behind a feature flag with a documented fallback, because no GA status, SLA or latency is published and image screening is Preview (R4-D18 V3; https://docs.cloud.google.com/security-command-center/docs/model-armor-overview ; V-docs-ai.md Q3). Fallback: Presidio plus heuristic injection patterns. Ingest documents fail closed into quarantine; prompts fail open with an audit flag on the turn (the earlier "fail closed, `MODEL_ARMOR_FAIL_OPEN=false`" for prompts is replaced). Only text and PDF up to 4 MB are screened. The timeout is still set from latency measured in the E4 spike. `GUARD_UNAVAILABLE` now means the in-process fallback itself failed.
+**Amended 2026-11-07 (validation).** Model Armor sits behind a feature flag with a documented fallback, because no GA status, SLA or latency is published and image screening is Preview (R4-D18 V3; https://docs.cloud.google.com/security-command-center/docs/model-armor-overview ; V-docs-ai.md Q3). Fallback: Presidio plus heuristic injection patterns. Ingest documents fail closed into quarantine; prompts fail open with an audit flag on the turn (the earlier "fail closed, `MODEL_ARMOR_FAIL_OPEN=false`" for prompts is replaced). Only text and PDF up to 4 MB are screened. The timeout is still set from latency measured in the v2-E4 spike. `GUARD_UNAVAILABLE` now means the in-process fallback itself failed.
 
 ## ADR-035: Embedding generations (blue/green)
 
@@ -409,7 +409,7 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 **Dissent.** Duplicated parents waste rows (shared parents save about 40% but couple generations). Kept separate for clean rollback.
 
-**What it makes harder later.** Two generations double HNSW memory during overlap (1M chunks is outside the 8 GiB envelope; 250k per tenant is fine); HNSW build time at 100k-1M is unmeasured (E3 spike); adding a model needs the allow-list entry.
+**What it makes harder later.** Two generations double HNSW memory during overlap (1M chunks is outside the 8 GiB envelope; 250k per tenant is fine); HNSW build time at 100k-1M is unmeasured (v2-E3 spike); adding a model needs the allow-list entry.
 
 **Proved by.** #19 (half-built green: queries stay blue; flip: green; wrong-model query raises). #20 (erase a document during backfill: zero rows in both generations, receipt issued). #8 (replay twice after a parser bump: hash equals a single run, no duplicates).
 
@@ -483,13 +483,13 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 **Evidence.** Identity Platform multi-tenancy docs (tenants as silos, `firebase.tenant` claim, project-level verification first; read 2026-11-01): evidence-r4.md §3.2. WorkOS and Slack keep identity global (evidence-r4.md §3.4).
 
-**Decision.** One Identity Platform tenant per firm, one `advisors` row per `(tenant_id, idp_uid)`, one token per firm, no identity merge. The SPA keeps one auth instance per firm and a firm switcher; each API call carries one firm's token. The server verifies at project level, reads `firebase.tenant` and checks it equals the tenant in the URL and the cell map. A billing-enabled project is needed for more than 2 tenants. The "same email in two tenants" test is a spike ticket that gates the Identity Platform tickets in E1 (E1 is not built). If it fails, onboarding uses per-firm email aliases and a new ADR says so. Linking one person across firms is optional, opt-in UX, never an authorization input.
+**Decision.** One Identity Platform tenant per firm, one `advisors` row per `(tenant_id, idp_uid)`, one token per firm, no identity merge. The SPA keeps one auth instance per firm and a firm switcher; each API call carries one firm's token. The server verifies at project level, reads `firebase.tenant` and checks it equals the tenant in the URL and the cell map. A billing-enabled project is needed for more than 2 tenants. The "same email in two tenants" test is a spike ticket that gates the Identity Platform tickets in v2-E1 (v2-E1 is not built). If it fails, onboarding uses per-firm email aliases and a new ADR says so. Linking one person across firms is optional, opt-in UX, never an authorization input.
 
-**Dissent.** P-simplicity: aliases and no switcher UI in v1. S-skeptic-3: the design rests on untested behaviour. Kept because E1 is unbuilt, so the spike gates it at no rework cost.
+**Dissent.** P-simplicity: aliases and no switcher UI in v1. S-skeptic-3: the design rests on untested behaviour. Kept because v2-E1 is unbuilt, so the spike gates it at no rework cost.
 
 **What it makes harder later.** One auth instance per firm in the SPA; per-tenant SAML or OIDC setup is unverified; identity data location is unknown (treated as global, ADR-031).
 
-**Proved by.** #17 (token A on firm B resource: 403 or 421; two sessions in one browser context keep separate `currentUser`). The same-email spike result is recorded as an ADR addendum before E1 identity tickets start.
+**Proved by.** #17 (token A on firm B resource: 403 or 421; two sessions in one browser context keep separate `currentUser`). The same-email spike result is recorded as an ADR addendum before v2-E1 identity tickets start.
 
 **Trigger to revisit.** The spike fails; per-tenant OIDC or session-cookie problems; more than 50 tenants (ADR-010).
 
@@ -571,7 +571,7 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 **Trigger to revisit.** A customer demands cryptographic erasure; BigQuery or Kafka windows change; the 14 d bound is unacceptable.
 
-**Amended 2026-11-07 (validation).** (1) The FCA purge is a pull model through a PUBLIC `source_purges` table (ADR-026 amended); the execution window is unchanged. (2) BigQuery: the project default `default_max_time_travel_hours = 48` is set with `ALTER PROJECT` (per region) so new datasets, including dbt-created ones, inherit it; dbt-bigquery does not document dataset options, so the per-dataset `max_time_travel_hours = 48` stays only as a check (the earlier "enforced on every dataset including dbt-created ones" had no mechanism) (R4-D18 V2; https://docs.cloud.google.com/bigquery/docs/default-configuration , V-docs-db.md). (3) Cloud SQL PITR log retention is set to 7 d (Enterprise range 1-7 d, default 7: https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/configure-pitr); whether old backups expire while the instance is stopped is unverified and is an E12 spike (R4-D18 V5). (4) Subject-bearing topic payloads are ids, hashes, scores, flags and `pseudonym_id`; no text (ADR-013 amended).
+**Amended 2026-11-07 (validation).** (1) The FCA purge is a pull model through a PUBLIC `source_purges` table (ADR-026 amended); the execution window is unchanged. (2) BigQuery: the project default `default_max_time_travel_hours = 48` is set with `ALTER PROJECT` (per region) so new datasets, including dbt-created ones, inherit it; dbt-bigquery does not document dataset options, so the per-dataset `max_time_travel_hours = 48` stays only as a check (the earlier "enforced on every dataset including dbt-created ones" had no mechanism) (R4-D18 V2; https://docs.cloud.google.com/bigquery/docs/default-configuration , V-docs-db.md). (3) Cloud SQL PITR log retention is set to 7 d (Enterprise range 1-7 d, default 7: https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/configure-pitr); whether old backups expire while the instance is stopped is unverified and is an v2-E12 spike (R4-D18 V5). (4) Subject-bearing topic payloads are ids, hashes, scores, flags and `pseudonym_id`; no text (ADR-013 amended).
 
 ## ADR-028: Atomic version publish, tombstones and per-document locking
 
@@ -616,7 +616,7 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 **Dissent.** P-learning: native `WITHOUT OVERLAPS` is cleaner and teaches more. Rejected for the PG16 binding. P-simplicity: current text only. Counter: the first corpus has the versions that make "as of" real.
 
-**What it makes harder later.** Moving to PG18 temporal constraints is a migration; superseded rows are post-filtered by iterative scan with no recall guarantee under RLS plus LIST partitions (E3 spike with 30% superseded rows; partial index `WHERE is_current` is the trigger).
+**What it makes harder later.** Moving to PG18 temporal constraints is a migration; superseded rows are post-filtered by iterative scan with no recall guarantee under RLS plus LIST partitions (v2-E3 spike with 30% superseded rows; partial index `WHERE is_current` is the trigger).
 
 **Proved by.** #3 (cached answer, then a new version: miss and new text; hit inside the publish transaction re-verified). #8, #11 (versions v3, v1, v2 in all permutations, plus an A-B-A reversion: identical final line). #9 (boundary days, app clock +/-2 h, DST). #13 (silent edit). #25 (FCA question as of 2019 refused). L0 every-leaf EXCLUDE test. Bump parser, replay: no chunk of the old parse is retrievable. As-of echo present in the answer.
 
@@ -668,123 +668,123 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 Cross-cutting
 - R1 Spike ADRs: a spike ticket writes `docs/adr/<topic>.md` in FinAdvisor with measurements and the fallback taken; after merge the researcher copies it into `arch/decision-logs.md` as the next ADR number.
-- R2 Migrations: E0-T9 creates revision 0001 = MVP `schema.sql`, immutable. E1 adds 0002+ that drop and recreate the MVP content tables with no data migration (never deployed).
-- R3 Table ownership: E1 creates every table in deep-dive/05-data-model-and-storage.md §5.2, including `answer_cache`, `turn_events` (with `request_hash`), `escalations`, the `halfvec(1024)` and `tsv` columns. E3-T4 adds only the HNSW and GIN indexes and the iterative-scan settings. E3-T13 adds only the `AnswerCache` class.
-- R4 Cloud provisioning: local and CI bootstrap is E1-T3. Cloud SQL roles, passwords, the `dagster` database, Cloud Run jobs (`migrate`, `etl`, `etl-public`, `dbt`, `maintenance`, `eval`) and Cloud Scheduler are E10. VPC, Private Google Access, the private `run.app` zone, fa-gateway, ALB, Cloud Armor and the log sink are E2 (`terraform/edge/`); E10 reuses them. The SPA bucket is E10; E2-T8 takes it as a variable. BigQuery datasets, tables, authorized views and row policies are repo-managed idempotent DDL in E6-T17.
-- R5 Weekly eval runs from a GitHub Actions cron (E7-T13); no Cloud Scheduler for evals.
+- R2 Migrations: E0-T9 creates revision 0001 = MVP `schema.sql`, immutable. v2-E1 adds 0002+ that drop and recreate the MVP content tables with no data migration (never deployed).
+- R3 Table ownership: v2-E1 creates every table in deep-dive/05-data-model-and-storage.md §5.2, including `answer_cache`, `turn_events` (with `request_hash`), `escalations`, the `halfvec(1024)` and `tsv` columns. v2-E3-T4 adds only the HNSW and GIN indexes and the iterative-scan settings. v2-E3-T13 adds only the `AnswerCache` class.
+- R4 Cloud provisioning: local and CI bootstrap is v2-E1-T3. Cloud SQL roles, passwords, the `dagster` database, Cloud Run jobs (`migrate`, `etl`, `etl-public`, `dbt`, `maintenance`, `eval`) and Cloud Scheduler are v2-E10. VPC, Private Google Access, the private `run.app` zone, fa-gateway, ALB, Cloud Armor and the log sink are v2-E2 (`terraform/edge/`); v2-E10 reuses them. The SPA bucket is v2-E10; v2-E2-T8 takes it as a variable. BigQuery datasets, tables, authorized views and row policies are repo-managed idempotent DDL in v2-E6-T17.
+- R5 Weekly eval runs from a GitHub Actions cron (v2-E7-T13); no Cloud Scheduler for evals.
 
 E0 (repo and tooling)
 - R6 Model lifecycle check: an allowlist in config of known model ids with retirement dates. Unknown ids fail. A model fails when retired or retiring within 30 days (`MODEL_RETIRE_WARN_DAYS`, default 30). A deprecated model with no retirement date passes with a warning.
 - R7 `DB_PORT` (default 5432) added to §6.6.
-- R8 E0-T10 adds vitest and the dev image to the current Next.js app; E8-T1 replaces it with Vite (accepted throwaway).
-- R9 E0 compose holds postgres, kafka, migrate, api, frontend. Kong + Valkey come in E2-T11, Schema Registry in E5-T3, worker in E5-T9. The self-hosted Langfuse compose and Redis are removed.
+- R8 E0-T10 adds vitest and the dev image to the current Next.js app; E3-T6 replaces it with Vite (accepted throwaway).
+- R9 E0 compose holds postgres, kafka, migrate, api, frontend. Kong + Valkey come in v2-E2-T11, Schema Registry in v2-E5-T3, worker in v2-E5-T9. The self-hosted Langfuse compose and Redis are removed.
 - R10 The root Poetry project is removed; `backend/poetry.lock` is the one lockfile (G-28).
 - R11 Historical MVP docs stay as history under an allowlist; `.claude/settings.local.json` is untracked and removed from git.
-- R12 Removing the MVP Kong service from Terraform in E0-T7 is intended; E2 adds the target gateway.
-- R13 E0-T13 deletes `eval-gate.yml`; E7-T11 adds the new gate.
+- R12 Removing the MVP Kong service from Terraform in E0-T7 is intended; v2-E2 adds the target gateway.
+- R13 E0-T13 deletes `eval-gate.yml`; v2-E7-T11 adds the new gate.
 - R14 Branch protection required checks are a manual step for Keshav after E0-T14, listed in its acceptance criteria as a `gh api` check the builder can only report.
-- R15 `JWT_SECRET` stays required with no default until E1-T15 removes it. `EMBED_MODEL` / `EMBED_DIM` belong to E3-T3.
+- R15 `JWT_SECRET` stays required with no default until v2-E1-T15 removes it. `EMBED_MODEL` / `EMBED_DIM` belong to v2-E3-T3.
 
-E1 (data, auth)
+v2-E1 (data, auth)
 - R16 Planner-cost pass line for the partition spike: planning time p95 <= 10 ms at 52 partitions, and the ADR-003 trigger (ANN p95 <= 100 ms).
 - R17 Neutral `app.*` values for principal load: nil uuid, empty role, tier `0`, empty jurisdictions. With these values RLS returns no content rows.
-- R18 First advisors come from a seed command `migrate --seed-advisors <file>` in E1-T11, used by demo setup. No auto-provision on first login.
+- R18 First advisors come from a seed command `migrate --seed-advisors <file>` in v2-E1-T11, used by demo setup. No auto-provision on first login.
 - R19 Entitlement cache: TTL-only, 60 s (ADR-002 and ADR-004 win). The ADR-010 text is fixed accordingly (ADR-010 "amended by ADR-025").
 - R20 `MESSAGES_RETENTION_MONTHS` default 6.
-- R21 The DEFAULT-partition alert for `chunks` and `messages` is E9 (log-based metric + alert).
+- R21 The DEFAULT-partition alert for `chunks` and `messages` is v2-E9 (log-based metric + alert).
 - R22 `fa_tenant_lookup(NULL, NULL)` returns no rows. Discovery never resolves the PUBLIC tenant (404).
-- R23 Auth tests: Firebase Auth emulator in CI if the E1-T1 spike shows it supports multi-tenancy; else locally signed test JWTs with a test JWKS. E1-T1 records which.
+- R23 Auth tests: Firebase Auth emulator in CI if the v2-E1-T1 spike shows it supports multi-tenancy; else locally signed test JWTs with a test JWKS. v2-E1-T1 records which.
 
-E2 (gateway and edge)
+v2-E2 (gateway and edge)
 - R24 `X-RL-Key` fallback: if `pre-function` cannot run before `rate-limiting`, limit by IP only and rely on the chat-api per-tenant budget; record it in the spike ADR.
 - R25 The 50 ms SSE budget compares ALB+Kong against ALB direct to a test route on chat-api.
 - R26 Rate limits (from 10 QPS peak, ~300 advisors): `RATE_LIMIT_IP_PER_MIN` 300 on all routes; `RATE_LIMIT_TOKEN_PER_MIN` 120 on api routes; `RATE_LIMIT_CHAT_PER_MIN` 20 per session on chat routes. Valkey down: fail open (`fault_tolerant: true`); chat-api budgets still apply.
-- R27 `INPUT_MAX_CHARS` 4000; Kong request-size limit 64 KB until E4 and after.
+- R27 `INPUT_MAX_CHARS` 4000; Kong request-size limit 64 KB until v2-E4 and after.
 - R28 Client IP hash: HMAC-SHA256 with a secret salt from Secret Manager (`AUDIT_IP_SALT`).
 - R29 `pre-function`: metadata server failure returns 503 (fail closed). Missing `Authorization` on chat/api routes returns 401 at Kong.
 - R30 Client identity headers are stripped on all routes, including tenant-discovery.
 - R31 Cloud Armor: no geo allow-list (demo users travel); throttle 600 req/min per IP; OWASP CRS preconfigured rules `sqli-v33-stable`, `xss-v33-stable` in preview first. Cost pass: <= $10/month idle.
-- R32 E2-T21 cloud acceptance uses the E10 demo-up Valkey; E2-T21 moves to depend on E10's demo-up ticket. Pin Valkey 8.0 (Memorystore) and `valkey/valkey:8.0` locally.
+- R32 v2-E2-T21 cloud acceptance uses the v2-E10 demo-up Valkey; v2-E2-T21 moves to depend on v2-E10's demo-up ticket. Pin Valkey 8.0 (Memorystore) and `valkey/valkey:8.0` locally.
 - R33 nginx `error_log` level `crit` on proxied routes; the T15 test proves no query string reaches Cloud Logging.
 - R34 Two Kong services, same upstream: chat routes with `read_timeout` 3,600,000 ms; others default.
-- R35 The Kong ID-token check runs against the stub in E2; E10 re-runs it against the real chat-api.
+- R35 The Kong ID-token check runs against the stub in v2-E2; v2-E10 re-runs it against the real chat-api.
 
-E3 (retrieval)
+v2-E3 (retrieval)
 - R36 Other rerank errors (5xx, network, bad response) fall back like a timeout with reason `error`. `embed_query`: 2 retries with jitter, then the turn fails with `RETRIEVAL_UNAVAILABLE` (`EMBED_MAX_RETRIES` = 2).
 - R37 Degraded gate: pass if RRF returns at least `GATE_MIN_RESULTS` (default 2) candidates; the answer is marked `retrieval_degraded`.
-- R38 E3-T16 sets the initial `GATE_MIN_SCORE`; E7-T7 sets the final value.
+- R38 v2-E3-T16 sets the initial `GATE_MIN_SCORE`; v2-E7-T7 sets the final value.
 - R39 `STALE_AFTER_MONTHS` default 12; one key for retrieval, gold models and UI.
 - R40 `SEARCH_TOP_K_MAX` 10 and `RETRIEVAL_LEG_LIMIT` 40 become §6.6 keys.
-- R41 E4 owns verifier and cache wiring in the orchestrator; E5-T11 (acl-applier) and E1-T12 (maintenance) own purge call sites.
+- R41 v2-E4 owns verifier and cache wiring in the orchestrator; v2-E5-T11 (acl-applier) and v2-E1-T12 (maintenance) own purge call sites.
 - R42 PUBLIC changes rely on the PUBLIC `corpus_version` in the cache key; no cross-tenant purge.
-- R43 `FACTSHEET_MAX_CHUNKS` default 8; E4 can change it.
+- R43 `FACTSHEET_MAX_CHUNKS` default 8; v2-E4 can change it.
 - R44 import-linter names the chat-api source roots; worker and job code stay outside.
-- R45 Seeded synthetic vectors are fine for ANN latency; recall is measured in E7 with real embeddings.
+- R45 Seeded synthetic vectors are fine for ANN latency; recall is measured in v2-E7 with real embeddings.
 
-E4 (agent)
-- R46 Citation verifier on rejection: strip the unverified `[n]` marker, keep the sentence, count `citation_rejected_total`. If no verified citation is left in an answer that needs one, the turn becomes a refusal. Overlap threshold `CITATION_MIN_OVERLAP` default 0.5, tuned by E7.
+v2-E4 (agent)
+- R46 Citation verifier on rejection: strip the unverified `[n]` marker, keep the sentence, count `citation_rejected_total`. If no verified citation is left in an answer that needs one, the turn becomes a refusal. Overlap threshold `CITATION_MIN_OVERLAP` default 0.5, tuned by v2-E7.
 - R47 Tenant token budget: daily window (UTC), counters in Postgres `tenant_usage` (no Valkey dependency in chat-api), `TENANT_TOKEN_BUDGET` default 2,000,000 tokens/day, `TENANT_MAX_CONCURRENCY` 20.
 - R48 `turn_id` = uuid5(namespace, tenant_id || advisor_id || Idempotency-Key) (as deep-dive/05-data-model-and-storage.md §5.2). `turn_events.request_hash` = SHA-256 of the canonical JSON request body (sorted keys); the same Idempotency-Key with a different hash returns 409. Deltas batch every 250 ms or 512 chars.
 - R49 Resume tails by polling `turn_events` every 250 ms. After `SSE_REPLAY_TTL_S` (default 600) resume returns 410 `TURN_EXPIRED`.
 - R50 Presidio pseudonyms stay redacted in output; no re-identification.
 - R51 MVP `litellm/` directory removal is E0-T6.
 
-E5 (events)
-- R52 E5 defines minimal payload models; E4, E6, E7 add fields when they produce the event.
+v2-E5 (events)
+- R52 v2-E5 defines minimal payload models; v2-E4, v2-E6, v2-E7 add fields when they produce the event.
 - R53 Keys: `KAFKA_CONSUMER_MAX_ATTEMPTS` 5, `KAFKA_RETRY_BACKOFF_MS` 500, `OUTBOX_RELAY_BATCH` 100, `OUTBOX_RELAY_POLL_MS` 500; added to §6.6.
-- R54 E4-T21 owns the outbox insert helper; E5-T12 depends on it.
-- R55 The metrics conventions module is E9; E5 emits `outbox_unpublished` as an OTel gauge now.
+- R54 v2-E4-T21 owns the outbox insert helper; v2-E5-T12 depends on it.
+- R55 The metrics conventions module is v2-E9; v2-E5 emits `outbox_unpublished` as an OTel gauge now.
 - R56 One `oneOf` schema per topic under `<topic>-value`; `dlq.v1-value` registered.
-- R57 Gap closed: no ticket built the `bq-sink` worker role; it is added to E5.
+- R57 Gap closed: no ticket built the `bq-sink` worker role; it is added to v2-E5.
 
-E6 (ETL)
-- R58 Pipeline payloads: E5 envelope + id-only payloads.
+v2-E6 (ETL)
+- R58 Pipeline payloads: v2-E5 envelope + id-only payloads.
 - R59 Pandera: a failed chunk is rejected alone; a document with > 20% failed chunks is rejected whole.
 - R60 Synthetic corpus: 60 documents per tenant, 3 tenants; 10k-chunk set for benchmarks.
-- R61 E6 depends on E5-T7 (consumer framework), E5-T9 (worker entrypoint), E5-T11 (acl-applier, which updates the denormalised ACL columns).
+- R61 v2-E6 depends on v2-E5-T7 (consumer framework), v2-E5-T9 (worker entrypoint), v2-E5-T11 (acl-applier, which updates the denormalised ACL columns).
 
-E7 (eval)
-- R62 E7-T16 owns the `eval.sample.v1` outbox row; E4 owns the feedback endpoint.
+v2-E7 (eval)
+- R62 v2-E7-T16 owns the `eval.sample.v1` outbox row; v2-E4 owns the feedback endpoint.
 - R63 Judge acceptance: Cohen's kappa >= 0.6 against human labels. SUPERSEDED 2026-11-07 by the judge-human rho^2 >= 0.4 gate of ADR-017 (amended) and ADR-037.
 - R64 PR gate uses the point estimate; the weekly full run uses the CI lower bound.
 - R65 Baselines live in `data/eval/` in the repo.
 
-E8 (frontend)
+v2-E8 (frontend)
 - R66 Playwright runs against a stubbed API and the Firebase Auth emulator; one smoke spec runs against compose.
-- R67 Firebase web config comes from `VITE_*` build env; E10 sets it in the deploy job.
-- R68 `GET /v1/conversations/{id}/messages` returns `retrieval_degraded` and the caller's feedback score; E4 adds them.
+- R67 Firebase web config comes from `VITE_*` build env; v2-E10 sets it in the deploy job.
+- R68 `GET /v1/conversations/{id}/messages` returns `retrieval_degraded` and the caller's feedback score; v2-E4 adds them.
 - R69 `escalate_offer=true` shows a hint and an "Ask compliance" button that sends the follow-up turn.
 - R70 SSE resume: 5 attempts, backoff 1, 2, 4, 8, 16 s.
 
-E9 (observability)
-- R71 Shared metrics module `backend/src/observability/metrics.py` is created by E9-T5. Earlier epics emit with plain OTel meters and E9-T5 moves them to the registry.
+v2-E9 (observability)
+- R71 Shared metrics module `backend/src/observability/metrics.py` is created by v2-E9-T5. Earlier epics emit with plain OTel meters and v2-E9-T5 moves them to the registry.
 - R72 Alert numbers: outbox oldest age > 300 s, ACL apply lag > 120 s, consumer lag > 1000 for 10 min; availability burn rate 14.4x / 1 h and 6x / 6 h.
 - R73 `llm_cost_usd_total{provider,model}` computed from token counts and a price table in config (`LLM_PRICE_TABLE_JSON`); the budget alert uses GCP billing plus this metric, against `LLM_MONTHLY_BUDGET_USD` = 75.
 - R74 `readiness_failing` and `model_retirement_days` (gauge) added to §9.2.
 - R75 Notification channel: email to `alert_email`.
-- R76 The maintenance job runs every 15 min in demo mode (E10 schedules it); the DEFAULT-partition alert window is 30 min (with R21).
-- R77 OTel export: direct OTLP to the Google Cloud Telemetry API endpoint with ADC, no sidecar. E9-T2 checks this first; fallback is an OTel Collector sidecar, recorded as a spike ADR.
+- R76 The maintenance job runs every 15 min in demo mode (v2-E10 schedules it); the DEFAULT-partition alert window is 30 min (with R21).
+- R77 OTel export: direct OTLP to the Google Cloud Telemetry API endpoint with ADC, no sidecar. v2-E9-T2 checks this first; fallback is an OTel Collector sidecar, recorded as a spike ADR.
 
-E10 (infrastructure and demo ops)
+v2-E10 (infrastructure and demo ops)
 - R78 Backups: demo profile daily automated backups, 7 retained, PITR off (RPO 24 h, RTO 1 h); prod profile PITR on, 7-day log retention (RPO 5 min, RTO 1 h).
 - R79 A `db-bootstrap` Cloud Run job as `fa_owner` creates roles and writes passwords to Secret Manager versions; no passwords in Terraform state.
 - R80 Scheduler pause state goes in `ignore_changes`. Crons (UTC): etl daily 02:00, etl-public weekly Mon 03:00, dbt daily 04:00, redteam weekly Sun 05:00, maintenance every 15 min (R76); eval weekly is GitHub Actions (R5). Demo-down pauses all.
 - R81 `DEMO_TTL_HOURS` 4.
-- R82 Kong reads the Valkey endpoint from env `KONG_VALKEY_HOST` / `KONG_VALKEY_PORT` (E2-T11 sets the names); fa-gateway Terraform does not ignore them; demo-up applies them.
+- R82 Kong reads the Valkey endpoint from env `KONG_VALKEY_HOST` / `KONG_VALKEY_PORT` (v2-E2-T11 sets the names); fa-gateway Terraform does not ignore them; demo-up applies them.
 - R83 SPA bucket: uniform bucket-level access, `allUsers` with `roles/storage.legacyObjectReader` only (object read, no listing). Static assets only, no data. This is an explicit, recorded exception to "no allUsers"; the rule covers Cloud Run services and stays in force for them.
 - R84 Demo-down drain checks run inside a Cloud Run job.
 - R85 Terraform apply and deploy use the GitHub environment `prod` with Keshav as required reviewer.
 
 Inputs from Keshav (accounts and money, not design)
-- K1 A GCP project id with billing, Identity Platform multi-tenancy enabled (E1-T1, all cloud tickets).
+- K1 A GCP project id with billing, Identity Platform multi-tenancy enabled (v2-E1-T1, all cloud tickets).
 - K2 Langfuse Cloud Hobby project keys, stored as GitHub secrets `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and in local `.env` (E0-T1).
-- K3 A domain for the ALB managed certificate (E2-T8, E10).
-- K4 About 30 human labels for the judge spike: Keshav labels them with the CLI (E7-T1).
+- K3 A domain for the ALB managed certificate (v2-E2-T8, v2-E10).
+- K4 About 30 human labels for the judge spike: Keshav labels them with the CLI (v2-E7-T1).
 - K5 Enable branch protection on `main` after E0-T14 (R14).
 
 **Dissent.** None recorded.
 
-**What it makes harder later.** The SPA bucket is publicly readable (R83): nothing but static assets may ever be placed in it. The 60 s TTL-only entitlement cache (R19) means an entitlement revocation takes up to 60 s to apply. Tenant budgets in Postgres (R47) add a write per turn to `tenant_usage`. Dropping and recreating the MVP tables in E1 (R2) is safe only while nothing is deployed.
+**What it makes harder later.** The SPA bucket is publicly readable (R83): nothing but static assets may ever be placed in it. The 60 s TTL-only entitlement cache (R19) means an entitlement revocation takes up to 60 s to apply. Tenant budgets in Postgres (R47) add a write per turn to `tenant_usage`. Dropping and recreating the MVP tables in v2-E1 (R2) is safe only while nothing is deployed.
 
 **Trigger to revisit.** A spike ADR (R1) records a fallback; the R16 or R25 pass lines fail; the R47 default budget does not fit the measured demo load; the SPA bucket gains non-static content.
 
@@ -805,7 +805,7 @@ Inputs from Keshav (accounts and money, not design)
 
 **Evidence.** https://docs.cloud.google.com/run/docs/authenticating/service-to-service ; Direct VPC egress and Private Google Access notes in decision-r2.md D15.2 and D16.12; Cloud Run VPC docs https://cloud.google.com/run/docs/configuring/vpc-direct-vpc .
 
-**Decision.** All Cloud Run services and jobs use Direct VPC egress in `private-ranges-only` mode with a startup probe; Private Google Access on the subnet; a Cloud DNS private zone maps `run.app` to `private.googleapis.com`. No Cloud NAT. The E2/E10 spike verifies Kong to `chat-api` over this path (deep-dive/10-open-questions.md §10 item 3).
+**Decision.** All Cloud Run services and jobs use Direct VPC egress in `private-ranges-only` mode with a startup probe; Private Google Access on the subnet; a Cloud DNS private zone maps `run.app` to `private.googleapis.com`. No Cloud NAT. The v2-E2/E10 spike verifies Kong to `chat-api` over this path (deep-dive/10-open-questions.md §10 item 3).
 
 **Dissent.** None recorded.
 
@@ -1102,11 +1102,11 @@ Inputs from Keshav (accounts and money, not design)
 
 **Evidence.** Network guidance in evidence-r2.md (ALB + Cloud Armor ~$0.75/1M requests + policy fee; Cloud Run ingress internal-and-cloud-load-balancing); ALB $18.25/month; Cloud Armor ~$6-10/month UNVERIFIED.
 
-**Decision.** External ALB with Cloud Armor (DDoS, WAF, geo rules) in front of everything; SPA on the GCS backend bucket; `/v1/*` goes to Kong (`fa-gateway`, ADR-011). Persistent (~$18-25/month) because certificate provisioning is slow, so `demo-down` never removes it. `fa-gateway` has the Cloud Run invoker check disabled (the only service where it is; Google recommends this over `allUsers`, https://docs.cloud.google.com/run/docs/authenticating/public ), ingress internal-and-cloud-load-balancing, Cloud Armor on the backend service; no `allUsers` anywhere (D15.1, D16.1). IAP was rejected: it replaces the caller identity and conflicts with end-user ID tokens. E10 checks the org policy `constraints/run.managed.requireInvokerIam`.
+**Decision.** External ALB with Cloud Armor (DDoS, WAF, geo rules) in front of everything; SPA on the GCS backend bucket; `/v1/*` goes to Kong (`fa-gateway`, ADR-011). Persistent (~$18-25/month) because certificate provisioning is slow, so `demo-down` never removes it. `fa-gateway` has the Cloud Run invoker check disabled (the only service where it is; Google recommends this over `allUsers`, https://docs.cloud.google.com/run/docs/authenticating/public ), ingress internal-and-cloud-load-balancing, Cloud Armor on the backend service; no `allUsers` anywhere (D15.1, D16.1). IAP was rejected: it replaces the caller identity and conflicts with end-user ID tokens. v2-E10 checks the org policy `constraints/run.managed.requireInvokerIam`.
 
 **Dissent.** Cost proposal: Firebase Hosting.
 
-**What it makes harder later.** Fixed idle cost; the invoker-check exception on `fa-gateway` depends on the org policy allowing it (checked in E10).
+**What it makes harder later.** Fixed idle cost; the invoker-check exception on `fa-gateway` depends on the org policy allowing it (checked in v2-E10).
 
 **Trigger to revisit.** Cloud Armor cost verification fails the idle budget; budget change.
 
@@ -1175,7 +1175,7 @@ Inputs from Keshav (accounts and money, not design)
 
 **Evidence.** https://genai.owasp.org/llm-top-10/ ; https://docs.cloud.google.com/model-armor/overview ; https://data-privacy-stack.github.io/presidio/ ; Anthropic guidance (untrusted content only in `tool_result`); EvidenT https://aclanthology.org/2026.emnlp-industry.69.pdf ; ALCE https://arxiv.org/abs/2305.14627 .
 
-**Decision.** Cloud Armor edge limits; input cap; Presidio in-process pseudonymization (presidio-analyzer 2.2.x, spaCy `en_core_web_sm`, latency benchmarked in E4) before embed / LLM / traces / logs; Model Armor input screen in parallel with embed (500 ms timeout, fail closed); untrusted content only in a JSON-encoded `tool_result`; least-privilege tools (tenant, tier, jurisdiction never tool arguments); `escalate_to_compliance` uses server-side licenses and persists; the client receives tool name + status only; errors carry codes, not exception text; sentence-buffered output PII redaction; deterministic citation verifier (every `[n]` in retrieved chunk ids, quote overlap) with server-emitted citation events carrying redacted excerpts; React renders sanitized markdown only; no LLM-based rails on the hot path.
+**Decision.** Cloud Armor edge limits; input cap; Presidio in-process pseudonymization (presidio-analyzer 2.2.x, spaCy `en_core_web_sm`, latency benchmarked in v2-E4) before embed / LLM / traces / logs; Model Armor input screen in parallel with embed (500 ms timeout, fail closed); untrusted content only in a JSON-encoded `tool_result`; least-privilege tools (tenant, tier, jurisdiction never tool arguments); `escalate_to_compliance` uses server-side licenses and persists; the client receives tool name + status only; errors carry codes, not exception text; sentence-buffered output PII redaction; deterministic citation verifier (every `[n]` in retrieved chunk ids, quote overlap) with server-emitted citation events carrying redacted excerpts; React renders sanitized markdown only; no LLM-based rails on the hot path.
 
 **Dissent.** None recorded.
 
@@ -1212,7 +1212,7 @@ Inputs from Keshav (accounts and money, not design)
 
 **Trigger to revisit.** BM25 available on managed Postgres (PG17+); recall regression; ANN p95 > 100 ms; rerank latency or TPM unmet.
 
-**Amended 2026-11-07 (validation).** The rerank default is `rerank-3-lite` (current on Voyage's page, 4M TPM, 2,000 RPM, $0.02 per 1M tokens, lower latency); `rerank-3` is 2M TPM and $0.05; `rerank-2.5` and `rerank-2.5-lite` are "older" and leave the design (R4-D18 V1; https://docs.voyageai.com/docs/reranker , https://docs.voyageai.com/docs/rate-limits ; V-docs-ai.md Q2). The first-stage retrieval target is p95 <= 600 ms, not 300 ms: embed (0.25 s) then hybrid SQL (0.30 s) are serial, 0.55 s in the estimate, measured in the E3 spike; TTFT targets 2.0 s p50 and 3.5 s p95 are unchanged (R4-D19 M3). The 2M TPM figure of the original text belonged to the full models, not the default.
+**Amended 2026-11-07 (validation).** The rerank default is `rerank-3-lite` (current on Voyage's page, 4M TPM, 2,000 RPM, $0.02 per 1M tokens, lower latency); `rerank-3` is 2M TPM and $0.05; `rerank-2.5` and `rerank-2.5-lite` are "older" and leave the design (R4-D18 V1; https://docs.voyageai.com/docs/reranker , https://docs.voyageai.com/docs/rate-limits ; V-docs-ai.md Q2). The first-stage retrieval target is p95 <= 600 ms, not 300 ms: embed (0.25 s) then hybrid SQL (0.30 s) are serial, 0.55 s in the estimate, measured in the v2-E3 spike; TTFT targets 2.0 s p50 and 3.5 s p95 are unchanged (R4-D19 M3). The 2M TPM figure of the original text belonged to the full models, not the default.
 
 ## ADR-007: Retrieve-first orchestration and conversation state
 
@@ -1324,7 +1324,7 @@ Inputs from Keshav (accounts and money, not design)
 
 **Dissent.** Simplicity proposal: partitioning adds indexes and planner complexity for 3 tenants.
 
-**What it makes harder later.** Onboarding is a migration step, not a row insert; rows in the DEFAULT partition mean a missed onboarding; planner and migration cost at ~50 partitions is unmeasured (E1 measures it); the pruning test must be repeated on LIST partitions.
+**What it makes harder later.** Onboarding is a migration step, not a row insert; rows in the DEFAULT partition mean a missed onboarding; planner and migration cost at ~50 partitions is unmeasured (v2-E1 measures it); the pruning test must be repeated on LIST partitions.
 
 **Trigger to revisit.** One tenant > 250k chunks, total > 2M chunks, or ANN p95 > 100 ms: grow partitions or silo a tenant through `tenants.shard_id`. PUBLIC > 250k chunks: sub-partition by source.
 

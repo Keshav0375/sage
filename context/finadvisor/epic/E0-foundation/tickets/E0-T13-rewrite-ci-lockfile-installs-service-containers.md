@@ -17,17 +17,17 @@ updated: "2026-12-20"
 A pull request runs ruff, mypy, unit and integration tests, the model-id check, eslint, tsc and vitest from lockfiles, and any failure blocks the PR.
 
 ## Description
-Why: G-05: `.github/workflows/ci.yml` runs `pip install -e ".[dev]"` but no `dev` extra exists, so ruff, mypy and pytest are not installed and CI fails at Lint; `eval-gate.yml` has the same install and cannot run (G-06, owned by E7). ADR-021: "Lockfile installs only. Python: ruff, mypy, pytest, import-linter; frontend: eslint, tsc, vitest". plan.md E0: "CI with lockfile installs, Postgres and Kafka service containers (`pgvector/pgvector:0.8.5-pg16`)". The security scans are E0-T14. Unit-testing import-linter contracts is a later epic (no contracts exist yet).
+Why: G-05: `.github/workflows/ci.yml` runs `pip install -e ".[dev]"` but no `dev` extra exists, so ruff, mypy and pytest are not installed and CI fails at Lint; `eval-gate.yml` has the same install and cannot run (G-06, owned by v2-E7). ADR-021: "Lockfile installs only. Python: ruff, mypy, pytest, import-linter; frontend: eslint, tsc, vitest". plan.md E0: "CI with lockfile installs, Postgres and Kafka service containers (`pgvector/pgvector:0.8.5-pg16`)". The security scans are E0-T14. Unit-testing import-linter contracts is a later epic (no contracts exist yet).
 
 Replace `.github/workflows/ci.yml`. Triggers `pull_request` to `main` and `push` to `main`; `permissions: contents: read`; concurrency cancels superseded runs; every `uses:` action pinned to a full commit SHA with the tag in a comment. Jobs:
 - `backend-static`: Python 3.12, `pip install poetry==<pinned>`, `poetry check --lock`, `poetry install --with dev --no-interaction` from `backend/poetry.lock`; `ruff check .`, `ruff format --check .`, `mypy src/`; `python -m src.model_lifecycle` (E0-T4, with default env so the check runs on the configured ids); `bash scripts/check_no_litellm.sh` (E0-T6).
 - `backend-unit`: same install; `pytest -m "not integration"`.
 - `backend-integration`: service containers `pgvector/pgvector:0.8.5-pg16` and `apache/kafka:4.4.0` (KRaft, health options so the job waits for healthy), `postgresql-client-16` installed for `pg_dump`, `REQUIRE_SERVICES=1`, runs `python -m src.entrypoint jobs migrate` then `pytest -m integration`. Test-only DB credentials come from workflow env generated for the job (not repository defaults in code).
 - `frontend`: Node 20, `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
-- Delete `.github/workflows/eval-gate.yml` (it cannot run; E7 re-creates the gate on the service containers defined here; see questions).
+- Delete `.github/workflows/eval-gate.yml` (it cannot run; v2-E7 re-creates the gate on the service containers defined here; see questions).
 - Document in `docs/ci.md` the job list and the negative-control procedure below.
 
-Out of scope: trivy, gitleaks, pip-audit (E0-T14), terraform and `kong config parse` jobs (E2, E10), deploy and WIF (E10), eval gate (E7). Making the jobs required checks is a GitHub branch-protection setting, not a file in the repo (see questions).
+Out of scope: trivy, gitleaks, pip-audit (E0-T14), terraform and `kong config parse` jobs (v2-E2, v2-E10), deploy and WIF (v2-E10), eval gate (v2-E7). Making the jobs required checks is a GitHub branch-protection setting, not a file in the repo (see questions).
 
 Round 4 (ADR-027, ADR-017): add a step `scripts/check_pg_major.sh` to `backend-integration` that fails unless the service container's `SHOW server_version_num` major is 16 AND the image tag in `docker-compose.yml` and in the workflow service block is `pgvector/pgvector:0.8.5-pg16` (the Cloud SQL major, PostgreSQL 16; PG18 is rejected in ADR-027 because Cloud SQL runs PG16). The expected major lives in one file, `ci/pg_major` (value `16`), read by the script. The whole PR gate (every job above on a pull request) must stay under 12 minutes (deep-dive/07-scaling-failure-modes-and-recovery.md section 7.4 tier PR); record the measured wall time of the green run in `docs/ci.md`.
 

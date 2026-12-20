@@ -17,14 +17,14 @@ updated: "2026-12-15"
 The frontend has a working unit-test runner, a type-check script and a dev Dockerfile so CI and compose can use them.
 
 ## Description
-Why: plan.md E0 CI scope lists eslint, tsc and vitest, and the compose scope lists "a frontend dev image" (G-13: no frontend Dockerfile). ADR-019 moves the product frontend to a Vite SPA in E8; this ticket works on the current Next.js 14 app in `frontend/` and does not migrate it (see questions).
+Why: plan.md E0 CI scope lists eslint, tsc and vitest, and the compose scope lists "a frontend dev image" (G-13: no frontend Dockerfile). ADR-019 moves the product frontend to a Vite SPA in v2-E8; this ticket works on the current Next.js 14 app in `frontend/` and does not migrate it (see questions).
 
 Do in `frontend/`:
 - Add `vitest` (pin in `package-lock.json`) with `vitest.config.ts` (node or jsdom environment as needed), scripts `"test": "vitest run"` and `"typecheck": "tsc --noEmit"`; keep `"lint": "next lint"`.
 - Add one real test file for the existing pure function `src/lib/parseCitations.ts` (plain text, one citation marker, multiple markers, malformed marker) so the suite asserts behaviour.
 - Add `frontend/Dockerfile` with a `dev` target: Node 20 base referenced by `@sha256:` digest, `npm ci` from the lockfile, runs `npm run dev -- -H 0.0.0.0 -p 3000` as a non-root user; and `frontend/.dockerignore` (`node_modules`, `.next`, `.env*`).
 
-Out of scope: Vite migration and any UI change (E8), Playwright, the compose service (E0-T11), CI wiring (E0-T13).
+Out of scope: Vite migration and any UI change (v2-E8), Playwright, the compose service (E0-T11), CI wiring (E0-T13).
 
 ## Acceptance criteria
 - [ ] `cd frontend && npm ci && npm test` exits 0 and reports at least 4 passing tests in `parseCitations`; changing the expected value of one assertion makes `npm test` exit non-zero (verified once).
