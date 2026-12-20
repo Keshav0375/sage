@@ -1,0 +1,152 @@
+{
+  "id": "wf-20261220-1451-1d99",
+  "project": "finadvisor",
+  "goal": "FinAdvisor ticket Fin-E0T13 (CI rewrite) is merged into master with every acceptance criterion proven on GitHub.",
+  "done_when": [
+    "builder:verifier gives GREEN for the branch HEAD",
+    "The CI run on the PR into master is green and under 12 minutes",
+    "All nine negative controls fail at the expected step, with run links in docs/ci.md",
+    "master requires the new job names and the PR is merged",
+    "Issue #14 is Dev complete on board #7 and the ticket file is up to date"
+  ],
+  "status": "done",
+  "policy_version": 3,
+  "session": "38fe6de2-3cc7-4a62-9323-3070eb3b4773",
+  "created": "2026-12-20T19:51:57.547Z",
+  "updated": "2026-12-20T20:26:56.940Z",
+  "steps": [
+    {
+      "id": "check",
+      "title": "Run the tests and fresh checks on the branch HEAD, get the verifier verdict",
+      "owner": "boss:executor",
+      "status": "done",
+      "artifacts": [
+        "context/.runtime/builder/finadvisor/E0-T13/verdict.md"
+      ],
+      "verified_by": "ad38a9a73b22832d7",
+      "updated": "2026-12-20T20:09:47.644Z"
+    },
+    {
+      "id": "land",
+      "title": "PR, negative controls on GitHub, record links, required checks, merge, board",
+      "owner": "boss:executor",
+      "status": "done",
+      "artifacts": [
+        "context/.runtime/builder/finadvisor/E0-T13/verdict.md",
+        "context/finadvisor/epic/E0-foundation/tickets/E0-T13-rewrite-ci-lockfile-installs-service-containers.md"
+      ],
+      "verified_by": "a33d4ee814b188aaf",
+      "updated": "2026-12-20T20:25:36.381Z"
+    }
+  ],
+  "agents": {
+    "a910c9f5ae3871d88": {
+      "id": "a910c9f5ae3871d88",
+      "type": "boss:executor",
+      "role": "coordinator",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "check",
+      "attempt": 1,
+      "started": 1797796328690,
+      "deadline": 1797807128690,
+      "status": "completed",
+      "usd": 0.9909655999999999,
+      "tokens": 381105,
+      "ended": 1797797383722,
+      "verdict": "claim"
+    },
+    "a4efc30ad1297256f": {
+      "id": "a4efc30ad1297256f",
+      "type": "builder:warden",
+      "role": "checker",
+      "parent": "a910c9f5ae3871d88",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "check",
+      "attempt": 1,
+      "started": 1797796376764,
+      "deadline": 1797797576764,
+      "status": "completed",
+      "usd": 0.1454424,
+      "tokens": 128535,
+      "ended": 1797796391223,
+      "verdict": "done"
+    },
+    "ad38a9a73b22832d7": {
+      "id": "ad38a9a73b22832d7",
+      "type": "builder:verifier",
+      "role": "checker",
+      "parent": "a910c9f5ae3871d88",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "check",
+      "attempt": 1,
+      "started": 1797797300001,
+      "deadline": 1797798500001,
+      "status": "completed",
+      "usd": 0.2440466,
+      "tokens": 535641,
+      "ended": 1797797369152,
+      "verdict": "claim"
+    },
+    "a3b1377e11ecb6068": {
+      "id": "a3b1377e11ecb6068",
+      "type": "boss:executor",
+      "role": "coordinator",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "land",
+      "attempt": 1,
+      "started": 1797797927209,
+      "deadline": 1797808727209,
+      "status": "completed",
+      "usd": 0.599706,
+      "tokens": 357014,
+      "ended": 1797798122016,
+      "verdict": "claim"
+    },
+    "af0e6a8193f530d86": {
+      "id": "af0e6a8193f530d86",
+      "type": "builder:code-reviewer",
+      "role": "checker",
+      "parent": "a3b1377e11ecb6068",
+      "depth": 2,
+      "model": "haiku",
+      "effort": "low",
+      "step": "land",
+      "attempt": 1,
+      "started": 1797797969217,
+      "deadline": 1797799169217,
+      "status": "completed",
+      "usd": 0.010114,
+      "tokens": 240682,
+      "ended": 1797797988153,
+      "verdict": "claim"
+    },
+    "a33d4ee814b188aaf": {
+      "id": "a33d4ee814b188aaf",
+      "type": "builder:verifier",
+      "role": "checker",
+      "parent": "a3b1377e11ecb6068",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "land",
+      "attempt": 1,
+      "started": 1797798013141,
+      "deadline": 1797799213141,
+      "status": "completed",
+      "usd": 0.2751429,
+      "tokens": 501342,
+      "ended": 1797798113246,
+      "verdict": "claim"
+    }
+  },
+  "usd": 5.348114085000001,
+  "approvals": []
+}
