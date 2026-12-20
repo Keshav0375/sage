@@ -25,7 +25,7 @@ Do:
 - Add `backend/tests/integration/test_kafka_reachable.py`: lists topics through the Kafka admin client against `KAFKA_BOOTSTRAP` (test-only env var for now; add `confluent-kafka==2.16.1` to the dev group, deep-dive/11-tech-stack.md pin) and fails if the broker is unreachable. The same test is skipped unless `REQUIRE_SERVICES=1` or the broker answers.
 - Add a `Makefile` at the repo root with targets `deps-up` (`docker compose up -d --wait postgres kafka migrate`), `deps-down` (`docker compose down -v`), and `test-integration` (`deps-up` then `REQUIRE_SERVICES=1 pytest -m integration`, then `deps-down` on exit), plus `test-unit` (`pytest -m "not integration"`).
 
-Out of scope: the CI workflow (E0-T13), the eval gate (E7), Kafka produce/consume logic (E5).
+Out of scope: the CI workflow (E0-T13), the eval gate (v2-E7), Kafka produce/consume logic (v2-E5).
 
 ## Acceptance criteria
 - [ ] `cd backend && pytest -m "not integration" -q` passes with Postgres stopped and reports 0 skipped.

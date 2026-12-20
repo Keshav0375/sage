@@ -36,7 +36,7 @@ Logs: JSON to stdout, redacted before writing: `ts`, `level`, `trace_id`, `reque
 
 ### 9.2.1 Config keys
 
-`LOG_RETENTION_DAYS=3` (ASSUMPTION default), `EVAL_SAMPLE_RATE=0.05` (ASSUMPTION default, also in [13.8](13-evaluation-and-llmops.md#138-config-keys-names-proposed)), `LANGFUSE_UNIT_CAP=50000`, `LLM_MONTHLY_HARD_STOP_USD=25`, `PREFLIGHT_LEDGER_MAX_USD=20`, `PREFLIGHT_AWS_MTD_MAX_USD=22`, `LOG_MAX_FIELD_CHARS=4096` (max characters per log field after redaction; longer values are truncated with a marker, E9-T1). ASSUMPTION: key names for the last three (values from 9.5).
+`LOG_RETENTION_DAYS=3` (ASSUMPTION default), `EVAL_SAMPLE_RATE=0.05` (ASSUMPTION default, also in [13.8](13-evaluation-and-llmops.md#138-config-keys-names-proposed)), `LANGFUSE_UNIT_CAP=50000`, `LLM_MONTHLY_HARD_STOP_USD=25`, `PREFLIGHT_LEDGER_MAX_USD=20`, `PREFLIGHT_AWS_MTD_MAX_USD=22`, `LOG_MAX_FIELD_CHARS=4096` (max characters per log field after redaction; longer values are truncated with a marker, E8-T8). ASSUMPTION: key names for the last three (values from 9.5).
 
 ### 9.3 Langfuse Hobby and unit budget
 

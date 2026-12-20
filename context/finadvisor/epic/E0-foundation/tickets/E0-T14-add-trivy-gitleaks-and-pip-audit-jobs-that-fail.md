@@ -26,7 +26,7 @@ Add to `.github/workflows/ci.yml` (or a `security.yml` called from it; tool and 
 - If the first run reports existing findings, fix them by upgrading the locked dependency or base image; do not blanket-ignore. Record any unavoidable exception in `.trivyignore` / pip-audit `--ignore-vuln` with an expiry.
 - Extend `docs/ci.md` with these jobs and their negative controls.
 
-Out of scope: SBOM, image signing, Model Armor, `terraform` scanning of the target state (E10).
+Out of scope: SBOM, image signing, Model Armor, `terraform` scanning of the target state (v2-E10).
 
 ## Acceptance criteria
 - [ ] Given a clean PR branch, the `pip-audit`, `gitleaks` and `trivy` jobs all pass on GitHub.

@@ -19,12 +19,12 @@ The API exposes a liveness probe and a readiness probe that fails when the datab
 ## Description
 Why: §6.1 and observability: `/healthz` (liveness) and `/readyz` (readiness, including "model availability (configured models not retired or soon-retiring)"). plan.md E0 done-when: "`claude-sonnet-4-20250514` in config makes CI and `/readyz` fail (test)". Docker healthchecks in E0-T11 use `/healthz`.
 
-Build (root paths, not under `/api`; the existing `/api/health` stays until E4 replaces the router):
+Build (root paths, not under `/api`; the existing `/api/health` stays until v2-E4 replaces the router):
 - `GET /healthz`: 200 `{"status": "ok"}`; touches no dependency.
 - `GET /readyz`: runs `SELECT 1` on the app's DB engine with a 2 s timeout and `check_models(settings, today=date.today())` from E0-T4. 200 `{"status":"ready","checks":{"db":"ok","models":"ok"}}` when both pass; otherwise 503 `{"status":"not_ready","checks":{"db":"ok|fail","models":"ok|fail"}}`. Responses carry check names and codes only: no exception text, connection strings, key values (the arch rule that errors carry codes, not exception text). Log the failing key/model at warning level.
 - The app must still start with a retired model id configured (so readiness can report it).
 
-Out of scope (later epics add them to `/readyz`): DB role flags and FORCE RLS assertions (E1), pgvector >= 0.8 assertion, Kafka reachability (E5), firebase-admin verifier initialised (E1).
+Out of scope (later epics add them to `/readyz`): DB role flags and FORCE RLS assertions (v2-E1), pgvector >= 0.8 assertion, Kafka reachability (v2-E5), firebase-admin verifier initialised (v2-E1).
 
 ## Acceptance criteria
 - [ ] Given the app with a stub DB that answers `SELECT 1` and default models, `GET /readyz` returns 200 and `checks.models == "ok"` (unit test).

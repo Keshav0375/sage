@@ -74,7 +74,7 @@ Principle: chat depends on Cloud SQL, Voyage, Anthropic, Model Armor and Identit
 | One cell down | router / ALB health | That cell's tenants get 503 `CELL_UNAVAILABLE`; other cells unaffected; no cross-cell failover | Restore the cell |
 | Tenant move fails mid-copy | `move-tenant` state | Source unfrozen, partial target rows deleted | Retry the move |
 | Embedding generation half built | `embed_generations.status` | Queries stay on the active model (blue) until the per-tenant flip | Rollback = flip back within 7 days |
-| Valkey down (Kong counters) | Kong errors | Plugin `fault_tolerant` setting decided in E2. Cloud Armor and FastAPI limits remain | Recreate with `demo-up` |
+| Valkey down (Kong counters) | Kong errors | Plugin `fault_tolerant` setting decided in v2-E2. Cloud Armor and FastAPI limits remain | Recreate with `demo-up` |
 | Identity Platform verifier cannot refresh keys | auth exception | Use cached keys (firebase-admin caches); with no cached keys, 503 | Keys refresh |
 | Langfuse or OTel exporter down | exporter errors | Dropped asynchronously; never blocks a request | n/a |
 | `eval-judge` or its topic down | judge lag | No effect on chat; sampled turns judged later | Replay from `eval.sample.v1` |
@@ -100,7 +100,7 @@ Principle: chat depends on Cloud SQL, Voyage, Anthropic, Model Armor and Identit
 |---|---|---|
 | One tenant > 250k chunks, or total > 2M chunks, or ANN p95 > 100 ms | Grow partitions / silo a tenant through the `tenants.shard_id` seam | D2, D13b |
 | PUBLIC partition > 250k chunks | Sub-partition PUBLIC by source | D13b |
-| Superseded rows hurt recall or p95 under iterative scan (E3 spike with 30% superseded rows) | Partial index `WHERE is_current` | ADR-027 |
+| Superseded rows hurt recall or p95 under iterative scan (v2-E3 spike with 30% superseded rows) | Partial index `WHERE is_current` | ADR-027 |
 | Separate scaling of retrieval needed, or a second consumer of retrieval | Extract `retrieval` into its own Cloud Run service with its own DB role | D1, D13c |
 | > 10 tenants, or a sensor is needed | Run a Dagster daemon in the cloud (today daemon-less) | D3, D15.4 |
 | Real client data | Confluent Standard RBAC (per-tenant ACLs); self-host Langfuse v4 or drop third-party tracing; revisit BigQuery and trace controls. (Real public documents and private demo publisher documents are already allowed, ADR-038) | D13j, D13l |
@@ -128,7 +128,7 @@ Scaling levers: `chat-api` concurrency and max instances (Cloud Run), `fa-gatewa
 
 - Ingest is replayable: bronze is immutable, stages are idempotent, chunk identity is the unique 8-column key `(tenant_id, document_id, provision_path, chunk_index, chunk_hash, valid_from, parser_version, embed_model)` (§5.10), and `(tenant_id, chunk_hash, embed_model)` is only a non-unique reuse index (a unique 3-column key would make text A, B, A impossible); replay after a parser fix re-parses, and `reconcile_lineage` makes late, out-of-order, withdrawn and replayed versions converge. A replay never resurrects a tombstone (uncached ledger guards). Re-embedding is a per-tenant generation flip, not a replay (ADR-035).
 - Analytics are rebuildable from Kafka and the Postgres outbox; BigQuery sinks dedupe by `event_id`.
-- Backups: Cloud SQL automated backups with 7 d retention (R4-D6). PITR log retention is set to 7 d (Enterprise range 1-7 d). After any restore (backup, PITR, move target) `erasure-replay` re-applies the erasure ledger, also exported daily to an append-only GCS object, before traffic is allowed. RPO / RTO are not specified by the brief; they are set in E10 when the `prod` profile is built.
+- Backups: Cloud SQL automated backups with 7 d retention (R4-D6). PITR log retention is set to 7 d (Enterprise range 1-7 d). After any restore (backup, PITR, move target) `erasure-replay` re-applies the erasure ledger, also exported daily to an append-only GCS object, before traffic is allowed. RPO / RTO are not specified by the brief; they are set in v2-E10 when the `prod` profile is built.
 - Quarantine: an operator records `release` or `reject` on a quarantined version; `release` on a ledger tombstone is the only path for a legitimate re-ingest.
 - At every demo start `demo-up` runs the erasure job first, then the canary (§9.8).
 - Deploys: tagged no-traffic revision, smoke test, then shift; rollback is a traffic shift to the previous revision; images by digest.
@@ -208,7 +208,7 @@ Re-embed (ADR-035), at 400 tokens per chunk (ASSUMPTION) and with the backfill c
 | 100k | 40M | 5 min | 20 min | $2.40 ($1.60 batch); possibly $0 from free tokens (batch gets none) |
 | 1M | 400M | 50 min | 200 min | $24 ($16 batch) |
 
-These are ceilings, not measurements; HNSW build time at 100k to 1M chunks is unmeasured (E3 spike). Two generations double HNSW memory during the overlap; 1M chunks does not fit the 8 GiB instance and 250k per tenant does.
+These are ceilings, not measurements; HNSW build time at 100k to 1M chunks is unmeasured (v2-E3 spike). Two generations double HNSW memory during the overlap; 1M chunks does not fit the 8 GiB instance and 250k per tenant does.
 
 Why contextual retrieval stays an ablation arm (default OFF): per 1k real 497K filings, voyage embedding is about $1.6 and the Model Armor scan about $2.6, Haiku batch headers with chunk-only context about $3, but whole-document context per chunk uncached is about $78 (1.56B input tokens at $0.05 per MTok), a 26x spread (r4/P-reliability.md §0). The first full ingest (about 7M tokens) exceeds the Model Armor free tier of 2M tokens by about 5M tokens, an overage of about $0.50 once (r4/S-skeptic-3.md).
 

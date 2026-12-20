@@ -29,7 +29,7 @@ Rewrite `docker-compose.yml` (and fix `docker-compose.override.yml`):
 - Remove the unused `redis`, the self-hosted `langfuse` and `langfuse-db` services and delete `langfuse/docker-compose.langfuse.yml` (ADR-018 rejected self-hosting; Langfuse Cloud is used when `LANGFUSE_ENABLED=true`; see questions).
 - Update `backend/src/cli.py` (`finadvisor` launcher): stop piping `schema.sql` into the removed initdb path; run the `migrate` service and use `docker compose up --wait`. Update `.env.example` with the host-port variables.
 
-Out of scope: Kong, Valkey, Schema Registry and the `worker` service (E2 / E5 add them), Terraform.
+Out of scope: Kong, Valkey, Schema Registry and the `worker` service (v2-E2 / v2-E5 add them), Terraform.
 
 ## Acceptance criteria
 - [ ] Given a valid `.env`, `docker compose up -d --wait` exits 0 and `docker compose ps --format json` shows `postgres`, `kafka`, `api` and `frontend` as `healthy` and `migrate` as `exited (0)`.

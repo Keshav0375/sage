@@ -17,18 +17,18 @@ updated: "2026-12-15"
 The Terraform files no longer define LiteLLM or the MVP Kong service and validate cleanly.
 
 ## Description
-Why: plan.md E0 done-when: "the repo contains no LiteLLM service, config or dependency". `terraform/cloud_run.tf` defines `google_cloud_run_v2_service.litellm` (line ~162) and a Kong service that fronts it, `secrets.tf` holds `litellm_master_key`, `variables.tf` has `litellm_image` and `kong_image`, `outputs.tf` exports `litellm_url` and `kong_url`, and the backend service sets `KONG_URL`. The target Terraform (Kong `fa-gateway`, worker pool, jobs) is rebuilt in E2 and E10.
+Why: plan.md E0 done-when: "the repo contains no LiteLLM service, config or dependency". `terraform/cloud_run.tf` defines `google_cloud_run_v2_service.litellm` (line ~162) and a Kong service that fronts it, `secrets.tf` holds `litellm_master_key`, `variables.tf` has `litellm_image` and `kong_image`, `outputs.tf` exports `litellm_url` and `kong_url`, and the backend service sets `KONG_URL`. The target Terraform (Kong `fa-gateway`, worker pool, jobs) is rebuilt in v2-E2 and v2-E10.
 
 Do in `terraform/`:
 - Delete the litellm service, the MVP Kong service (its image is built from the `kong/` directory deleted in E0-T6), the `litellm_master_key` secret and any IAM bindings for them, the OpenAI and Google API key secrets if present, and the variables and outputs that referenced them.
 - Backend service env: remove `KONG_URL`; add `ANTHROPIC_BASE_URL` (variable, default `https://api.anthropic.com`).
 - Do not add new infrastructure; do not change anything unrelated.
 
-Out of scope: any target-state Terraform (E2, E10).
+Out of scope: any target-state Terraform (v2-E2, v2-E10).
 
 ## Acceptance criteria
 - [ ] `cd terraform && terraform fmt -check -recursive` exits 0.
 - [ ] `cd terraform && terraform init -backend=false && terraform validate` exits 0.
 - [ ] `grep -rniE "litellm|KONG_URL|kong_image|openai|gemini" terraform` returns no match.
 - [ ] The backend Cloud Run service definition contains an `ANTHROPIC_BASE_URL` env entry (checked by grep in the PR).
-> v3 note: done in v2 on Cloud Run; in v3 the ECS task definition (E14-T6) carries no LiteLLM or Kong-LLM env.
+> v3 note: done in v2 on Cloud Run; in v3 the ECS task definition (E7-T6) carries no LiteLLM or Kong-LLM env.
