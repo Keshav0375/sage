@@ -4,7 +4,7 @@
 // Rules: plugins/factory/skills/software-factory/SKILL.md.
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
-import type { BossBand, BossBoard, BossCard } from '../types'
+import type { BossBand, BossBoard, BossCard, BossLive, BossRow } from '../types'
 
 import { parsePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, parseBrief, relPath, WRITE_TOOLS } from './policy.ts'
 import type { Policy, Resolved } from './policy.ts'
@@ -18,6 +18,7 @@ import {
 import type { Workflow, AgentRec, StepStatus } from './workflow.ts'
 import { computeKpis } from './kpi.ts'
 import { cardFor, cardText, overviewCard, costCard, workersCard, policyCard, failuresCard, workflowCard, CARD_KINDS } from './cards.ts'
+import { pluginUses, activity, spark, activitySvg } from './live.ts'
 import { frontmatter, parseMarketplace, renderCatalog } from './catalog.ts'
 import type { PluginListing } from './catalog.ts'
 import { renderBoard } from './registry.ts'
@@ -34,6 +35,7 @@ const KPI_TOOL = 'mcp__boss__kpi'
 const bandAtom = atom({ plugin: 'boss', key: 'band' } as const, null as BossBand | null, { shape: 'band-1' })
 const cardsAtom = atom({ plugin: 'boss', key: 'cards' } as const, {} as Record<string, BossCard>, { shape: 'cards-1' })
 const boardAtom = atom({ plugin: 'boss', key: 'board' } as const, null as BossBoard | null, { shape: 'board-1' })
+const liveAtom = atom({ plugin: 'boss', key: 'live' } as const, null as BossLive | null, { shape: 'live-1' })
 
 type Live = AgentRec & { workflow?: string; resolved: Resolved; timedOut?: boolean; overBudget?: boolean }
 
@@ -49,7 +51,7 @@ The user talks only to you. You decide and route; coordinators and workers do th
 - Verify each coordinator result against the user's ask. Record it with mcp__boss__step; done needs
   verified_by = the id of a checker agent that verified it, or "user". No agent declares its own success.
 - Ask the user only about scope, money or compliance (mcp__boss__approval). Evidence answers the rest.
-- Show progress with mcp__boss__kpi (card: workflow, overview, cost, workers, policy, failures).
+- Show progress with mcp__boss__kpi (card: workflow, overview, cost, workers, policy, failures, help).
 - Small one-step asks (a question, a quick read) you answer directly; spawn Explore for a search.
 Load the boss:run skill for the full loop.`
 
@@ -76,7 +78,8 @@ const S = {
   ledgers: new Map<string, string[]>(),
   guardContext: 50,
   guardWindow: 90,
-  budget: { context: undefined as number | undefined, window: 0 },
+  budget: { context: undefined as number | undefined, window: 0, limits: [] as { kind: string; percent: number }[] },
+  liveKey: '',
   lastCompact: 0, // last automatic compaction, so the guard compacts at most once per cooldown
   ticketWrites: Promise.resolve() as Promise<unknown>,
 }
@@ -276,6 +279,27 @@ async function refreshBoard($): Promise<BossBoard> {
   return board
 }
 
+// The live strip under every chat card: redrawn by the 5 s clock and each usage reading.
+async function refreshLive($) {
+  const wf = await getWf($, S.active)
+  const mine = S.todayLines
+  const live: BossLive = {
+    updated: new Date().toISOString(),
+    agents: wf ? workerCount(wf) : mine.filter((e) => e.type === 'worker.started').length,
+    maxAgents: S.policy?.budgets.max_workers_per_workflow ?? 0,
+    scope: wf ? 'workflow' : 'session',
+    running: [...S.agents.values()].filter((a) => a.status === 'running').length,
+    limits: S.budget.limits,
+    context: S.budget.context,
+    plugins: pluginUses(mine).slice(0, 8),
+    activity: activity(mine, Date.now()),
+  }
+  const key = JSON.stringify({ ...live, updated: '' })
+  if (key === S.liveKey) return
+  S.liveKey = key
+  await update($, liveAtom, () => live)
+}
+
 // ---- catalog ------------------------------------------------------------------------------------
 
 async function catalogText($): Promise<string> {
@@ -313,23 +337,110 @@ async function catalogText($): Promise<string> {
 // ---- drawing ------------------------------------------------------------------------------------
 
 const TONE: Record<string, string> = { success: 'success', error: 'error', warning: 'warning', subtle: 'inactive', claude: 'claude' }
+const LIMIT_LABEL: Record<string, string> = { five_hour: 'session limit', seven_day: 'weekly limit', spend_limit: 'spend limit' }
+const levelTone = (share: number) => (share >= 0.8 ? 'error' : share >= 0.5 ? 'warning' : 'success')
+const clamp01 = (x: number) => Math.max(0, Math.min(1, Number.isFinite(x) ? x : 0))
 
-function drawCard($, e, card: BossCard, width?: number) {
-  const { Box, Text } = $.ui.resolve(e)
-  const w = Math.max(28, Math.min(width ?? 64, 72))
+/** A level bar that fills the room it gets (the skill's meter: a colored Box inside a track). */
+function meter($, e, share: number, color: string) {
+  const { Box } = $.ui.resolve(e)
+  const term = e.surface === 'terminal'
+  const tall = term ? 1 : 0.3 // not `h`: that name is the JSX factory
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="claude" paddingX={1} width={w}>
-      <Text bold color="claude">{card.title}</Text>
-      {card.rows.map((r) => (
-        <Box flexDirection="row" justifyContent="space-between">
-          <Text dimColor wrap="truncate-end">{r.label}</Text>
-          <Text color={r.tone ? TONE[r.tone] : undefined} wrap="truncate-start">{r.bar ? `${r.bar} ` : ''}{r.value}</Text>
-        </Box>
-      ))}
+    <Box flexGrow={1} minWidth={6} height={tall} backgroundColor={term ? 'userMessageBackground' : 'promptBorder'}>
+      <Box width={`${Math.round(clamp01(share) * 100)}%`} height={tall} backgroundColor={color} />
+    </Box>
+  )
+}
+
+/**
+ * One row: a label column of one width for the whole card, then a meter (when the row has a share)
+ * and the value at the right edge. A card with long labels (failure reasons) gives the label the room.
+ */
+function drawRow($, e, r: BossRow, labelW: number | undefined) {
+  const { Box, Text } = $.ui.resolve(e)
+  const color = r.tone ? TONE[r.tone] : undefined
+  return (
+    <Box flexDirection="row" gap={1} alignItems="center">
+      <Box width={labelW} flexGrow={labelW ? 0 : 1} flexShrink={labelW ? 0 : 1}>
+        <Text dimColor wrap="truncate-end">{r.label}</Text>
+      </Box>
+      {r.share !== undefined ? meter($, e, r.share, color ?? 'claude') : null}
+      <Box flexGrow={labelW && r.share === undefined ? 1 : 0} flexShrink={labelW && r.share === undefined ? 1 : 0} justifyContent="flex-end">
+        <Text color={color} wrap="truncate-end">{r.value}</Text>
+      </Box>
+    </Box>
+  )
+}
+
+function labelWidth(rows: BossRow[]): number | undefined {
+  const longest = Math.max(0, ...rows.map((r) => r.label.length))
+  return longest > 24 ? undefined : Math.max(10, longest + 1)
+}
+
+/** A card's title, rows and foot, with no frame. */
+function drawBody($, e, card: BossCard) {
+  const { Box, Text } = $.ui.resolve(e)
+  const w = labelWidth(card.rows)
+  return (
+    <Box flexDirection="column">
+      <Box flexDirection="row" justifyContent="space-between" gap={1}>
+        <Text bold wrap="truncate-end">{card.title}</Text>
+        <Text dimColor>{card.kind.toUpperCase()}</Text>
+      </Box>
+      {card.rows.map((r) => drawRow($, e, r, w))}
       {card.foot ? <Text dimColor wrap="truncate-end">{card.foot}</Text> : null}
     </Box>
   )
 }
+
+/** A framed card, for the board pane. */
+function drawCard($, e, card: BossCard, width?: number | string) {
+  const { Box } = $.ui.resolve(e)
+  return (
+    <Box flexDirection="column" borderStyle="round" borderColor="claude" paddingX={1} width={width ?? '100%'}>
+      {drawBody($, e, card)}
+    </Box>
+  )
+}
+
+/** The live strip: agent budget, usage limits, context, activity chart and the plugins this chat used. */
+function drawLive($, e, live: BossLive) {
+  const ui = $.ui.resolve(e)
+  const { Box, Text } = ui
+  const Svg = (ui as { Svg?: typeof ui.Box }).Svg
+  const agentShare = live.maxAgents ? live.agents / live.maxAgents : 0
+  const rows: BossRow[] = [
+    { label: `agents · ${live.scope === 'workflow' ? 'workflow' : 'chat'}`, value: `${live.agents}/${live.maxAgents || '?'}  ${live.running} running`, share: agentShare, tone: levelTone(agentShare) as BossRow['tone'] },
+    ...live.limits.map((l) => ({ label: LIMIT_LABEL[l.kind] ?? l.kind, value: `${Math.round(l.percent)}%`, share: l.percent / 100, tone: levelTone(l.percent / 100) as BossRow['tone'] })),
+    ...(live.context !== undefined ? [{ label: 'context', value: `${Math.round(live.context)}%`, share: live.context / 100, tone: levelTone(live.context / 100) as BossRow['tone'] }] : []),
+  ]
+  if (!live.limits.length) rows.push({ label: 'session limit', value: 'no reading yet', tone: 'subtle' })
+  const w = labelWidth(rows)
+  const total = live.activity.reduce((a, b) => a + b, 0)
+  return (
+    <Box flexDirection="column">
+      <Box flexDirection="row" justifyContent="space-between" gap={1}>
+        <Text bold color="claude">BUDGET</Text>
+        <Text color="success">● live {live.updated.slice(11, 19)}</Text>
+      </Box>
+      {rows.map((r) => drawRow($, e, r, w))}
+      <Box flexDirection="row" justifyContent="space-between" gap={1}>
+        <Text bold color="claude">ACTIVITY · 30 min</Text>
+        <Text dimColor>{total} events</Text>
+      </Box>
+      {Svg && e.surface !== 'terminal'
+        ? <Svg source={activitySvg(live.activity)} alt={`Activity: ${total} events in the last 30 minutes`} />
+        : <Box mono><Text color="claude" wrap="truncate-start">{spark(live.activity)}</Text></Box>}
+      <Text bold color="claude">PLUGINS USED IN THIS CHAT</Text>
+      <Text wrap="wrap" dimColor={!live.plugins.length}>
+        {live.plugins.length ? live.plugins.map((p) => `${p.name} ×${p.calls}`).join('  ·  ') : 'none yet'}
+      </Text>
+    </Box>
+  )
+}
+
+const OTHER_CARDS = (kind: string) => `more cards: ${CARD_KINDS.filter((k) => k !== kind).join(' · ')} — ask "show the help card" · /sage-board`
 
 // ---- tools --------------------------------------------------------------------------------------
 
@@ -388,7 +499,10 @@ export const register: Register = (on, options) => {
     S.active = typeof saved === 'string' ? saved : undefined
     for (const t of TOOLS) await $.tool.register(t)
     await $.command.register({ name: 'sage-board', description: 'Open the sage KPI board pane' })
-    $.clock.every(5_000, () => flush($))
+    $.clock.every(5_000, async () => {
+      await flush($)
+      await refreshLive($)
+    })
     $.clock.every(30_000, () => sweepTimeouts($))
     $.clock.every(60_000, () => refreshBoard($))
     if (S.policyError) $.ui.toast(`boss: ${S.policyError}. Policy is not enforced.`)
@@ -451,6 +565,8 @@ export const register: Register = (on, options) => {
   on('session.measure', async ($, e, next) => {
     S.budget.context = e.context?.percent
     S.budget.window = Math.max(0, ...(e.rateLimits ?? []).map((r) => r.percentUsed ?? 0))
+    S.budget.limits = (e.rateLimits ?? []).map((r) => ({ kind: String(r.kind), percent: Number(r.percentUsed ?? 0) }))
+    await refreshLive($).catch(() => {})
     const runs = await loadRuns($, ctxDir())
     const active = runs.some((r) => r.status === 'active') || Boolean(S.active)
     const now = Date.now()
@@ -598,7 +714,7 @@ export const register: Register = (on, options) => {
     }
     const r = await next(e)
     const ok = okOf(r)
-    await emit($, 'tool.called', { workflow: wf?.id, ...who, data: { tool, ok, path: path ? relPath(path, S.root) : undefined } })
+    await emit($, 'tool.called', { workflow: wf?.id, ...who, data: { tool, ok, path: path ? relPath(path, S.root) : undefined, skill: tool === 'Skill' ? String(input.skill ?? '') || undefined : undefined } })
     if (!wf) return r
     if (ok && path && WRITE_TOOLS.includes(tool)) {
       const rel = relPath(path, S.root)
@@ -861,17 +977,22 @@ export const register: Register = (on, options) => {
 
   // ---- drawing ----------------------------------------------------------------------------------
 
-  // The KPI card under the kpi tool's row in the chat.
+  // The KPI card in the chat: a "Boss Plugin" header in place of the tool row (ctrl+o shows the row),
+  // the card, the live strip, and the names of the other cards.
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
     if (e.props.tool !== KPI_TOOL || e.props.isRunning || e.props.isErrored) return next(e)
     const card = (await read($, cardsAtom))[e.props.tool_use_id]
     if (!card) return next(e)
-    const { Box } = $.ui.resolve(e)
-    const row = await next(e)
+    const live = await read($, liveAtom)
+    const { Box, Text } = $.ui.resolve(e)
+    const row = e.props.isExpanded ? await next(e) : null
     return (
-      <Box flexDirection="column" borderStyle="round" borderColor="claude">
+      <Box flexDirection="column" borderStyle="round" borderColor="claude" paddingX={1} width="100%" gap={e.surface === 'terminal' ? 0 : 1}>
+        <Text bold color="claude">◆ Boss Plugin</Text>
         {row}
-        {drawCard($, e, card, e.viewport?.columns)}
+        {drawBody($, e, card)}
+        {live ? drawLive($, e, live) : null}
+        <Text dimColor wrap="wrap">{OTHER_CARDS(card.kind)}</Text>
       </Box>
     )
   })
@@ -886,7 +1007,7 @@ export const register: Register = (on, options) => {
       <Box flexDirection="column" gap={1}>
         <Text dimColor>last {board.days} days · updated {board.updated.slice(11, 19)}</Text>
         <Box flexDirection="row" flexWrap="wrap" gap={1}>
-          {board.cards.map((c) => drawCard($, e, c, cols >= 100 ? Math.floor(cols / 2) - 2 : cols - 2))}
+          {board.cards.map((c) => drawCard($, e, c, cols >= 100 ? '49%' : '100%'))}
         </Box>
         <Box flexDirection="column">
           <Text bold>Activity</Text>
@@ -902,6 +1023,7 @@ export const register: Register = (on, options) => {
     if (!band || e.props.hasSurvey) return next(e)
     const { Box, Text } = $.ui.resolve(e)
     const share = band.cap ? band.usd / band.cap : 0
+    const limit = (await read($, liveAtom))?.limits.find((l) => l.kind === 'five_hour')
     return (
       <Box flexDirection="row" gap={1}>
         <Text color="claude">◆ boss</Text>
@@ -909,6 +1031,8 @@ export const register: Register = (on, options) => {
         <Text>{band.status === 'waiting_user' ? 'waiting on you' : band.step ? `step ${band.step}` : band.status}</Text>
         <Text dimColor>{band.running}/{band.agents} agents</Text>
         <Text color={share >= 0.8 ? 'error' : share >= 0.5 ? 'warning' : 'success'}>{money(band.usd)} / ${band.cap}</Text>
+        {limit ? <Text color={levelTone(limit.percent / 100)}>session {Math.round(limit.percent)}%</Text> : null}
+        <Text dimColor>· ask "show the help card"</Text>
       </Box>
     )
   })
