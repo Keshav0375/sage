@@ -11,11 +11,11 @@ issue: {"repo":"Keshav0375/FinAdvisor","number":361,"id":7043433452,"node_id":"I
 updated: "2026-12-15"
 ---
 ## Goal
-Lane L-UI: the Vite + React 19 + TypeScript SPA (scaffold done in E3-T6) that signs a user in through Cognito managed login (Authorization-code + PKCE, tokens in memory), streams `POST /v1/chat` with a fetch-based SSE client, renders sentence-gated answers with citation panels from sanitized markdown only, shows `degraded` and `refusal` states with the disclaimer and licence footers, and is covered by Playwright specs.
+Lane L-UI: the Vite + React 19 + TypeScript SPA (scaffolded from scratch in E3-T6) that signs a user in through Cognito managed login (Authorization-code + PKCE, tokens in memory), streams `POST /v1/chat` with a fetch-based SSE client, renders sentence-gated answers with citation panels from sanitized markdown only, shows `degraded` and `refusal` states with the disclaimer and licence footers, and is covered by Playwright specs.
 
 ## Scope
 Tickets (see plan.md section 3):
-- E3-T6 Vite + React 19 + TS scaffold (done, moved from v2 E8)
+- E3-T6 Scaffold Vite + React 19 + TS frontend (from scratch on the pruned master, with the `frontend` CI job and trivy frontend scan)
 - E3-T1 Cognito managed login with PKCE, tokens in memory
 - E3-T2 fetch-based SSE client with sentence-gated rendering
 - E3-T3 cited answer UI: sanitized markdown, citation panels
@@ -31,3 +31,8 @@ ADR-041 (edge, SPA on S3 + CloudFront), ADR-042 (Cognito, one pool), ADR-044 (an
 - A built env: login, ask, tokens stream sentence by sentence with citations, logout (phase 1 smoke, E7-T11).
 - No token in localStorage, sessionStorage or cookies; no raw HTML from model text reaches the DOM.
 - Playwright specs for login, streamed cited answer, refusal and 401 pass against the stub api and in CI.
+
+## Re-plan 2026-12-20 (pruned master)
+- E3-T6: retitled "Scaffold Vite + React 19 + TS frontend", status back to todo (v2 frontend deleted by E0-T16). Now builds `frontend/` from scratch, adds the `frontend` CI job, the trivy frontend image scan and `frontend` in master's required checks. Stays M (scope equals the old ticket plus CI). depends_on E0-T16.
+- E3-T2: depends_on adds E3-T6 (zustand, eventsource-parse now added by the scaffold). E3-T3: text only (react-markdown added by E3-T6).
+- No ticket grew.

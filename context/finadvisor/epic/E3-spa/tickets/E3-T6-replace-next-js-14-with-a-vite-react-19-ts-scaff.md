@@ -1,27 +1,39 @@
 ---
 key: "E3-T6"
-title: "Replace Next.js 14 with a Vite React 19 TS scaffold"
+title: "Scaffold Vite + React 19 + TS frontend"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"
-status: "done"
-depends_on: []
+status: "todo"
+depends_on: ["E0-T16"]
 arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/11-tech-stack.md#111-runtime-and-application", "decision-logs.md#adr-041"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":190,"id":6263565998,"node_id":"I_kwDOSfd6OM8AAAABdVZurg","url":"https://github.com/Keshav0375/FinAdvisor/issues/190"}
 branch: "feat/E3-T6-replace-next-js-14-with-a-vite-react-19"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/341"
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 
 ## Summary
-The frontend builds as a static Vite + React 19 + TypeScript SPA and Next.js is gone.
+A new `frontend/` Vite + React 19 + TypeScript app builds, lints, type-checks and tests, with a `frontend` CI job and a trivy frontend image scan that are required checks on `master`.
 
 ## Description
-Implements deep-dive/04-components-and-responsibilities.md §4.4 ("Vite + React 19 + TypeScript single-page app, static files in a GCS bucket ... Replaces Next.js 14 (G-13, G-57)") and ADR-019. In frontend/: add vite, @vitejs/plugin-react, react/react-dom 19, typescript; index.html + src/main.tsx entry; vite.config.ts (dev server proxies /v1 to the compose gateway so the SPA stays same-origin); keep tailwind, zustand, react-markdown, eventsource-parser only if later tickets use them. Move existing components/hooks from src/app + src/components into a Vite layout without behaviour changes (still the MVP header-user flow until v2-E8-T3). Update the E0-T10 artefacts for Vite: `npm run test` (vitest, jsdom), `npm run typecheck` (tsc --noEmit), and the frontend dev Dockerfile (vite dev server, port documented). Remove next, eslint-config-next, next.config.mjs, next-env.d.ts; replace with plain eslint config. Pin Vite and TypeScript versions in package.json (deep-dive/11-tech-stack.md: pin at implementation). Out of scope: bucket/ALB deploy (v2-E10), auth, new features. Use SPA fallback so /t/<slug> deep links work in the dev server and `vite preview`.
+Implements deep-dive/04-components-and-responsibilities.md §4.4 ("Vite + React 19 + TypeScript single-page app ... static files in S3 behind CloudFront") and ADR-041. E0-T16 deleted all v2 frontend code, the frontend dev image, vitest wiring and the `frontend` CI job, so this ticket scaffolds from scratch; nothing in `frontend/` exists on master.
+
+Create in `frontend/`:
+- `package.json` (+ committed `package-lock.json`) with pinned vite, @vitejs/plugin-react, react and react-dom 19, typescript, vitest, jsdom, @testing-library/react, eslint (flat config). Scripts: `dev`, `build`, `preview`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`). Add zustand, react-markdown and eventsource-parse here (E3-T2 and E3-T3 use them); no `next`.
+- `index.html`, `src/main.tsx`, `src/App.tsx` (renders a placeholder shell), `src/App.test.tsx` (smoke test rendering `<App/>`), `vite.config.ts` (dev server proxies `/v1` to `process.env.VITE_DEV_PROXY_TARGET`, default `http://localhost:8000`, so the SPA stays same-origin; SPA fallback so deep links work in dev and `vite preview`), `tsconfig.json`, `eslint.config.js`, `.gitignore` entries for `node_modules` and `dist`.
+- `frontend/Dockerfile`: a dev image that runs the Vite dev server (documented port 5173, non-root user, pinned base image). No compose service: the arch does not ask for one.
+
+CI in `.github/workflows/ci.yml` (match the pinned-SHA, read-only-token style of the existing jobs; update `tests/ci/test_ci_workflow.py` to expect the new job):
+- Add the `frontend` job (working-directory `frontend`, `actions/setup-node` with the npm cache, `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`) and a `NODE_VERSION` env.
+- Extend the `trivy` job: build `frontend/Dockerfile` and `trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed` it, as the backend image is scanned.
+- Add `frontend` to the required status checks of `master` (branch protection; needs repo admin, do it after the PR is green and note it in the PR).
+
+Out of scope: auth, SSE, screens (E3-T1..T4), Playwright (E3-T5), S3/CloudFront deploy (E7).
 
 ## Acceptance criteria
-- [ ] Given a clean checkout, when `npm ci && npm run build` runs in frontend/, then it exits 0 and dist/index.html plus hashed assets exist.
-- [ ] Given package.json, when searched, then no `next` or `eslint-config-next` dependency and no next.config.mjs remain (checked by a vitest/grep test or CI step).
-- [ ] Given the dev server or `vite preview`, when GET /t/acme is requested, then index.html is returned (SPA fallback), asserted by a vitest or curl check.
-- [ ] `npm run typecheck` and `npm run test` exit 0, with at least one smoke test rendering <App/>.
-- [ ] The frontend dev Dockerfile builds (`docker build`) and serves the Vite dev server.
+- [ ] Given a clean checkout, when `npm ci && npm run build` runs in `frontend/`, then it exits 0 and `dist/index.html` plus hashed assets exist (fails before: no `frontend/`).
+- [ ] `npm run lint`, `npm run typecheck` and `npm run test` exit 0, with at least one smoke test rendering `<App/>`.
+- [ ] Given `package.json`, when searched, then no `next` or `eslint-config-next` dependency exists, and `vite preview` returns `index.html` for GET `/t/acme` (SPA fallback, asserted by a vitest or curl check).
+- [ ] Given `docker build frontend`, then it succeeds and the trivy step in CI passes the frontend image with no HIGH or CRITICAL finding; `tests/ci/test_ci_workflow.py` passes with the `frontend` job and the frontend trivy step expected.
+- [ ] Given the PR, when CI finishes, then the `frontend` job is green, and `gh api repos/Keshav0375/FinAdvisor/branches/master/protection/required_status_checks --jq '.contexts'` lists `frontend` next to `backend-static`, `backend-unit`, `backend-integration`, `compose`, `pip-audit`, `gitleaks`, `trivy`.

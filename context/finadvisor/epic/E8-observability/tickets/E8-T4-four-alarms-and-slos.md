@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/09-ob
 issue: {"repo":"Keshav0375/FinAdvisor","number":429,"id":7043507197,"node_id":"I_kwDOSfd6OM8AAAABo9Nj_Q","url":"https://github.com/Keshav0375/FinAdvisor/issues/429"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
 Create the four alarms in Terraform, wired to the bootstrap SNS email topic, and add an SLO check that reads the `env` run's latency percentiles.
@@ -18,7 +18,7 @@ Create the four alarms in Terraform, wired to the bootstrap SNS email topic, and
 ## Description
 Why: "Four CloudWatch alarms (CloudWatch free tier covers 10; one SNS email topic, proposed set, ASSUMPTION)" (9.4). SLOs: "TTFT p50 < 2.0 s, p95 < 3.5 s; full answer p95 < 8 s; retrieval stage p95 < 600 ms; rerank p95 < 700 ms", measured on the `env` target after warm-up, cold first request excluded.
 
-Build in the E7 `app` stack (`infra/terraform/app/alarms.tf`):
+Build in the E7 `app` stack (`terraform/app/alarms.tf`):
 | Alarm | Condition |
 |---|---|
 | `fa-api-5xx` | ALB target 5xx rate or unhealthy host count > 0 for 5 min |

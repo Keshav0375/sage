@@ -8,7 +8,7 @@ status: "todo"
 depends_on: ["E0"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#14-delivery-workflows-v3-aws", "deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#146-env-down-and-sweep-d25", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/08-security-and-privacy.md#86-kong-at-the-edge-ingest-scan-and-the-numeric-gate", "decision-logs.md#adr-040", "decision-logs.md#adr-041", "decision-logs.md#adr-052"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":354,"id":7043430229,"node_id":"I_kwDOSfd6OM8AAAABo9I3VQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/354"}
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Goal
 Lane L-INFRA: everything on AWS is Terraform and every environment is built from nothing by manual-dispatch workflows and destroyed after use. Four stacks (`bootstrap` kept, then per env `core`, `app`, `edge`), the Kong 3.9.5 DB-less image, the ALB/CloudFront/WAF edge, the `env-up`, `env-down` and `sweep` workflows, the TTL reaper, the drills and the release/rollback path. Destroy and proof of destroy belong to the walking skeleton, not a later chore.
@@ -43,3 +43,9 @@ From 14.10:
 - `env-down` + `sweep` in <= 25 min with 0 env-tagged and 0 untagged billable resources.
 - A forced failure in `50-ingest-index` triggers auto `env-down`; a forgotten env is reaped after `ttl_hours=1`.
 - Spike results S-A1, S-K1 and the Lambda check are ADR addenda with a recorded fallback choice.
+
+## Re-plan 2026-12-20 (pruned master)
+- E7-T4: now also recreates `terraform/` from scratch for AWS and adds the `iac` CI job (fmt, validate, tflint on `bootstrap`) plus `tests/infra/`; it must be added to master required checks by the coordinator after merge. Stays M (grew slightly: CI job and test scaffolding). No network-policy guard script returns (arch asks none; the no-NAT check is a plan test in E7-T5).
+- E7-T10: grew S to M. Kept master still has Kafka (compose service, CI service, `Makefile`, env files, test helpers) and PG16 (`ci/pg_major`, compose and CI images), so it now removes Kafka everywhere and moves all to PG17 as well as widening `iac` to all stacks with checkov. depends_on adds E7-T4.
+- E7-T15: builds `kong/` from scratch (no v2 `kong/` exists); status reset from in_progress to todo and the stale v2 branch cleared.
+- E7-T1..T3, T5..T9, T11..T14: unchanged.

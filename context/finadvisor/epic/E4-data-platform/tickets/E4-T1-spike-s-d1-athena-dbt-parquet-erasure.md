@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/05-data-model-and-storage.md#55-s3-layers-and-warehouse-d
 issue: {"repo":"Keshav0375/FinAdvisor","number":393,"id":7043472738,"node_id":"I_kwDOSfd6OM8AAAABo9LdYg","url":"https://github.com/Keshav0375/FinAdvisor/issues/393"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
 A measured, committed result says whether Athena + dbt-athena over plain Parquet can rebuild gold after a partition rewrite and prove the erased id is gone, within the 1 GB scan cap.
@@ -18,7 +18,7 @@ A measured, committed result says whether Athena + dbt-athena over plain Parquet
 ## Description
 Why: "Athena + Glue Data Catalog + dbt-athena over plain Parquet (D14) ... workgroup scan cap 1 GB; no idle cost; 10 MB minimum per query (UNCONFIRMED, spike S-D1)" (05 5.1) and "Erasure probe warehouse side: plain Parquet, erase = rewrite the partition without the subject and rebuild gold, then assert 0 rows and that no S3 key holds the id ... Iceberg time travel is deferred (ADR-047)" (05 5.5).
 
-Build (scripts, not product code): `backend/scripts/spikes/s_d1_athena.py` and a throwaway dbt project under `warehouse/spike/`. With the AWS free-plan account (us-east-1; demo-mode stand-in recorded UNVERIFIED if no credentials):
+Build (scripts, not product code): `backend/scripts/spikes/s_d1_athena.py` (new directory; `backend/scripts/` was deleted by E0-T16) and a throwaway dbt project under `warehouse/spike/`. With the AWS free-plan account (us-east-1; demo-mode stand-in recorded UNVERIFIED if no credentials):
 1. Create a Glue table over a small plain-Parquet `silver/` sample (2 tenants, 3 documents) and a workgroup with a 1 GB per-query scan cap (`ATHENA_SCAN_CAP_BYTES`).
 2. Run one dbt-athena model (`dbt-athena` adapter, table materialization) that builds a `corpus_stats`-like count per tenant and source; record bytes scanned and wall time.
 3. Erase one document: rewrite its partition without the subject, rebuild the model, assert count 0 for the subject and that a prefix listing (with object versions) holds no key containing the id.

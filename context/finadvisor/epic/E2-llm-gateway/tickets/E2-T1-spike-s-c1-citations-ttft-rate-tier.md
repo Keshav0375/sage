@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-
 issue: {"repo":"Keshav0375/FinAdvisor","number":374,"id":7043454572,"node_id":"I_kwDOSfd6OM8AAAABo9KWbA","url":"https://github.com/Keshav0375/FinAdvisor/issues/374"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
 Measure, against the real Anthropic API, whether `search_result` citations work on Sonnet 5.5 and Haiku 5.5, what first-token latency and rate tier a new key gets, and what a cache write costs, and record the result and the fallback.
@@ -18,7 +18,7 @@ Measure, against the real Anthropic API, whether `search_result` citations work 
 ## Description
 Why: several arch values are UNCONFIRMED and block the gateway freeze (E2-T2): "`search_result` field names and limits are UNCONFIRMED until spike S-C1 reads the spec" (12.4); "Haiku 5.5 support for `search_result` citations is UNCONFIRMED (spike S-C1)" (12.3); "Anthropic usage tier for a new key may cap near 50 RPM (UNCONFIRMED)" (12.3); prompt-cache "write multiplier UNCONFIRMED" (12.6); Sonnet 5.5 TTFT budget 700 / 1800 ms p50 / p95 is UNCONFIRMED (12.2 stage 10). ADR-044 trigger: "Spike S-C1 shows Citations unsupported on a model."
 
-Build (script only, no product code): `backend/scripts/spikes/s_c1.py` using the pinned `anthropic` 2.21.0 SDK (plan.md P4) that:
+Build (script only, no product code; create `backend/scripts/spikes/`, `docs/spikes/` and `backend/tests/scripts/`, all absent after E0-T16): `backend/scripts/spikes/s_c1.py` using the pinned `anthropic` 2.21.0 SDK (plan.md P4) that:
 1. Sends the 12.4 request shape (6 `search_result` blocks with `source` `fa://chunk/<id>@<version>`, `title`, `content:[{type:text}]`, `citations:{enabled:true}`; `max_tokens=600`, `stream=true`, no `output_config.format`, no `thinking`) to `claude-sonnet-5-5` and `claude-haiku-5-5`, N >= 20 calls each. Records: whether `citations_delta` of type `search_result_location` arrives, its field names (source, block range, `cited_text`), the documented `search_result` limits, and whether the `<<INSUFFICIENT_CONTEXT>>` sentinel appears when sources do not answer.
 2. Measures time to first text delta (p50, p95 ms).
 3. Reads `anthropic-ratelimit-*` headers and states the RPM and TPM of the key's tier.

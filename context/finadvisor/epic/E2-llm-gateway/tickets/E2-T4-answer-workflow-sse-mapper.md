@@ -10,13 +10,13 @@ arch_refs: ["deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-
 issue: {"repo":"Keshav0375/FinAdvisor","number":390,"id":7043469936,"node_id":"I_kwDOSfd6OM8AAAABo9LScA","url":"https://github.com/Keshav0375/FinAdvisor/issues/390"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
 Implement `chat_pipeline.answer(...)` as plain async functions with per-stage timeouts and the SSE mapper that turns pipeline output into the eight frozen SSE event types with a 15 s ping, freezing the SSE contract.
 
 ## Description
-Why: "Fixed retrieve-first workflow as plain async functions; no tool loop on the default path (D1)" (12.2). Build `backend/src/chat_pipeline/` (`pipeline.py`, `sse.py`) and wire `POST /v1/chat` in the existing `backend/src/api/chat.py`.
+Why: "Fixed retrieve-first workflow as plain async functions; no tool loop on the default path (D1)" (12.2). Build `backend/src/chat_pipeline/` (`pipeline.py`, `sse.py`) and create `backend/src/api/chat.py` (the v2 `chat.py`, `router.py` and `dependencies.py` were deleted by E0-T16) with `POST /v1/chat`, mounted by `main.py` beside `/healthz` and `/readyz`; the principal comes from E1-T4's dependency. Tests go in new `backend/tests/chat_pipeline/`.
 
 Interface (12.1): `answer(principal, question, idempotency_key) -> AsyncIterator[SseEvent]`, one function per stage, each with its own timeout. The stages this ticket owns are 3, 5-9 and 10-13 of the 12.2 table, calling these collaborators through injected protocols so the lane can merge before the others land: `Retriever.retrieve(principal, query, as_of) -> list[Passage]` (E1-T6; the confidence gate and parent expansion, stage 8, are called when present, else skipped and noted), `llm_gateway` (T2), `guard_in` / `guard_out.verify_sentence` (E6; a no-op pass-through stub is the default until E6 lands, flagged in logs), `answer_cache` (E1-T9; no-op until present). Insert `turn_events` seq 0 with `ON CONFLICT DO NOTHING` on `Idempotency-Key`; a duplicate replays the stored result; DB down gives 503 `UNAVAILABLE`.
 

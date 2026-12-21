@@ -10,13 +10,13 @@ arch_refs: ["deep-dive/05-data-model-and-storage.md#54-roles-d13", "deep-dive/05
 issue: {"repo":"Keshav0375/FinAdvisor","number":384,"id":7043464112,"node_id":"I_kwDOSfd6OM8AAAABo9K7sA","url":"https://github.com/Keshav0375/FinAdvisor/issues/384"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
 Roles `fa_owner`, `fa_app`, `fa_worker`, `fa_eval` with the 5.4 grants, ENABLE + FORCE RLS and policies on every table, a startup/readyz role assertion, and a leak-matrix test.
 
 ## Description
-New Alembic revision after E1-T2 plus `backend/src/db/rls.py` (existing file; extend). Quote 5.11: "Every table: `ENABLE` and `FORCE ROW LEVEL SECURITY`"; "Policies call `current_setting('app.x')` without `missing_ok`, so an unset value raises (fail closed)".
+New Alembic revision after E1-T2 plus `backend/src/db/rls.py` (new file; the v2 mock-claims `rls.py` was deleted by E0-T16; kept `db/session.py` and `db/migration_guard.py` are the neighbours). Tests go in `backend/tests/integration/` (new files). Quote 5.11: "Every table: `ENABLE` and `FORCE ROW LEVEL SECURITY`"; "Policies call `current_setting('app.x')` without `missing_ok`, so an unset value raises (fail closed)".
 
 Build:
 - Roles NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS, login, one per process, no `SET ROLE`; passwords from env (Terraform delivers via SSM, E7). Grants exactly per 5.4 table (e.g. `fa_app` SELECT on `chunks`, `documents`, `document_versions`, `tenants`, `users`, `embedding_generations`; no write on content tables; `llm_ledger` INSERT+SELECT; `fa_worker` DELETE on `answer_cache`, UPDATE on `tenants(corpus_epoch, active_embed_gen)` only).

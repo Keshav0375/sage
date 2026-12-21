@@ -10,13 +10,13 @@ arch_refs: ["deep-dive/12-ai-system.md#121-components-and-interfaces", "deep-div
 issue: {"repo":"Keshav0375/FinAdvisor","number":375,"id":7043455513,"node_id":"I_kwDOSfd6OM8AAAABo9KaGQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/375"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
 Create the in-process `llm_gateway` package with the frozen `GatewayRequest`/`GatewayEvent` types and an Anthropic streaming adapter that sends exactly two `cache_control` breakpoints, `max_tokens` 600 and one pre-first-token retry.
 
 ## Description
-Why: this is the interface freeze (D26) the other lanes build to. Add `backend/src/llm_gateway/` (`types.py`, `gateway.py`, `anthropic_adapter.py`, `config.py`, `prompts/static_policy_v1.md`) and route the direct Anthropic call in `backend/src/agent/orchestrator.py` (E0-T6) through it. Pin `anthropic==2.21.0` (plan.md P4) in `pyproject.toml` and the lockfile. Pydantic v2 models.
+Why: this is the interface freeze (D26) the other lanes build to. Add `backend/src/llm_gateway/` (`types.py`, `gateway.py`, `anthropic_adapter.py`, `config.py`, `prompts/static_policy_v1.md`) and make it the only caller of Anthropic. No orchestrator exists on master (the v2 `backend/src/agent/**` was deleted by E0-T16). `main.py` currently builds `anthropic.AsyncAnthropic` into `app.state.llm_client`; move that construction into `llm_gateway` (a factory the lifespan calls, using the kept `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` settings) so `main.py` no longer imports `anthropic`, and update the kept `test_lifespan.py` to match. Tests go in new `backend/tests/llm_gateway/`. Pin `anthropic==2.21.0` (plan.md P4) in `pyproject.toml` and the lockfile. Pydantic v2 models.
 
 Interface (12.1): `LLMGateway.stream(GatewayRequest) -> AsyncIterator[GatewayEvent]`.
 - `GatewayRequest`: `request_id`, `tenant_id`, `model` (`ANSWER_MODEL` or `DEGRADE_MODEL`), `system` (STATIC_POLICY, breakpoint 1), `messages` (history, breakpoint 2), `search_results` (<= 6, source `fa://chunk/<id>@<version>`), `question`, `as_of`, `max_tokens` (600), `stream=true`, `prompt_version`. ASSUMPTION (from the arch): `request_id`, `tenant_id`, `prompt_version` are carried for ledger and traces.

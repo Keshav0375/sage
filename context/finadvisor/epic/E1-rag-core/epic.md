@@ -21,3 +21,14 @@ ADR-042 (Cognito identity), ADR-046 (embeddings, data platform), ADR-048 (answer
 
 ## Exit criteria
 From 5.10 and 5.16: `migrate` creates all tables with FORCE RLS and the readyz role assertions pass for each role; leak matrix passes (cross-tenant read/insert, update/delete in `public`, FK probes, tier and jurisdiction filters, self-escalation, pooled reuse, wrong-cell 421); `valid_range @>` is in every retrieval SQL (static test); an overlapping version insert is rejected; A-B-A text gives two rows; identical bytes twice give one row; startup refuses with a BYPASSRLS or owner role; generation flip and rollback with no query downtime (drill itself is E7-T13); gate thresholds committed and fitted at precision >= 0.9; answer cache key changes with each field. Row-level pieces needing E4 data (identical-bytes ingest, rebuild embeds only misses end to end) are proven by E4-T2.
+
+## Re-plan 2026-12-20 (pruned master)
+Master keeps only the E0 foundation (E0-T16). Changed tickets, all rewritten to build from scratch, none grew:
+- E1-T1, E1-T12: create `backend/scripts/spikes/`, `docs/spikes/`, `backend/tests/spikes/` (deleted or absent).
+- E1-T2: `0001` still creates v2 tables; no ORM models; collisions renamed.
+- E1-T3: `db/rls.py` is a new file.
+- E1-T4: builds `src/auth/` anew; puts back Cognito settings (pool id, app client id, region, JWKS URL) in Settings and `.env.example`; adds `pyjwt`; AC route is a test stub.
+- E1-T5: builds `src/retrieval/embeddings.py` anew; puts back `VOYAGE_API_KEY`; adds `boto3`, `moto`.
+- E1-T6: builds the retriever anew; new dependency on E1-T4 (Principal type).
+- E1-T8: creates `backend/scripts/`.
+Unchanged (byte-identical): E1-T7, E1-T9, E1-T10, E1-T11.

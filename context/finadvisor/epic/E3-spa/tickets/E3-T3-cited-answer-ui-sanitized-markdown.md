@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfro
 issue: {"repo":"Keshav0375/FinAdvisor","number":435,"id":7043514656,"node_id":"I_kwDOSfd6OM8AAAABo9OBIA","url":"https://github.com/Keshav0375/FinAdvisor/issues/435"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
 A chat screen renders streamed sentences as sanitized markdown with a numbered citation marker per sentence and a panel that shows the cited source.
@@ -20,7 +20,7 @@ Why: the SPA "renders sanitized markdown only (carried from v2)" (4.4). Model te
 
 Build in `frontend/src/chat/`:
 1. `ChatPage`: input box, send, Stop, message list from the store (E3-T2), `status` line (retrieving, reranking, answering). Default `as_of` empty (server echoes the applied date in `meta`; show it).
-2. `Answer`: renders each sentence with `react-markdown` (already in the scaffold) with raw HTML disabled (no `rehype-raw`), links limited to `https:` and opened with `rel="noopener noreferrer"`, images not rendered. A sentence with no `citation` still renders but without a marker.
+2. `Answer`: renders each sentence with `react-markdown` (added by E3-T6) with raw HTML disabled (no `rehype-raw`), links limited to `https:` and opened with `rel="noopener noreferrer"`, images not rendered. A sentence with no `citation` still renders but without a marker.
 3. `CitationMarker` and `CitationPanel`: a numbered marker after the sentence opens a side panel with document title, section path, the cited text and, when present, the `as_of` or version label from the `citation` payload. Panel content is plain text. Use only fields in the frozen contract (E2-T4); if a field is missing show nothing for it.
 4. Stable keys per sentence so streaming appends do not remount earlier sentences; focus stays in the input; markers are buttons with an accessible name.
 

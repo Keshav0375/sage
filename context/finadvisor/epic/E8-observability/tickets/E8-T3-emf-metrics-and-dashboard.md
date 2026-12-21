@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/09-observability.md#92-metrics-and-logs", "deep-dive/09-o
 issue: {"repo":"Keshav0375/FinAdvisor","number":428,"id":7043506337,"node_id":"I_kwDOSfd6OM8AAAABo9NgoQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/428"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
 Emit the 10 CloudWatch EMF metrics from the app and create one per-env dashboard with Terraform.
@@ -21,7 +21,7 @@ Why: "CloudWatch Embedded Metric Format, at most 10 metric names (alarms and dim
 Build:
 1. `backend/src/observability/metrics.py`: `emit(name, value, unit)` writes an EMF JSON line to stdout (namespace `FinAdvisor`, dimension `env_id` only). A fixed enum of exactly these names; any other name raises: `chat_ttft_ms`, `chat_total_ms`, `retrieval_stage_ms`, `rerank_ms`, `degraded_total`, `refusal_total`, `verifier_fail_total`, `llm_spend_mtd_usd` (gauge, emitted after each ledger append), `answer_cache_hit_ratio`, `outbox_oldest_age_s` (worker). Write failure logs one line and never affects the request (9.9).
 2. Call sites that exist at merge time (chat stream timings, degraded and refusal events); the ledger and gate lanes call `emit` later.
-3. Terraform `infra/terraform/app/dashboard.tf` (E7 `app` stack): one `aws_cloudwatch_dashboard` named `fa-<env_id>` with widgets for chat latency (ttft, total), degrade and refusal, cost (`llm_spend_mtd_usd`), outbox. It is destroyed with the env.
+3. Terraform `terraform/app/dashboard.tf` (E7 `app` stack): one `aws_cloudwatch_dashboard` named `fa-<env_id>` with widgets for chat latency (ttft, total), degrade and refusal, cost (`llm_spend_mtd_usd`), outbox. It is destroyed with the env.
 
 Out of scope: alarms (E8-T4), log groups (E7), the ledger append itself (E2-T3).
 

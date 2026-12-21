@@ -3,31 +3,34 @@ key: "E7-T10"
 title: "PR CI v3 deltas: PG17 service, IaC checks, no Kafka"
 epic: "E7"
 repo: "FinAdvisor"
-size: "S"
+size: "M"
 status: "todo"
-depends_on: ["E0-T13"]
+depends_on: ["E0-T13","E7-T4"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "deep-dive/14-delivery-workflows.md#141-principles", "deep-dive/14-delivery-workflows.md#1410-done-checks", "decision-logs.md#adr-052"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":363,"id":7043442505,"node_id":"I_kwDOSfd6OM8AAAABo9JnSQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/363"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
-Change the finished E0-T13 CI to the v3 shape: a PG17 plus pgvector service container, no Kafka container, and a Terraform `iac` job.
+Move the kept E0 CI and local stack to the v3 shape: PG17 plus pgvector everywhere, no Kafka anywhere, and the `iac` job (created in E7-T4 for `bootstrap`) widened to every Terraform stack plus checkov.
 
 ## Description
 Why (14.3): "`integration`: pytest with a `pgvector/pgvector` service container on PG17 with pgvector 0.8.1 (same major as RDS, D19); Alembic upgrade; the L0 leak matrix ... the Kafka service container of the v2 plan is gone (ADR-046). `iac`: `terraform fmt -check`, `terraform validate`, tflint, checkov; no AWS credentials needed; `plan` runs only with the plan-ro role on dispatch." PR CI "calls no paid service" (D17).
 
-Edit `.github/workflows/ci.yml` (E0-T13 owns the rest; do not rewrite it):
-1. `integration` job: service image `pgvector/pgvector:0.8.1-pg17` (pin a digest), health check, `DATABASE_URL` env; remove any Kafka or Redpanda service container and its env.
-2. New `iac` job: setup Terraform 1.17.x, tflint, checkov; runs fmt, validate (with `-backend=false`) and tflint in `terraform/bootstrap`, `core`, `app`, `edge`, then `checkov -d terraform --framework terraform`; SARIF uploaded. Optional `workflow_dispatch` input `plan` runs `terraform plan` with the `plan-ro` role.
-3. The workflow sets `permissions: contents: read` and has no AWS credentials in PR runs.
+Starting point (master after E0-T16): `.github/workflows/ci.yml` has `backend-integration` with a `pgvector/pgvector:0.8.5-pg16` service and an `apache/kafka` service; `ci/pg_major` holds `16`; `docker-compose.yml` runs `postgres` (pg16) and `kafka`; Kafka also appears in `Makefile`, `.env.example`, `.env.integration`, `tests/compose/check_compose.sh`, `tests/ci/test_ci_workflow.py`, `docs/ci.md`, `docs/testing.md` and the kept test helpers `backend/tests/helpers/{kafka_control,test_kafka_control,test_compose_only}.py`, `backend/tests/integration/{conftest,test_kafka_reachable,test_kafka_stopped_fixture}.py`, `backend/tests/conftest.py`, `backend/tests/test_service_gate.py`. The `iac` job in `ci.yml` exists after E7-T4 and covers `terraform/bootstrap` only. Edit these; do not rewrite `ci.yml`.
+
+Do:
+1. PG17: set `ci/pg_major` to `17`; change the pgvector image in `ci.yml` (service) and `docker-compose.yml` to the same `pgvector/pgvector:0.8.5-pg17` pinned by digest (ASSUMPTION: keep the pgvector version already on master; any 0.8.x meets the >= 0.8 check of E8-T7), so `scripts/check_pg_major.sh` still passes.
+2. No Kafka: remove the `kafka` service from `ci.yml` and `docker-compose.yml`, the `kafka-stop` / `kafka-start` targets and the `kafka` word in `DEPS_UP` in the `Makefile`, the Kafka keys in `.env.example` and `.env.integration` (including `KAFKA_HOST_PORT`), the Kafka parts of `check_compose.sh`, the Kafka helpers and tests listed above (delete `kafka_control.py`, its tests and the `kafka_stopped` fixture; keep every non-Kafka helper and test), and the Kafka lines in `docs/ci.md` and `docs/testing.md`. Update `tests/ci/test_ci_workflow.py` expectations; do not weaken the checks that still apply.
+3. `iac` job: run fmt, validate (with `-backend=false`) and tflint in every directory matching `terraform/*/` except `terraform/spikes` (glob, so E7-T5 to E7-T7 stacks are covered when they land), then `checkov -d terraform --framework terraform --skip-path terraform/spikes`; SARIF uploaded. Optional `workflow_dispatch` input `plan` runs `terraform plan` with the `plan-ro` role.
+4. The workflow keeps `permissions: contents: read` and has no AWS credentials in PR runs.
 `kong-config` is E7-T15; `eval-smoke` is E5.
 
-Out of scope: lockfile installs, trivy, pip-audit, gitleaks (E0-T13/E0-T14).
+Out of scope: lockfile installs, trivy, pip-audit, gitleaks (E0-T13/E0-T14), pruning the Kafka Python dependency from `pyproject.toml` (dependencies are pruned in a later ticket).
 
 ## Acceptance criteria
-- [ ] Given `ci.yml`, then it contains no `kafka`, `redpanda` or `zookeeper` string and the integration service image is a pinned `pgvector/pgvector` PG17 tag (`tests/infra/test_workflows.py::test_ci_no_kafka_pg17`).
-- [ ] Given a PR, when CI runs, then the `integration` job's `SELECT version()` log line shows PostgreSQL 17 and `CREATE EXTENSION vector` succeeds (job log link in the PR).
-- [ ] Given a deliberately malformed `.tf` file, then the `iac` job fails at `terraform fmt -check`; given the clean tree it passes (both run links in the PR).
-- [ ] Given a PR run, then no step references `aws-actions/configure-aws-credentials` unless the dispatch `plan` input is true (`test_workflows.py::test_pr_ci_has_no_aws_creds`).
+- [ ] Given the repo, then `git grep -niE 'kafka|redpanda|zookeeper' -- .github docker-compose.yml docker-compose.override.yml Makefile .env.example .env.integration tests backend/tests scripts docs` prints nothing, and `grep -nE 'pgvector/pgvector:[0-9.]+-pg17@sha256' .github/workflows/ci.yml docker-compose.yml` matches both files (`tests/infra/test_workflows.py::test_ci_no_kafka_pg17`).
+- [ ] Given a PR, when CI runs, then `backend-integration` shows a `SELECT version()` log line with PostgreSQL 17, `CREATE EXTENSION vector` succeeds, `scripts/check_pg_major.sh` passes with `ci/pg_major` = `17`, and the `compose` job and `backend-static` (including `tests/ci`) stay green (job log links in the PR).
+- [ ] Given a deliberately malformed `.tf` file under `terraform/bootstrap`, then the `iac` job fails at `terraform fmt -check`; given the clean tree it passes, and the job log shows checkov ran (both run links in the PR).
+- [ ] Given a PR run, then no step references `aws-actions/configure-aws-credentials` unless the dispatch `plan` input is true (`tests/infra/test_workflows.py::test_pr_ci_has_no_aws_creds`).

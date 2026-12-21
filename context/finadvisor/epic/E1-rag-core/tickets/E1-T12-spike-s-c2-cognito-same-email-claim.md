@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/08-security-and-privacy.md#82-authentication-and-identity
 issue: {"repo":"Keshav0375/FinAdvisor","number":380,"id":7043460299,"node_id":"I_kwDOSfd6OM8AAAABo9Ksyw","url":"https://github.com/Keshav0375/FinAdvisor/issues/380"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
 A measured result shows how Cognito names the tenant claim in the token and whether one email can exist in two tenants.
@@ -18,7 +18,7 @@ A measured result shows how Cognito names the tenant claim in the token and whet
 ## Description
 Why: 8.2 item 5: "The claim name and 'same email in two tenants' are checked in spike S-C2; the answer does not change v3 (one firm per user)". E1-T4 and E3-T1 read the claim; they need its exact name and token type.
 
-Build (script `backend/scripts/spikes/s_c2_cognito.py` plus notes, run against a throwaway user pool; in demo mode with no AWS account, record UNVERIFIED and use Cognito docs):
+Build (script `backend/scripts/spikes/s_c2_cognito.py`, creating the directory since E0-T16 deleted v2 `backend/scripts/`, plus `docs/spikes/` likewise, and the test file `backend/tests/spikes/test_spike_result_files.py` if E1-T1 has not created it; plus notes, run against a throwaway user pool; in demo mode with no AWS account, record UNVERIFIED and use Cognito docs):
 1. Create a pool with immutable custom attributes `custom:tenant_id` and `custom:role`, admin-created users.
 2. Try to create the same email in two tenants (a) as the same username/alias, (b) as two usernames. Record the Cognito error or result.
 3. Log in via the Authorization-code flow (or `admin_initiate_auth` as a stand-in) and record the id token and access token claim names: is `custom:tenant_id` present in the access token, the id token or both; `token_use`, `client_id` vs `aud`, `iss` shape.
