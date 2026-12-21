@@ -3,7 +3,6 @@
 //
 // The ledger is the files on disk, not a separate state file, so it cannot drift from the work:
 //   <sage>/context/.runtime/builder/<p>/<ticket>/context.md     fetcher
-//   <sage>/context/.runtime/worktrees/<p>/<ticket>/              brancher (the git worktree)
 //   <sage>/context/.runtime/builder/<p>/<ticket>/{review-compat,review-standards,review-design,security,tests,arch-check}.md   checkers
 //   <sage>/context/.runtime/builder/<p>/<ticket>/verdict.md      verifier
 //   <sage>/context/.runtime/builder/<p>/<ticket>/claim.json      which session owns the ticket
@@ -14,7 +13,7 @@
 export const CHECKS = ['review-compat', 'review-standards', 'review-design', 'security', 'tests', 'arch-check'] as const
 export const CLAIM_MS = 2 * 60 * 60 * 1000
 
-export type Header = { project?: string; ticket?: string; worktree?: string; mode?: string }
+export type Header = { project?: string; ticket?: string; mode?: string }
 export type Report = { sha?: string; status?: string }
 export type Claim = { session: string; expires: number }
 export type Step =
@@ -27,7 +26,7 @@ const KEY = /^[A-Z]\d+-T\d+$/
 export function parseHeader(prompt: string): Header {
   const out: Header = {}
   for (const line of prompt.split('\n').slice(0, 12)) {
-    const m = line.match(/^\s*(project|ticket|worktree|mode)\s*[:=]\s*(\S+)\s*$/i)
+    const m = line.match(/^\s*(project|ticket|mode)\s*[:=]\s*(\S+)\s*$/i)
     if (m) out[m[1].toLowerCase() as keyof Header] = m[2]
   }
   return out
@@ -61,12 +60,11 @@ export function staleChecks(reports: Record<string, string | undefined>, head: s
   return CHECKS.filter((name) => !shaMatches(parseReport(reports[name]).sha, head))
 }
 
-// Where a ticket's ledger files and worktree live.
+// Where a ticket's ledger files live.
 export function ticketPaths(contextDir: string, project: string, ticket: string) {
   const dir = `${contextDir}/.runtime/builder/${project}/${ticket}`
   return {
     dir,
-    worktree: `${contextDir}/.runtime/worktrees/${project}/${ticket}`,
     claim: `${dir}/claim.json`,
     log: `${dir}/log.jsonl`,
     context: `${dir}/context.md`,
@@ -75,12 +73,9 @@ export function ticketPaths(contextDir: string, project: string, ticket: string)
   }
 }
 
-// The project and ticket of a path inside a harness worktree.
-export function ticketOfPath(contextDir: string, path: string): { project: string; ticket: string } | undefined {
-  const root = `${contextDir}/.runtime/worktrees/`
-  if (!path.startsWith(root)) return undefined
-  const [project, ticket] = path.slice(root.length).split('/')
-  return project && isTicketKey(ticket) ? { project, ticket } : undefined
+// The ticket key in a branch name such as feat/E1-T3-title, or undefined.
+export function ticketOfBranch(branch: string | undefined): string | undefined {
+  return branch?.match(/([A-Z]\d+-T\d+)/)?.[1]
 }
 
 export type ShipTarget = { kind: 'push' | 'pr'; path?: string; branch?: string }
@@ -98,11 +93,11 @@ export function shipTarget(command: string): ShipTarget | undefined {
   return undefined
 }
 
-// Why a push or PR from this ticket's worktree must wait, or undefined when the verifier said
+// Why a push or PR from this ticket's branch must wait, or undefined when the verifier said
 // GREEN for exactly this commit.
 export function shipBlock(verdict: string | undefined, head: string | undefined): string | undefined {
   const v = parseReport(verdict)
-  if (!head) return 'Cannot read HEAD of the ticket worktree.'
+  if (!head) return 'Cannot read HEAD of the ticket branch.'
   if (!verdict) return 'No verdict.md. Run builder:verifier first.'
   if (!shaMatches(v.sha, head)) return `verdict.md is for ${v.sha ?? 'no sha'}, HEAD is ${head.slice(0, 7)}. Run the checks and builder:verifier again.`
   if ((v.status ?? '').toUpperCase() !== 'GREEN') return `verdict.md says ${v.status ?? 'nothing'}, not GREEN.`
@@ -144,7 +139,6 @@ export type Evidence = {
   status?: string
   pr?: string | null
   hasContext: boolean
-  hasWorktree: boolean
   head?: string
   reports: Record<string, string | undefined>
   verdict?: string
@@ -156,7 +150,7 @@ export function deriveStep(ev: Evidence): Step {
   if (ev.status === 'blocked') return 'blocked'
   if (ev.pr) return 'shipped'
   if (!ev.hasContext) return 'todo'
-  if (!ev.hasWorktree || !ev.head) return 'fetched'
+  if (!ev.head) return 'fetched'
   const v = parseReport(ev.verdict)
   if (shaMatches(v.sha, ev.head)) return (v.status ?? '').toUpperCase() === 'GREEN' ? 'verified' : 'red'
   const stale = staleChecks(ev.reports, ev.head)

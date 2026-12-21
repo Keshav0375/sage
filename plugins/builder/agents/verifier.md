@@ -29,13 +29,13 @@ The context pack, `review.md`, `security.md`, `tests.md`, `arch-check.md` in
    `security.md`. ⚠️ items are listed, not blocking,
    unless they break a criterion.
 4. **Integration**: when the diff crosses a boundary, integration tests ran and passed.
-5. **Hygiene**: the worktree is clean; the commits have no Claude attribution; no new knob is
+5. **Hygiene**: the local clone is clean; the commits have no Claude attribution; no new knob is
    hard-coded outside the config.
 
 ## Write
 Your report file starts with these two lines (the boss mod reads them):
 ```
-sha: <git -C <worktree> rev-parse HEAD>
+sha: <git -C <repo> rev-parse HEAD>
 status: <your status keyword>
 ```
 `context/.runtime/builder/<p>/<ticket>/verdict.md`, with `status: GREEN` or `status: RED`.

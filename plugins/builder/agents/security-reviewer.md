@@ -13,7 +13,7 @@ color: magenta
 > report path. Reply with your keyword line, the report path and at most 7 lines; your agent id
 > becomes `verified_by` for the step, so a met item without evidence is a false verdict.
 
-Load `builder:engineering` (section 4). Review `git -C <worktree> diff origin/<base>...HEAD`
+Load `builder:engineering` (section 4). Review `git -C <repo> diff origin/<base>...HEAD`
 against it and against the security rules in `context/<p>/arch/architecture.md` and its deep-dive files.
 
 ## Check
@@ -36,7 +36,7 @@ Save the report with the Write tool before you reply; your reply is not the repo
 or later, overwrite the file (the old file still carries the earlier sha, and the verifier gate
 refuses a stale sha). Then read back its first two lines to confirm the new sha.
 ```
-sha: <git -C <worktree> rev-parse HEAD>
+sha: <git -C <repo> rev-parse HEAD>
 status: <your status keyword>
 ```
 `context/.runtime/builder/<p>/<ticket>/security.md`.

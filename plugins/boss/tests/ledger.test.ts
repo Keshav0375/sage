@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import {
-  parseHeader, parseReport, shaMatches, staleChecks, ticketOfPath, shipTarget, shipBlock, claimedByOther,
+  parseHeader, parseReport, shaMatches, staleChecks, ticketOfBranch, shipTarget, shipBlock, claimedByOther,
   fixAttempts, deriveStep, renderRuns,
 } from '../hooks/ledger.ts'
 
@@ -9,9 +9,9 @@ const HEAD = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'
 const report = (sha: string, status = 'CLEAN') => `sha: ${sha}\nstatus: ${status}\n\n# Report\n`
 const fresh = { 'review-compat': report(HEAD), 'review-standards': report(HEAD), 'review-design': report(HEAD), security: report(HEAD), tests: report(HEAD, 'RESULTS'), 'arch-check': report(HEAD) }
 
-test('the prompt header gives project, ticket, worktree and mode', () => {
-  const h = parseHeader('project: finadvisor\nticket: E1-T3\nworktree: /w/E1-T3\nmode=fix\n\nFix these findings.')
-  expect(h).toEqual({ project: 'finadvisor', ticket: 'E1-T3', worktree: '/w/E1-T3', mode: 'fix' })
+test('the prompt header gives project, ticket and mode', () => {
+  const h = parseHeader('project: finadvisor\nticket: E1-T3\nmode=fix\n\nFix these findings.')
+  expect(h).toEqual({ project: 'finadvisor', ticket: 'E1-T3', mode: 'fix' })
   expect(parseHeader('Do the thing.')).toEqual({})
 })
 
@@ -33,10 +33,10 @@ test('a check about an older commit is stale', () => {
   expect(staleChecks({ 'review-compat': report(HEAD) }, HEAD)).toEqual(['review-standards', 'review-design', 'security', 'tests', 'arch-check'])
 })
 
-test('a path inside a harness worktree names its ticket', () => {
-  expect(ticketOfPath(CTX, `${CTX}/.runtime/worktrees/finadvisor/E1-T3/backend`)).toEqual({ project: 'finadvisor', ticket: 'E1-T3' })
-  expect(ticketOfPath(CTX, '/Users/k/Projects/FinAdvisor')).toBe(undefined)
-  expect(ticketOfPath(CTX, `${CTX}/.runtime/worktrees/finadvisor/notes`)).toBe(undefined)
+test('a branch name carries its ticket key', () => {
+  expect(ticketOfBranch('feat/E1-T3-add-login')).toBe('E1-T3')
+  expect(ticketOfBranch('main')).toBe(undefined)
+  expect(ticketOfBranch(undefined)).toBe(undefined)
 })
 
 test('push and PR commands are found with their target', () => {
@@ -75,9 +75,9 @@ test('fix attempts count editor fix spawns and skip torn lines', () => {
 })
 
 test('the step comes from the evidence on disk', () => {
-  const base = { hasContext: true, hasWorktree: true, head: HEAD, reports: {} }
+  const base = { hasContext: true, head: HEAD, reports: {} }
   expect(deriveStep({ ...base, hasContext: false })).toBe('todo')
-  expect(deriveStep({ ...base, hasWorktree: false })).toBe('fetched')
+  expect(deriveStep({ ...base, head: undefined })).toBe('fetched')
   expect(deriveStep(base)).toBe('branched')
   expect(deriveStep({ ...base, reports: { 'review-compat': report(HEAD) } })).toBe('checking')
   expect(deriveStep({ ...base, reports: fresh })).toBe('checked')

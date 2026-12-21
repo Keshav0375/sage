@@ -55,8 +55,7 @@ not say. A violation is a finding like any other.
   docker compose or testcontainers). Mock only third-party services that cost money or are not
   reachable, and say so in the test.
 - Tests are deterministic: no sleeps, no real clock, no test order dependence.
-- Integration services take their host ports from environment variables with defaults, so two
-  worktrees can run them at the same time.
+- Integration services take their host ports from environment variables with defaults, so they do not clash with other local services.
 - Never weaken, skip or delete a test to make the run pass.
 
 ## 6. Branching and commits

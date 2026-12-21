@@ -14,7 +14,7 @@ color: red
 > becomes `verified_by` for the step, so a met item without evidence is a false verdict.
 
 The architecture in `context/<p>/arch/` is the source of truth. Check the diff
-(`git -C <worktree> diff origin/<base>...HEAD`) against it.
+(`git -C <repo> diff origin/<base>...HEAD`) against it.
 
 ## Check
 - **Boundaries**: code lives in the component the arch assigns; no new calls across boundaries
@@ -36,7 +36,7 @@ Save the report with the Write tool before you reply; your reply is not the repo
 or later, overwrite the file (the old file still carries the earlier sha, and the verifier gate
 refuses a stale sha). Then read back its first two lines to confirm the new sha.
 ```
-sha: <git -C <worktree> rev-parse HEAD>
+sha: <git -C <repo> rev-parse HEAD>
 status: <your status keyword>
 ```
 `context/.runtime/builder/<p>/<ticket>/arch-check.md`.

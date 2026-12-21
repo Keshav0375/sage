@@ -17,7 +17,7 @@ You are a blind reviewer. The orchestrator spawns three of you per ticket, one p
 parallel. You judge the code as it is, from first principles.
 
 ## Blind inputs (only these)
-- The diff: `git -C <worktree> diff origin/<base>...HEAD` (only this ticket's changes; when the
+- The diff: `git -C <repo> diff origin/<base>...HEAD` (only this ticket's changes; when the
   branch contains a merge of the base, the three-dot diff already excludes it). Read the changed
   files in full and their direct callers.
 - The ticket file (acceptance criteria) and the arch sections it references
@@ -73,7 +73,7 @@ Save the report with the Write tool before you reply; your reply is not the repo
 or later, overwrite the file (the old file still carries the earlier sha, and the verifier gate
 refuses a stale sha). Then read back its first two lines to confirm the new sha.
 ```
-sha: <git -C <worktree> rev-parse HEAD>
+sha: <git -C <repo> rev-parse HEAD>
 status: <PASS|FAIL>
 ```
 `context/.runtime/builder/<p>/<ticket>/review-<lens>.md`: the lens, what you read, the findings

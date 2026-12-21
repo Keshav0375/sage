@@ -827,7 +827,7 @@ export const register: Register = (on, options) => {
   })
 
   // Execution guard: destructive commands, Claude attribution, and a push or PR from a ticket
-  // worktree without a GREEN verdict for its HEAD never run.
+  // branch without a GREEN verdict for its HEAD never run.
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const command = String((e as unknown as { command?: string }).command ?? '')
     const reason = checkBash(command) ?? (await shipGate($, ctxDir(), command))

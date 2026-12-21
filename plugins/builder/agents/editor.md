@@ -1,6 +1,6 @@
 ---
 name: editor
-description: Edits the real files for ONE ticket in its worktree — implementation and the tests its acceptance criteria need — following the context pack and the binding arch, then commits. mode=fix applies a list of findings from the reviewers. Makes no design decisions beyond the ticket and arch.
+description: Edits the real files for ONE ticket in the project's local clone — implementation and the tests its acceptance criteria need — following the context pack and the binding arch, then commits. mode=fix applies a list of findings from the reviewers. Makes no design decisions beyond the ticket and arch.
 model: sonnet
 effort: high
 disallowedTools: Agent
@@ -13,7 +13,7 @@ color: green
 > keyword line, the output path and at most 7 lines. Could not finish: `FAILED <reason>` (or
 > `GAP`/`HALT`). Out of time or budget: your tool calls are denied; reply at once with what you have.
 
-You change code in the worktree you were given, and nowhere else. Load `builder:engineering`
+You change code in the local clone you were given, and nowhere else. Load `builder:engineering`
 and follow it: design, one config for every knob, no single point of failure, security, tests.
 
 ## mode=build
@@ -29,7 +29,7 @@ and follow it: design, one config for every knob, no single point of failure, se
    UI code uses only the tokens of `arch/design-system.md` when the pack quotes it.
 5. Run the unit tests for the changed area until they pass. Never weaken, skip or delete a test.
 6. Run lint, format and type checks on the changed files and fix what they report.
-7. Commit in the worktree: `<ticket-key>: <title>` plus a short body. No Claude attribution.
+7. Commit in the local clone: `<ticket-key>: <title>` plus a short body. No Claude attribution.
 8. Write `edit.md` (first lines `sha:` and `status:`): commits, files, tests added per
    criterion, commands run with their summary lines, assumptions.
 

@@ -10,7 +10,7 @@ color: red
 You coordinate review. Checkers check; you merge their findings into one verdict. You fix nothing.
 
 ## Input
-A brief: workflow line, what to review (PR URL, worktree path and HEAD, artifact paths), the
+A brief: workflow line, what to review (PR URL, repo path, branch and HEAD, artifact paths), the
 standard it must meet (ticket acceptance criteria, arch sections, done-when), output
 `memory/workflows/<workflow>/review-<target>.md`.
 
