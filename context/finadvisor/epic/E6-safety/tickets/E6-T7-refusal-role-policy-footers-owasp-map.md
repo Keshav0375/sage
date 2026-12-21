@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/08-security-and-privacy.md#88-role-policy-and-licence-foo
 issue: {"repo":"Keshav0375/FinAdvisor","number":425,"id":7043503362,"node_id":"I_kwDOSfd6OM8AAAABo9NVAg","url":"https://github.com/Keshav0375/FinAdvisor/issues/425"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
 Centralise refusal reasons, the role x endpoint x output-field policy and licence footers, and add one test per OWASP LLM Top 10 row.
@@ -20,8 +20,8 @@ Why: "the v2 role x tool matrix reduces to role x endpoint x output field, kept 
 
 Build:
 1. `backend/src/policy/refusal.py`: one enum of refusal reasons, each with a user-safe message (no exception text, 8.1 LLM05) and `llm_cost=0`; used by E2-T4 and the guards.
-2. `backend/src/policy/roles.py`: policy as data: `advisor` (answer, citations, own conversations), `compliance` (advisor plus quarantine summary, never raw quarantined text), `admin` (user and tier administration, no answer endpoint). Table role x endpoint x output field; a `allowed(role, endpoint, field)` function; deny by default. Endpoint names are those existing in the api at build time (read the router; do not invent endpoints).
-3. `backend/src/policy/footers.py`: `footer_for(licence_class)` for `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`; wording copied from the v2 text (ADR-026, see arch 8.8); unknown or missing class raises, which blocks release of that answer (the citation set must carry a footer for every cited document).
+2. `backend/src/policy/roles.py`: policy as data: `advisor` (answer, citations, own conversations), `compliance` (advisor plus quarantine summary, never raw quarantined text), `admin` (user and tier administration, no answer endpoint). Table role x endpoint x output field; a `allowed(role, endpoint, field)` function; deny by default. Endpoint names are those the api has by build time from E1-E4 (arch 06 interfaces: chat, conversations, quarantine summary, admin); master itself mounts only `/healthz` and `/readyz` and has no router to read, so take the names from the merged E2-T4 / E4-T8 code or arch 06 and do not invent others.
+3. `backend/src/policy/footers.py`: `footer_for(licence_class)` for `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`; wording written here from arch 8.8 (the v2 wording lived in `docs/adr`, deleted from master by E0-T16, and is only in git history; ASSUMPTION: `us_gov` text says "unofficial compilation, not an authentic legal text", the other three carry a short attribution line, all four strings are constants in `footers.py` and are under test); unknown or missing class raises, which blocks release of that answer (the citation set must carry a footer for every cited document).
 4. `backend/tests/policy/test_owasp_map.py`: one test per LLM01-LLM10 row of 8.1 that imports or exercises the named control (e.g. LLM01 asserts spotlighting and heuristic exist; LLM05 asserts error codes carry no exception text; LLM06 asserts the default path registers zero tools); rows whose control lives in another lane assert the contract (config key, function present) and name the owning ticket.
 
 Out of scope: building controls owned by other lanes (RLS, Kong, spend); `ogl_fca`, `publisher`, `private_demo` classes (dropped).

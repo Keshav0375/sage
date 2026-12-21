@@ -5,18 +5,18 @@ epic: "E1"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E1-T3", "E1-T5"]
+depends_on: ["E1-T3", "E1-T4", "E1-T5"]
 arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#512-vector-index-fts-and-the-hybrid-statement-d12", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "decision-logs.md#adr-049"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":389,"id":7043468999,"node_id":"I_kwDOSfd6OM8AAAABo9LOxw","url":"https://github.com/Keshav0375/FinAdvisor/issues/389"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 ## Summary
 `Retriever.retrieve(principal, query, as_of)` runs one SQL statement (dense + FTS, RRF k=60, as_of hard filter, active generation) under RLS and returns the frozen `Passage` list.
 
 ## Description
-Existing: `backend/src/retrieval/vector_store.py` (v2; replace). This ticket freezes the `Retriever` result schema consumed by E2-T4, E5-T1 and E1-T7.
+Existing: nothing; the v2 `backend/src/retrieval/**` is deleted, so create `backend/src/retrieval/{retriever.py,schema/passage.v1.json}` anew next to E1-T5's `embeddings.py`. `principal` is the `Principal` type of E1-T4. This ticket freezes the `Retriever` result schema consumed by E2-T4, E5-T1 and E1-T7.
 
 Interface (12.1): `retrieve(principal, query, as_of) -> list[Passage]` with `Passage(chunk_id, doc_version, section_path, text, rrf, rerank_score | None, parent_id, retrieval_degraded: bool)`; plus a result envelope `RetrievalResult(passages, degraded: bool)`. Freeze as a pydantic model with `model_config = {"frozen": True}` and a JSON schema file `backend/src/retrieval/schema/passage.v1.json` checked by test.
 

@@ -35,3 +35,11 @@ From 12.13, the parts this lane owns:
 - Gateway test: only two `cache_control` markers in any request; no `output_config.format` on the answer call.
 - `env` target (with E7, E1): first-token p50 < 2.0 s and p95 < 3.5 s after warm-up; full answer p95 < 8 s.
 - Month-to-date ledger >= $25 returns retrieval-only; spike S-C1 result and ADR addendum committed.
+
+## Re-plan 2026-12-20 (pruned master)
+Master keeps only the E0 foundation (E0-T16). No ticket grew; sizes unchanged.
+- E2-T1: creates `backend/scripts/spikes/`, `docs/spikes/`, `backend/tests/scripts/`.
+- E2-T2: no orchestrator to reroute; moves the `AsyncAnthropic` construction out of `main.py` into `llm_gateway` so the import-boundary AC holds.
+- E2-T4: creates `api/chat.py` and mounts it (v2 `chat.py`/`router.py` deleted); principal from E1-T4.
+- E2-T6: may add `boto3`/`moto` if E1-T5 has not.
+Unchanged (byte-identical): E2-T3, E2-T5, E2-T7, E2-T8. No fake LLM or stub chat API is needed: cassettes cover it.

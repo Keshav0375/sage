@@ -1,6 +1,6 @@
 ---
 github: {"owner": "Keshav0375", "status_field": "Status", "project_number": 7, "project_url": "https://github.com/users/Keshav0375/projects/7", "project_id": "PVT_kwHOBTMg2M4BqpYO", "linked": true, "status_options_set": true, "milestones": {"0": 1, "1": 2, "2": 3, "3": 4, "4": 5}, "previous_project_number": 5, "board_number": 7}
-updated: "2026-12-15"
+updated: "2026-12-20"
 ---
 
 # Epics (v3, AWS)
@@ -14,10 +14,11 @@ Each epic folder holds `epic.md` and `tickets/`; the format is in the boss:layou
 The 315 v2 tickets are archived in [_v2/](_v2/) and mapped keep / merge-into / close in [v2-ticket-map.md](v2-ticket-map.md).
 
 Epics run one at a time in number order (E0 first, E8 last); renumbered 2026-12-20 from the planning ids E14..E21.
+Re-planned 2026-12-20 for the pruned master (Fin-E0T16): 26 tickets rewritten to build from scratch on the E0 KEEP set; see each epic.md "Re-plan 2026-12-20".
 
 | Epic | Lane | Title | Tickets | Issue |
 |---|---|---|---|---|
-| E0 | L-FOUND | Foundation (carried from v2; 12 done) | 15 | https://github.com/Keshav0375/FinAdvisor/issues/1 |
+| E0 | L-FOUND | Foundation (carried from v2; 12 done) | 16 | https://github.com/Keshav0375/FinAdvisor/issues/1 |
 | E1 | L-RAG | RAG core | 12 | https://github.com/Keshav0375/FinAdvisor/issues/356 |
 | E2 | L-GATEWAY | LLM gateway and answer workflow | 8 | https://github.com/Keshav0375/FinAdvisor/issues/355 |
 | E3 | L-UI | SPA | 6 | https://github.com/Keshav0375/FinAdvisor/issues/361 |
@@ -27,4 +28,4 @@ Epics run one at a time in number order (E0 first, E8 last); renumbered 2026-12-
 | E7 | L-INFRA | Infra and delivery | 15 | https://github.com/Keshav0375/FinAdvisor/issues/354 |
 | E8 | L-OBS | Observability | 8 | https://github.com/Keshav0375/FinAdvisor/issues/360 |
 
-Total: 9 epics, 95 tickets. First slice: plan.md section 3, "First slice".
+Total: 9 epics, 96 tickets. First slice: plan.md section 3, "First slice".

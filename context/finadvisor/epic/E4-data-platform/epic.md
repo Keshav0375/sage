@@ -37,3 +37,6 @@ ADR-046 (data platform: outbox, S3 layers, Athena, dbt), ADR-047 (erasure, light
 - Phase 2: S3, S4, S1 ingest; target about 2,000-2,600 chunks for S1-S4 together, sizes recorded; injected fixture gives 1 quarantine row.
 - Phase 4: outbox relay test (at-least-once, order per aggregate, an open transaction delays but never reorders); gold models build under the 1 GB Athena scan cap; erasure probe: 0 rows in every store and no S3 key (current or version, bootstrap caches included) holds the id.
 - Spike S-D1 result and ADR-046 addendum committed.
+
+## Re-plan 2026-12-20 (pruned master)
+- E4-T1: text only; spike script, `docs/spikes/` and `backend/tests/spikes/` are new directories (deleted by E0-T16). No deps or size change. No ticket grew; all other E4 tickets are unchanged (they already build new modules).

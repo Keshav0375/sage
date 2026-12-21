@@ -27,3 +27,6 @@ From 13.10:
 - Judge calibration report shows TPR, TNR, Wilson CI, phi, Lee-corrected rates.
 - A full run produces the versioned report in git, S3 and Langfuse, with gate verdict.
 - Exploratory arms run in the harness and are blocked from changing defaults.
+
+## Re-plan 2026-12-20 (pruned master)
+- E5-T1: no longer folds in the deleted `backend/scripts/run_eval.py`; builds `backend/src/eval/` from scratch on the kept E0-T15 helpers and cassettes, and adds the `eval-smoke` CI job (with `tests/ci/test_ci_workflow.py` update). Stays M, no dep change. No ticket grew; other E5 tickets unchanged.

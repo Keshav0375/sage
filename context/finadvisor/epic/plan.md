@@ -1,5 +1,7 @@
 # finadvisor: implementation plan (v3, AWS)
 
+re-planned 2026-12-20 for the pruned master (Fin-E0T16)
+
 Binding plan for the v3 architecture. It replaces the v2 / round-4 plan (14 epics E0-E13, 315 tickets); ADR-053 retires that plan (supersedes ADR-025). The build stays paused until Keshav releases it.
 
 Sources: [decision-v3](../library/research/r5/decision-v3.md) (D1-D28, ADR-040..053), [architecture.md](../arch/architecture.md), the v3 deep-dives `arch/deep-dive/05`, `05-1`, `08`, `09`, `11`, `12`, `13`, `14`, and the review of the old plan [r5 synthesis](../library/research/r5/synthesis.md). Draft: `memory/workflows/wf-20261213-1421-3a8e/plan-v3-draft.md`.
