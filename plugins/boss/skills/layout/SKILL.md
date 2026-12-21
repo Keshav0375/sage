@@ -12,7 +12,7 @@ points here). The repo is public on purpose: it shows how a project is planned w
 context/
   registry.json            projects, kinds, local repo paths
   policy.json              roles, model/effort tiers, caps, permissions, budgets, prices (boss mod)
-  .runtime/                git-ignored scratch: builder ledger, worktrees, context packs, drafts
+  .runtime/                git-ignored scratch: builder ledger, context packs, drafts
   _inbox/state.md
   <p>/
     state.md               project state: Now, Open decisions, Blockers, Resume command

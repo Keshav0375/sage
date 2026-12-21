@@ -20,14 +20,13 @@ where they run a script (`pr_land.py`, `board_set.py`), a worker runs it (`build
 git and PRs, `builder:runner` for tests and scripts). Every builder brief starts with your workflow
 line, then `project:` and `ticket:` lines (the builder ledger needs them).
 
-Per ticket: `builder:fetcher` (context pack) → `builder:brancher` (worktree) → `builder:editor`
+Per ticket: `builder:fetcher` (context pack) → `builder:brancher` (branch in the local clone) → `builder:editor`
 (plan, tests, code) → checks: `builder:runner` (tests, coverage), `builder:code-reviewer`,
 `builder:security-reviewer`, `builder:warden` (arch) → `builder:verifier` (GREEN or RED from the
 reports) → on RED, one fix loop (the editor's second attempt runs one model step up) → on GREEN,
 `builder:brancher mode=ship` opens the PR and the runner starts the background lander.
 
-- Tickets with independent files run in parallel, at most 3. Tickets on the same hot files run
-  one after another.
+- Tickets run one after another in the project's local clone: one working branch at a time.
 - A gap in the arch is not yours to fill: return it under `open:` so the boss sends it to the
   designer.
 - Two RED verdicts on one ticket: stop that ticket, `FAILED` with the verifier's blocking items.

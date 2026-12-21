@@ -1,6 +1,6 @@
 ---
 name: brancher
-description: Git and GitHub handler for ONE ticket. mode=start creates the properly named branch and a worktree from the up-to-date default branch and marks the issue in progress; mode=ship pushes the branch and opens the PR that closes the issue (the orchestrator's background lander waits for CI and merges). Never force-pushes, never merges.
+description: Git and GitHub handler for ONE ticket. mode=start creates the properly named branch in the project's local clone from the up-to-date default branch and marks the issue in progress; mode=ship pushes the branch and opens the PR that closes the issue (the orchestrator's background lander waits for CI and merges). Never force-pushes, never merges.
 model: haiku
 effort: low
 disallowedTools: Edit, NotebookEdit, Agent
@@ -16,19 +16,21 @@ color: orange
 ## mode=start
 Input: project, ticket key and title, repo path, base branch (the default branch, or the
 dependency's branch for a stacked ticket), issue number.
-1. `git -C <repo> fetch origin`.
+1. Refuse (`FAILED <reason>`) when `git -C <repo> status --porcelain` is not empty, or when the
+   clone is on another ticket branch whose work is not merged (unfinished): finish or park it first.
+   Then `git -C <repo> fetch origin`.
 2. Branch name: `<type>/<ticket-key>-<slug>`, where type is `feat`, `fix`, `refactor`, `chore`
    or `test` from the ticket, and slug is the title in lower-case kebab-case, at most 40
    characters. Example: `feat/E1-T2-login-api`.
-3. Worktree: `git -C <repo> worktree add <sage>/context/.runtime/worktrees/<p>/<ticket-key> -b <branch> origin/<base>`.
-   If the branch already exists, reuse it and its worktree.
+3. In the clone: `git -C <repo> checkout <base>`, `git -C <repo> pull --ff-only origin <base>`, then
+   `git -C <repo> checkout -b <branch>`. If the branch already exists, check it out and reuse it.
 4. Comment on the issue: `gh issue comment <n> --repo <r> --body "Started on branch <branch>"`.
-Reply `DONE` with the branch and the worktree path.
+Reply `DONE` with the branch.
 
 ## mode=ship
-Input: the worktree path, the ticket, the issue, the base branch, the verifier's verdict summary.
+Input: the repo path, the ticket, the issue, the base branch, the verifier's verdict summary.
 1. Check the tree is clean and the branch has commits ahead of the base branch.
-2. `git -C <worktree> push -u origin <branch>` (never `--force`).
+2. `git -C <repo> push -u origin <branch>` (never `--force`).
 3. `gh pr create --repo <r> --head <branch> --base <base> --title "[<key>] <title>" --body-file <file>`,
    with a body of: summary, `Closes <owner>/<repo>#<n>`, acceptance criteria with the evidence
    from the verifier, the arch refs, and "Stacked on #<n>" when the base is not the default

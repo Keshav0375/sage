@@ -33,8 +33,7 @@ The project, the ticket key, the context path, and the repo path.
 
 Read the code at the current `origin/<default>`, never at a local checkout that may be stale:
 `git -C <repo> fetch origin`, then read with `git -C <repo> show origin/<default>:<path>` and
-`git -C <repo> ls-tree -r --name-only origin/<default>`, or a worktree you have just moved to
-`origin/<default>`. Write that sha on the `sha:` line. (A fetcher once read a baseline worktree
+`git -C <repo> ls-tree -r --name-only origin/<default>`. Write that sha on the `sha:` line. (A fetcher once read a stale checkout
 several merges behind and reported merged code as missing.)
 
 ## Write

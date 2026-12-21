@@ -30,7 +30,6 @@ background. One check wave at a time when both tickets reach it together.
   ```
   project: <p>
   ticket: <E1-T1>
-  worktree: <path>        (after branching)
   mode: <build|fix|start|ship>   (editor and brancher)
   ```
   No other line in the prompt may start with `ticket:` or `Ticket:` (write `Ticket file:`).
@@ -41,7 +40,7 @@ background. One check wave at a time when both tickets reach it together.
 - **Verifier gate.** `builder:verifier` is refused until `review-compat.md`,
   `review-standards.md`, `review-design.md`, `security.md`, `tests.md` and `arch-check.md` are
   all fresh for HEAD.
-- **Ship gate.** `git push` and `gh pr create` from a ticket worktree are refused unless
+- **Ship gate.** `git push` and `gh pr create` from a ticket branch in the local clone are refused unless
   `verdict.md` is `GREEN` for HEAD. A commit after GREEN needs new checks.
 - **Models.** Tiers come from `context/policy.json` (the boss mod enforces them): workers on
   Sonnet or Haiku, checkers on Sonnet. The second attempt of an agent on one ticket climbs one model
@@ -86,7 +85,7 @@ ticket folder. Decide from it and record the decision in the run state.
 when stacked). Then `ticket_update` `status: in_progress`, `branch`, and the board.
 
 ## 4. Plan and build
-`builder:editor mode=build` with the worktree, the base branch, the pack (and `research.md`), and
+`builder:editor mode=build` with the repo path, the base branch, the pack (and `research.md`), and
 your answers to the pack's gaps and assumptions. The editor first writes `plan.md` (files to
 change, tests for each acceptance criterion, unit and integration), then tests, then code, and
 commits. `GAP` → Resolve a gap and send it back.
@@ -96,10 +95,6 @@ Before the wave, when `origin/<default>` has moved since the branch was cut, the
 (`git merge origin/<default>`, no rebase) and re-runs its checks, so the checks and the GREEN sha
 already include main. (Long tickets otherwise reach ship with a PR that conflicts and need a
 second full round.)
-Hot files: tickets that edit the same shared files (settings/config modules, `.env.example`,
-the CI workflow, dependency lock files) are not checked or shipped in parallel. The second waits
-until the first has merged, then merges `origin/<default>` and runs its check wave. (Three spikes
-that each added one setting to the same config file conflicted one after another at ship.)
 Round 2 and later (token rule): give each checker the previous GREEN-path sha and ask it to
 check only the fix diff (`git diff <prev>..HEAD`) through its lens, plus whether the fix breaks
 what the earlier round accepted; its own earlier report is its starting point. The runner still
@@ -111,13 +106,13 @@ three calls per message: larger batches often time out in the action-safety chec
 sent again.
 
 Resume note: a `SendMessage` to a builder agent must start with the same `project:`, `ticket:`,
-`worktree:` and `mode:` lines as a spawn, or the boss mod refuses the resume. Never start a line
+and `mode:` lines as a spawn, or the boss mod refuses the resume. Never start a line
 with `Ticket:` (capital T) inside a prompt; write `Ticket file:`.
 
 In parallel:
 - three **blind** `builder:code-reviewer` runs, one per lens — `lens: compat` (correctness,
   backward compatibility, side effects), `lens: standards` (coding standards, config, test
-  quality), `lens: design` (code design, simplicity, resilience). Give them only the worktree,
+  quality), `lens: design` (code design, simplicity, resilience). Give them only the repo path,
   the base branch, the ticket file and the arch refs: never the editor's report, `plan.md`, or
   your rulings. Each declares PASS or FAIL in `review-<lens>.md`.
 - `builder:security-reviewer`, `builder:runner`, `builder:warden`.

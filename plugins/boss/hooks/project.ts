@@ -4,7 +4,7 @@
 import { parseRegistry, resolveCwd, renderCard, renderBoard, expandHome } from './registry.ts'
 import { checkBash } from './guard.ts'
 import {
-  parseHeader, isTicketKey, parseReport, staleChecks, ticketPaths, ticketOfPath, shipTarget, shipBlock,
+  parseHeader, isTicketKey, parseReport, staleChecks, ticketPaths, ticketOfBranch, shipTarget, shipBlock,
   parseClaim, claimedByOther, fixAttempts, deriveStep, renderRuns, CHECKS, CLAIM_MS,
 } from './ledger.ts'
 import { planOf, activeTickets, setTicketFields, ticketFileFor } from './tickets.ts'
@@ -80,15 +80,25 @@ export async function readOr($, path) {
   return (await $.fs.exists(path)) ? await $.fs.read(path) : undefined
 }
 
-export async function headOf($, worktree) {
-  if (!(await $.fs.exists(worktree))) return undefined
-  const r = await $.process.run(['git', '-C', worktree, 'rev-parse', 'HEAD'])
+// HEAD of the project's local clone, but only while the clone is on this ticket's branch.
+export async function headOf($, repo, ticket) {
+  if (!repo || !(await $.fs.exists(repo))) return undefined
+  const br = await $.process.run(['git', '-C', repo, 'rev-parse', '--abbrev-ref', 'HEAD'])
+  if (br.exitCode !== 0 || ticketOfBranch(br.stdout.trim()) !== ticket) return undefined
+  const r = await $.process.run(['git', '-C', repo, 'rev-parse', 'HEAD'])
   return r.exitCode === 0 ? r.stdout.trim() : undefined
+}
+
+// The project's local clone (its first registered repo).
+export function repoOf(reg, home, project) {
+  const raw = Object.values(reg.projects[project]?.repos ?? {})[0]
+  return raw ? expandHome(raw, home) : undefined
 }
 
 // The ledger rows for every in-progress or blocked ticket, from the ticket files and the files on disk.
 export async function collectRuns($, contextDir, reg, only) {
   const rows = []
+  const home = (await $.env.get('HOME')) ?? ''
   for (const project of Object.keys(reg.projects)) {
     if (only && project !== only) continue
     const plan = await loadPlan($, contextDir, project)
@@ -96,10 +106,10 @@ export async function collectRuns($, contextDir, reg, only) {
       const p = ticketPaths(contextDir, project, t.ticket)
       const reports = {}
       for (const name of CHECKS) reports[name] = await readOr($, p.report(name))
-      const head = await headOf($, p.worktree)
+      const head = await headOf($, repoOf(reg, home, project), t.ticket)
       const step = deriveStep({
         status: t.status, pr: t.pr, hasContext: await $.fs.exists(p.context),
-        hasWorktree: await $.fs.exists(p.worktree), head, reports, verdict: await readOr($, p.verdict),
+        head, reports, verdict: await readOr($, p.verdict),
       })
       rows.push({ project, ticket: t.ticket, title: t.title, step, attempts: fixAttempts(await readOr($, p.log)), claim: parseClaim(await readOr($, p.claim)) })
     }
@@ -117,7 +127,7 @@ export async function runsText($, contextDir, only) {
 export async function ledgerSpawn($, contextDir, e) {
   const h = parseHeader(String(e.prompt ?? ''))
   if (!h.project || !isTicketKey(h.ticket)) {
-    return { deny: 'Builder agents work on one ticket. Start the prompt with the lines "project: <p>" and "ticket: <E1-T1>" (and "worktree: <path>" after branching).' }
+    return { deny: 'Builder agents work on one ticket. Start the prompt with the lines "project: <p>" and "ticket: <E1-T1>".' }
   }
   const p = ticketPaths(contextDir, h.project, h.ticket)
   const session = await $.session.id()
@@ -127,8 +137,9 @@ export async function ledgerSpawn($, contextDir, e) {
     return { deny: `Ticket ${h.ticket} is claimed by another session until ${new Date(claim.expires).toISOString()}. Pick another ticket.` }
   }
   if (e.subagentType === 'builder:verifier') {
-    const head = await headOf($, h.worktree ?? p.worktree)
-    if (!head) return { deny: `No worktree with commits for ${h.ticket}. Branch and edit first.` }
+    const reg = await loadRegistry($, contextDir)
+    const head = reg && (await headOf($, repoOf(reg, (await $.env.get('HOME')) ?? '', h.project), h.ticket))
+    if (!head) return { deny: `The project clone is not on ${h.ticket}'s branch. Branch and edit first.` }
     const reports = {}
     for (const name of CHECKS) reports[name] = await readOr($, p.report(name))
     const stale = staleChecks(reports, head)
@@ -141,25 +152,23 @@ export async function ledgerSpawn($, contextDir, e) {
   return {}
 }
 
-// The ship gate: a push or PR from a ticket worktree needs a GREEN verdict for its HEAD.
+// The ship gate: a push or PR from a ticket branch in the local clone needs a GREEN verdict for its HEAD.
 export async function shipGate($, contextDir, command) {
   const target = shipTarget(command)
   if (!target || !contextDir) return undefined
-  let found = target.path ? ticketOfPath(contextDir, target.path) : undefined
-  if (!found && target.branch) {
-    const key = target.branch.match(/([A-Z]\d+-T\d+)/)?.[1]
-    if (key) {
-      const root = `${contextDir}/.runtime/worktrees`
-      for (const entry of (await $.fs.exists(root)) ? await $.fs.list(root) : []) {
-        if (await $.fs.exists(`${root}/${entry.name}/${key}`)) found = { project: entry.name, ticket: key }
-      }
-    }
-  }
-  if (!found && !target.path) found = ticketOfPath(contextDir, await $.session.cwd())
-  if (!found) return undefined
-  const p = ticketPaths(contextDir, found.project, found.ticket)
-  const reason = shipBlock(await readOr($, p.verdict), await headOf($, p.worktree))
-  return reason ? `Ship gate (${found.ticket}): ${reason}` : undefined
+  const reg = await loadRegistry($, contextDir)
+  if (!reg) return undefined
+  const home = (await $.env.get('HOME')) ?? ''
+  const dir = target.path ?? (await $.session.cwd())
+  const match = resolveCwd(reg, dir, home)
+  if (!match) return undefined
+  const br = await $.process.run(['git', '-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD'])
+  const ticket = ticketOfBranch(target.branch) ?? ticketOfBranch(br.exitCode === 0 ? br.stdout.trim() : undefined)
+  if (!ticket) return undefined
+  const p = ticketPaths(contextDir, match.project, ticket)
+  const r = await $.process.run(['git', '-C', dir, 'rev-parse', 'HEAD'])
+  const reason = shipBlock(await readOr($, p.verdict), r.exitCode === 0 ? r.stdout.trim() : undefined)
+  return reason ? `Ship gate (${ticket}): ${reason}` : undefined
 }
 
 // Every research run file under context/.runtime/runs/.
