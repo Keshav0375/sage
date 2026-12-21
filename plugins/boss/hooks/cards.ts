@@ -6,7 +6,7 @@ import { pct, top, bar } from './kpi.ts'
 import { money, compact } from './cost.ts'
 import type { Workflow } from './workflow.ts'
 
-export const CARD_KINDS = ['overview', 'workflow', 'cost', 'workers', 'policy', 'failures'] as const
+export const CARD_KINDS = ['overview', 'workflow', 'cost', 'workers', 'policy', 'failures', 'help'] as const
 export type CardKind = (typeof CARD_KINDS)[number]
 
 const rate = (x: number | undefined, good: number, bad: number, inverse = false): BossRow['tone'] => {
@@ -18,7 +18,7 @@ const rate = (x: number | undefined, good: number, bad: number, inverse = false)
 function bars(c: Record<string, number>, fmt: (n: number) => string): BossRow[] {
   const rows = top(c, 5)
   const max = Math.max(1e-9, ...rows.map(([, v]) => v))
-  return rows.map(([label, v]) => ({ label, value: fmt(v), bar: bar(v / max, 10) }))
+  return rows.map(([label, v]) => ({ label, value: fmt(v), bar: bar(v / max, 10), share: v / max }))
 }
 
 export function overviewCard(k: Kpis): BossCard {
@@ -99,6 +99,29 @@ export function workflowCard(wf: Workflow): BossCard {
   }
 }
 
+/** What each card shows, for the help card. */
+export const CARD_HELP: Record<CardKind, string> = {
+  overview: 'workflows, success rate, workers, cost, denials',
+  workflow: 'the active workflow: steps, checkers, agents, cost',
+  cost: 'spend by model and by role',
+  workers: 'agents started, failed, timed out, median time',
+  policy: 'policy denials by rule, artifacts with provenance',
+  failures: 'top failure reasons from memory',
+  help: 'this list',
+}
+
+export function helpCard(): BossCard {
+  return {
+    kind: 'help',
+    title: 'Boss · what you can ask for',
+    rows: [
+      ...CARD_KINDS.map((k) => ({ label: k, value: CARD_HELP[k] })),
+      { label: '/sage-board', value: 'every card and the activity feed in a pane', tone: 'claude' as const },
+    ],
+    foot: 'say "show the <name> card" in chat',
+  }
+}
+
 export function cardFor(kind: string, k: Kpis, wf?: Workflow): BossCard {
   switch (kind) {
     case 'workflow': return wf ? workflowCard(wf) : { kind, title: 'No active workflow', rows: [] }
@@ -106,6 +129,7 @@ export function cardFor(kind: string, k: Kpis, wf?: Workflow): BossCard {
     case 'workers': return workersCard(k)
     case 'policy': return policyCard(k)
     case 'failures': return failuresCard(k)
+    case 'help': return helpCard()
     default: return overviewCard(k)
   }
 }
