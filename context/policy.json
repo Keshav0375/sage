@@ -205,7 +205,8 @@
       "model": "haiku",
       "write": [
         "context/.runtime/**",
-        "memory/workflows/{workflow}/**"
+        "memory/workflows/{workflow}/**",
+        "/Users/keshav/Projects/FinAdvisor/**"
       ]
     },
     "builder:editor": {
@@ -215,7 +216,8 @@
       "timeout_min": 45,
       "write": [
         "context/.runtime/**",
-        "memory/workflows/{workflow}/**"
+        "memory/workflows/{workflow}/**",
+        "/Users/keshav/Projects/FinAdvisor/**"
       ]
     },
     "builder:runner": {
