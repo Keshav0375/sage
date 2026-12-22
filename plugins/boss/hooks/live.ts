@@ -64,10 +64,10 @@ export function activitySvg(xs: number[], color = '#D97757'): string {
     + `</svg>`
 }
 
-/** One line of small cursive italic text as SVG, for surfaces whose Text has no font face. */
-export function cursiveSvg(text: string, size = 10, color = '#9a9a9a'): { source: string; width: number; height: number } {
+/** One line of small italic text in the claude.ai serif as SVG, for surfaces whose Text has no font face. */
+export function titleSvg(text: string, size = 10, color = '#9a9a9a'): { source: string; width: number; height: number } {
   const t = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   // textLength fits the text to the guessed width (0.42em a character), so no gap follows it on any font.
   const width = Math.ceil(text.length * size * 0.42) + 4, height = Math.ceil(size * 1.5)
-  return { width, height, source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><text x="0" y="${size + 1}" textLength="${width - 4}" lengthAdjust="spacingAndGlyphs" font-family="cursive" font-style="italic" font-size="${size}" fill="${color}">${t}</text></svg>` }
+  return { width, height, source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><text x="0" y="${size + 1}" textLength="${width - 4}" lengthAdjust="spacingAndGlyphs" font-family="Copernicus, 'Tiempos Text', Tiempos, Georgia, serif" font-style="italic" font-size="${size}" fill="${color}">${t}</text></svg>` }
 }
