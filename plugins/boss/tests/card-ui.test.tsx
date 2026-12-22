@@ -33,3 +33,26 @@ test('the kpi card draws a Boss Plugin header, the card and the live budget on e
     await ui.unmount()
   }
 })
+
+test('the band draws above the prompt on every surface while a workflow runs', async ($, on) => {
+  const files: Record<string, string> = {}
+  on('fs.exists', (_, e) => ({ value: String(e.path ?? e).endsWith('policy.json') || String(e.path ?? e) in files }))
+  on('fs.read', (_, e) => ({ value: String(e.path ?? e).endsWith('policy.json') ? POLICY : files[String(e.path ?? e)] ?? '' }))
+  on('fs.write', (_, e) => { files[String(e.path)] = String(e.text); return { value: undefined } })
+  on('fs.list', () => ({ value: [] }))
+  on('store.set', () => ({ value: undefined }))
+  on('store.get', () => ({ value: undefined }))
+  on('session.id', () => ({ value: 's1' }))
+  on('tool.register', () => ({ value: undefined }))
+  on('command.register', () => ({ value: { command: 'sage-board' } }))
+  mock.clock(on)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  await $.tool.call({ tool: 'mcp__boss__workflow_start', goal: 'g', done_when: ['d'], steps: [{ id: 'edit', title: 'Edit it', owner: 'builder:editor' }] } as never)
+  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
+    const ui = await $.ui.mount({ plugin: 'boss', surface, component: 'AbovePrompt', props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100 } } as never)
+    // ui.mount throws when the surface refuses the tree, so this also guards every prop the band uses.
+    expect(await ui.find({ type: 'Button', label: 'Board' })).toBeTruthy()
+    await ui.unmount()
+  }
+})
