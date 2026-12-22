@@ -18,7 +18,7 @@ import {
 import type { Workflow, AgentRec, StepStatus } from './workflow.ts'
 import { computeKpis } from './kpi.ts'
 import { cardFor, cardText, overviewCard, costCard, workersCard, policyCard, failuresCard, workflowCard, CARD_KINDS } from './cards.ts'
-import { titleSvg, pluginOf, pluginUses, activity, spark, activitySvg } from './live.ts'
+import { textSvg, type SvgText, pluginOf, pluginUses, activity, spark, activitySvg } from './live.ts'
 import { frontmatter, parseMarketplace, renderCatalog } from './catalog.ts'
 import type { PluginListing } from './catalog.ts'
 import { renderBoard } from './registry.ts'
@@ -1037,18 +1037,49 @@ export const register: Register = (on, options) => {
     if (!band || e.props.hasSurvey) return next(e)
     const { Box, Button, Svg, Text } = $.ui.resolve(e)
     const stepText = band.status === 'waiting_user' ? 'waiting on you' : band.step ?? band.status
-    const title = titleSvg(stepText)
+    const plugin = band.plugin ? band.plugin[0].toUpperCase() + band.plugin.slice(1) : undefined
     const limit = (await read($, liveAtom))?.limits.find((l) => l.kind === 'five_hour')
+    const pct = limit ? Math.round(limit.percent) : undefined
+    const agents = `${band.agents}/${band.maxAgents} agents`
+    const board = (
+      <Button key="board" label="Board" onPress={async () => { await refreshBoard($); await $.ui.open({ id: PANE, title: 'Sage board' }) }}>
+        <Text backgroundColor="claude" color="inverseText" size="caption" weight="semibold"> Board </Text>
+      </Button>
+    )
+    if (e.surface === 'terminal') {
+      return (
+        <Box flexDirection="row" justifyContent="space-between" width="100%" gap={1}>
+          <Box flexDirection="row" gap={1} flexShrink={1}>
+            <Text color="claude">◆ Boss</Text>
+            {plugin ? <Text bold>{plugin}</Text> : null}
+            <Text italic wrap="truncate-end">{stepText}</Text>
+          </Box>
+          <Box flexDirection="row" gap={1}>
+            <Text dimColor>{agents}</Text>
+            {limit ? <Text color={levelTone(limit.percent / 100)}>session limit {pct}%</Text> : null}
+            {board}
+          </Box>
+        </Box>
+      )
+    }
+    // The desktop and the editor draw Text in their own face; SVG carries the claude.ai serif for every word.
+    const svg = (key: string, text: string, o: SvgText) => {
+      const g = textSvg(text, o)
+      return <Svg key={key} source={g.source} width={g.width} height={g.height} alt={text} />
+    }
+    const limitColor = pct === undefined ? '' : pct >= 80 ? '#e5534b' : pct >= 50 ? '#d4a72c' : '#6cc787'
     return (
-      <Box flexDirection="row" flexWrap="wrap" alignItems="center" {...(e.surface === 'terminal' ? { gap: 1 } : { columnGap: 'sm', rowGap: 0 })}>
-        <Text color="claude">◆ boss</Text>
-        {band.plugin ? <Text bold>{band.plugin}</Text> : null}
-        {e.surface === 'terminal' ? <Text italic wrap="truncate-end">{stepText}</Text> : <Svg source={title.source} width={title.width} height={title.height} alt={stepText} />}
-        <Text dimColor>{band.agents}/{band.maxAgents} agents</Text>
-        {limit ? <Text color={levelTone(limit.percent / 100)}>session limit {Math.round(limit.percent)}%</Text> : null}
-        <Button key="board" label="Board" plain onPress={async () => { await refreshBoard($); await $.ui.open({ id: PANE, title: 'Sage board' }) }}>
-          <Text backgroundColor="claude" color="inverseText" size="caption" weight="semibold"> Board </Text>
-        </Button>
+      <Box flexDirection="row" flexWrap="wrap" justifyContent="space-between" alignItems="center" width="100%" columnGap="sm" rowGap={0}>
+        <Box flexDirection="row" flexWrap="wrap" alignItems="center" columnGap="sm" rowGap={0}>
+          {svg('boss', '◆ Boss', { color: '#D97757' })}
+          {plugin ? svg('plugin', plugin, { bold: true, color: '#e6e6e6' }) : null}
+          {svg('step', stepText, { italic: true, size: 11, color: '#9a9a9a' })}
+        </Box>
+        <Box flexDirection="row" alignItems="center" columnGap="sm">
+          {svg('agents', agents, { color: '#9a9a9a' })}
+          {limit ? svg('limit', `session limit ${pct}%`, { color: limitColor }) : null}
+          {board}
+        </Box>
       </Box>
     )
   })
