@@ -72,7 +72,7 @@ const FACES = { serif: "Copernicus, 'Tiempos Text', Tiempos, Georgia, serif", cu
 export function textSvg(text: string, o: SvgText = {}): { source: string; width: number; height: number } {
   const { size = 13, color = '#c8c8c8', face = 'serif', italic = false, bold = false } = o
   const t = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  // textLength fits the text to the guessed width (measured: cursive 0.40em, serif 0.5em a character), so no gap follows it.
+  // textLength fits the text to the guessed width (measured: cursive 0.40em, serif 0.5em a character), so no gap follows it; `slice` crops the right end, not squeezes, when a box draws it narrower.
   const width = Math.ceil(text.length * size * (face === 'cursive' ? 0.42 : bold ? 0.55 : 0.5)) + 4, height = Math.ceil(size * 1.5)
-  return { width, height, source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><text x="0" y="${Math.round(size * 1.1)}" textLength="${width - 4}" lengthAdjust="spacingAndGlyphs" font-family="${FACES[face]}" font-style="${italic ? 'italic' : 'normal'}" font-weight="${bold ? 600 : 400}" font-size="${size}" fill="${color}">${t}</text></svg>` }
+  return { width, height, source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMid slice"><text x="0" y="${Math.round(size * 1.1)}" textLength="${width - 4}" lengthAdjust="spacingAndGlyphs" font-family="${FACES[face]}" font-style="${italic ? 'italic' : 'normal'}" font-weight="${bold ? 600 : 400}" font-size="${size}" fill="${color}">${t}</text></svg>` }
 }
