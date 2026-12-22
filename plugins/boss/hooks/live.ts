@@ -63,3 +63,11 @@ export function activitySvg(xs: number[], color = '#D97757'): string {
     + `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3" fill="${color}"><animate attributeName="r" values="2.5;6;2.5" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.35;1" dur="1.6s" repeatCount="indefinite"/></circle>`
     + `</svg>`
 }
+
+/** One line of small cursive italic text as SVG, for surfaces whose Text has no font face. */
+export function cursiveSvg(text: string, size = 11, color = '#9a9a9a'): { source: string; width: number; height: number } {
+  const t = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  // shortcut: width guessed at 0.5em a character; a long title may clip or leave space.
+  const width = Math.ceil(text.length * size * 0.5) + 4, height = Math.ceil(size * 1.5)
+  return { width, height, source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><text x="0" y="${size + 1}" font-family="cursive" font-style="italic" font-size="${size}" fill="${color}">${t}</text></svg>` }
+}
