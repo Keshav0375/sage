@@ -210,8 +210,10 @@ async function refreshBand($) {
   const list = Object.values(wf.agents)
   const step = wf.steps.find((s) => s.status === 'running') ?? wf.steps.find((s) => s.status === 'pending')
   const running = list.filter((a) => a.status === 'running')
-  // The plugin doing the work now: the newest running agent's, else the step owner's.
-  const plugin = pluginOf(running.sort((a, b) => b.started - a.started)[0]?.type ?? step?.owner)
+  // The plugin doing the work now: the newest running non-boss agent's, else the step owner's; boss itself is not shown.
+  const worker = running.sort((a, b) => b.started - a.started).map((a) => pluginOf(a.type)).find((p) => p && p !== 'boss')
+  const owner = pluginOf(step?.owner)
+  const plugin = worker ?? (owner !== 'boss' ? owner : undefined)
   const band: BossBand = { goal: wf.goal, step: step?.title ?? step?.id, plugin, status: wf.status, running: running.length }
   return update($, bandAtom, () => band)
 }
@@ -1027,7 +1029,7 @@ export const register: Register = (on, options) => {
     const { Box, Button, Text } = $.ui.resolve(e)
     const limit = (await read($, liveAtom))?.limits.find((l) => l.kind === 'five_hour')
     return (
-      <Box flexDirection="row" gap={1}>
+      <Box flexDirection="row" flexWrap="wrap" alignItems="center" {...(e.surface === 'terminal' ? { gap: 1 } : { columnGap: 'sm', rowGap: 0 })}>
         <Text color="claude">◆ boss</Text>
         {band.plugin ? <Text bold>{band.plugin}</Text> : null}
         <Text wrap="truncate-end">{band.status === 'waiting_user' ? 'waiting on you' : band.step ?? band.status}</Text>
