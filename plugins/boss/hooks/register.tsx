@@ -32,7 +32,7 @@ import { loadRegistry, projectCard, ticketPath, contextFor, runsText, ledgerSpaw
 const PANE = 'boss-board'
 const KPI_TOOL = 'mcp__boss__kpi'
 
-const bandAtom = atom({ plugin: 'boss', key: 'band' } as const, null as BossBand | null, { shape: 'band-2' })
+const bandAtom = atom({ plugin: 'boss', key: 'band' } as const, null as BossBand | null, { shape: 'band-3' })
 const cardsAtom = atom({ plugin: 'boss', key: 'cards' } as const, {} as Record<string, BossCard>, { shape: 'cards-1' })
 const boardAtom = atom({ plugin: 'boss', key: 'board' } as const, null as BossBoard | null, { shape: 'board-1' })
 const liveAtom = atom({ plugin: 'boss', key: 'live' } as const, null as BossLive | null, { shape: 'live-1' })
@@ -214,7 +214,7 @@ async function refreshBand($) {
   const worker = running.sort((a, b) => b.started - a.started).map((a) => pluginOf(a.type)).find((p) => p && p !== 'boss')
   const owner = pluginOf(step?.owner)
   const plugin = worker ?? (owner !== 'boss' ? owner : undefined)
-  const band: BossBand = { goal: wf.goal, step: step?.title ?? step?.id, plugin, status: wf.status, running: running.length }
+  const band: BossBand = { goal: wf.goal, step: step?.title ?? step?.id, plugin, status: wf.status, agents: workerCount(wf), maxAgents: S.policy.budgets.max_workers_per_workflow }
   return update($, bandAtom, () => band)
 }
 
@@ -1032,10 +1032,12 @@ export const register: Register = (on, options) => {
       <Box flexDirection="row" flexWrap="wrap" alignItems="center" {...(e.surface === 'terminal' ? { gap: 1 } : { columnGap: 'sm', rowGap: 0 })}>
         <Text color="claude">◆ boss</Text>
         {band.plugin ? <Text bold>{band.plugin}</Text> : null}
-        <Text wrap="truncate-end">{band.status === 'waiting_user' ? 'waiting on you' : band.step ?? band.status}</Text>
-        <Text dimColor>{band.running} {band.running === 1 ? 'agent' : 'agents'} running</Text>
+        <Text italic size="caption" wrap="truncate-end">{band.status === 'waiting_user' ? 'waiting on you' : band.step ?? band.status}</Text>
+        <Text dimColor>{band.agents}/{band.maxAgents} agents</Text>
         {limit ? <Text color={levelTone(limit.percent / 100)}>session limit {Math.round(limit.percent)}%</Text> : null}
-        <Button key="board" label="Board" onPress={async () => { await refreshBoard($); await $.ui.open({ id: PANE, title: 'Sage board' }) }} />
+        <Button key="board" label="Board" plain onPress={async () => { await refreshBoard($); await $.ui.open({ id: PANE, title: 'Sage board' }) }}>
+          <Text inverse color="claude" size="caption" weight="semibold"> Board </Text>
+        </Button>
       </Box>
     )
   })
