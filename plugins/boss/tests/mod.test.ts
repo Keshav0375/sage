@@ -13,11 +13,13 @@ const POLICY = JSON.stringify({
   checkers: ['researcher:skeptic'],
 })
 
-function engine(on) {
+// `disk` holds files found by path suffix, e.g. a workflow.json from before a plugin reload.
+function engine(on, disk: Record<string, string> = { 'policy.json': POLICY }) {
   let n = 0
   const files: Record<string, string> = {}
-  on('fs.exists', (_, e) => ({ value: String(e.path ?? e).endsWith('policy.json') || String(e.path ?? e) in files }))
-  on('fs.read', (_, e) => ({ value: String(e.path ?? e).endsWith('policy.json') ? POLICY : files[String(e.path ?? e)] ?? '' }))
+  const onDisk = (path: string) => Object.entries(disk).find(([k]) => path.endsWith(k))?.[1]
+  on('fs.exists', (_, e) => ({ value: onDisk(String(e.path ?? e)) !== undefined || String(e.path ?? e) in files }))
+  on('fs.read', (_, e) => ({ value: onDisk(String(e.path ?? e)) ?? files[String(e.path ?? e)] ?? '' }))
   on('fs.write', (_, e) => {
     files[String(e.path)] = String(e.text)
     return { value: undefined }
@@ -90,4 +92,12 @@ test('the trace holds every spawn with its route, every tool call (the boss too)
   expect(trace).toContain('"route":{"model":"asked","effort":"asked"}')
   expect(trace).toContain('"fork":true')
   expect(trace).toContain('"tool":"mcp__boss__workflow_start"')
+})
+
+test('after a plugin reload, a coordinator found in its workflow record may still spawn a worker', async ($, on) => {
+  const id = 'wf-20260101-0000-abcd'
+  const wf = JSON.stringify({ id, status: 'active', steps: [{ id: 's', owner: 'boss:researcher', status: 'running' }], agents: { c9: { id: 'c9', type: 'boss:researcher', role: 'coordinator', depth: 1, status: 'running' } } })
+  engine(on, { 'policy.json': POLICY, [`/workflows/${id}/workflow.json`]: wf })
+  const w = await $.agent.spawn({ subagentType: 'researcher:web-scout', prompt: `workflow: ${id}  step: s`, description: 's', parentAgentId: 'c9' })
+  expect(w).toMatchObject({ model: 'haiku' })
 })
