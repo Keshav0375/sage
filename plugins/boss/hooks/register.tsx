@@ -1069,17 +1069,16 @@ export const register: Register = (on, options) => {
     }
     const limitColor = pct === undefined ? '' : pct >= 80 ? '#e5534b' : pct >= 50 ? '#d4a72c' : '#6cc787'
     return (
-      <Box flexDirection="row" flexWrap="wrap" justifyContent="space-between" alignItems="center" width="100%" columnGap="sm" rowGap={0}>
-        <Box flexDirection="row" flexWrap="wrap" alignItems="center" columnGap="sm" rowGap={0}>
-          {svg('boss', '◆ Boss', { color: '#D97757' })}
-          {plugin ? svg('plugin', plugin, { bold: true, color: '#e6e6e6' }) : null}
-          {svg('step', stepText, { italic: true, size: 11, color: '#9a9a9a' })}
-        </Box>
-        <Box flexDirection="row" alignItems="center" columnGap="sm">
-          {svg('agents', agents, { color: '#9a9a9a' })}
-          {limit ? svg('limit', `session limit ${pct}%`, { color: limitColor }) : null}
-          {board}
-        </Box>
+      // One flat row: it stays on one line while it fits and wraps item by item when the window is narrow;
+      // the growing spacer pushes the agents, the limit and Board to the right.
+      <Box flexDirection="row" flexWrap="wrap" alignItems="center" width="100%" columnGap="xs" rowGap={0}>
+        {svg('boss', '◆ Boss', { color: '#D97757' })}
+        {plugin ? svg('plugin', plugin, { bold: true, color: '#e6e6e6' }) : null}
+        {svg('step', stepText, { italic: true, size: 11, color: '#9a9a9a' })}
+        <Box key="spacer" flexGrow={1} />
+        {svg('agents', agents, { color: '#9a9a9a' })}
+        {limit ? svg('limit', `session limit ${pct}%`, { color: limitColor }) : null}
+        {board}
       </Box>
     )
   })
