@@ -1069,14 +1069,14 @@ export const register: Register = (on, options) => {
     }
     const limitColor = pct === undefined ? '' : pct >= 80 ? '#e5534b' : pct >= 50 ? '#d4a72c' : '#6cc787'
     return (
-      // Two groups that wrap as wholes. The left one starts from zero width (min 240px) and grows, so the
+      // Two groups that wrap as wholes. The left one starts from zero width (min 35% of the row) and grows, so the
       // row stays on one line while it can: the step title shrinks first, cropped at its right end. When
       // even that is too narrow, the right group goes to its own line, still right-aligned.
       <Box flexDirection="row" flexWrap="wrap" alignItems="center" width="100%" columnGap="sm" rowGap="xs">
-        <Box flexDirection="row" alignItems="center" columnGap="xs" flexGrow={1000} width="0px" minWidth="240px" overflow="hidden">
+        <Box flexDirection="row" alignItems="center" columnGap="xs" flexGrow={1000} width={0} minWidth="35%" overflow="hidden">
           {svg('boss', '◆ Boss', { size: 12, color: '#D97757' })}
           {plugin ? svg('plugin', plugin, { size: 12, bold: true, color: '#e6e6e6' }) : null}
-          <Box flexDirection="row" flexShrink={1} minWidth="0px" overflow="hidden">
+          <Box flexDirection="row" flexShrink={1} minWidth={0} overflow="hidden">
             {svg('step', stepText, { italic: true, size: 11, color: '#9a9a9a' })}
           </Box>
         </Box>
