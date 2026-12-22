@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { pluginOf, pluginUses, activity, spark, activitySvg } from '../hooks/live.ts'
+import { pluginOf, pluginUses, activity, spark, activitySvg, cursiveSvg } from '../hooks/live.ts'
 import { cardFor, CARD_KINDS } from '../hooks/cards.ts'
 import { computeKpis } from '../hooks/kpi.ts'
 
@@ -35,4 +35,11 @@ test('activity buckets events by minute and spark scales them', () => {
 test('a help card lists every card kind', () => {
   const help = cardFor('help', computeKpis([]))
   for (const k of CARD_KINDS) expect(help.rows.some((r) => r.label === k)).toBe(true)
+})
+
+test('cursiveSvg escapes the text and sets a cursive italic face', () => {
+  const c = cursiveSvg('a<b & c')
+  expect(c.source).toContain('a&lt;b &amp; c')
+  expect(c.source).toContain('font-family="cursive"')
+  expect(c.width).toBeGreaterThan(0)
 })
