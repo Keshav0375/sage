@@ -22,12 +22,14 @@ export type Step =
 
 const KEY = /^[A-Z]\d+-T\d+$/
 
-// The `key: value` lines at the top of a builder agent's prompt.
+// The `key: value` lines at the top of a builder agent's prompt. The first line per key wins, so a
+// later "Ticket: <path>" input line cannot replace the ticket key.
 export function parseHeader(prompt: string): Header {
   const out: Header = {}
   for (const line of prompt.split('\n').slice(0, 12)) {
     const m = line.match(/^\s*(project|ticket|mode)\s*[:=]\s*(\S+)\s*$/i)
-    if (m) out[m[1].toLowerCase() as keyof Header] = m[2]
+    const k = m?.[1].toLowerCase() as keyof Header
+    if (m && !out[k]) out[k] = m[2]
   }
   return out
 }
