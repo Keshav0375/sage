@@ -65,9 +65,9 @@ export function activitySvg(xs: number[], color = '#D97757'): string {
 }
 
 /** One line of small cursive italic text as SVG, for surfaces whose Text has no font face. */
-export function cursiveSvg(text: string, size = 11, color = '#9a9a9a'): { source: string; width: number; height: number } {
+export function cursiveSvg(text: string, size = 10, color = '#9a9a9a'): { source: string; width: number; height: number } {
   const t = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  // shortcut: width guessed at 0.42em a character (measured 0.40 for cursive); a long title may clip or leave space.
+  // textLength fits the text to the guessed width (0.42em a character), so no gap follows it on any font.
   const width = Math.ceil(text.length * size * 0.42) + 4, height = Math.ceil(size * 1.5)
-  return { width, height, source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><text x="0" y="${size + 1}" font-family="cursive" font-style="italic" font-size="${size}" fill="${color}">${t}</text></svg>` }
+  return { width, height, source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><text x="0" y="${size + 1}" textLength="${width - 4}" lengthAdjust="spacingAndGlyphs" font-family="cursive" font-style="italic" font-size="${size}" fill="${color}">${t}</text></svg>` }
 }
