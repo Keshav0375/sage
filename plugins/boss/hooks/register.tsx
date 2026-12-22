@@ -18,7 +18,7 @@ import {
 import type { Workflow, AgentRec, StepStatus } from './workflow.ts'
 import { computeKpis } from './kpi.ts'
 import { cardFor, cardText, overviewCard, costCard, workersCard, policyCard, failuresCard, workflowCard, CARD_KINDS } from './cards.ts'
-import { cursiveSvg, pluginOf, pluginUses, activity, spark, activitySvg } from './live.ts'
+import { titleSvg, pluginOf, pluginUses, activity, spark, activitySvg } from './live.ts'
 import { frontmatter, parseMarketplace, renderCatalog } from './catalog.ts'
 import type { PluginListing } from './catalog.ts'
 import { renderBoard } from './registry.ts'
@@ -1028,13 +1028,13 @@ export const register: Register = (on, options) => {
     if (!band || e.props.hasSurvey) return next(e)
     const { Box, Button, Svg, Text } = $.ui.resolve(e)
     const stepText = band.status === 'waiting_user' ? 'waiting on you' : band.step ?? band.status
-    const cursive = cursiveSvg(stepText)
+    const title = titleSvg(stepText)
     const limit = (await read($, liveAtom))?.limits.find((l) => l.kind === 'five_hour')
     return (
       <Box flexDirection="row" flexWrap="wrap" alignItems="center" {...(e.surface === 'terminal' ? { gap: 1 } : { columnGap: 'sm', rowGap: 0 })}>
         <Text color="claude">◆ boss</Text>
         {band.plugin ? <Text bold>{band.plugin}</Text> : null}
-        {e.surface === 'terminal' ? <Text italic wrap="truncate-end">{stepText}</Text> : <Svg source={cursive.source} width={cursive.width} height={cursive.height} alt={stepText} />}
+        {e.surface === 'terminal' ? <Text italic wrap="truncate-end">{stepText}</Text> : <Svg source={title.source} width={title.width} height={title.height} alt={stepText} />}
         <Text dimColor>{band.agents}/{band.maxAgents} agents</Text>
         {limit ? <Text color={levelTone(limit.percent / 100)}>session limit {Math.round(limit.percent)}%</Text> : null}
         <Button key="board" label="Board" plain onPress={async () => { await refreshBoard($); await $.ui.open({ id: PANE, title: 'Sage board' }) }}>
