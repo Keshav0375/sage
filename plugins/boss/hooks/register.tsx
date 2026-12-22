@@ -187,6 +187,15 @@ async function getWf($, id: string | undefined): Promise<Workflow | undefined> {
   return wf
 }
 
+// A plugin reload clears S.agents; rebuild a running agent from its workflow record on disk.
+async function rehydrate($, p, id: string, wfId: string | undefined): Promise<Live | undefined> {
+  const rec = (await getWf($, wfId))?.agents?.[id]
+  if (!rec) return undefined
+  const live: Live = { ...rec, workflow: wfId, resolved: resolveAgent(p, rec.type) }
+  S.agents.set(id, live)
+  return live
+}
+
 function putWf(wf: Workflow) {
   S.workflows.set(wf.id, wf)
   S.dirtyWf.add(wf.id)
@@ -604,9 +613,9 @@ export const register: Register = (on, options) => {
       await emit($, 'worker.started', { agent: id, agent_type: type, parent: e.parentAgentId, model: r && 'model' in r ? r.model : undefined, data: { fork: e.fork || undefined, resume: e.resume ? true : undefined, no_policy: !p || undefined, description: String(e.description ?? '').slice(0, 80) } })
       return r
     }
-    const parentLive = e.parentAgentId ? S.agents.get(e.parentAgentId) : undefined
-    const parent = parentLive?.resolved ?? (e.parentAgentId ? resolveAgent(p, 'unknown-parent') : bossAsParent(p))
     const brief = parseBrief(String(e.prompt ?? ''))
+    const parentLive = e.parentAgentId ? S.agents.get(e.parentAgentId) ?? (await rehydrate($, p, e.parentAgentId, brief.workflow ?? S.active)) : undefined
+    const parent = parentLive?.resolved ?? (e.parentAgentId ? resolveAgent(p, 'unknown-parent') : bossAsParent(p))
     const wf = await getWf($, brief.workflow ?? parentLive?.workflow ?? S.active)
     const step = brief.step ?? parentLive?.step
     const attempt = Math.max(brief.attempt ?? 1, priorAttempts(wf, step, type) + 1)
