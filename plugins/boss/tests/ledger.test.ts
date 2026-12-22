@@ -13,6 +13,7 @@ test('the prompt header gives project, ticket and mode', () => {
   const h = parseHeader('project: finadvisor\nticket: E1-T3\nmode=fix\n\nFix these findings.')
   expect(h).toEqual({ project: 'finadvisor', ticket: 'E1-T3', mode: 'fix' })
   expect(parseHeader('Do the thing.')).toEqual({})
+  expect(parseHeader('project: finadvisor\nticket: E0-T16\n\nTicket: /h/sage/context/finadvisor/epic/E0/tickets/E0-T16-x.md').ticket).toBe('E0-T16')
 })
 
 test('a report gives its sha and status', () => {
