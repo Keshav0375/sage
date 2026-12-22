@@ -4,13 +4,13 @@ title: "Add trivy, gitleaks and pip-audit jobs that fail the PR"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E0-T2", "E0-T10", "E0-T13"]
 arch_refs: ["deep-dive/01-context-and-goals.md#1-context-and-goals-v3-aws", "decision-logs.md#adr-021", "deep-dive/11-tech-stack.md#115-compute-network-iac-delivery"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":15,"id":6155586365,"node_id":"I_kwDOSfd6OM8AAAABbubLPQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/15"}
 branch: null
-pr: null
-updated: "2026-12-15"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/457"
+updated: "2026-12-21"
 ---
 
 ## Summary

@@ -4,13 +4,13 @@ title: "Remove v2 application code from master; keep the E0 foundation"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E0-T3","E0-T5","E0-T8","E0-T9","E0-T11","E0-T13","E0-T14","E0-T15"]
 arch_refs: ["deep-dive/00-as-built-baseline.md#3-containers-and-components","deep-dive/00-as-built-baseline.md#13-gap-register","deep-dive/11-tech-stack.md#111-runtime-and-application","deep-dive/11-tech-stack.md#115-compute-network-iac-delivery","deep-dive/11-tech-stack.md#117-rejected-or-retired-history-not-current","deep-dive/14-delivery-workflows.md#143-pr-ci-d17","deep-dive/14-delivery-workflows.md#1412-superseded-v2-gcp","decision-logs.md#adr-053"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":458,"id":7145957525,"node_id":"I_kwDOSfd6OM8AAAABqe6olQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/458"}
 branch: null
-pr: null
-updated: "2026-12-20"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/459"
+updated: "2026-12-21"
 ---
 
 ## Summary
@@ -121,3 +121,6 @@ Drop from `master` required checks: `frontend`, `stub-chat-api`, `terraform-edge
 6. **Layout doc exists.** `docs/repo-layout.md` lists every KEEP row above (path and why) and links the v3 arch headings in `arch_refs`; `grep -c '^|' docs/repo-layout.md` is at least 15. Fails on master (file absent).
 7. **The app still boots.** Given `.env` built from `.env.example`, when `docker compose up -d --wait` runs, then `curl -fsS localhost:${API_HOST_PORT:-8000}/healthz` and `/readyz` both return 200, `docker compose ps --services` lists no `frontend`, and `docker compose down -v` exits 0. `bash tests/compose/check_compose.sh` passes (CI job `compose`).
 8. **Kept tests pass.** `cd backend && poetry run pytest -m "not integration"` passes with no test importing a deleted module (covered by check 4) and coverage no lower than the floor in `backend/pyproject.toml`.
+
+## Deviations
+- `voyageai` was removed from `backend/pyproject.toml` and both lock files (Keshav approved 2026-12-21). `pillow` 13.0.0, pulled in only by `voyageai`, has CVE-2026-137940 with no fixed version, so pip-audit failed the PR. E1-T5 re-adds `voyageai` and its `voyageai.*` mypy override and must handle that CVE.
