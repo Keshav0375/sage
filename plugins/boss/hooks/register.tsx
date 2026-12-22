@@ -18,7 +18,7 @@ import {
 import type { Workflow, AgentRec, StepStatus } from './workflow.ts'
 import { computeKpis } from './kpi.ts'
 import { cardFor, cardText, overviewCard, costCard, workersCard, policyCard, failuresCard, workflowCard, CARD_KINDS } from './cards.ts'
-import { pluginUses, activity, spark, activitySvg } from './live.ts'
+import { pluginOf, pluginUses, activity, spark, activitySvg } from './live.ts'
 import { frontmatter, parseMarketplace, renderCatalog } from './catalog.ts'
 import type { PluginListing } from './catalog.ts'
 import { renderBoard } from './registry.ts'
@@ -32,7 +32,7 @@ import { loadRegistry, projectCard, ticketPath, contextFor, runsText, ledgerSpaw
 const PANE = 'boss-board'
 const KPI_TOOL = 'mcp__boss__kpi'
 
-const bandAtom = atom({ plugin: 'boss', key: 'band' } as const, null as BossBand | null, { shape: 'band-1' })
+const bandAtom = atom({ plugin: 'boss', key: 'band' } as const, null as BossBand | null, { shape: 'band-2' })
 const cardsAtom = atom({ plugin: 'boss', key: 'cards' } as const, {} as Record<string, BossCard>, { shape: 'cards-1' })
 const boardAtom = atom({ plugin: 'boss', key: 'board' } as const, null as BossBoard | null, { shape: 'board-1' })
 const liveAtom = atom({ plugin: 'boss', key: 'live' } as const, null as BossLive | null, { shape: 'live-1' })
@@ -209,7 +209,10 @@ async function refreshBand($) {
   if (!wf || !S.policy) return update($, bandAtom, () => null)
   const list = Object.values(wf.agents)
   const step = wf.steps.find((s) => s.status === 'running') ?? wf.steps.find((s) => s.status === 'pending')
-  const band: BossBand = { workflow: wf.id, goal: wf.goal, step: step?.id, status: wf.status, running: list.filter((a) => a.status === 'running').length, agents: list.length, usd: wf.usd, cap: S.policy.budgets.workflow_usd }
+  const running = list.filter((a) => a.status === 'running')
+  // The plugin doing the work now: the newest running agent's, else the step owner's.
+  const plugin = pluginOf(running.sort((a, b) => b.started - a.started)[0]?.type ?? step?.owner)
+  const band: BossBand = { goal: wf.goal, step: step?.title ?? step?.id, plugin, status: wf.status, running: running.length }
   return update($, bandAtom, () => band)
 }
 
@@ -1021,18 +1024,16 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const band = await read($, bandAtom)
     if (!band || e.props.hasSurvey) return next(e)
-    const { Box, Text } = $.ui.resolve(e)
-    const share = band.cap ? band.usd / band.cap : 0
+    const { Box, Button, Text } = $.ui.resolve(e)
     const limit = (await read($, liveAtom))?.limits.find((l) => l.kind === 'five_hour')
     return (
       <Box flexDirection="row" gap={1}>
         <Text color="claude">◆ boss</Text>
-        <Text dimColor wrap="truncate-end">{band.workflow}</Text>
-        <Text>{band.status === 'waiting_user' ? 'waiting on you' : band.step ? `step ${band.step}` : band.status}</Text>
-        <Text dimColor>{band.running}/{band.agents} agents</Text>
-        <Text color={share >= 0.8 ? 'error' : share >= 0.5 ? 'warning' : 'success'}>{money(band.usd)} / ${band.cap}</Text>
-        {limit ? <Text color={levelTone(limit.percent / 100)}>session {Math.round(limit.percent)}%</Text> : null}
-        <Text dimColor>· ask "show the help card"</Text>
+        {band.plugin ? <Text bold>{band.plugin}</Text> : null}
+        <Text wrap="truncate-end">{band.status === 'waiting_user' ? 'waiting on you' : band.step ?? band.status}</Text>
+        <Text dimColor>{band.running} {band.running === 1 ? 'agent' : 'agents'} running</Text>
+        {limit ? <Text color={levelTone(limit.percent / 100)}>session limit {Math.round(limit.percent)}%</Text> : null}
+        <Button key="board" label="Board" onPress={async () => { await refreshBoard($); await $.ui.open({ id: PANE, title: 'Sage board' }) }} />
       </Box>
     )
   })
