@@ -90,3 +90,8 @@ Changed from part B: 3j is no longer called weak, because test_cached_principal_
 
 ## Confirmation
 Checker a467bf96f7b423d8b (made none of the parts), report epic-review-confirm.md. On the first version it confirmed 25 of 26 rows and all findings, and refuted 10b, which was DEFERRED. This version takes its ruling (10b NOT MET) and adds the gap on row 12 to finding 4; findings after 1 moved down by one number.
+
+## Update after the review (2026-12-24, by the boss)
+- Row 9b is now MET: PR #472 (2f68949) calls rollback inside the query loop of test_flip_no_downtime. GREEN by a66bb65e514164bd5 at 3509efd, whose files equal master 2f68949. Finding 6, first bullet, is fixed in the same PR.
+- Tests there: unit 589, integration 127, 0 failed, 0 skipped.
+- Final count: MET 22, DEFERRED 3, NOT MET 1 (10b, waits for E5-T10, issue #409).

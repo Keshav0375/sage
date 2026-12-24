@@ -4,11 +4,11 @@ title: "RAG core: schema, RLS, identity, retrieval, gate, cache"
 phase: 1
 phase_name: "Walking skeleton"
 repo: "FinAdvisor"
-status: "todo"
+status: "review"
 depends_on: ["E0"]
 arch_refs: ["deep-dive/05-data-model-and-storage.md#53-tables", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#516-failure-modes-and-done-checks", "deep-dive/12-ai-system.md#1211-confidence-gate-d7", "deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "decision-logs.md#adr-049"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":356,"id":7043431140,"node_id":"I_kwDOSfd6OM8AAAABo9I65A","url":"https://github.com/Keshav0375/FinAdvisor/issues/356"}
-updated: "2026-12-15"
+updated: "2026-12-24"
 ---
 ## Goal
 Lane L-RAG: a tenant-isolated, bitemporal Postgres store with hybrid retrieval, rerank, a fitted confidence gate and an exact answer cache, behind Cognito-verified identity.
