@@ -22,7 +22,7 @@ Single deployable, modular monolith; DB login role `fa_app` (D13). Module names 
 - **`auth` / `principal`**: verify iss, aud, `token_use`, exp against cached JWKS (keep last good keys 1 h on fetch failure); read `custom:tenant_id`; load role, tier and jurisdictions from `users` (`custom:role` never authorizes); `home_cell` must equal `use1-a` else 421 (D21, D27).
 - **`chat_pipeline`**: retrieve-first fixed workflow as async functions with per-stage timeouts, no tool loop on the default path; `AGENTIC_FOLLOWUP` (max 2 extra rounds) is a flagged exploratory arm (D1, 12.2).
 - **`guard_in` / `guard_out`**: size cap, Presidio, injection heuristics, spotlighted results, output verifiers (citation, numeric, as-of), PII-out scan (D6, 12.7).
-- **`Retriever`**: hybrid SQL (HNSW + FTS, RRF k=60) under RLS with `as_of` hard filter, then rerank-3-lite top 6, confidence gate and parent expansion (D7, D12, D13).
+- **`Retriever`**: hybrid SQL (HNSW + FTS, RRF k=60, parent text included) under RLS with `as_of` hard filter, then rerank-3-lite top 6 and confidence gate (D7, D12, D13).
 - **`llm_gateway`**: `LLMGateway.stream(GatewayRequest)`; Anthropic adapter live, Bedrock stub flag off; budget guard ($25 hard stop), concurrency slot (8 in flight, 2 s queue), breaker (5 fails / 30 s), tier degrade, two `cache_control` breakpoints, cassette record/replay (D2, D4, D9, D24).
 - **`events`**: transactional outbox writer in the same transaction as the business write; ids and hashes only (D28, 06.4).
 - **Admin, escalation, quarantine endpoints**: TBD (not in decision-v3).

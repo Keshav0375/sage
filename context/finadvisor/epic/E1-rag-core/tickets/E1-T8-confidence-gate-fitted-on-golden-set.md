@@ -4,7 +4,7 @@ title: "Add confidence gate with thresholds fitted on the golden set"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"
-status: "review"
+status: "done"
 depends_on: ["E1-T7","E5-T3"]
 arch_refs: ["deep-dive/12-ai-system.md#1211-confidence-gate-d7","deep-dive/12-ai-system.md#1210-config-keys-names-proposed-values-from-the-decision","deep-dive/12-ai-system.md#1213-done-checks"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":409,"id":7043487775,"node_id":"I_kwDOSfd6OM8AAAABo9MYHw","url":"https://github.com/Keshav0375/FinAdvisor/issues/409"}
@@ -26,7 +26,7 @@ Build:
 
 Out of scope: building the golden set (E5), the numeric gate (E6), refusal SSE mapping (E2-T4).
 
-From E1 close (2026-12-24): the real-golden-set criterion below (issue #409) is met in E5-T10, not in E5-T3: the verified set is merged by E5-T5. Until then the committed thresholds are a demo fit (`demo_set: true`).
+From E1 close (2026-12-24): the real-golden-set criterion below (issue #409) is met in E5-T10, not in E5-T3: the verified set is merged by E5-T5. Until then the committed thresholds are a demo fit (`demo_set: true`). E1-T8 does not block E5-T10: its other criteria are done, and issue #409 stays open until E5-T10 closes it.
 
 ## Acceptance criteria
 - [ ] Given passages with top score below `GATE_SCORE_MIN`, or a gap below `GATE_GAP_MIN`, when gated, then `answer=False` with reason `LOW_CONFIDENCE`; above both, `answer=True`: `backend/tests/unit/test_gate.py::test_refuse_and_answer_cases`.

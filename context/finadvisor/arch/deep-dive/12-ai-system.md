@@ -33,7 +33,7 @@ Fixed retrieve-first workflow as plain async functions; no tool loop on the defa
 | 5 | answer-cache lookup in parallel with query embed (voyage-4, `input_type=query`) | 10 / 30 cache; 130 / 350 embed | hit: re-verify, stream stored answer, skip 6-12; Voyage 429/5xx or transport error: 3 calls in total (`VOYAGE_MAX_ATTEMPTS`), backoff 100 ms doubling with jitter (`VOYAGE_BACKOFF_MS`), all inside the 350 ms limit (`EMBED_QUERY_TIMEOUT_MS`; ASSUMPTION, S-V1), then FTS-only with `retrieval_degraded` |
 | 6 | hybrid SQL (HNSW + FTS, RRF k=60, as_of, RLS) top 30 | 40 / 150 (stage p95 < 600) | statement timeout 400 ms: FTS leg only; both time out: the retriever raises and the chat caller maps it to 503; a wrong embed length (`EmbedDimMismatch`) is not caught by the retriever and does not degrade to FTS |
 | 7 | rerank-3-lite on 30 candidates, keep 6 | 250 / 600 (p95 < 700) | timeout 700 ms or 429/5xx: keep RRF order, `retrieval_degraded` |
-| 8 | confidence gate + parent expansion + staleness check | 20 / 50 | gate fail: `refusal NO_FIRM_DOCUMENTATION`, $0 LLM, skip 9-12 |
+| 8 | confidence gate + staleness check | 20 / 50 | gate fail: `refusal NO_FIRM_DOCUMENTATION`, $0 LLM, skip 9-12 |
 | 9 | `llm_gateway`: budget guard, concurrency slot (max 8 in flight, 2 s queue), breaker | 2 / 10 | month-to-date ledger >= $25: retrieval-only response; queue full: 429 `BUSY` |
 | 10 | Sonnet 5.5 stream, time to first text delta | 700 / 1800 (UNCONFIRMED) | 12.4 |
 | 11 | sentence gating (first sentence buffered until citation + verifier pass) | 350 / 700 | sentinel in first 24 chars: `refusal INSUFFICIENT_CONTEXT` |
