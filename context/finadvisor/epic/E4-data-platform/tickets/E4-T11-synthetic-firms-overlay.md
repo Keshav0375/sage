@@ -24,6 +24,8 @@ If the Batch API is unavailable, a deterministic template generator produces the
 
 Out of scope: Cognito user creation (E7), leak-matrix SQL (E1-T3), eval golden set (E5).
 
+From E1: open question: the seed runs as `fa_owner`, FORCE RLS binds it, and `fa_owner` has no policy on `tenants` or `users` (migration 0003); which policy or other step lets the seed insert?
+
 ## Acceptance criteria
 - [ ] Given the committed corpus, then each of the 3 firms has exactly one manual, one fee schedule and one product shelf, each marked synthetic, each with `tier_required` and `jurisdiction` set (`backend/tests/ingest/test_synthetic_firms.py::test_three_docs_per_firm`).
 - [ ] Given the honeytokens, then each appears in exactly one firm's documents and in no public document (`test_synthetic_firms.py::test_honeytokens_unique_to_firm`).

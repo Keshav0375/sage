@@ -24,3 +24,22 @@ pgvector iterative scan flags; cache write multiplier and Sonnet 5.5 thinking-to
 - env-admin IAM tag condition: restricting env-admin to env-tagged resources not decided; open.
 
 Source: proposal B "UNCONFIRMED list", `memory/workflows/wf-20261213-1421-3a8e/proposals/B-production.md`.
+
+### 10.3 Open after E1
+
+| Question | Why it matters | Owner ticket |
+|---|---|---|
+| Should text search use an OR query or keywords instead of the current `websearch_to_tsquery`? (measure on the golden set) | a whole question must match all its words, so the FTS leg, also the only leg when degraded, can return nothing | E5-T10 |
+| Should the gate accept with no score check while Voyage rerank is down? | weak retrieval can reach the LLM | E5-T10 |
+| Should one parent be limited among the 6 rerank places? | children of one parent can fill several places with the same parent text | E5-T10 |
+| What if `doc_version` is later than `as_of`? | the citation can name a version that did not exist on that date | E2-T4 (E6-T1 re-reads by `doc_version`) |
+| When does `fa_worker` get INSERT on `ingest_jobs` and `outbox`? | it has SELECT and UPDATE only, so it cannot create jobs or events | E4-T2 |
+| When does `fa_worker` get INSERT on `quarantine_items`? | it has SELECT and UPDATE only, so it cannot quarantine | E4-T8 |
+| When does `fa_worker` get SELECT on `erasure_ledger`? | it can write the ledger but cannot read it back | E4-T10 |
+| Which policy lets `fa_owner` seed under FORCE RLS? | a data migration runs as `fa_owner` and needs its own policy | E4-T11 |
+| How is role creation run on RDS? | migration 0003 must run as an admin with CREATEROLE that owns the database | E7-T5 |
+| Should a client `X-Request-Id` be checked for length and format? | it goes to each log line and back in the response header with no check | E8-T8 |
+| Should the handlers in `src/main.py` stop logging exception text? | they log `str(exc)` and tracebacks; driver messages can hold values (`hide_parameters` hides only bound parameters) | E8-T8 (E2-T4 for its own route) |
+| Should `LANGFUSE_HOST` get the https and userinfo check of the other URLs? | it has no check, and the Langfuse keys are sent to that host | E2-T8 |
+| How should the static `valid_range @>` guard cover what it misses? | it misses comma joins, built strings, quoted names and files outside `src/retrieval`, and a predicate in a comment counts as present | E6-T1 (it adds the next chunk re-read SQL) |
+| Should `refetch_cited_chunks` key chunks by tenant and id? (theoretical) | the primary key is `(tenant_id, id)`, so the same UUID in the own and the public tenant would check the wrong row | E6-T1 |

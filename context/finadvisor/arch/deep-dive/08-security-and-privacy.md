@@ -21,8 +21,8 @@ Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049. 
 ### 8.2 Authentication and identity (D21, ADR-042)
 
 1. One Cognito user pool. Users are admin-created (no self sign-up). Immutable custom attributes `custom:tenant_id` and `custom:role` (`advisor`, `compliance`, `admin`, mirrored to `users.role`, [05](05-data-model-and-storage.md)). The app client is created or updated in the `edge` stack because its callback URLs need the CloudFront domain ([14.4](14-delivery-workflows.md#144-environments-and-iac)). Managed login with Authorization-code + PKCE; the SPA holds no client secret.
-2. The `api` verifies `iss`, `aud`, `token_use`, `exp` and signature against a cached JWKS (https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-token.html). Kong does not verify JWTs (D21). The cache has a refresh on unknown `kid`.
-3. Middleware reads `custom:tenant_id`, maps `sub` to `users.idp_sub`, loads tier, jurisdictions and role from `users` (short cache; the TTL bounds revocation), compares `tenants.home_cell` with `use1-a` (421 on mismatch, D27), then sets transaction-local settings ([05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security)). Tokens carry identity only; entitlements come from the DB.
+2. The `api` verifies `iss`, `aud`, `token_use`, `exp` (required, no leeway; `iat` is not checked) and signature against a cached JWKS (https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-token.html). Kong does not verify JWTs (D21). The cache has a refresh on unknown `kid`.
+3. Middleware reads `custom:tenant_id`, maps `sub` to `users.idp_sub`, loads tier, jurisdictions and role from `users` (short cache; the TTL bounds revocation; `custom:role` never authorizes), compares `tenants.home_cell` with `use1-a` (421 on mismatch, D27), then sets transaction-local settings ([05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security)). Tokens carry identity only; entitlements come from the DB.
 4. Unknown tenant or user is `UNAUTHENTICATED`; no tenant-discovery endpoint exists in v3 (single pool, claim-based).
 5. No multi-login and no identity merge in v3 (D27). The claim name and "same email in two tenants" are checked in spike S-C2; the answer does not change v3 (one firm per user).
 6. Kong strips client-supplied identity headers (`X-User-Id`, `X-Tenant-Id`, any `X-Forwarded-User`); the api never reads them.
@@ -65,10 +65,10 @@ KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureStrin
 | Startup with a superuser, BYPASSRLS or owner role, or a table without FORCE RLS | startup and `/readyz` assertions refuse to run ([05](05-data-model-and-storage.md)) |
 | Settings leaking across pooled requests | transaction-local `set_config(..., true)`; no `SET ROLE`; unset raises (fail closed) |
 | Advisor raises own tier or role | `users` UPDATE by `admin` only; `tenant_id` immutable; leak-matrix case |
-| Cached answer across tenants, tiers or after an ACL change | `answer_cache` key carries tenant, tier set, `acl_version`, `corpus_epoch`, `as_of`, `embed_gen`, `prompt_version`, model; hit re-verifies under RLS (D8, ADR-048); purge on erase |
-| Wrong cell | principal returns 421 before any DB read (D27) |
+| Cached answer across tenants, tiers or after an ACL change | `answer_cache` key carries tenant, tier set, jurisdictions, `acl_version`, `corpus_epoch` of the own and of the public tenant, `as_of`, `embed_gen`, `prompt_version`, model (no conversation history); hit re-verifies under RLS (D8, ADR-048); purge on erase |
+| Wrong cell | principal returns 421; the tenant lookup is the only query before it, no content query (D27) |
 | SECURITY DEFINER abuse | only `erase_subject()`; CI fails on any other |
-| PII in logs and traces | JSON logs with `trace_id`, `request_id`, `tenant_id`, `user_hash`, `event`, `error_code`; no bodies, queries, prompts, exception text; SQL parameter capture off; Langfuse `capture_input`/`capture_output` off on sensitive spans and `mask_otel_spans` ([09](09-observability.md#91-tracing)) |
+| PII in logs and traces | JSON logs with `trace_id`, `request_id`, `tenant_id`, `user_hash`, `event`, `error_code`; no bodies, queries, prompts, exception text; SQL parameter capture off; Langfuse `capture_input`/`capture_output` off on sensitive spans and `mask_otel_spans` ([09](09-observability.md#91-tracing)); `user_hash` is SHA-256 of `users.id`, first 16 hex characters, unsalted |
 | Tokens or bodies in gateway logs | Kong access log whitelist (no `Authorization`, bodies or query strings); rate-limit key is `sha256` of the client IP or token, never the raw token |
 | Athena or gold bypass of RLS | gold tables hold counts, hashes and redacted fields only; the dbt role has no access to Postgres; workgroup scan cap 1 GB |
 | Tampered or poisoned ingest | bronze immutable with sha256; quarantine path (8.6) |
@@ -93,7 +93,7 @@ Presidio "may not find all" PII (r5b-A3); DE/FR recall is unmeasured and the cor
 
 ### 8.8 Role policy and licence footers
 
-Application roles come from Cognito `custom:role` and `users.role`: `advisor` (answer, citations, own conversations), `compliance` (advisor rights plus the quarantine summary, never raw quarantined text), `admin` (user and tier administration through the API, no answer tools). Because the default path has no tools (D1), the v2 role x tool matrix reduces to role x endpoint x output field, kept as data in the api and tested by a generated matrix test (ASSUMPTION: the v2 `policy.py` idea carries; the table is set in the tickets).
+Application roles come from `users.role` (`custom:role` never authorizes): `advisor` (answer, citations, own conversations), `compliance` (advisor rights plus the quarantine summary, never raw quarantined text), `admin` (user and tier administration through the API, no answer tools). Because the default path has no tools (D1), the v2 role x tool matrix reduces to role x endpoint x output field, kept as data in the api and tested by a generated matrix test (ASSUMPTION: the v2 `policy.py` idea carries; the table is set in the tickets).
 
 Licence footers carried from v2 (not cloud-specific; ADR-036 licence part is not superseded): the footer is built from the document's `licence_class` and a missing footer blocks release. Classes in the public corpus (D10): `us_gov` (eCFR, S2: unofficial compilation, not authentic), `eu_consolidated_ccby`, `esma_transformed`, `ogl` (wording in the v2 text, ADR-026; `ogl_fca`, `publisher` and `private_demo` classes are dropped: FCA is not a source, R3). Source terms: FINRA terms forbid bulk copy (source dropped).
 
@@ -120,7 +120,7 @@ Config keys (typed `Settings`, no secret defaults; values set in the owning tick
 | `waf_enabled` (Terraform var; env `WAF_ENABLED`) | WAF on CloudFront, default on (D22) |
 | `rate_limit_per_min`, `request_max_bytes` | Kong rate and size limits (values in [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9)) |
 | `home_cell` | `use1-a`; 421 on mismatch (D27) |
-| `cognito_issuer`, `cognito_audience`, `jwks_refresh_s` | JWT verification (8.2) |
+| `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `COGNITO_REGION`, `COGNITO_JWKS_URL`; `JWKS_CACHE_TTL_S`, `JWKS_STALE_TTL_S`, `JWKS_REFRESH_COOLDOWN_S`, `JWKS_TIMEOUT_S`, `JWKS_FETCH_ATTEMPTS`, `JWKS_RETRY_BACKOFF_S`; `PRINCIPAL_CACHE_TTL_S`, `PRINCIPAL_CACHE_MAX_ENTRIES` | JWT verification (8.2) |
 | `presidio_fail_mode` | `closed` for input and ingest (8.6) |
 | `llm_monthly_hard_stop_usd` (env `LLM_MONTHLY_HARD_STOP_USD`) | 25 (D24) |
 | `model_retirement_days` | CI check window (8.1) |
@@ -129,11 +129,11 @@ Failure modes:
 
 | Failure | Behaviour |
 |---|---|
-| JWKS fetch fails | keep last good keys 1 h, then 401 |
+| JWKS fetch fails | keep last good keys 1 h, then 503 (no usable JWKS is not a 401) |
 | Presidio error on input | reject `GUARD_ERROR` (fail closed) |
 | Ingest scan hit | version `quarantined`, bytes to `quarantine/`, no chunk written |
 | Startup finds superuser, BYPASSRLS, owner role or a table without FORCE RLS | api refuses to start; `/readyz` red |
-| Wrong cell | 421 before any DB read |
+| Wrong cell | 421; the tenant lookup is the only query before it, no content query |
 | SSM parameter missing | task fails to start; `env-up` auto `env-down` |
 | Honeytoken from another firm appears in an answer | release gate fails |
 

@@ -25,6 +25,8 @@ Generation is a pure function of an injected LLM client so tests run with a stub
 
 Out of scope: human verification (E5-T4/T5), the committed 400-item set itself (produced when the workflow is run and the verified PR merges).
 
+From E1: the gate fit on the real golden set is a criterion of E5-T10, not of this ticket, because the verified set is merged by E5-T5, which depends on this ticket.
+
 ## Acceptance criteria
 - [ ] Given a fixture set of 400 items in 80 clusters, when `eval golden validate` runs, then exit 0 (`backend/tests/eval/test_golden_validator.py::test_valid_set_passes`).
 - [ ] Given 79 clusters, or a cluster with 6 items, or a jurisdiction slice with 29 items, or an item with neither spans nor unanswerable flag, when validated, then exit non-zero naming the rule (`test_golden_validator.py::test_rejects_each_violation`, parametrised).

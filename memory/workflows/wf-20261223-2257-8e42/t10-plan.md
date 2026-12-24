@@ -11,8 +11,8 @@ R = context/.runtime/builder/finadvisor/E1-T10
 | E re-check | runner a526a874969ef2d24, code-reviewer a3f1db9ed059937ef, security af224330611477eda, warden a280181bfe4ce37ae | six reports in R on 9fa3233: GREEN + 5 PASS | done |
 
 ## Verify turn (MAIN on 9fa3233, master 3dbbf08)
-| step | worker | inputs | output | done-when | state |
-|---|---|---|---|---|---|
-| F verify | builder:verifier | ticket, six reports, diff, rulings (1)(2) | R/verdict.md | GREEN/RED for 9fa3233 | running |
-| G ship (GREEN only) | builder:brancher mode=ship | verdict.md | PR into master, W/turn-T10.md | PR open, MAIN detached | todo |
-| H land | builder:runner | PR url | merged, #388 closed, card Closed, ticket done | MERGED | todo |
+| step | worker | output | state |
+|---|---|---|---|
+| F verify | builder:verifier aa09ce313850c7d34 | R/verdict.md GREEN | done |
+| G ship | builder:brancher ae2ec1e2f8c97c913 | PR #471, W/turn-T10.md TURN FREE | done |
+| H land | builder:runner ae0f4db0e5e825358 | merged 64156f7, #388 closed, card Closed, ticket done | done |

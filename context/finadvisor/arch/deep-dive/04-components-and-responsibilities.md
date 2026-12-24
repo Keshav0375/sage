@@ -19,7 +19,7 @@ Runtime shape (D18, ADR-040): one Python image with entrypoints `api` and `worke
 
 ### 4.5 api modules (container `api`)
 Single deployable, modular monolith; DB login role `fa_app` (D13). Module names follow 12.1.
-- **`auth` / `principal`**: verify iss, aud, `token_use`, exp against cached JWKS (keep last good keys 1 h on fetch failure); read `custom:tenant_id` and `custom:role`; load tier and jurisdictions from the DB; `home_cell` must equal `use1-a` else 421 (D21, D27).
+- **`auth` / `principal`**: verify iss, aud, `token_use`, exp against cached JWKS (keep last good keys 1 h on fetch failure); read `custom:tenant_id`; load role, tier and jurisdictions from `users` (`custom:role` never authorizes); `home_cell` must equal `use1-a` else 421 (D21, D27).
 - **`chat_pipeline`**: retrieve-first fixed workflow as async functions with per-stage timeouts, no tool loop on the default path; `AGENTIC_FOLLOWUP` (max 2 extra rounds) is a flagged exploratory arm (D1, 12.2).
 - **`guard_in` / `guard_out`**: size cap, Presidio, injection heuristics, spotlighted results, output verifiers (citation, numeric, as-of), PII-out scan (D6, 12.7).
 - **`Retriever`**: hybrid SQL (HNSW + FTS, RRF k=60) under RLS with `as_of` hard filter, then rerank-3-lite top 6, confidence gate and parent expansion (D7, D12, D13).

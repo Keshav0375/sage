@@ -21,13 +21,18 @@ Why: "skeleton ships S2 (eCFR Part 275, committed)" (05 5.6, D10) and "Ingest of
 Build in `backend/src/ingest/`:
 1. `corpus/s2_ecfr_part275.xml` (or the eCFR download, gzip, committed with its fetch date and licence note) and `ecfr.py`: parse into sections with `section_path`.
 2. `chunker.py`: chunk <= `CHUNK_MAX_TOKENS` (512) with section path; no contextual prefix here (arm A3 only, later).
-3. `run.py` (`python -m ingest run --source s2`): claim an `ingest_jobs` row (`queued` -> `running`), bronze write by sha256 (full bronze/silver layer logic arrives in T3; this ticket may write the raw bytes with a thin local function T3 replaces), embed via the E1-T5 client (cache check on `sha256(chunk)+model`), then one publish transaction: documents, `document_versions`, chunks, state `done`, `outbox` row `IngestPublished` (ids and hashes only). The publish tx uses the range merge and bumps `corpus_epoch` last as built in E1-T2.
+3. `run.py` (`python -m ingest run --source s2`): claim an `ingest_jobs` row (`queued` -> `running`), bronze write by sha256 (full bronze/silver layer logic arrives in T3; this ticket may write the raw bytes with a thin local function T3 replaces), embed via the E1-T5 client (cache check on `sha256(chunk)+model`), then one publish transaction: documents, `document_versions`, chunks, state `done`, `outbox` row `IngestPublished` (ids and hashes only). E1-T2 built only the constraints: this ticket writes the publish and range-merge code (deep-dive 05-1 5.13). The publish tx closes old rows, inserts new rows, flips status and bumps `corpus_epoch` last.
 4. Runs as role `fa_worker`; tenant scope `public`; `document.licence_class` and `attribution_text` are set for S2.
 
 Out of scope: connector protocol and HTTP base (T3), relay (T7), quarantine (T8), synthetic firms (T11).
+
+From E1: open question: `fa_worker` has only SELECT and UPDATE on `ingest_jobs` and `outbox` (migration 0003), and this ticket writes rows to both; does a new migration here grant INSERT?
 
 ## Acceptance criteria
 - [ ] Given the committed S2 file on a migrated DB, when `ingest run --source s2` finishes, then every chunk has <= 512 tokens, `embed_gen` = 1, the `ingest_jobs` row is `done` and one `outbox` row `IngestPublished` exists (`backend/tests/integration/test_ingest_s2.py::test_s2_ingest_end_state`).
 - [ ] Given a second run on identical bytes, then no new rows are written and the embed client is called 0 times (`test_ingest_s2.py::test_identical_bytes_noop`).
 - [ ] Given a failure after chunking and before commit (injected), then no chunk, no outbox row and no `corpus_epoch` change exist (`test_ingest_s2.py::test_publish_is_one_transaction`).
 - [ ] Given the `outbox` payload, then it contains only ids and hashes (no chunk text), validated against the event schema from T7 once present, else asserted by key allow-list (`test_ingest_s2.py::test_outbox_payload_no_text`).
+- [ ] Given a changed second version, then the old ranges are closed and new rows are inserted; given A-B-A text, then A has two disjoint rows (`test_ingest_s2.py::test_range_merge_changed_version`).
+- [ ] Given the same `version_key` with different bytes, then the old `system_range` is closed and a new row with the same `valid_range` is inserted (`test_ingest_s2.py::test_silent_edit_closes_system_range`).
+- [ ] Given an empty database and a filled embedding cache, when the file is rebuilt, then the embed API is called only for cache misses (`test_ingest_s2.py::test_rebuild_embeds_only_misses`).

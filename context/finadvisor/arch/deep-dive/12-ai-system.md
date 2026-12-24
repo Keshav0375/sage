@@ -9,9 +9,9 @@ Records D1-D9 of `library/research/r5/decision-v3.md` and ADR-043, ADR-044, ADR-
 |---|---|---|
 | `chat_pipeline` | `api` container, async functions | `answer(principal, question, idempotency_key) -> AsyncIterator[SseEvent]`; one function per stage, each with its own timeout (12.2) |
 | `guard_in` / `guard_out` | in-app (12.7) | `check_input(text) -> GuardResult`, `verify_sentence(sentence, citations, retrieved) -> VerifyResult` |
-| `Retriever` | `api`, SQL in [05-1](05-1-rls-indexes-versioning-and-deletion.md) | `retrieve(principal, query, as_of) -> list[Passage]` (chunk_id, doc_version, section_path, text, rrf, rerank_score) |
+| `Retriever` | `api`, SQL in [05-1](05-1-rls-indexes-versioning-and-deletion.md) | `retrieve(principal, query, as_of) -> RetrievalResult` (passages: list[Passage], degraded); `Passage`: chunk_id, doc_version, section_path, text, rrf, rerank_score, parent_id, retrieval_degraded |
 | `llm_gateway` | `api`, in-process | `LLMGateway.stream(GatewayRequest) -> AsyncIterator[GatewayEvent]`; adapters: `anthropic` (live), `bedrock` (stub, flag off) |
-| `answer_cache` | Postgres table | `get(key)`, `put(key, answer, citations)`; hit re-verifies (12.6) |
+| `answer_cache` | Postgres table | `get(session, key) -> CachedAnswer \| None`, `put(session, key, answer, citations, source_document_ids, status, *, ttl_s)` (writes only when status is `complete`); hit re-verifies (12.6) |
 | Voyage client | `api` | `embed(texts, input_type)`, `rerank(query, docs)`; direct egress, not through Kong |
 
 Frozen gateway fields (D26; the field list is derived from 12.2, 12.4 and 12.8, every field not named there is ASSUMPTION):
@@ -30,8 +30,8 @@ Fixed retrieve-first workflow as plain async functions; no tool loop on the defa
 | 2 | JWT verify (cached JWKS) + principal (tenant, role, tiers, home_cell) | 5 / 15 | 401; wrong cell 421; JWKS fetch fails: keep last good keys 1 h |
 | 3 | Insert `turn_events` seq 0 (`ON CONFLICT DO NOTHING` on Idempotency-Key) | 20 / 60 | duplicate replays stored result; DB down: 503 `UNAVAILABLE` |
 | 4 | `guard_in` (size cap, Presidio, injection heuristics, as_of resolve) | 40 / 90 | Presidio error: reject `GUARD_ERROR` (fail closed); heuristic hit: refusal `POLICY`, $0 LLM |
-| 5 | answer-cache lookup in parallel with query embed (voyage-4, `input_type=query`) | 10 / 30 cache; 130 / 350 embed | hit: re-verify, stream stored answer, skip 6-12; Voyage 429/5xx: retry once (200 ms jitter), then FTS-only with `retrieval_degraded` |
-| 6 | hybrid SQL (HNSW + FTS, RRF k=60, as_of, RLS) top 30 | 40 / 150 (stage p95 < 600) | statement timeout 400 ms: FTS leg only; both fail: 503 |
+| 5 | answer-cache lookup in parallel with query embed (voyage-4, `input_type=query`) | 10 / 30 cache; 130 / 350 embed | hit: re-verify, stream stored answer, skip 6-12; Voyage 429/5xx or transport error: 3 calls in total (`VOYAGE_MAX_ATTEMPTS`), backoff 100 ms doubling with jitter (`VOYAGE_BACKOFF_MS`), all inside the 350 ms limit (`EMBED_QUERY_TIMEOUT_MS`; ASSUMPTION, S-V1), then FTS-only with `retrieval_degraded` |
+| 6 | hybrid SQL (HNSW + FTS, RRF k=60, as_of, RLS) top 30 | 40 / 150 (stage p95 < 600) | statement timeout 400 ms: FTS leg only; both time out: the retriever raises and the chat caller maps it to 503; a wrong embed length (`EmbedDimMismatch`) is not caught by the retriever and does not degrade to FTS |
 | 7 | rerank-3-lite on 30 candidates, keep 6 | 250 / 600 (p95 < 700) | timeout 700 ms or 429/5xx: keep RRF order, `retrieval_degraded` |
 | 8 | confidence gate + parent expansion + staleness check | 20 / 50 | gate fail: `refusal NO_FIRM_DOCUMENTATION`, $0 LLM, skip 9-12 |
 | 9 | `llm_gateway`: budget guard, concurrency slot (max 8 in flight, 2 s queue), breaker | 2 / 10 | month-to-date ledger >= $25: retrieval-only response; queue full: 429 `BUSY` |
@@ -96,7 +96,7 @@ A failed sentence is dropped and counted (`verifier_fail`); the final event carr
 | Cache | Store | Key / layout | TTL | Notes |
 |---|---|---|---|---|
 | Prompt cache | Anthropic | breakpoint 1 = static system (cross-user); breakpoint 2 = end of compacted history (per session); results after both | 5 min (ephemeral) | min 512 tokens, read 0.05x (r5-Q1); write multiplier UNCONFIRMED; hit rate depends on traffic inside 5 min; explicit `cache_control` keeps the Bedrock route possible (r5b-A3) |
-| Answer cache | Postgres table `answer_cache` (exact only) | `sha256(normalized redacted question, tenant, tier set, acl_version, corpus_epoch of the user's tenant and of the public tenant, as_of, embed_gen, prompt_version, model)` | 24 h (`ANSWER_CACHE_TTL_S=86400`) | hit re-fetches cited chunks under RLS and re-runs verifiers; turns that failed or were interrupted are not cached; exact-only because semantic caches show ~30% judge mismatch (arXiv 2411.13820); no Valkey/ElastiCache (always-billed node) |
+| Answer cache | Postgres table `answer_cache` (exact only) | `sha256(normalized redacted question, tenant, tier set, jurisdictions, acl_version, corpus_epoch of the user's tenant and of the public tenant, as_of, embed_gen, prompt_version, model)` | 24 h (`ANSWER_CACHE_TTL_S=86400`) | hit re-fetches cited chunks under RLS and re-runs verifiers; turns that failed or were interrupted are not cached; no conversation history in the key, so the cache is only for a turn without history; exact-only because semantic caches show ~30% judge mismatch (arXiv 2411.13820); no Valkey/ElastiCache (always-billed node) |
 | Retrieval cache | none | n/a | n/a | not decided in v3; "to measure" after the first eval run |
 | Embedding cache | S3 bootstrap persist bucket | `sha256(chunk)+model` | none | ingest side only, rebuilds embed misses only ([05](05-data-model-and-storage.md)) |
 
@@ -138,11 +138,13 @@ Frame target: mean <= $0.03 per answered request, so margin ~1.5-2x on the upper
 
 ### 12.10 Config keys (names proposed; values from the decision)
 
-`ANSWER_MODEL=claude-sonnet-5-5`, `DEGRADE_MODEL=claude-haiku-5-5`, `ANSWER_MAX_TOKENS=600`, `ANSWER_CACHE_TTL_S=86400`, `BEDROCK_ENABLED=false`, `AGENTIC_FOLLOWUP=false`, `WAF_ENABLED=true`, `LLM_MONTHLY_HARD_STOP_USD=25`, `LLM_MAX_INFLIGHT=8`, `LLM_QUEUE_WAIT_MS=2000`, `BREAKER_FAILS=5`, `BREAKER_WINDOW_S=30`, `SSE_PING_S=15`, `RRF_K=60`, `HNSW_EF_SEARCH=40`, `RETRIEVAL_TIMEOUT_MS=400` (SQL), `RERANK_TIMEOUT_MS=700`, `GATE_SCORE_MIN` and `GATE_GAP_MIN` (fitted on the golden set, refit when the rerank model changes, 12.11). Secrets (Anthropic, Voyage, Langfuse keys) come from SSM SecureString via ECS `secrets`.
+`ANSWER_MODEL=claude-sonnet-5-5`, `DEGRADE_MODEL=claude-haiku-5-5`, `ANSWER_MAX_TOKENS=600`, `ANSWER_CACHE_TTL_S=86400`, `BEDROCK_ENABLED=false`, `AGENTIC_FOLLOWUP=false`, `WAF_ENABLED=true`, `LLM_MONTHLY_HARD_STOP_USD=25`, `LLM_MAX_INFLIGHT=8`, `LLM_QUEUE_WAIT_MS=2000`, `BREAKER_FAILS=5`, `BREAKER_WINDOW_S=30`, `SSE_PING_S=15`, `RRF_K=60`, `HNSW_EF_SEARCH=40`, `RETRIEVAL_TIMEOUT_MS=400` (SQL), `RERANK_TIMEOUT_MS=700`, `GATE_SCORE_MIN` and `GATE_GAP_MIN` (fitted on the golden set, refit when the rerank model changes, 12.11). Built in E1 (defaults from `backend/src/config.py`): `VOYAGE_API_KEY` (unset), `VOYAGE_BASE_URL=https://api.voyageai.com/v1`, `VOYAGE_MAX_ATTEMPTS=3`, `VOYAGE_BACKOFF_MS=100`, `EMBED_MODEL=voyage-4`, `EMBED_DIM=1024`, `EMBED_BATCH_SIZE=64`, `EMBED_QUERY_TIMEOUT_MS=350`, `EMBED_DOCUMENT_TIMEOUT_S=30`, `PERSIST_BUCKET` (unset), `S3_TIMEOUT_S=5`, `S3_MAX_ATTEMPTS=2`, `RERANK_MODEL=rerank-3-lite`, `RERANK_TOP_N=6`, `HOME_CELL=use1-a`, `RETRIEVAL_LEG_LIMIT=30`, `RETRIEVAL_CANDIDATE_LIMIT=30`; `ANSWER_CACHE_TTL_S`, `RRF_K`, `HNSW_EF_SEARCH`, `RETRIEVAL_TIMEOUT_MS` and `RERANK_TIMEOUT_MS` have the defaults above; unset `GATE_*` keep the committed file. Secrets (Anthropic, Voyage, Langfuse keys) come from SSM SecureString via ECS `secrets`.
 
 ### 12.11 Confidence gate (D7)
 
 Gate = rerank top score + top1-top6 score gap; thresholds fitted on the golden set by ROC at refusal precision >= 0.9, plus the sentinel path (ADR-008 change, r5-Q2). A refusal costs $0 LLM. Drift risk: thresholds shift when the rerank model changes; `eval-run` refits and the release gate checks the fitted values are committed.
+
+As built (E1): reason `LOW_CONFIDENCE` maps to `refusal NO_FIRM_DOCUMENTATION` in E2-T4. No passages refuses. When no passage has a rerank score the gate answers with reason `DEGRADED` and no score check (open, [10.3](10-open-questions.md#103-open-after-e1)); a partly scored result refuses. With fewer than 6 passages the gap uses the last one. Refusal precision counts only items the thresholds decide. Files: `backend/src/retrieval/gate_thresholds.json` (now fitted on a synthetic demo set), `backend/scripts/fit_gate.py` (fit, `--check`), `backend/scripts/check_gate_committed.py` (fitted `rerank_model` = `RERANK_MODEL`).
 
 ### 12.12 Failure modes (summary; per-stage table in 12.2)
 

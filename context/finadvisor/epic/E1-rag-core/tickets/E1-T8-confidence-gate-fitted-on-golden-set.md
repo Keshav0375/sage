@@ -26,6 +26,8 @@ Build:
 
 Out of scope: building the golden set (E5), the numeric gate (E6), refusal SSE mapping (E2-T4).
 
+From E1 close (2026-12-24): the real-golden-set criterion below (issue #409) is met in E5-T10, not in E5-T3: the verified set is merged by E5-T5. Until then the committed thresholds are a demo fit (`demo_set: true`).
+
 ## Acceptance criteria
 - [ ] Given passages with top score below `GATE_SCORE_MIN`, or a gap below `GATE_GAP_MIN`, when gated, then `answer=False` with reason `LOW_CONFIDENCE`; above both, `answer=True`: `backend/tests/unit/test_gate.py::test_refuse_and_answer_cases`.
 - [ ] Given a synthetic golden set with known separable scores, when `fit_gate.py` runs, then the written thresholds give refusal precision >= 0.9 on that set and the file contains `rerank_model` and `fitted_on`: `backend/tests/unit/test_fit_gate.py::test_fit_meets_precision`.

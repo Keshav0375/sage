@@ -18,6 +18,10 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 | DB driver | asyncpg | 0.32 | ADR-049 | https://magicstack.github.io/asyncpg/current/ |
 | Migrations | Alembic, run as `ecs run-task` of the api image (`migrate`) | 1.20 | ADR-040 | https://alembic.sqlalchemy.org/ |
 | Logging | structured JSON logs with trace id, redacted | structlog (as built); pin at implementation | ADR-051 | https://www.structlog.org/ |
+| HTTP client | httpx (Voyage is called over REST, not the `voyageai` package) | 0.28.1 | ADR-046 | https://www.python-httpx.org/ |
+| AWS SDK | boto3 (S3 embedding cache) | 1.45.8 | ADR-046 | https://boto3.amazonaws.com/v1/documentation/api/latest/index.html |
+| AWS mocks (test only) | moto with the `s3` extra | 5.2.7 | ADR-052 | https://docs.getmoto.org/ |
+| Signature checks | cryptography (Ed25519 for the cell directory); imported directly, but only a transitive dependency (not declared in `pyproject.toml`) | 51.0.1 (lockfile) | ADR-049 | https://cryptography.io/ |
 | Frontend | Vite + React 19 + TypeScript SPA on S3 behind CloudFront (OAC) | React 19 (19.3.1 seen in v2 evidence); Vite, TypeScript pin at implementation | ADR-041 | https://vite.dev/ , https://react.dev/ |
 | Frontend tests | vitest, Playwright, eslint, tsc | pin at implementation | ADR-052 | https://vitest.dev/ , https://playwright.dev/ |
 
@@ -63,7 +67,7 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 | Load balancer | ALB, HTTP from CloudFront prefix list + secret header, idle timeout 300 s | managed | ADR-041 | https://docs.aws.amazon.com/elasticloadbalancing/latest/application/ |
 | API gateway | Kong Gateway OSS, DB-less, inbound edge only: strip identity headers, rate limit, size limit, correlation id, no-buffer SSE; no ai-* or Enterprise plugins; does not verify JWTs; not on LLM egress | `kong:3.9.5` (bump from 3.9.4 in E7-T15; S-K1 confirms SSE no-buffer and OSS plugins) | ADR-041 (R4) | https://developer.konghq.com/gateway/ |
 | Identity | Amazon Cognito one user pool, admin-created users, immutable `custom:tenant_id` + `custom:role`, managed login, Authorization-code + PKCE | managed | ADR-042 (D21) | https://docs.aws.amazon.com/cognito/latest/developerguide/ |
-| JWT verify | in api: iss, aud, token_use, exp against cached JWKS | open: JWT library, pin at implementation | ADR-042 | https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html |
+| JWT verify | in api: iss, aud, token_use, exp against cached JWKS | PyJWT with the `crypto` extra, 2.15.1 | ADR-042 | https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html |
 | Secrets | SSM Parameter Store SecureString, injected by ECS `secrets`, written at env-up, destroyed with env; no Secrets Manager | managed | ADR-040 (D23) | https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html |
 
 ## 11.5 Compute, network, IaC, delivery

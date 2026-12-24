@@ -25,6 +25,8 @@ Build `backend/src/llm_gateway/tracing.py` and call it from `gateway.py`:
 
 Out of scope: the unit counter and sampler (E8-T5), traces for other stages, prompt mirror (E5), OTel/X-Ray (E8).
 
+From E1: `LANGFUSE_HOST` (`backend/src/config.py`) has no https or userinfo check.
+
 ## Acceptance criteria
 - [ ] Given the T3 cited-answer cassette and a fake Langfuse client, when a stream completes, then exactly one generation is recorded with model, `prompt_version`, token usage and `request_id`, and its input and output fields are empty (`backend/tests/llm_gateway/test_tracing.py::test_one_generation_capture_off`).
 - [ ] Given the fake client raises on every call, when a stream runs, then all answer events still arrive and the total added latency is < 100 ms (`test_tracing.py::test_tracing_failure_does_not_affect_request`).

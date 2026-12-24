@@ -5,7 +5,7 @@ Source: decision-v3 D3, D5, D11, D21, D22, D27, D28, R4; tables in [05](05-data-
 
 ### 6.1 HTTP API v1 (served by `api` behind Kong; same origin as the SPA through CloudFront)
 
-All `/v1` routes require `Authorization: Bearer <Cognito ID token>` (D21). The api verifies iss, aud, `token_use`, exp against cached JWKS and takes `custom:tenant_id` and `custom:role` from the token; Kong does not verify JWTs (D21, D22). Errors are JSON `{"error": {"code", "message", "request_id", "retryable"}}` with a stable code and a fixed message, never exception text. `X-Request-Id` is set by Kong (`correlation-id`) and returned.
+All `/v1` routes require `Authorization: Bearer <Cognito ID token>` (D21). The api verifies iss, aud, `token_use`, exp against cached JWKS and takes `custom:tenant_id` from the token; the role comes from `users`, and `custom:role` never authorizes; Kong does not verify JWTs (D21, D22). Errors are JSON `{"error": {"code", "message", "request_id", "retryable"}}` with a stable code and a fixed message, never exception text. `X-Request-Id` is set by Kong (`correlation-id`) and returned.
 
 | Method and path | Role | Request | Response |
 |---|---|---|---|

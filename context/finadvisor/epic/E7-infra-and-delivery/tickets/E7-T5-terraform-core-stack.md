@@ -29,6 +29,8 @@ Outputs are the interface for E7-T6 and the workflows (`core-outputs.json`).
 
 Out of scope: the service, ALB, CloudFront, Cognito app client (E7-T6, T7), application schema (E1 and E4 via `40-migrate-seed`).
 
+From E1: open question: migration 0003 creates the roles, so on RDS the first migrate must run as an admin that has CREATEROLE and owns the database (the RDS master user), not as `fa_owner` (NOCREATEROLE); how does the migrate run-task get that login?
+
 ## Acceptance criteria
 - [ ] Given `terraform validate`, tflint and checkov, then they pass; checkov skips are listed with a reason in the PR.
 - [ ] Given the plan JSON, then no `aws_nat_gateway`, no Secrets Manager secret and no customer-managed KMS key exists, and every taggable resource has `project`, `env` and `stack` (`tests/infra/test_core_plan.py::test_no_paid_extras`, `::test_tags_everywhere`).
