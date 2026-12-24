@@ -1,0 +1,47 @@
+{
+  "id": "wf-20261224-1741-5c7e",
+  "project": "finadvisor",
+  "goal": "FinAdvisor arch/ describes the OpenAI + Ollama design with every model call through Kong, a custom Kong plugin for Langfuse, OpenAI embeddings, Postgres search and no Voyage.",
+  "done_when": [
+    "decision-logs.md has new ADR(s) from ADR-054 that record the decision, and each superseded v3 ADR carries an amendment note",
+    "No live v3 text in arch/ names Voyage, Anthropic, Claude models, native Citations or direct LLM egress as the current design; only text marked as history or superseded may",
+    "architecture.md, architecture-diagram.md and deep-dive 01-14 agree on routes, models, embedding model and dimension, rerank, citation contract, config keys and cost",
+    "Every unmeasured behaviour (Kong plugin, latency, rerank quality) is marked UNCONFIRMED and tied to a spike",
+    "Nothing under context/finadvisor/epic/ or in the FinAdvisor repo is changed"
+  ],
+  "status": "active",
+  "policy_version": 7,
+  "session": "05a1c252-fd77-4036-b761-7b97db3c661b",
+  "created": "2026-12-24T22:41:13.510Z",
+  "updated": "2026-12-24T22:42:09.835Z",
+  "steps": [
+    {
+      "id": "arch",
+      "title": "Update arch/ from the decision record and check consistency",
+      "owner": "boss:designer",
+      "status": "running",
+      "artifacts": [],
+      "updated": "2026-12-24T22:42:09.789Z"
+    }
+  ],
+  "agents": {
+    "a9761ded34c1b09b3": {
+      "id": "a9761ded34c1b09b3",
+      "type": "boss:designer",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "arch",
+      "attempt": 1,
+      "started": 1798152129835,
+      "deadline": 1798162929835,
+      "status": "running",
+      "usd": 0.45240020000000003,
+      "tokens": 156358
+    }
+  },
+  "usd": 0.7494894000000001,
+  "approvals": [],
+  "next": "step arch: brief boss:designer"
+}
