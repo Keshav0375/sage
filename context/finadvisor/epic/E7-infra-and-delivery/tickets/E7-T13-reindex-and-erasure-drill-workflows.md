@@ -22,7 +22,7 @@ Build `.github/workflows/reindex-drill.yml` and `erasure-drill.yml` (dispatch, i
 
 Out of scope: the generation functions (E1-T10), the erasure drill code and proof logic (E4-T10).
 
-From E1: for the reindex drill: run both `owner_sql` steps (`src/retrieval/generations.py`) first as `fa_owner`, each outside a transaction; activate the public tenant first; before `retire`, check that the build is complete (`activate` does not check this) and that no tenant at all uses the old generation (`retire` sees only the scoped and public tenants); `rollback` has no order guard; no test proves that `activate` is one transaction; no code builds generation 2 yet.
+From E1: for the reindex drill: run both `owner_sql` steps (`src/retrieval/generations.py`) first as `fa_owner`, each outside a transaction; activate the public tenant first; before `retire`, check that the build is complete (`activate` does not check this) and that no tenant at all uses the old generation (`retire` sees only the scoped and public tenants); `rollback` has no order guard; no test proves that `activate` is one transaction; no code builds generation 2 yet. Open question: `owner_sql` needs a login as `fa_owner`, which today only the `migrate` run-task uses; how does the drill get it?
 
 ## Acceptance criteria
 - [ ] Given `actionlint`, then both workflows parse and each calls `ecs run-task` with the api image (`tests/infra/test_workflows.py::test_drill_workflows_shape`).
