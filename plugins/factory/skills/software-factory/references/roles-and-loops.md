@@ -5,7 +5,8 @@
 | Role | Runs on | Does | Never |
 |---|---|---|---|
 | boss | strongest model, medium effort | reads the catalog and failure memory, picks coordinators, writes their briefs, verifies their result against the user's ask, records steps, asks the user | edits product files, runs workers directly when a coordinator owns the area |
-| coordinator | strongest model, medium effort | splits its area into worker tasks, writes worker briefs, runs waves, checks each output with a checker, returns one result | writes product files, researches or codes itself |
+| scope (optional, for large work) | strongest model, medium effort | owns one part of a step, splits it into tasks, briefs one coordinator per task, returns finished work | briefs workers, declares success |
+| coordinator | strongest model, or mid model under a scope | splits its area into worker tasks, writes worker briefs, runs waves, checks each output with a checker, returns one result | writes product files, researches or codes itself |
 | worker | cheapest model good enough | one task from one brief; writes its output file; replies in 8 lines | changes scope, spawns agents (unless the policy lists a child), marks its own work done |
 | checker | mid model, medium effort | verifies one output against done-when with evidence | fixes what it checks |
 

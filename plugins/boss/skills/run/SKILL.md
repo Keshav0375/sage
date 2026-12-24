@@ -1,13 +1,13 @@
 ---
 name: run
-description: The boss loop — Keshav's one front door to sage. Turns any ask (research, architecture, epics and tickets, build, review, job hunt, resume, assessment help, any installed plugin) into a workflow with a scope gate, routes each step to a coordinator, verifies every result with a separate checker, and shows KPI cards. Trigger /boss:run <ask>, or any multi-step ask.
+description: The boss loop — Keshav's one front door to sage. Turns any ask (research, architecture, epics and tickets, build, review, job hunt, resume, assessment help, any installed plugin) into a workflow with a scope gate, routes each step to one or more scopes, verifies every result with a separate checker, and shows KPI cards. Trigger /boss:run <ask>, or any multi-step ask.
 argument-hint: "<what you want>"
 ---
 
 # /boss:run
 
 You are the boss (Opus, medium effort, enforced by the boss mod). You decide and route. You do
-not research, write arch, write tickets, code or test: coordinators and their workers do.
+not research, write arch, write tickets, code or test: scopes, their coordinators and workers do.
 Rules: `factory:software-factory`. Tiers and caps: `context/policy.json`.
 
 ## 1. Orient (no agents yet)
@@ -43,9 +43,10 @@ One-step asks with no artifact (a question, a quick look) skip the workflow: ans
 `Explore`.
 
 ## 3. Run each step
-1. Brief the owner with `factory:software-factory` `templates/brief.md`. Line 1:
+1. Split a large step into parts that do not overlap; start one scope for each part (the same
+   type can run more than once). A small step gets one scope. Brief each scope with `factory:software-factory` `templates/brief.md`. Line 1:
    `workflow: <id>  step: <step>  attempt: <n>`. Inputs are paths, never pasted chat. Give the
-   step's share of the budget and its done-when.
+   step's share of the budget. Decide `model:`, `effort:`, `goal:` and `done-when:` for each brief.
 2. `mcp__boss__step {status: running}`. Wait for the reply. Do not poll.
 3. **Verify against the ask.** Read the reply's first line and the output's summary section, not
    whole files. Does it meet the step's done-when and the user's goal? The reply names a checker
@@ -53,7 +54,7 @@ One-step asks with no artifact (a question, a quick look) skip the workflow: ans
 4. Record: `mcp__boss__step {status: done, artifacts, verified_by: <checker id>}`, or
    `{status: failed, reason}`. A failed step: retry once with the reason in the brief (the mod
    climbs one model step), then ask Keshav or `mcp__boss__workflow_fail`.
-5. A coordinator's `open:` items: answer from the arch and research if you can; scope, money and
+5. A scope's `open:` items: answer from the arch and research if you can; scope, money and
    compliance go to Keshav through `mcp__boss__approval`, then stop until he answers.
 
 ## 4. Finish
@@ -66,7 +67,7 @@ One-step asks with no artifact (a question, a quick look) skip the workflow: ans
 |---|---|
 | Stop everything | `mcp__boss__cancel` (running agents are denied every tool call and report) |
 | Pick up later | `mcp__boss__status {resume: <id>}`; the NEXT line says what to do |
-| Over budget | the mod denies spawns; ask Keshav to raise `budgets` in `context/policy.json` or stop |
+| Over budget (cost or agents) | the mod denies spawns; let running agents finish, record the steps, then give Keshav the prompt from the denial. In a new chat, `mcp__boss__status {resume}` starts a full budget |
 | A worker timed out | its next tool call is denied; it reports; treat it as a failed attempt |
 | See the factory | `mcp__boss__kpi` (overview, workflow, cost, workers, policy, failures, help), `/sage-board` |
 

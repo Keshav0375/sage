@@ -1,24 +1,46 @@
 {
   "_doc": "The one policy of sage. The boss mod (plugins/boss) enforces it on every spawn, model request and tool call. Roles give defaults; agents override. Decision order: plugins/factory/skills/software-factory/references/policy.md. Change a number here and the next spawn follows it, with no prompt edit. Bump version when you change a rule.",
-  "version": 3,
+  "version": 6,
   "main": {
-    "_doc": "The boss: the main loop. It decides and routes. It spawns coordinators, plus Explore for a quick search.",
+    "_doc": "The boss: the main loop. It decides and routes. It spawns scopes and the gimme-job leads, plus Explore for a quick search.",
     "model": "opus",
     "effort": "medium",
-    "max_concurrent": 3,
+    "max_concurrent": 5,
     "may_spawn": [
-      "coordinator"
+      "scope"
     ],
     "spawns": [
-      "Explore"
+      "Explore",
+      "gimme-job:scout-lead",
+      "gimme-job:analyst-lead",
+      "gimme-job:writer-lead"
     ]
   },
   "roles": {
-    "coordinator": {
-      "_doc": "Reason only: split, brief, verify, decide. No product writes, no shell. They write briefs and decisions under the workflow folder.",
+    "scope": {
+      "_doc": "Owns one part of a step: splits it into tasks, briefs one coordinator for each task, merges the results, returns finished work to the boss.",
       "model": "opus",
       "effort": "medium",
-      "max_concurrent": 3,
+      "max_concurrent": 4,
+      "timeout_min": 180,
+      "may_spawn": [
+        "coordinator",
+        "checker"
+      ],
+      "tools_deny": [
+        "Edit",
+        "NotebookEdit",
+        "Bash"
+      ],
+      "write": [
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "coordinator": {
+      "_doc": "Owns the lifecycle of one task: split, brief, check, retry, return. No product writes, no shell. They write briefs and decisions under the workflow folder.",
+      "model": "sonnet",
+      "effort": "medium",
+      "max_concurrent": 4,
       "timeout_min": 90,
       "may_spawn": [
         "worker",
@@ -34,7 +56,8 @@
       ]
     },
     "worker": {
-      "_doc": "Do one task from one brief. Reply in 8 lines, detail in files.",
+      "_doc": "Do one task from one brief. Reply in 8 lines, detail in files. The brief picks haiku or sonnet.",
+      "max_model": "sonnet",
       "model": "sonnet",
       "effort": "low",
       "max_concurrent": 0,
@@ -65,22 +88,30 @@
     }
   },
   "default_role": "worker",
+  "brief_required": [
+    "model",
+    "effort",
+    "goal",
+    "done-when"
+  ],
   "agents": {
     "boss:researcher": {
-      "role": "coordinator"
+      "role": "scope"
     },
     "boss:designer": {
-      "role": "coordinator"
+      "role": "scope"
     },
     "boss:planner": {
-      "role": "coordinator"
+      "role": "scope"
     },
     "boss:executor": {
-      "role": "coordinator",
-      "timeout_min": 180
+      "role": "scope"
+    },
+    "boss:coordinator": {
+      "role": "coordinator"
     },
     "boss:reviewer": {
-      "role": "coordinator"
+      "role": "scope"
     },
     "researcher:web-scout": {
       "role": "worker",
@@ -245,13 +276,19 @@
       "role": "checker"
     },
     "gimme-job:scout-lead": {
-      "role": "coordinator"
+      "role": "coordinator",
+      "model": "opus",
+      "max_model": "opus"
     },
     "gimme-job:analyst-lead": {
-      "role": "coordinator"
+      "role": "coordinator",
+      "model": "opus",
+      "max_model": "opus"
     },
     "gimme-job:writer-lead": {
-      "role": "coordinator"
+      "role": "coordinator",
+      "model": "opus",
+      "max_model": "opus"
     },
     "gimme-job:source-worker": {
       "role": "worker",
@@ -383,11 +420,11 @@
     "Plan"
   ],
   "budgets": {
-    "_doc": "USD caps. At the cap, spawns stop and the boss asks Keshav. max_depth: boss 0, coordinator 1, worker 2, leaf 3.",
-    "workflow_usd": 90,
+    "_doc": "USD caps. workflow_usd and max_workers_per_workflow count one chat: at the cap, spawns stop and the boss gives Keshav a prompt for a new chat, where the workflow resumes with a full budget. max_depth: boss 0, scope 1, coordinator 2, worker and checker 3, leaf 4; one level spare. Keep CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH in .claude/settings.json equal.",
+    "workflow_usd": 120,
     "worker_usd": 3,
-    "max_workers_per_workflow": 60,
-    "max_depth": 3
+    "max_workers_per_workflow": 200,
+    "max_depth": 5
   },
   "retry": {
     "_doc": "A real retry (an earlier agent of the same type on the same step failed or timed out) climbs one model step, never past sonnet and never past the agent's max_model. Past max_attempts: the step fails with a reason.",
@@ -484,5 +521,5 @@
       "when": "find jobs, rank them, rewrite the resume, judge it"
     }
   },
-  "_doc_routing": "Model routing by depth and task: the main session (depth 0) and coordinators (depth 1) run on Opus. Every deeper agent (workers, checkers, leaves) runs on Sonnet or Haiku, never Opus. A brief may add `model: haiku|sonnet` and `effort: low|medium|high` lines; the mod honors them up to the agent's max_model, which defaults to its policy model (sonnet for workers and checkers). Use haiku for fetch/format/mechanical work and sonnet for writing, reasoning and checks."
+  "_doc_routing": "Model routing by depth and task: the main session (depth 0) and scopes (depth 1) run on Opus, and so do the gimme-job leads. Every other agent runs on Sonnet or Haiku, never Opus. Every brief must have the lines in brief_required, so the parent decides model, effort, goal and success criteria at run time; the mod holds the model to the agent's max_model. Use haiku for fetch/format/mechanical work and sonnet for writing, reasoning and checks."
 }

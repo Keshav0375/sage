@@ -25,7 +25,7 @@ tool for the current project card and `mcp__boss__projects` for the board.
 
 ## Separation of duties (the multi-agent rule)
 6. **No single agent decides, researches, does, verifies and declares.** Each of the five steps
-   has a different owner. The boss and the coordinators (Opus) decide; workers (Sonnet, Haiku) do
+   has a different owner. The boss and the scopes (Opus) decide; coordinators (Sonnet) run each task; workers (Sonnet, Haiku) do
    the work; checkers verify. Follow the `pipeline` skill. The agent that did the work never
    verifies it: the boss mod refuses a step marked done without a separate checker, and refuses a verifier without fresh checks and a push or PR without a GREEN verdict for the
    exact commit.

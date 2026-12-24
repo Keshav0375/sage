@@ -50,6 +50,8 @@ export type Workflow = {
   steps: Step[]
   agents: Record<string, AgentRec>
   usd: number
+  /** Totals when the current chat took over; the caps count from here. Absent: the chat that started it. */
+  window?: { session: string; usd: number; agents: number }
   next?: string
   reason?: string
   approvals: Approval[]
@@ -77,11 +79,11 @@ export function startWorkflow(input: StartInput, id: string, session: string, po
     if (!sid || steps.some((x) => x.id === sid)) continue
     steps.push({ id: sid, title: s.title, owner: s.owner, status: 'pending', artifacts: [] })
   }
-  if (!steps.length) return { error: 'A workflow needs at least one step (id, title, owner coordinator).' }
+  if (!steps.length) return { error: 'A workflow needs at least one step (id, title, owner scope).' }
   const ts = now.toISOString()
   return {
     id, project: input.project, goal, done_when: done, status: 'active', policy_version: policyVersion, session,
-    created: ts, updated: ts, steps, agents: {}, usd: 0, approvals: [], next: `step ${steps[0].id}: brief ${steps[0].owner ?? 'its coordinator'}`,
+    created: ts, updated: ts, steps, agents: {}, usd: 0, approvals: [], next: `step ${steps[0].id}: brief ${steps[0].owner ?? 'its scope'}`,
   }
 }
 
@@ -116,7 +118,7 @@ export function updateStep(wf: Workflow, u: StepUpdate, checkers: string[], now:
   const steps = [...wf.steps]
   steps[i] = { ...step, status: u.status, artifacts, verified_by: u.verified_by ?? step.verified_by, reason: u.reason ?? step.reason, updated: now.toISOString() }
   const pending = steps.find((s) => s.status === 'pending' || s.status === 'running')
-  const next = u.next ?? (pending ? `step ${pending.id}: brief ${pending.owner ?? 'its coordinator'}` : 'complete the workflow')
+  const next = u.next ?? (pending ? `step ${pending.id}: brief ${pending.owner ?? 'its scope'}` : 'complete the workflow')
   return { ...wf, steps, next, updated: now.toISOString() }
 }
 
@@ -153,13 +155,27 @@ export function resolveApproval(wf: Workflow, answer: string, now: Date): Workfl
 }
 
 /** How many agents of this type already ran for the step; the next spawn is that number plus one. */
-export function priorAttempts(wf: Workflow | undefined, step: string | undefined, type: string): number {
+export function priorAttempts(wf: Workflow | undefined, step: string | undefined, type: string, parent?: string): number {
   if (!wf || !step) return 0
   // only failed tries count: a second worker of the same type on a new task is not a retry
-  return Object.values(wf.agents).filter((a) => a.step === step && a.type === type && (a.status === 'failed' || a.status === 'time_out')).length
+  // and only under the same parent: parallel coordinators share a step and a type
+  return Object.values(wf.agents).filter((a) => a.step === step && a.type === type && a.parent === parent && (a.status === 'failed' || a.status === 'time_out')).length
 }
 
 export const workerCount = (wf: Workflow): number => Object.keys(wf.agents).length
+
+/** A new chat takes the workflow over with a full budget; the same chat keeps what it has spent. */
+export function openWindow(wf: Workflow, session: string): Workflow {
+  if ((wf.window?.session ?? wf.session) === session) return wf
+  return { ...wf, window: { session, usd: wf.usd, agents: workerCount(wf) } }
+}
+
+/** What the current chat has spent on the workflow; the caps compare with this. */
+export const spent = (wf: Workflow) => ({ usd: wf.usd - (wf.window?.usd ?? 0), workers: workerCount(wf) - (wf.window?.agents ?? 0) })
+
+/** The text the user pastes in a new chat when a cap is reached. */
+export const handoffPrompt = (wf: Workflow): string =>
+  `Continue workflow ${wf.id}. Call mcp__boss__status with resume "${wf.id}", then do its NEXT action. Goal: ${wf.goal}`
 
 export function parseWorkflow(text: string | undefined): Workflow | undefined {
   if (!text) return undefined
@@ -179,7 +195,7 @@ export function resumeBlock(wf: Workflow): string {
     `Active workflow ${wf.id} (${wf.status})${wf.project ? `, project ${wf.project}` : ''}: ${wf.goal}`,
     `done when: ${wf.done_when.join('; ')}`,
     `steps: ${wf.steps.map((s) => `${icon[s.status]} ${s.id}${s.owner ? ` [${s.owner}]` : ''}`).join('  ')}`,
-    `cost so far: $${wf.usd.toFixed(2)}; agents: ${workerCount(wf)}`,
+    `cost so far: $${wf.usd.toFixed(2)}; agents: ${workerCount(wf)}${wf.window ? ` (this chat: $${spent(wf).usd.toFixed(2)}; ${spent(wf).workers} agents)` : ''}`,
   ]
   const waiting = wf.approvals.filter((a) => !a.answer)
   if (waiting.length) lines.push(`waiting for the user: ${waiting.map((a) => a.question).join(' | ')}`)

@@ -4,9 +4,9 @@ import { expect, test } from 'claude-code/testing'
 // hook here stands for the engine: the file system holds one policy file and nothing else.
 const POLICY = JSON.stringify({
   version: 9,
-  main: { model: 'opus', effort: 'medium', max_concurrent: 2, may_spawn: ['coordinator'], spawns: ['Explore'] },
+  main: { model: 'opus', effort: 'medium', max_concurrent: 2, may_spawn: ['scope', 'coordinator'], spawns: ['Explore'] },
   agents: {
-    'boss:researcher': { role: 'coordinator' },
+    'boss:researcher': { role: 'coordinator', model: 'opus' },
     'researcher:web-scout': { role: 'worker', model: 'haiku' },
     'researcher:skeptic': { role: 'checker' },
   },
@@ -100,4 +100,21 @@ test('after a plugin reload, a coordinator found in its workflow record may stil
   engine(on, { 'policy.json': POLICY, [`/workflows/${id}/workflow.json`]: wf })
   const w = await $.agent.spawn({ subagentType: 'researcher:web-scout', prompt: `workflow: ${id}  step: s`, description: 's', parentAgentId: 'c9' })
   expect(w).toMatchObject({ model: 'haiku' })
+})
+
+test('at the agent cap a spawn gives the prompt for a new chat; resume in a new chat starts a full budget', async ($, on) => {
+  const id = 'wf-20260101-0000-abcd'
+  const agents = { a: { id: 'a', type: 'researcher:skeptic', role: 'checker', depth: 2, status: 'completed' } }
+  const wf = JSON.stringify({ id, goal: 'g', session: 'old', status: 'active', usd: 7, steps: [{ id: 's', status: 'running' }], agents })
+  const policy = JSON.stringify({ ...JSON.parse(POLICY), budgets: { max_workers_per_workflow: 1 }, brief_required: ['goal'] })
+  engine(on, { 'policy.json': policy, [`/workflows/${id}/workflow.json`]: wf })
+  const spawn = (prompt: string) => $.agent.spawn({ subagentType: 'boss:researcher', prompt, description: 'r' })
+  const brief = `workflow: ${id}  step: s\ngoal: x`
+  expect(text(await spawn(`workflow: ${id}  step: s`))).toContain('has no valid')
+  expect(text(await spawn(brief))).toContain(`Continue workflow ${id}`)
+  expect(text(await $.tool.call({ tool: 'mcp__boss__status', resume: id }))).toContain('this chat: $0.00; 0 agents')
+  expect(await spawn(brief)).toMatchObject({ model: 'opus' })
+  // the same chat cannot fill its budget again
+  await $.tool.call({ tool: 'mcp__boss__status', resume: id })
+  expect(text(await spawn(brief))).toContain(`Continue workflow ${id}`)
 })

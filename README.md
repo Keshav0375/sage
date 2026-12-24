@@ -1,13 +1,14 @@
 # sage
 
 Sage is my software factory on Claude Code. I talk to one agent, the **boss**. The boss turns an
-ask into a workflow and routes each step to a **coordinator** (Opus, reasons only). Each
-coordinator divides its step across cheap **workers** (Sonnet, Haiku) and has a **checker**
-verify every output. One policy file bounds every agent, and every step leaves an event, so the
+ask into a workflow and routes each step to one or more **scopes** (Opus, reason only). Each
+scope starts **coordinators** (Sonnet) that divide a task across cheap **workers** (Haiku, Sonnet)
+and have a **checker** verify every output. One policy file bounds every agent, and every step leaves an event, so the
 factory is cheap, safe, resumable and visible. Every artifact of the work stays in this repo.
 
 ```
 me ─▶ BOSS  (main loop, Opus medium)                          plugins/boss
+        │  each scope below starts boss:coordinator (Sonnet), which runs the workers
         │  workflow: goal + done_when (the scope gate) + steps
         ├─▶ boss:researcher ─▶ scouts, readers (Haiku/Sonnet) ─▶ skeptic checks
         ├─▶ boss:designer   ─▶ solution architects, arch writer ─▶ skeptic, docs check
@@ -28,7 +29,7 @@ the work branch, failure memory, a scope gate, bounded cost, a plugin catalog, r
 
 | Plugin | Job |
 |---|---|
-| **boss** | The front door. Enforces `context/policy.json` on every spawn (role, caps, tier, deadline, retry), every model request (model, effort, cost) and every tool call (tools, write paths, deadline, cancel). Runs the workflow lifecycle (start, step, cancel, timeout, retry, resume, complete), writes events and provenance, draws KPI cards, the board pane and the band. It also holds the project registry and card, the builder ticket ledger and ship gate, the destructive-command guard, the weekly budget guard, lazy MCP and the STE style (formerly the brain plugin). Coordinators: researcher, designer, planner, executor, reviewer. |
+| **boss** | The front door. Enforces `context/policy.json` on every spawn (role, caps, tier, deadline, retry), every model request (model, effort, cost) and every tool call (tools, write paths, deadline, cancel). Runs the workflow lifecycle (start, step, cancel, timeout, retry, resume, complete), writes events and provenance, draws KPI cards, the board pane and the band. It also holds the project registry and card, the builder ticket ledger and ship gate, the destructive-command guard, the weekly budget guard, lazy MCP and the STE style (formerly the brain plugin). Scopes: researcher, designer, planner, executor, reviewer; one generic coordinator. |
 | **factory** | The `software-factory` skill: the rules, references (roles and briefs, events and KPIs, the policy, an audit checklist) and templates for any harness. |
 | **researcher** | Research, architecture and planning workers and skills (`/researcher:*`). |
 | **builder** | Build workers, the build loop skill, `pr_land.py` and `board_set.py`. |
@@ -48,7 +49,7 @@ the work branch, failure memory, a scope gate, bounded cost, a plugin catalog, r
 /boss:run find jobs and fix my resume
 ```
 
-The boss starts a workflow, briefs coordinators, records each verified step and shows cards
+The boss starts a workflow, briefs scopes, records each verified step and shows cards
 (`mcp__boss__kpi`). `/sage-board` opens every KPI in a pane; `python3 plugins/boss/scripts/board.py`
 writes the same board as HTML. A dead session loses nothing: the next one resumes from
 `memory/workflows/<id>/workflow.json`.
