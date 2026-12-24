@@ -190,6 +190,13 @@ async function getWf($, id: string | undefined): Promise<Workflow | undefined> {
   return wf
 }
 
+/** Publishes context/ and memory/ (scripts/sync_state.py); a toast only when a person must look. */
+async function syncState($, everyMin: number) {
+  const r = await $.process.run(['python3', '-I', `${S.root}/plugins/boss/scripts/sync_state.py`, '--root', S.root, '--every-min', String(everyMin)]).catch((err) => ({ stdout: `sync: FAILED ${err}` }))
+  const line = String(r?.stdout ?? '').trim()
+  if (line.startsWith('sync: FAILED')) $.ui.toast(`boss ${line.slice(0, 200)}`)
+}
+
 // A plugin reload clears S.agents; rebuild a running agent from its workflow record on disk.
 async function rehydrate($, p, id: string, wfId: string | undefined): Promise<Live | undefined> {
   const rec = (await getWf($, wfId))?.agents?.[id]
@@ -522,6 +529,8 @@ export const register: Register = (on, options) => {
     })
     $.clock.every(30_000, () => sweepTimeouts($))
     $.clock.every(60_000, () => refreshBoard($))
+    // State files go to main through a PR that merges itself; the script holds the lock and the interval.
+    $.clock.every(60_000, () => syncState($, 15))
     if (S.policyError) $.ui.toast(`boss: ${S.policyError}. Policy is not enforced.`)
     await refreshBand($)
     return next(e)
