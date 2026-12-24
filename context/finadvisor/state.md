@@ -9,11 +9,15 @@
   Plan: epic/plan.md (lanes, phases 0-4, critical path); 9 epics (E0, E7-E3), 95 tickets; v2
   epics archived in epic/_v2/, every v2 ticket mapped in epic/v2-ticket-map.md.
   Check: memory/workflows/wf-20261213-1421-3a8e/plan-check.md.
-- BUILD PAUSED (Keshav 2026-12-13). In-progress tickets kept with their branches: E0-T8, E0-T13,
-  E7-T15 (now E7, Kong 3.9.5), E8-T8 (now E8, blocked).
-- NEXT: sync the GitHub board, project #7 (https://github.com/users/Keshav0375/projects/7), to v3:
-  epic and ticket issues for E7-E3, close or relink v2 issues per v2-ticket-map.md. Then review.
-  Build starts only when Keshav says so.
+- E0 (foundation) is merged and done (Fin-E0T16 is PR #459). Its workflow wf-20261220-1535-af99 is still open in the records only.
+- E1 (RAG core) BUILT 2026-12-24, workflow wf-20261223-2257-8e42: all 12 tickets are merged into FinAdvisor
+  `master` (PRs #460 to #472). Review: memory/workflows/wf-20261223-2257-8e42/epic-review.md.
+  - Not met: the gate thresholds are fitted on a demo set only. E5-T10 fits them on the real golden
+    set and closes issue #409 (E1-T8 criterion 3).
+  - UNVERIFIED (no accounts): real Voyage key (latency, rerank reply), Cognito pool, RDS roles.
+  - Limits and items without an owner: memory/workflows/wf-20261223-2257-8e42/arch-fixes.md and
+    arch/deep-dive/10-open-questions.md (10.3).
+- NEXT: E2 (LLM gateway) starts only after Keshav sees the result and the cost of E1 (2026-12-24).
 - History (v1, v2, round 4) is in the git history of this file and in library/research/.
 
 ## Open decisions

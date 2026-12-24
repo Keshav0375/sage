@@ -2967,9 +2967,11 @@
       "attempt": 1,
       "started": 1798143705351,
       "deadline": 1798154505351,
-      "status": "running",
-      "usd": 0.5795110000000001,
-      "tokens": 313195
+      "status": "completed",
+      "usd": 1.1364922000000002,
+      "tokens": 670494,
+      "ended": 1798145259918,
+      "verdict": "claim"
     },
     "a044c90f3b4620db2": {
       "id": "a044c90f3b4620db2",
@@ -3001,9 +3003,11 @@
       "attempt": 1,
       "started": 1798143781920,
       "deadline": 1798149181920,
-      "status": "running",
-      "usd": 0.669076,
-      "tokens": 602016
+      "status": "completed",
+      "usd": 0.8705189999999999,
+      "tokens": 1420307,
+      "ended": 1798145472420,
+      "verdict": "done"
     },
     "ad3c4967d46c110e3": {
       "id": "ad3c4967d46c110e3",
@@ -3251,9 +3255,11 @@
       "attempt": 2,
       "started": 1798144849232,
       "deadline": 1798146649232,
-      "status": "running",
-      "usd": 0.1098229,
-      "tokens": 81054
+      "status": "completed",
+      "usd": 0.1325405,
+      "tokens": 174000,
+      "ended": 1798144970473,
+      "verdict": "done"
     },
     "abcbbe41543ccd596": {
       "id": "abcbbe41543ccd596",
@@ -3290,10 +3296,104 @@
       "tokens": 166536,
       "ended": 1798144858710,
       "verdict": "done"
+    },
+    "a66bb65e514164bd5": {
+      "id": "a66bb65e514164bd5",
+      "type": "builder:verifier",
+      "role": "checker",
+      "parent": "a654c695c3152c2d3",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "review-fixes",
+      "attempt": 1,
+      "started": 1798144977730,
+      "deadline": 1798146177730,
+      "status": "completed",
+      "usd": 0.2864028,
+      "tokens": 499709,
+      "ended": 1798145188314,
+      "verdict": "done"
+    },
+    "a1183ff12f69177cc": {
+      "id": "a1183ff12f69177cc",
+      "type": "builder:brancher",
+      "role": "worker",
+      "parent": "a654c695c3152c2d3",
+      "depth": 3,
+      "model": "haiku",
+      "effort": "low",
+      "step": "review-fixes",
+      "attempt": 1,
+      "started": 1798145200611,
+      "deadline": 1798146400611,
+      "status": "completed",
+      "usd": 0.012120684999999999,
+      "tokens": 485252,
+      "ended": 1798145253283,
+      "verdict": "done"
+    },
+    "a6c8f1ac018c12077": {
+      "id": "a6c8f1ac018c12077",
+      "type": "builder:runner",
+      "role": "worker",
+      "parent": "a654c695c3152c2d3",
+      "depth": 3,
+      "model": "haiku",
+      "effort": "low",
+      "step": "review-fixes",
+      "attempt": 1,
+      "started": 1798145264001,
+      "deadline": 1798147064001,
+      "status": "completed",
+      "usd": 0.007590894999999999,
+      "tokens": 180880,
+      "ended": 1798145464216,
+      "verdict": "done"
+    },
+    "aeff02f6be8dcfa62": {
+      "id": "aeff02f6be8dcfa62",
+      "type": "boss:reviewer",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "low",
+      "step": "close",
+      "attempt": 1,
+      "started": 1798145488088,
+      "deadline": 1798156288088,
+      "status": "completed",
+      "usd": 0.19690560000000001,
+      "tokens": 64385,
+      "ended": 1798145713248,
+      "verdict": "done"
+    },
+    "a3ff21577539544c4": {
+      "id": "a3ff21577539544c4",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "aeff02f6be8dcfa62",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "close",
+      "attempt": 1,
+      "started": 1798145498125,
+      "deadline": 1798146698125,
+      "status": "completed",
+      "usd": 0.2527325,
+      "tokens": 306841,
+      "ended": 1798145709836,
+      "verdict": "claim"
     }
   },
-  "approvals": [],
-  "usd": 122.6142192600001,
+  "approvals": [
+    {
+      "question": "Move issue #409 (fit the confidence gate on real data) from epic E1 to epic E5 on the board, so that E1 closes and the board starts the next epic?",
+      "at": "2026-12-24T20:56:13.664Z"
+    }
+  ],
+  "usd": 124.96795874000006,
   "done_when": [
     "Each of E1-T1..E1-T12 has a PR merged into FinAdvisor master with all required CI checks green",
     "A builder:verifier that did not write the code returned GREEN for each ticket against its acceptance criteria; any criterion that cannot be met yet is named, not hidden",
@@ -3304,11 +3404,11 @@
   "id": "wf-20261223-2257-8e42",
   "project": "finadvisor",
   "goal": "FinAdvisor epic E1 (RAG core) is complete: tickets E1-T1 to E1-T12 are built, checked and merged into master, and E1 is closed on board #7",
-  "status": "active",
+  "status": "waiting_user",
   "policy_version": 3,
   "session": "ed7204df-622b-4ef2-8a96-bdd05c01961c",
   "created": "2026-12-24T03:57:11.121Z",
-  "updated": "2026-12-24T20:40:49.287Z",
+  "updated": "2026-12-24T20:56:13.664Z",
   "steps": [
     {
       "id": "spikes",
@@ -3391,8 +3491,9 @@
       "id": "close",
       "title": "Close E1: ticket files, state.md, board, sage PR",
       "owner": "boss:executor",
-      "status": "pending",
-      "artifacts": []
+      "status": "running",
+      "artifacts": [],
+      "updated": "2026-12-24T20:51:11.040Z"
     },
     {
       "id": "rls",
@@ -3506,12 +3607,15 @@
       "id": "review-fixes",
       "title": "Prove rollback with no downtime and stop the migrate log leak (E1-T10 follow-up PR)",
       "owner": "boss:executor",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-24T20:21:45.298Z"
+      "status": "done",
+      "artifacts": [
+        "https://github.com/Keshav0375/FinAdvisor/pull/472"
+      ],
+      "verified_by": "a66bb65e514164bd5",
+      "updated": "2026-12-24T20:51:10.615Z"
     }
   ],
-  "next": "Sync 13 issues, wait for review-fixes PR, then close.",
+  "next": "step close: brief boss:executor",
   "window": {
     "session": "e594d062-60ff-4360-9214-7a02dcd85ef0",
     "usd": 87.61764772999999,
