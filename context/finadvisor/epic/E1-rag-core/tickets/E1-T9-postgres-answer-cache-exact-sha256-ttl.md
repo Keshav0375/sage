@@ -4,13 +4,13 @@ title: "Add Postgres answer cache with exact sha256 key and 24 h TTL"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "in_progress"
 depends_on: ["E1-T6"]
-arch_refs: ["deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048", "deep-dive/05-data-model-and-storage.md#53-tables", "decision-logs.md#adr-048"]
+arch_refs: ["deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048","deep-dive/05-data-model-and-storage.md#53-tables","decision-logs.md#adr-048"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":392,"id":7043471815,"node_id":"I_kwDOSfd6OM8AAAABo9LZxw","url":"https://github.com/Keshav0375/FinAdvisor/issues/392"}
-branch: null
+branch: "feat/E1-T9-postgres-answer-cache"
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-24"
 ---
 ## Summary
 `AnswerCache.get/put` stores completed answers in `answer_cache` under an exact sha256 key that changes with every field in the arch key, with a 24 h TTL.

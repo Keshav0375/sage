@@ -1,0 +1,196 @@
+{
+  "version": "v3",
+  "parent": "v2",
+  "date": "2026-12-17",
+  "run": "cohere-20261217",
+  "why": "Cohere re-plan. All 4 jobs ask for Kubernetes and public cloud, so infra leads the Summary. Keep token cost and latency facts. Soften claims that the facts do not prove.",
+  "judge_reasons_addressed": [],
+  "changes": [
+    {
+      "section": "Summary",
+      "before": "AI Engineer, 2 years shipping production agent platforms: multi-agent orchestration over MCP, RAG, LLM gateways with guardrails and eval-driven tuning. Cut token cost 48\\% at Kinaxis and latency 77\\% at a startup.",
+      "after": "AI Engineer with 2 years of production infrastructure: Kubernetes, Helm, ArgoCD, Terraform on Azure, GCP and AWS, plus multi-agent platforms. Cut token cost 48\\% at Kinaxis and latency 77\\% at a startup.",
+      "why": "All 4 jobs ask for Kubernetes and public cloud; lead with infra",
+      "job_words": [
+        "Kubernetes",
+        "Terraform",
+        "ArgoCD",
+        "Azure",
+        "GCP",
+        "AWS"
+      ],
+      "fact_ids": [
+        "F001",
+        "F002",
+        "F006",
+        "F009",
+        "F011"
+      ],
+      "sources": [
+        "plan-v3.md",
+        "job ab5752c5f6cf",
+        "job 2e3cdbb69308",
+        "job ac0fa70cf45c",
+        "job 5e95cd2fdfc2"
+      ]
+    },
+    {
+      "section": "Kinaxis Co-op",
+      "before": "Built zero-downtime credential rotation for a multi-tenant Kong Konnect gateway.",
+      "after": "GCP Cloud SQL backup bullet first. Kubernetes, ArgoCD, IAM and GitHub Actions CI/CD. Fixed Terraform. Cut alerting time from 30 min to about 15 s.",
+      "why": "Troubleshooting and alerting match the jobs (Infra, Reliability, Workload)",
+      "job_words": [
+        "Kubernetes",
+        "ArgoCD",
+        "IAM",
+        "GitHub Actions",
+        "Terraform",
+        "alerting"
+      ],
+      "fact_ids": [
+        "F006",
+        "F025"
+      ],
+      "sources": [
+        "plan-v3.md",
+        "job ab5752c5f6cf",
+        "job 2e3cdbb69308",
+        "job ac0fa70cf45c",
+        "job 5e95cd2fdfc2"
+      ]
+    },
+    {
+      "section": "Kinaxis Co-op (Kong rotation)",
+      "before": "Built zero-downtime credential rotation for a multi-tenant Kong Konnect gateway (Azure Event Grid, HashiCorp Vault, OIDC auth) with dual-write grace periods, keeping tenant traffic live during rollovers.",
+      "after": "Zero-downtime credential rotation for a multi-tenant Kong Konnect gateway. Tenant traffic stayed live with no outage.",
+      "why": "Reliability signal; plain wording",
+      "job_words": [
+        "zero-downtime",
+        "multi-tenant"
+      ],
+      "fact_ids": [
+        "F007"
+      ],
+      "sources": [
+        "plan-v3.md",
+        "job ab5752c5f6cf",
+        "job 2e3cdbb69308",
+        "job ac0fa70cf45c",
+        "job 5e95cd2fdfc2"
+      ]
+    },
+    {
+      "section": "Slideoo latency",
+      "before": "Cutting cloud spend 35\\% and latency by profiling bottlenecks.",
+      "after": "Planned lead 'Profiled bottlenecks end to end' was not used: the fact-checker flagged 'end to end'. Kept v2 wording 'by profiling bottlenecks'. Net: no change from v2.",
+      "why": "Fact check; no change from v2",
+      "job_words": [
+        "profiling"
+      ],
+      "fact_ids": [
+        "F011",
+        "F024"
+      ],
+      "sources": [
+        "plan-v3.md",
+        "job ab5752c5f6cf",
+        "job 2e3cdbb69308",
+        "job ac0fa70cf45c",
+        "job 5e95cd2fdfc2"
+      ]
+    },
+    {
+      "section": "Sentinel b1",
+      "before": "Autonomous incident response with agent orchestration.",
+      "after": "Incident automation that detects and diagnoses bad deploys. Claude/GPT fallback dropped for space.",
+      "why": "Shows the deploy-failure use case; fallback line cut for space",
+      "job_words": [
+        "incident automation",
+        "deploys"
+      ],
+      "fact_ids": [
+        "F014"
+      ],
+      "sources": [
+        "plan-v3.md",
+        "job ab5752c5f6cf",
+        "job 2e3cdbb69308",
+        "job ac0fa70cf45c",
+        "job 5e95cd2fdfc2"
+      ]
+    },
+    {
+      "section": "Sentinel b2",
+      "before": "Agent actions with limits.",
+      "after": "A human makes the decision for every fix. Limits: 20 tool calls, 2 reflexion loops, 0.7 gate.",
+      "why": "Human control and hard limits",
+      "job_words": [
+        "human in the loop",
+        "limits"
+      ],
+      "fact_ids": [
+        "F015"
+      ],
+      "sources": [
+        "plan-v3.md",
+        "job ab5752c5f6cf",
+        "job 2e3cdbb69308",
+        "job ac0fa70cf45c",
+        "job 5e95cd2fdfc2"
+      ]
+    },
+    {
+      "section": "Claims softened",
+      "before": "2,693 pytest tests; 'Built a merge gate in GitHub Actions'; '60 req/min per advisor'; 'zero-leakage' tests.",
+      "after": "2,000+ pytest tests. 'Built a merge gate in GitHub Actions' kept as stated with fact F021. '60 req/min per advisor' dropped. 'leakage' tests.",
+      "why": "Remove claims the facts do not prove",
+      "job_words": [
+        "tests",
+        "merge gate"
+      ],
+      "fact_ids": [
+        "F017",
+        "F018",
+        "F020",
+        "F021"
+      ],
+      "sources": [
+        "plan-v3.md",
+        "job ab5752c5f6cf",
+        "job 2e3cdbb69308",
+        "job ac0fa70cf45c",
+        "job 5e95cd2fdfc2"
+      ]
+    },
+    {
+      "section": "Layout fixes",
+      "before": "Summary long; interns bullet; RAG agent wording.",
+      "after": "Summary trimmed. Interns bullet uses 'mentorship'. RAG agent says 'each of the 4 user roles'.",
+      "why": "Layout fit; words only",
+      "job_words": [
+        "mentorship",
+        "user roles"
+      ],
+      "fact_ids": [],
+      "sources": [
+        "plan-v3.md",
+        "job ab5752c5f6cf",
+        "job 2e3cdbb69308",
+        "job ac0fa70cf45c",
+        "job 5e95cd2fdfc2"
+      ]
+    }
+  ],
+  "locked_facts_kept": true,
+  "jobs_used": {
+    "selected": [
+      "ab5752c5f6cf",
+      "2e3cdbb69308",
+      "ac0fa70cf45c",
+      "5e95cd2fdfc2"
+    ],
+    "round_job": "",
+    "holdout_job": ""
+  },
+  "promoted_iteration": "iter-1"
+}

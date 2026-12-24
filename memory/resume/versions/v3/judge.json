@@ -1,0 +1,8 @@
+{"score": 4.9, "verdict": "BEST for Cohere FDE (holdout +0.9 vs v4); stop: blocked by facts",
+ "job_id": "5e95cd2fdfc2", "job_title": "Software Engineer, ML Workload Platform", "job_company": "Cohere",
+ "holdout_score": 5.0, "holdout_id": "8f02d986fe7a", "holdout_title": "Forward Deployed Engineer - Product Infra (Cohere)",
+ "comparison_same_jobs": {"Cohere ML Workload": {"v2(v4)": 5.6, "v3": 4.9}, "Cohere FDE Product Infra": {"v2(v4)": 4.1, "v3": 5.0}},
+ "reasons": ["No job platform, scheduler, K8s controller, CNI, GPU or Go evidence", "No multi-cluster K8s, fleet upgrades or rollback evidence", "Level reads junior; infra work sits under agent work"],
+ "fixes": ["Lead with platform/reliability bullets", "Add release-gate/rollback and networking facts (C001-C004, need approval)", "Trim skills with no facts (Cosmos DB, React)"],
+ "judges": ["ae4bd72df7aa2cb22", "ab5409c0fca12b652", "af961a30facc323ff", "ad2f5c005daa73fcf"],
+ "note": "Single blind-judge samples vary about +-0.5."}

@@ -1,0 +1,36 @@
+{
+  "fact_gate": "PASS",
+  "lint": "PASS",
+  "layout": "FAIL (engine: Skills \\ats labels misplaced in tectonic text layer)",
+  "ats": {
+    "result": "PASS",
+    "pages": 2,
+    "words": 936,
+    "warnings": [
+      "\\ats text not extracted: '~' (shown as '$\\sim$')",
+      "link points to a GitHub Projects board, not a repo: https://github.com/users/Keshav0375/projects/4"
+    ]
+  },
+  "skills_label_extraction": "Languages label extracted next to an experience bullet (line 28-29), not next to its skill list",
+  "keyword_coverage": {
+    "v3": {
+      "ab5752c5f6cf": 1.0,
+      "2e3cdbb69308": 0.857,
+      "ac0fa70cf45c": 0.875,
+      "5e95cd2fdfc2": 0.75,
+      "mean": 0.871
+    },
+    "v2_baseline": {
+      "ab5752c5f6cf": 1.0,
+      "2e3cdbb69308": 0.857,
+      "ac0fa70cf45c": 0.875,
+      "5e95cd2fdfc2": 0.75,
+      "mean": 0.871
+    }
+  },
+  "pages": {
+    "v3": 2,
+    "v2_baseline": 2
+  },
+  "v2_layout_check": "FAIL (skills rows changed; EXPERIENCE #3, EXPERIENCE #12, PROJECTS #1 at 3 lines in slot 2; HACKATHONS & EVENTS 2 bullets vs 3)"
+}

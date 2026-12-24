@@ -1,0 +1,27 @@
+{"id":"646219052a89","score":2.4,"band":"skip","confidence":"medium","hard_stop":true,
+"legitimacy":"legit","chance":"no",
+"why":"Forward Deployed Engineer, Sovereign AI, Ottawa: the role needs eligibility for Top Secret clearance, 20-40% travel and onsite work near government customers. Agent and RAG skills match well, but the clearance is a likely block.",
+"level_fit":"fit","base":"agentic",
+"blocks":{
+"A":"Forward Deployed Engineer, Sovereign AI. Mid level (no years stated). Team: Cohere public sector with North. Onsite in Ottawa, 20-40% travel. Pay not stated. You would build North features, build agents on sensitive data, and lead private cloud and on-prem rollouts for Canadian government customers.",
+"B":[
+{"req":"Python in production","importance":"must","evidence":"F010, F002","match":"yes"},
+{"req":"RAG or agentic apps, deployed","importance":"must","evidence":"F018, F009, F014","match":"yes"},
+{"req":"Work directly with customers","importance":"must","evidence":"F013 (partial: led interns and shaped roadmap with leadership)","match":"partial"},
+{"req":"Private cloud and on-prem deployment lead","importance":"strong","evidence":"C003, C008 (candidate, not yet in facts); no on-prem work","match":"partial"},
+{"req":"Top Secret clearance eligibility","importance":"must","evidence":"none","match":"no"}],
+"C":"Level fits about 2 years of experience. Position with the agentic base. Citizenship and residence status for Canadian Top Secret clearance is not in facts: Keshav must check this first. If he is not eligible, the role is closed.",
+"D":"Pay not stated. No applicant count or repost signal in the text.",
+"E":"Blocked by facts: clearance, on-prem experience.",
+"F":["Tell us about a time you worked with a customer to fix a hard problem. (F010, F013)","How would you deploy an agent system on-prem with no public internet? (F007, F016; candidate C008, not yet in facts)","How do you keep agents safe on sensitive data? (F018, F015)"],
+"G":"legit. Named company, clear duties, official careers link.",
+"H":"Not applicable (score below 4.5)."},
+"risks":{"years_asked":"not stated","customer_facing":"high","travel":"20-40%","clearance":"Active Top Secret eligibility needed; citizenship not in facts","onsite":"Ottawa"},
+"must_haves_missing":["Top Secret clearance eligibility","on-prem deployment experience","direct customer delivery"],
+"customisation":[
+{"change":"Lead summary with RAG agents on sensitive data and row-level security","job_words":["autonomous agents","sensitive enterprise data"],"fact_ids":["F018","F015"],"blocked_by_facts":false},
+{"change":"Show customer-facing work and roadmap talks","job_words":["work directly with customers"],"fact_ids":["F013","F010"],"blocked_by_facts":false},
+{"change":"Show Python in production","job_words":["Python in production"],"fact_ids":["F010","F002"],"blocked_by_facts":false},
+{"change":"Show private network and Terraform work","job_words":["private cloud"],"fact_ids":["F007"],"blocked_by_facts":false},
+{"change":"On-prem rollout claim","job_words":["on-premises"],"fact_ids":[],"blocked_by_facts":true}],
+"interview_questions":["Tell us about a time you worked with a customer to fix a hard problem.","How would you deploy an agent system on-prem?","How do you keep agents safe on sensitive data?"]}

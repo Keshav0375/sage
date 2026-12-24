@@ -1,0 +1,19 @@
+{"id":"8c41204406cb","score":1.3,"band":"skip","confidence":"high","hard_stop":false,"legitimacy":"legit",
+"why":"Staff Data Infrastructure role: needs proven architecture lead of petabyte storage and mentoring in Python and Go; Keshav has about 2 years of experience and no storage-systems evidence. Clear stretch.",
+"level_fit":"under","base":"platform","chance":"no",
+"role":{"title":"Staff Software Engineer, Data Infrastructure","level":"Staff","work_model":"remote-friendly; US, Canada offices","pay":"not stated","years_asked":"not stated; Staff level implies many years","does":["Architect and lead the distributed storage system for model training","Set standards across multiple Kubernetes clusters","Define roadmap with researchers"]},
+"match":[
+{"req":"Storage fundamentals with demonstrated architecture experience","importance":"must","evidence":"none","match":"no"},
+{"req":"Python and Go; lead and mentor others","importance":"must","evidence":"F013 (mentored interns; Python only)","match":"partial"},
+{"req":"Proven stateful systems on Kubernetes (PV, CSI, StatefulSets)","importance":"must","evidence":"none","match":"no"},
+{"req":"S3 and POSIX filesystems","importance":"must","evidence":"none","match":"no"},
+{"req":"HPC filesystems; training data patterns","importance":"nice","evidence":"none","match":"no"}],
+"must_haves_missing":["Staff-level scope and years","Distributed storage architecture","CSI, StatefulSets","S3 and POSIX depth","Go"],
+"level_note":"Staff is far above about 2 years of experience. Do not apply; the non-Staff role (ab6a4246b680) is the closer match, and it is still a stretch.",
+"comp":"No pay stated.",
+"legitimacy_note":"Real company, official link. Legit.",
+"customisation":[
+{"change":"Show team lead: interns, roadmap, mentoring","job_words":["lead","mentor"],"fact_ids":["F013"],"blocked_by_facts":false},
+{"change":"Show owned architecture end to end","job_words":["architect"],"fact_ids":["F010"],"blocked_by_facts":false},
+{"change":"Show storage, Go, Staff-scope work","job_words":["storage","Go","petabyte"],"fact_ids":[],"blocked_by_facts":true}],
+"interview_questions":["Describe a system you architected and the trade-offs you made.","How would you set standards for stateful workloads on many Kubernetes clusters?","How did you mentor others, and what changed?"]}

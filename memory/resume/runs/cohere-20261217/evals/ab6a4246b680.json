@@ -1,0 +1,21 @@
+{"id":"ab6a4246b680","score":2.0,"band":"skip","confidence":"medium","hard_stop":false,"legitimacy":"legit",
+"why":"Cohere Data Infrastructure SWE: distributed storage at petabyte scale; Keshav has Python and Kubernetes but no storage-systems, CSI, StatefulSet or S3-at-scale evidence.",
+"level_fit":"stretch","base":"platform","chance":"stretch",
+"role":{"title":"Software Engineer, Data Infrastructure","level":"mid/senior (not stated)","work_model":"remote-friendly; US, Canada offices","pay":"not stated","years_asked":"not stated","does":["Design and run a distributed storage system for model training","Run it on Kubernetes at petabyte scale","Tune throughput, latency, durability with researchers"]},
+"match":[
+{"req":"Storage fundamentals: replication, consistency, caching, lifecycle","importance":"must","evidence":"none (F009 removed ETL loaders only)","match":"no"},
+{"req":"Python or Go coding","importance":"must","evidence":"F014, F017","match":"yes"},
+{"req":"Stateful systems on Kubernetes: PV, CSI, StatefulSets","importance":"must","evidence":"none (F006, F009 use Kubernetes, not stateful storage)","match":"partial"},
+{"req":"Cloud object storage (S3) and POSIX filesystems","importance":"must","evidence":"none (AWS is a skill only)","match":"partial"},
+{"req":"HPC filesystems (Weka, VAST, Lustre)","importance":"nice","evidence":"none","match":"no"},
+{"req":"Training data-loading and checkpoint patterns","importance":"nice","evidence":"none","match":"no"}],
+"must_haves_missing":["Distributed storage design","CSI drivers, StatefulSets, PVs","S3 and POSIX filesystem depth","Petabyte scale"],
+"level_note":"About 2 years of experience. Role is a ground-up build of a core system. Stretch; low chance.",
+"comp":"No pay stated.",
+"legitimacy_note":"Real company, official link. Legit.",
+"customisation":[
+{"change":"Put Kubernetes, Helm, ArgoCD and Cloud SQL backup debug first","job_words":["Kubernetes","durability"],"fact_ids":["F006","F009"],"blocked_by_facts":false},
+{"change":"Show Python backend ownership and scale to 10x traffic","job_words":["scale","Python"],"fact_ids":["F010"],"blocked_by_facts":false},
+{"change":"Show data pipelines: ETL loaders and vector stores (pgvector)","job_words":["data movement","storage"],"fact_ids":["F009","F018"],"blocked_by_facts":false},
+{"change":"Show S3, CSI, StatefulSet, distributed storage work","job_words":["S3","CSI","StatefulSets"],"fact_ids":[],"blocked_by_facts":true}],
+"interview_questions":["How do you keep data consistent when you copy across regions?","How would you run a stateful service on Kubernetes without data loss?","Tell us how you found and fixed a throughput bottleneck."]}

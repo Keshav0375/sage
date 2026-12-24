@@ -1,0 +1,13 @@
+{
+  "job_id": "4ee21de73865",
+  "seniority": "not_stated",
+  "years_min": null,
+  "skills_required": ["GPU Kubernetes clusters", "Linux", "networking", "Python", "Go"],
+  "skills_nice_to_have": ["RDMA", "NCCL", "accelerator health"],
+  "customer_facing": false,
+  "travel": "not_stated",
+  "location": {"cities": ["Seattle", "New York", "California"], "country": "Canada; United States", "workplace": "remote"},
+  "clearance": "not_stated",
+  "citizenship": "not_stated",
+  "filled_by_model": ["seniority", "years_min", "skills_required", "skills_nice_to_have", "customer_facing", "travel", "location", "clearance", "citizenship"]
+}

@@ -1,0 +1,13 @@
+{
+  "job_id": "ab5752c5f6cf",
+  "seniority": "not_stated",
+  "years_min": null,
+  "skills_required": ["Kubernetes", "Helm", "CI/CD", "Git", "AWS", "Azure", "GCP", "networking", "virtualization"],
+  "skills_nice_to_have": [],
+  "customer_facing": true,
+  "travel": "not_stated",
+  "location": {"cities": ["Toronto", "Vancouver", "Ottawa", "Montreal"], "country": "Canada", "workplace": "hybrid"},
+  "clearance": "not_stated",
+  "citizenship": "not_stated",
+  "filled_by_model": ["seniority", "years_min", "skills_required", "skills_nice_to_have", "customer_facing", "travel", "location", "clearance", "citizenship"]
+}
