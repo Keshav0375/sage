@@ -6,14 +6,14 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 import type { BossBand, BossBoard, BossCard, BossLive, BossRow } from '../types'
 
-import { parsePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, parseBrief, relPath, WRITE_TOOLS } from './policy.ts'
+import { parsePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, parseBrief, briefGaps, relPath, WRITE_TOOLS } from './policy.ts'
 import type { Policy, Resolved } from './policy.ts'
 import { makeEvent, parseLines, toLines, dayOf, replyVerdict } from './events.ts'
 import type { EventType, EventFields, FactoryEvent } from './events.ts'
 import { usdOf, usageOfStep, totalTokens, money } from './cost.ts'
 import {
   startWorkflow, updateStep, addStep, completeWorkflow, failWorkflow, cancelWorkflow, requestApproval, resolveApproval,
-  priorAttempts, workerCount, parseWorkflow, resumeBlock, newWorkflowId,
+  priorAttempts, workerCount, openWindow, spent, handoffPrompt, parseWorkflow, resumeBlock, newWorkflowId,
 } from './workflow.ts'
 import type { Workflow, AgentRec, StepStatus } from './workflow.ts'
 import { computeKpis } from './kpi.ts'
@@ -41,14 +41,17 @@ type Live = AgentRec & { workflow?: string; resolved: Resolved; timedOut?: boole
 
 const BOSS_SECTION = `# You are the boss of sage
 
-The user talks only to you. You decide and route; coordinators and workers do the work.
+The user talks only to you. You decide and route; scopes, coordinators and workers do the work.
 - Before planning, call mcp__boss__catalog (what is installed) and read the failure memory in your context.
 - A request with more than one step becomes a workflow: mcp__boss__workflow_start with goal, done_when
-  (1-6 checks: the scope gate) and steps, each owned by a coordinator: boss:researcher, boss:designer,
+  (1-6 checks: the scope gate) and steps, each owned by a scope: boss:researcher, boss:designer,
   boss:planner, boss:executor, boss:reviewer, or a plugin lead from the catalog (gimme-job:scout-lead...).
-- Brief each coordinator with the brief format (first line "workflow: <id>  step: <step>  attempt: <n>").
+- The levels: you → scopes (Opus) → boss:coordinator (Sonnet) → workers and checkers (Haiku or Sonnet) → leaves.
+  Split a large step into parts that do not overlap and start one scope for each part.
+- Brief each scope with the brief format (first line "workflow: <id>  step: <step>  attempt: <n>"). You decide
+  model:, effort:, goal: and done-when: for each brief; the mod refuses a brief without them.
   Never pass chat as context: pass paths.
-- Verify each coordinator result against the user's ask. Record it with mcp__boss__step; done needs
+- Scopes return finished work; only you declare success. Verify each scope result against the user's ask. Record it with mcp__boss__step; done needs
   verified_by = the id of a checker agent that verified it, or "user". No agent declares its own success.
 - Ask the user only about scope, money or compliance (mcp__boss__approval). Evidence answers the rest.
 - Show progress with mcp__boss__kpi (card: workflow, overview, cost, workers, policy, failures, help).
@@ -187,6 +190,13 @@ async function getWf($, id: string | undefined): Promise<Workflow | undefined> {
   return wf
 }
 
+/** Publishes context/ and memory/ (scripts/sync_state.py); a toast only when a person must look. */
+async function syncState($, everyMin: number) {
+  const r = await $.process.run(['python3', '-I', `${S.root}/plugins/boss/scripts/sync_state.py`, '--root', S.root, '--every-min', String(everyMin)]).catch((err) => ({ stdout: `sync: FAILED ${err}` }))
+  const line = String(r?.stdout ?? '').trim()
+  if (line.startsWith('sync: FAILED')) $.ui.toast(`boss ${line.slice(0, 200)}`)
+}
+
 // A plugin reload clears S.agents; rebuild a running agent from its workflow record on disk.
 async function rehydrate($, p, id: string, wfId: string | undefined): Promise<Live | undefined> {
   const rec = (await getWf($, wfId))?.agents?.[id]
@@ -223,7 +233,7 @@ async function refreshBand($) {
   const worker = running.sort((a, b) => b.started - a.started).map((a) => pluginOf(a.type)).find((p) => p && p !== 'boss')
   const owner = pluginOf(step?.owner)
   const plugin = worker ?? (owner !== 'boss' ? owner : undefined)
-  const band: BossBand = { goal: wf.goal, step: step?.title ?? step?.id, plugin, status: wf.status, agents: workerCount(wf), maxAgents: S.policy.budgets.max_workers_per_workflow }
+  const band: BossBand = { goal: wf.goal, step: step?.title ?? step?.id, plugin, status: wf.status, agents: spent(wf).workers, maxAgents: S.policy.budgets.max_workers_per_workflow }
   return update($, bandAtom, () => band)
 }
 
@@ -299,7 +309,7 @@ async function refreshLive($) {
   const mine = S.todayLines
   const live: BossLive = {
     updated: new Date().toISOString(),
-    agents: wf ? workerCount(wf) : mine.filter((e) => e.type === 'worker.started').length,
+    agents: wf ? spent(wf).workers : mine.filter((e) => e.type === 'worker.started').length,
     maxAgents: S.policy?.budgets.max_workers_per_workflow ?? 0,
     scope: wf ? 'workflow' : 'session',
     running: [...S.agents.values()].filter((a) => a.status === 'running').length,
@@ -462,7 +472,7 @@ const TOOLS: { name: string; description: string; inputSchema?: Record<string, u
   { name: 'catalog', description: 'Every installed plugin with its agents (role, model, effort from context/policy.json) and skills, plus the routing table. Read it before planning.' },
   {
     name: 'workflow_start',
-    description: 'Start a workflow: goal, done_when (1-6 checks: the scope gate), steps (id, title, owner coordinator). It becomes the active workflow; every brief starts with "workflow: <id>  step: <step>".',
+    description: 'Start a workflow: goal, done_when (1-6 checks: the scope gate), steps (id, title, owner scope). It becomes the active workflow; every brief starts with "workflow: <id>  step: <step>".',
     inputSchema: {
       type: 'object', required: ['goal', 'done_when', 'steps'],
       properties: {
@@ -519,6 +529,8 @@ export const register: Register = (on, options) => {
     })
     $.clock.every(30_000, () => sweepTimeouts($))
     $.clock.every(60_000, () => refreshBoard($))
+    // State files go to main through a PR that merges itself; the script holds the lock and the interval.
+    $.clock.every(60_000, () => syncState($, 15))
     if (S.policyError) $.ui.toast(`boss: ${S.policyError}. Policy is not enforced.`)
     await refreshBand($)
     return next(e)
@@ -618,18 +630,20 @@ export const register: Register = (on, options) => {
     const parent = parentLive?.resolved ?? (e.parentAgentId ? resolveAgent(p, 'unknown-parent') : bossAsParent(p))
     const wf = await getWf($, brief.workflow ?? parentLive?.workflow ?? S.active)
     const step = brief.step ?? parentLive?.step
-    const attempt = Math.max(brief.attempt ?? 1, priorAttempts(wf, step, type) + 1)
+    const attempt = Math.max(brief.attempt ?? 1, priorAttempts(wf, step, type, e.parentAgentId) + 1)
     const parentKey = e.parentAgentId ?? 'boss'
     const running = [...S.agents.values()].filter((a) => a.status === 'running' && (a.parent ?? 'boss') === parentKey).length
+    const want = { model: brief.model ?? e.model, effort: brief.effort }
     const d = decideSpawn(p, {
       child: type, parent, parentDepth: parentLive?.depth ?? 0, runningChildren: running, attempt,
-      want: { model: brief.model ?? e.model, effort: brief.effort },
-      workflow: wf ? { status: wf.status, workers: workerCount(wf), usd: wf.usd } : undefined,
+      want, gaps: briefGaps(p.brief_required, String(e.prompt ?? ''), want),
+      workflow: wf ? { status: wf.status, ...spent(wf) } : undefined,
     })
     if ('deny' in d) {
       await emit($, 'policy.denied', { workflow: wf?.id, step, agent_type: type, parent: e.parentAgentId, data: { rule: d.deny.rule, target: 'spawn', reason: d.deny.reason.slice(0, 160) } })
-      if (d.deny.rule === 'budget' && wf) await emit($, 'budget.exceeded', { workflow: wf.id, data: { cap: 'workflow_usd', value: wf.usd } })
-      return { deny: d.deny.reason }
+      if (d.deny.rule === 'budget' && wf) await emit($, 'budget.exceeded', { workflow: wf.id, data: { cap: 'workflow_usd', value: spent(wf).usd } })
+      const handoff = wf && ['budget', 'worker-cap'].includes(d.deny.rule) ? `\nThe boss gives the user this prompt for a new chat, word for word:\n${handoffPrompt(wf)}` : ''
+      return { deny: d.deny.reason + handoff }
     }
     const r = await next(d.model ? { ...e, model: d.model } : e)
     const id = r && 'agentId' in r ? r.agentId : undefined
@@ -885,8 +899,10 @@ export const register: Register = (on, options) => {
   on('tool.call', { tool: 'mcp__boss__status' }, async ($, e) => {
     const resume = (e as unknown as { resume?: string }).resume
     if (resume) {
-      const wf = await getWf($, resume)
-      if (!wf) return result(`No workflow ${resume}.`)
+      const found = await getWf($, resume)
+      if (!found) return result(`No workflow ${resume}.`)
+      const wf = openWindow(found, S.session)
+      if (wf !== found) putWf(wf)
       await setActive($, wf.id)
       return result(resumeBlock(wf))
     }

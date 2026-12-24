@@ -10,6 +10,7 @@ One file, versioned, read on every decision. Example: `../templates/policy.examp
 | `main` | the boss tier: model, effort |
 | `roles.<role>` | defaults for a role: model, effort, max_concurrent (children at once), timeout_min, tools_deny, write (path globs), may_spawn (roles) |
 | `agents.<type>` | one agent type: role, and any override (model, effort, timeout_min, write, spawns: exact child types) |
+| `brief_required` | header lines every brief must have (model, effort, goal, done-when), so the parent decides them at run time |
 | `checkers` | agent types that may verify a step |
 | `budgets` | workflow_usd, worker_usd, max_workers_per_workflow, max_depth |
 | `retry` | max_attempts, escalate (model ladder) |
@@ -20,13 +21,14 @@ One file, versioned, read on every decision. Example: `../templates/policy.examp
 
 1. Workflow cancelled → deny `cancelled`.
 2. Parent may spawn the child: the child type is in the parent's `spawns`, or the child's role is in the parent role's `may_spawn` → else deny `spawn-rule`.
-3. Depth ≤ `max_depth` → else deny `depth`.
-4. Running children of the parent < `max_concurrent` → else deny `concurrency`.
-5. Workers in the workflow < `max_workers_per_workflow` → else deny `worker-cap`.
-6. Workflow cost < `workflow_usd` → else deny `budget`.
-7. Attempt for (workflow, step, type) ≤ `max_attempts` → else deny `retry-limit`.
-8. Tier: explicit agent override, else role default; attempt 2+ climbs one step of `escalate`.
-9. Deadline: now + timeout_min.
+3. The brief has each `brief_required` line → else deny `brief`.
+4. Depth ≤ `max_depth` → else deny `depth`.
+5. Running children of the parent < `max_concurrent` → else deny `concurrency`.
+6. Workers in the workflow < `max_workers_per_workflow` → else deny `worker-cap`.
+7. Workflow cost < `workflow_usd` → else deny `budget`.
+8. Attempt for (workflow, step, type) ≤ `max_attempts` → else deny `retry-limit`.
+9. Tier: explicit agent override, else role default; attempt 2+ climbs one step of `escalate`.
+10. Deadline: now + timeout_min.
 
 ## Decision order at a tool call
 

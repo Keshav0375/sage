@@ -25,7 +25,7 @@ tool for the current project card and `mcp__boss__projects` for the board.
 
 ## Separation of duties (the multi-agent rule)
 6. **No single agent decides, researches, does, verifies and declares.** Each of the five steps
-   has a different owner. The boss and the coordinators (Opus) decide; workers (Sonnet, Haiku) do
+   has a different owner. The boss and the scopes (Opus) decide; coordinators (Sonnet) run each task; workers (Sonnet, Haiku) do
    the work; checkers verify. Follow the `pipeline` skill. The agent that did the work never
    verifies it: the boss mod refuses a step marked done without a separate checker, and refuses a verifier without fresh checks and a push or PR without a GREEN verdict for the
    exact commit.
@@ -70,9 +70,12 @@ Sage runs fully automated. Keshav makes decisions (goals, scope, money, complian
 PRs; agents do everything else without asking.
 - **Publish never asks.** `/researcher:publish` runs as stage 5 of every research run and applies
   the plan or the publish diff to the GitHub Project.
-- **Sage changes ship as PRs.** Every change to the sage repo (plugins, context/, README) is
-  committed on a branch (never on `main`), pushed, and a PR is opened with `gh pr create` (or the
-  open PR of that branch is updated). Keshav merges.
+- **State files publish themselves.** The boss mod runs `plugins/boss/scripts/sync_state.py` every
+  15 minutes: `context/` and `memory/` go to a PR that merges into `main`. Do not commit them by hand.
+  The repo is public: put secrets only in git-ignored files (`*.env`, `context/.runtime/`).
+- **Sage code ships as PRs.** Change `plugins/`, `.claude/` and README in a git worktree on a branch,
+  never in the main checkout. Push, open a PR, run the checks, and merge it when they pass and no
+  workflow runs.
 - **Builder changes ship as PRs** in the project repos, as `/builder:build` already does.
 - A permission denial from the harness is not a question for Keshav to answer in chat: report the
   exact rule he must add (the harness never lets an agent grant itself permissions) and continue

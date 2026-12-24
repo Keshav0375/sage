@@ -20,7 +20,7 @@
     "step": { "type": "string" },
     "agent": { "type": "string" },
     "agent_type": { "type": "string" },
-    "role": { "enum": ["boss", "coordinator", "worker", "checker"] },
+    "role": { "enum": ["boss", "scope", "coordinator", "worker", "checker"] },
     "parent": { "type": "string" },
     "model": { "type": "string" },
     "effort": { "type": "string" },

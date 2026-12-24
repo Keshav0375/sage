@@ -2,7 +2,7 @@
 // Decision order: plugins/factory/skills/software-factory/references/policy.md.
 
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
-export type Role = 'boss' | 'coordinator' | 'worker' | 'checker'
+export type Role = 'boss' | 'scope' | 'coordinator' | 'worker' | 'checker'
 export type Price = { input: number; output: number; cache_write: number; cache_read: number }
 
 export type RoleSpec = {
@@ -30,6 +30,8 @@ export type Policy = {
   checkers: string[]
   budgets: { workflow_usd: number; worker_usd: number; max_workers_per_workflow: number; max_depth: number }
   retry: { max_attempts: number; escalate: string[] }
+  /** Header lines every brief must carry, so the parent decides them at run time. */
+  brief_required: string[]
   prices: Record<string, Price>
   capabilities: Record<string, Capability>
 }
@@ -52,7 +54,7 @@ export type Resolved = {
 export type Deny = { rule: string; reason: string }
 
 const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
-const ROLES: Role[] = ['boss', 'coordinator', 'worker', 'checker']
+const ROLES: Role[] = ['boss', 'scope', 'coordinator', 'worker', 'checker']
 
 const effortOf = (v: unknown): Effort | undefined => (EFFORTS.includes(v as Effort) ? (v as Effort) : undefined)
 const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d)
@@ -63,7 +65,8 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 const entries = (v: unknown) => Object.entries(obj(v)).filter(([k]) => !k.startsWith('_'))
 
 const ROLE_DEFAULTS: Record<Exclude<Role, 'boss'>, RoleSpec> = {
-  coordinator: { model: 'opus', effort: 'medium', max_concurrent: 3, timeout_min: 60, may_spawn: ['worker', 'checker'], tools_deny: ['Edit', 'NotebookEdit', 'Bash'], write: ['memory/workflows/{workflow}/**'] },
+  scope: { model: 'opus', effort: 'medium', max_concurrent: 3, timeout_min: 120, may_spawn: ['coordinator', 'checker'], tools_deny: ['Edit', 'NotebookEdit', 'Bash'], write: ['memory/workflows/{workflow}/**'] },
+  coordinator: { model: 'sonnet', effort: 'medium', max_concurrent: 3, timeout_min: 60, may_spawn: ['worker', 'checker'], tools_deny: ['Edit', 'NotebookEdit', 'Bash'], write: ['memory/workflows/{workflow}/**'] },
   worker: { model: 'sonnet', effort: 'low', max_concurrent: 0, timeout_min: 15, may_spawn: [], tools_deny: [], write: ['context/**', 'memory/workflows/{workflow}/**'] },
   checker: { model: 'sonnet', effort: 'medium', max_concurrent: 0, timeout_min: 15, may_spawn: [], tools_deny: ['Edit', 'NotebookEdit'], write: ['memory/workflows/{workflow}/**'] },
 }
@@ -126,24 +129,26 @@ export function parsePolicy(text: string): Policy {
       model: str(main.model) ?? 'opus',
       effort: effortOf(main.effort) ?? 'medium',
       max_concurrent: num(main.max_concurrent, 3),
-      may_spawn: 'may_spawn' in main ? roles(main.may_spawn) : ['coordinator'],
+      may_spawn: 'may_spawn' in main ? roles(main.may_spawn) : ['scope'],
       spawns: strs(main.spawns),
     },
     roles: {
+      scope: roleSpec(r.scope, ROLE_DEFAULTS.scope),
       coordinator: roleSpec(r.coordinator, ROLE_DEFAULTS.coordinator),
       worker: roleSpec(r.worker, ROLE_DEFAULTS.worker),
       checker: roleSpec(r.checker, ROLE_DEFAULTS.checker),
     },
     agents,
-    default_role: dr === 'coordinator' || dr === 'checker' ? dr : 'worker',
+    default_role: dr === 'scope' || dr === 'coordinator' || dr === 'checker' ? dr : 'worker',
     checkers: strs(d.checkers),
     budgets: {
       workflow_usd: num(b.workflow_usd, 25),
       worker_usd: num(b.worker_usd, 3),
       max_workers_per_workflow: num(b.max_workers_per_workflow, 60),
-      max_depth: num(b.max_depth, 3),
+      max_depth: num(b.max_depth, 5),
     },
     retry: { max_attempts: Math.max(1, num(rt.max_attempts, 2)), escalate: strs(rt.escalate).length ? strs(rt.escalate) : ['haiku', 'sonnet', 'opus'] },
+    brief_required: strs(d.brief_required),
     prices,
     capabilities,
   }
@@ -199,6 +204,8 @@ export type SpawnInput = {
   workflow?: { status: string; workers: number; usd: number }
   /** Model and effort the brief asks for, from the task (`model:` / `effort:` header lines). */
   want?: { model?: string; effort?: Effort }
+  /** Required brief lines that are missing or invalid (`briefGaps`). */
+  gaps?: string[]
 }
 
 export type SpawnDecision = { deny: Deny } | { model?: string; effort?: Effort; deadlineMin: number; role: Role; escalated: boolean; depth: number; route: { model: Route; effort: Route } }
@@ -214,14 +221,15 @@ export function decideSpawn(p: Policy, s: SpawnInput): SpawnDecision {
     const can = [...s.parent.may_spawn.map((r) => `any ${r}`), ...s.parent.spawns].join(', ') || 'nothing'
     return { deny: { rule: 'spawn-rule', reason: `${s.parent.type} (${s.parent.role}) may not spawn ${s.child} (${c.role}). It may spawn: ${can}. Do the step through the right coordinator, or return to your parent.` } }
   }
+  if (s.gaps?.length) return { deny: { rule: 'brief', reason: `The brief for ${s.child} has no valid ${s.gaps.map((g) => `"${g}:"`).join(', ')} line. The parent decides these for each task. Add them and spawn again.` } }
   const depth = s.parentDepth + 1
   if (depth > p.budgets.max_depth) return { deny: { rule: 'depth', reason: `Spawn depth ${depth} passes the limit ${p.budgets.max_depth}. Return to your parent.` } }
   if (s.runningChildren >= Math.max(1, s.parent.max_concurrent)) {
     return { deny: { rule: 'concurrency', reason: `${s.parent.type} already runs ${s.runningChildren} agents (limit ${Math.max(1, s.parent.max_concurrent)}). Wait for one to report, then spawn the next.` } }
   }
   if (s.workflow) {
-    if (s.workflow.workers >= p.budgets.max_workers_per_workflow) return { deny: { rule: 'worker-cap', reason: `The workflow started ${s.workflow.workers} agents (limit ${p.budgets.max_workers_per_workflow}). Ask the user before more.` } }
-    if (s.workflow.usd >= p.budgets.workflow_usd) return { deny: { rule: 'budget', reason: `The workflow cost $${s.workflow.usd.toFixed(2)} (cap $${p.budgets.workflow_usd}). Ask the user to raise the cap or stop.` } }
+    if (s.workflow.workers >= p.budgets.max_workers_per_workflow) return { deny: { rule: 'worker-cap', reason: `The workflow started ${s.workflow.workers} agents in this chat (limit ${p.budgets.max_workers_per_workflow}). Start no more agents here: save the state, then continue in a new chat, where the budget is full again.` } }
+    if (s.workflow.usd >= p.budgets.workflow_usd) return { deny: { rule: 'budget', reason: `The workflow cost $${s.workflow.usd.toFixed(2)} in this chat (cap $${p.budgets.workflow_usd}). Start no more agents here: save the state, then continue in a new chat, where the budget is full again.` } }
   }
   if (s.attempt > p.retry.max_attempts) return { deny: { rule: 'retry-limit', reason: `Attempt ${s.attempt} of ${s.child} passes the retry limit ${p.retry.max_attempts}. Mark the step failed with the reason, or ask the user.` } }
   const escalated = s.attempt > 1
@@ -280,7 +288,7 @@ export function decideTool(t: ToolInput): { deny?: Deny; timedOut?: boolean } {
     return { timedOut: true, deny: { rule: 'timeout', reason: `Your time limit (${t.agent.timeout_min} min) has passed. Stop calling tools. Reply now: FAILED timeout, or DONE with what you finished.` } }
   }
   if (t.agent.tools_deny.includes(t.tool)) {
-    return { deny: { rule: 'tool', reason: `${t.agent.type} (${t.agent.role}) may not use ${t.tool}. ${t.agent.role === 'coordinator' ? 'Coordinators reason and delegate: give this work to a worker.' : 'Return the content to your parent instead.'}` } }
+    return { deny: { rule: 'tool', reason: `${t.agent.type} (${t.agent.role}) may not use ${t.tool}. ${t.agent.role === 'scope' ? 'Scopes reason and delegate: give this work to a coordinator.' : t.agent.role === 'coordinator' ? 'Coordinators reason and delegate: give this work to a worker.' : 'Return the content to your parent instead.'}` } }
   }
   if (WRITE_TOOLS.includes(t.tool) && t.path && t.agent.write) {
     const rel = relPath(t.path, t.root)
@@ -305,4 +313,16 @@ export function parseBrief(prompt: string): { workflow?: string; step?: string; 
     }
   }
   return out
+}
+
+/** The required lines a brief lacks. Model and effort must be valid; the others need text on the line or below it. */
+export function briefGaps(required: string[], prompt: string, want: { model?: string; effort?: Effort }): string[] {
+  return required.filter((key) => {
+    if (key === 'model') return rank(want.model) < 0
+    if (key === 'effort') return !want.effort
+    const lines = prompt.split('\n')
+    const i = lines.findIndex((l) => l.startsWith(`${key}:`))
+    if (i < 0) return true
+    return !lines[i].slice(key.length + 1).trim() && !/^\s*[-*\d]/.test(lines[i + 1] ?? '')
+  })
 }

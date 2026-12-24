@@ -43,3 +43,8 @@ memory/resume/market/jobs-index.jsonl
 memory/resume/**/build.log
 memory/resume/**/resume.cls
 memory/resume/**/*.log
+
+# local env files of a run (passwords, keys) and raw job posts: never publish
+*.env
+memory/workflows/*/env/
+memory/resume/runs/*/raw.json

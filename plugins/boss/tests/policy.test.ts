@@ -1,13 +1,15 @@
 import { expect, test } from 'claude-code/testing'
-import { parsePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, globMatch, parseBrief, escalate } from '../hooks/policy.ts'
+import { parsePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, globMatch, parseBrief, briefGaps, escalate } from '../hooks/policy.ts'
 
 const P = parsePolicy(JSON.stringify({
   version: 3,
-  main: { model: 'opus', effort: 'medium', max_concurrent: 2, may_spawn: ['coordinator'], spawns: ['Explore'] },
+  main: { model: 'opus', effort: 'medium', max_concurrent: 2, may_spawn: ['scope', 'coordinator'], spawns: ['Explore'] },
   roles: { worker: { model: 'sonnet', effort: 'low', timeout_min: 10, write: ['context/**', 'memory/workflows/{workflow}/**'] } },
   agents: {
     _doc: 'x',
-    'boss:researcher': { role: 'coordinator' },
+    'boss:researcher': { role: 'coordinator', model: 'opus' },
+    'boss:designer': { role: 'scope' },
+    'boss:coordinator': { role: 'coordinator' },
     'researcher:web-scout': { role: 'worker', model: 'haiku', spawns: ['researcher:page-reader'] },
     'researcher:page-reader': { role: 'worker', model: 'haiku' },
     'researcher:skeptic': { role: 'checker' },
@@ -24,7 +26,7 @@ test('policy parses roles with defaults, drops _doc keys and boss agents', () =>
   expect(P.agents._doc).toBeUndefined()
   expect(P.roles.coordinator.tools_deny).toContain('Edit')
   expect(P.roles.worker.timeout_min).toBe(10)
-  expect(parsePolicy('{}').main).toEqual({ model: 'opus', effort: 'medium', max_concurrent: 3, may_spawn: ['coordinator'], spawns: [] })
+  expect(parsePolicy('{}').main).toEqual({ model: 'opus', effort: 'medium', max_concurrent: 3, may_spawn: ['scope'], spawns: [] })
 })
 
 test('agents resolve against their role; unknown types become workers', () => {
@@ -117,4 +119,28 @@ test('a brief routes model and effort by task, never past max_model', () => {
   expect(spawn('x:scout', {}, 2)).toMatchObject({ model: 'sonnet', escalated: true })
   expect(spawn('x:scout', { model: 'haiku' }, 2)).toMatchObject({ model: 'sonnet' })
   expect(boss.type).toBeDefined()
+})
+
+test('boss → scope → coordinator → worker → leaf; no level is skipped', () => {
+  const at = (child: string, parent: ReturnType<typeof resolveAgent>, parentDepth: number) => decideSpawn({ ...P, budgets: { ...P.budgets, max_depth: 5 } }, { child, parent, parentDepth, runningChildren: 0, attempt: 1 })
+  const scope = resolveAgent(P, 'boss:designer')
+  const task = resolveAgent(P, 'boss:coordinator')
+  expect(at('boss:designer', boss, 0)).toMatchObject({ role: 'scope', model: 'opus', depth: 1 })
+  expect(at('boss:coordinator', scope, 1)).toMatchObject({ role: 'coordinator', model: 'sonnet', depth: 2 })
+  expect(at('researcher:web-scout', task, 2)).toMatchObject({ role: 'worker', model: 'haiku', depth: 3 })
+  expect(at('researcher:page-reader', resolveAgent(P, 'researcher:web-scout'), 3)).toMatchObject({ depth: 4 })
+  const rule = (d: ReturnType<typeof decideSpawn>) => 'deny' in d && d.deny.rule
+  expect(rule(at('researcher:web-scout', scope, 1))).toBe('spawn-rule')
+  expect(rule(at('boss:designer', task, 2))).toBe('spawn-rule')
+  expect(rule(at('boss:coordinator', task, 2))).toBe('spawn-rule')
+})
+
+test('a brief must carry model, effort, goal and done-when', () => {
+  const need = ['model', 'effort', 'goal', 'done-when']
+  const gaps = (prompt: string) => briefGaps(need, prompt, parseBrief(prompt))
+  expect(gaps('do it')).toEqual(need)
+  expect(gaps('model: haiku  effort: low\ngoal: x\ndone-when:\n- tests pass')).toEqual([])
+  expect(gaps('model: gpt-9\neffort: low\ngoal:\ndone-when:\nreply: x')).toEqual(['model', 'goal', 'done-when'])
+  const d = decideSpawn(P, { child: 'boss:designer', parent: boss, parentDepth: 0, runningChildren: 0, attempt: 1, gaps: ['goal'] })
+  expect('deny' in d && d.deny.rule).toBe('brief')
 })

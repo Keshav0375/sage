@@ -1,5 +1,6 @@
 """Check context/policy.json against the plugins: every agent file has an entry, roles and efforts
-are valid, checkers are checker roles, coordinators reason on the main tier, prices cover the models.
+are valid, checkers are checker roles, scopes reason on the main tier, prices cover the models,
+the depth limit in .claude/settings.json is the same.
 
 Usage: python3 -I plugins/boss/scripts/check_policy.py [--root <sage>]   (exit 1 on any problem)
 """
@@ -10,7 +11,7 @@ import json
 import os
 import sys
 
-ROLES = {"coordinator", "worker", "checker"}
+ROLES = {"scope", "coordinator", "worker", "checker"}
 EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 
 
@@ -37,8 +38,8 @@ def problems(root: str) -> list:
             out.append(f"{key}: effort {effort!r}")
         if model not in prices:
             out.append(f"{key}: model {model!r} has no price")
-        if role == "coordinator" and (model, effort) != (main.get("model"), main.get("effort")):
-            out.append(f"{key}: a coordinator should run on the main tier {main.get('model')}/{main.get('effort')}")
+        if role == "scope" and (model, effort) != (main.get("model"), main.get("effort")):
+            out.append(f"{key}: a scope should run on the main tier {main.get('model')}/{main.get('effort')}")
         for child in a.get("spawns", []):
             if child not in agents:
                 out.append(f"{key}: spawns {child}, which has no entry")
@@ -55,6 +56,10 @@ def problems(root: str) -> list:
             continue
         if c.get("lead") and c["lead"] not in agents:
             out.append(f"capabilities.{cap}: lead {c['lead']} has no entry")
+    with open(os.path.join(root, ".claude", "settings.json"), encoding="utf-8") as f:
+        env_depth = json.load(f).get("env", {}).get("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH")
+    if env_depth != str(p.get("budgets", {}).get("max_depth")):
+        out.append(f"max_depth is {p.get('budgets', {}).get('max_depth')}, but .claude/settings.json has {env_depth}")
     return out
 
 
