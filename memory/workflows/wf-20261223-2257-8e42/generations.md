@@ -1,6 +1,6 @@
-# E1-T10 embedding generations: `backend/src/retrieval/generations.py` (branch feat/E1-T10-embedding-generations, d11ba52 on origin/master 02c7e71)
+# E1-T10 embedding generations: `backend/src/retrieval/generations.py` (branch feat/E1-T10-embedding-generations, 9fa3233 on origin/master 3dbbf08)
 Order for a new gen N:
-1. Owner (fa_owner): `register, index = owner_sql(N, model_id, dim)`; run each as its own command, outside a transaction. `register` lifts FORCE RLS inside its own tx (lock_timeout 2 s: on a timeout ROLLBACK, rerun); `index` is CREATE INDEX CONCURRENTLY `chunks_embedding_gen<N>_hnsw` (if it fails, drop the invalid index, rerun).
+1. Owner (fa_owner): `register, index = owner_sql(N, model_id, dim)`; run each as its own command, outside a transaction. `register` lifts FORCE RLS inside its own tx (`lock_timeout_ms=2000` keyword: on a timeout ROLLBACK, rerun); `index` is CREATE INDEX CONCURRENTLY `chunks_embedding_gen<N>_hnsw` (if it fails, drop the invalid index, rerun).
 2. Worker: `start_generation(s, N, model_id, dim)`: row is `building`, model/dim match, index valid.
 3. Build each tenant's gen-N chunk rows (parents too). No builder exists in src; ingest / reindex-drill does it. Embed with VoyageClient + the same cache: unchanged text costs 0 calls.
 4. `mark_validating(s, N)` (building -> validating); ladder rerun.
