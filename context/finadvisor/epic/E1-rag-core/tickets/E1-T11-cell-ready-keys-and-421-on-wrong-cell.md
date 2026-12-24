@@ -4,7 +4,7 @@ title: "Add cell-ready id keys and 421 on wrong cell"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"
-status: "review"
+status: "done"
 depends_on: ["E1-T4"]
 arch_refs: ["deep-dive/05-data-model-and-storage.md#57-tenancy-overlay-d10-d27","deep-dive/05-data-model-and-storage.md#53-tables","decision-logs.md#adr-049"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":386,"id":7043466029,"node_id":"I_kwDOSfd6OM8AAAABo9LDLQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/386"}

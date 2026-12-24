@@ -13,3 +13,4 @@ Caller (E2-T4): redact question and answer; pass `ttl_s=settings.answer_cache_tt
 (only "complete" writes). Each citation is `{"chunk_id": "<uuid str>", ...}` (assumed shape; put raises without it).
 On a hit: refetch `hit.chunk_ids` with the same as_of; None means run the turn as a miss; else re-run the
 verifiers (parent text: refetch the parent_ids). `build_engine` hides bound values in errors.
+Merged: PR https://github.com/Keshav0375/FinAdvisor/pull/469, merge commit 02c7e7138d5f87032d50658cea31f59aca5410fb, verifier afd7d2f92b1fd5029 (GREEN at 78931de).
