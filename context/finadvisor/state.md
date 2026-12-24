@@ -14,10 +14,11 @@
   `master` (PRs #460 to #472). Review: memory/workflows/wf-20261223-2257-8e42/epic-review.md.
   - Not met: the gate thresholds are fitted on a demo set only. E5-T10 fits them on the real golden
     set and closes issue #409 (E1-T8 criterion 3).
+    Keshav moved #409 to the E5 epic on the board (2026-12-24); the ticket file stays in E1.
   - UNVERIFIED (no accounts): real Voyage key (latency, rerank reply), Cognito pool, RDS roles.
   - Limits and items without an owner: memory/workflows/wf-20261223-2257-8e42/arch-fixes.md and
     arch/deep-dive/10-open-questions.md (10.3).
-- NEXT: E2 (LLM gateway) starts only after Keshav sees the result and the cost of E1 (2026-12-24).
+- NEXT: E2 (LLM gateway) is the active epic on the board. The build starts only when Keshav says so.
 - History (v1, v2, round 4) is in the git history of this file and in library/research/.
 
 ## Open decisions

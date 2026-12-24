@@ -3363,9 +3363,9 @@
       "started": 1798145488088,
       "deadline": 1798156288088,
       "status": "completed",
-      "usd": 0.19690560000000001,
-      "tokens": 64385,
-      "ended": 1798145713248,
+      "usd": 0.43678680000000003,
+      "tokens": 146463,
+      "ended": 1798146818083,
       "verdict": "done"
     },
     "a3ff21577539544c4": {
@@ -3385,6 +3385,24 @@
       "tokens": 306841,
       "ended": 1798145709836,
       "verdict": "claim"
+    },
+    "addcea887778e0849": {
+      "id": "addcea887778e0849",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "aeff02f6be8dcfa62",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "close",
+      "attempt": 2,
+      "started": 1798146800623,
+      "deadline": 1798148000623,
+      "status": "completed",
+      "usd": 0.15167270000000002,
+      "tokens": 177513,
+      "ended": 1798146815599,
+      "verdict": "done"
     }
   },
   "approvals": [
@@ -3395,7 +3413,7 @@
       "answered": "2026-12-24T21:12:27.015Z"
     }
   ],
-  "usd": 124.96795874000006,
+  "usd": 125.62880884000006,
   "done_when": [
     "Each of E1-T1..E1-T12 has a PR merged into FinAdvisor master with all required CI checks green",
     "A builder:verifier that did not write the code returned GREEN for each ticket against its acceptance criteria; any criterion that cannot be met yet is named, not hidden",
@@ -3406,11 +3424,11 @@
   "id": "wf-20261223-2257-8e42",
   "project": "finadvisor",
   "goal": "FinAdvisor epic E1 (RAG core) is complete: tickets E1-T1 to E1-T12 are built, checked and merged into master, and E1 is closed on board #7",
-  "status": "active",
+  "status": "done",
   "policy_version": 3,
   "session": "ed7204df-622b-4ef2-8a96-bdd05c01961c",
   "created": "2026-12-24T03:57:11.121Z",
-  "updated": "2026-12-24T21:12:27.015Z",
+  "updated": "2026-12-24T21:13:40.738Z",
   "steps": [
     {
       "id": "spikes",
@@ -3493,9 +3511,13 @@
       "id": "close",
       "title": "Close E1: ticket files, state.md, board, sage PR",
       "owner": "boss:executor",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-24T20:51:11.040Z"
+      "status": "done",
+      "artifacts": [
+        "memory/workflows/wf-20261223-2257-8e42/close-check.md",
+        "context/finadvisor/state.md"
+      ],
+      "verified_by": "addcea887778e0849",
+      "updated": "2026-12-24T21:13:40.500Z"
     },
     {
       "id": "rls",
@@ -3617,7 +3639,6 @@
       "updated": "2026-12-24T20:51:10.615Z"
     }
   ],
-  "next": "step close: brief boss:executor",
   "window": {
     "session": "e594d062-60ff-4360-9214-7a02dcd85ef0",
     "usd": 87.61764772999999,
