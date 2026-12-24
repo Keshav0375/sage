@@ -1,6 +1,6 @@
 {
   "_doc": "The one policy of sage. The boss mod (plugins/boss) enforces it on every spawn, model request and tool call. Roles give defaults; agents override. Decision order: plugins/factory/skills/software-factory/references/policy.md. Change a number here and the next spawn follows it, with no prompt edit. Bump version when you change a rule.",
-  "version": 6,
+  "version": 7,
   "main": {
     "_doc": "The boss: the main loop. It decides and routes. It spawns scopes and the gimme-job leads, plus Explore for a quick search.",
     "model": "opus",
@@ -124,6 +124,13 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
+      ],
+      "tools_deny": [
+        "mcp__claude-in-chrome__form_input",
+        "mcp__claude-in-chrome__file_upload",
+        "mcp__claude-in-chrome__upload_image",
+        "mcp__claude-in-chrome__javascript_tool",
+        "mcp__claude-in-chrome__browser_batch"
       ]
     },
     "researcher:page-reader": {
@@ -134,6 +141,13 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
+      ],
+      "tools_deny": [
+        "mcp__claude-in-chrome__form_input",
+        "mcp__claude-in-chrome__file_upload",
+        "mcp__claude-in-chrome__upload_image",
+        "mcp__claude-in-chrome__javascript_tool",
+        "mcp__claude-in-chrome__browser_batch"
       ]
     },
     "researcher:docs-reader": {
@@ -147,6 +161,13 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
+      ],
+      "tools_deny": [
+        "mcp__claude-in-chrome__form_input",
+        "mcp__claude-in-chrome__file_upload",
+        "mcp__claude-in-chrome__upload_image",
+        "mcp__claude-in-chrome__javascript_tool",
+        "mcp__claude-in-chrome__browser_batch"
       ]
     },
     "researcher:reference-scout": {
@@ -160,6 +181,13 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
+      ],
+      "tools_deny": [
+        "mcp__claude-in-chrome__form_input",
+        "mcp__claude-in-chrome__file_upload",
+        "mcp__claude-in-chrome__upload_image",
+        "mcp__claude-in-chrome__javascript_tool",
+        "mcp__claude-in-chrome__browser_batch"
       ]
     },
     "researcher:paper-scout": {
@@ -174,6 +202,13 @@
         "context/*/library/**",
         "context/.runtime/**",
         "memory/workflows/{workflow}/**"
+      ],
+      "tools_deny": [
+        "mcp__claude-in-chrome__form_input",
+        "mcp__claude-in-chrome__file_upload",
+        "mcp__claude-in-chrome__upload_image",
+        "mcp__claude-in-chrome__javascript_tool",
+        "mcp__claude-in-chrome__browser_batch"
       ]
     },
     "researcher:solution-architect": {
@@ -221,7 +256,16 @@
     "researcher:skeptic": {
       "role": "checker",
       "model": "sonnet",
-      "effort": "high"
+      "effort": "high",
+      "tools_deny": [
+        "Edit",
+        "NotebookEdit",
+        "mcp__claude-in-chrome__form_input",
+        "mcp__claude-in-chrome__file_upload",
+        "mcp__claude-in-chrome__upload_image",
+        "mcp__claude-in-chrome__javascript_tool",
+        "mcp__claude-in-chrome__browser_batch"
+      ]
     },
     "builder:fetcher": {
       "role": "worker",

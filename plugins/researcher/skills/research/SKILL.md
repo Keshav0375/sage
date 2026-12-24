@@ -19,6 +19,9 @@ Spawn the scouts that fit: `researcher:docs-reader` (official docs, one per tech
 `researcher:reference-scout` (similar well-known systems, vendor reference architectures),
 `researcher:paper-scout` (papers), `researcher:web-scout` (practitioner evidence). Give each the same sharpened question and its source.
 
+A page that needs JavaScript, or one behind a sign-in that Keshav names, goes through Chrome: the
+scout loads `researcher:browser`. Name a signed-in page in the brief, or the scout must not open it.
+
 ## 4. Synthesize (main session or its coordinator)
 Merge the evidence. Separate consensus from single-source claims. Resolve conflicts by evidence
 quality: official docs and measured results beat opinion; newer beats older for fast-moving tools.

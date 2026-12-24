@@ -33,6 +33,10 @@ The full extract to the output path you were given.
 Start with `EVIDENCE`. Then, at most 8 lines: `Q<n>: "<shortest exact quote>" (<section>)` or
 `Q<n>: NOT FOUND`, then the version/date and the output path.
 
+## Pages that need a browser
+When WebFetch or Exa returns an empty or cut page because it needs JavaScript, load the
+`researcher:browser` skill and read the page through Chrome (Claude in Chrome). Read only.
+
 ## Handoff rules
 - Never stop on a question. When the inputs do not decide something, take the most conservative
   option the arch allows, mark it `ASSUMPTION:` where you use it, and list it under `Questions` in

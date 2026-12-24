@@ -53,6 +53,10 @@ if none, `context/<p>/library/research/<round>/<your-agent-name>-<topic>.md`). Y
 keyword, the path, and a summary of at most 8 lines with the load-bearing findings. The
 orchestrator reads the file only when it needs the details.
 
+## Pages that need a browser
+When WebFetch or Exa returns an empty or cut page because it needs JavaScript, load the
+`researcher:browser` skill and read the page through Chrome (Claude in Chrome). Read only.
+
 ## Handoff rules
 - Never stop on a question. When the inputs do not decide something, take the most conservative
   option the arch allows, mark it `ASSUMPTION:` where you use it, and list it under `Questions` in
