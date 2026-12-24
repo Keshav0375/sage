@@ -3390,7 +3390,9 @@
   "approvals": [
     {
       "question": "Move issue #409 (fit the confidence gate on real data) from epic E1 to epic E5 on the board, so that E1 closes and the board starts the next epic?",
-      "at": "2026-12-24T20:56:13.664Z"
+      "at": "2026-12-24T20:56:13.664Z",
+      "answer": "Yes (Keshav, 2026-12-24): move #409 from E1 to E5, so that E1 closes and the board shows E2 as active. This does not start the E2 build.",
+      "answered": "2026-12-24T21:12:27.015Z"
     }
   ],
   "usd": 124.96795874000006,
@@ -3404,11 +3406,11 @@
   "id": "wf-20261223-2257-8e42",
   "project": "finadvisor",
   "goal": "FinAdvisor epic E1 (RAG core) is complete: tickets E1-T1 to E1-T12 are built, checked and merged into master, and E1 is closed on board #7",
-  "status": "waiting_user",
+  "status": "active",
   "policy_version": 3,
   "session": "ed7204df-622b-4ef2-8a96-bdd05c01961c",
   "created": "2026-12-24T03:57:11.121Z",
-  "updated": "2026-12-24T20:56:13.664Z",
+  "updated": "2026-12-24T21:12:27.015Z",
   "steps": [
     {
       "id": "spikes",
