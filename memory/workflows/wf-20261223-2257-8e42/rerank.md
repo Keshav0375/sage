@@ -11,3 +11,5 @@
 - Settings (default): RERANK_MODEL rerank-3-lite, RERANK_TIMEOUT_MS 700, RERANK_TOP_N 6 (min 6, startup rejects less).
 - Stub: MockTransport replying `{"data":[{"index":i,"relevance_score":s}],"usage":{"total_tokens":n}}`, one item per document; VOYAGE_API_KEY any ASCII.
 - Cassette `tests/fixtures/cassettes/voyage_rerank.json` is HAND-MADE; the live API shape is UNVERIFIED (no key).
+
+Landed: PR #470, merge commit 3dbbf08, GREEN by ad733ff9ac9a830b0 at d6f7a20. CI needed one rerun: test_migration_roundtrip compares pg_dump role order (fix is in E1-T10).

@@ -51,3 +51,9 @@
 
 ## Note on compose tests
 - `up` in the compose check has no --build: a reused project name can run an old migrate image after a rebase. Build first or use a new project name.
+
+## Update 2026-12-24, chat "E1"
+- T11 #468, T9 #469 (afd7d2f92b1fd5029) and T7 #470 (ad733ff9ac9a830b0) are merged and recorded. T10 is in its fix round; then verify turn, epic-review, close.
+- For the close step, from T9: E2-T4 must use the cache only for a turn without history; arch gaps: history and key, `put` signature, ADR-048 says one corpus_epoch. board_set.py maps done to "Done", but board #7 has "Closed".
+- For the close step, from T7: the gate answers with reason DEGRADED and no score check while Voyage is down (gate.py:78); children of one parent can fill several of the 6 places; RERANK_TOP_N is missing from arch 12.10; a score outside 0..1 is accepted; real reply shape and latency UNVERIFIED.
+- Extra worktree to remove at close: scratchpad/t9-merged-a2 of session 253091863168.
