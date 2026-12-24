@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 6. Interfaces and contracts (v3, AWS)
 
-Source: decision-v3 D3, D5, D11, D21, D22, D27, D28, R4; tables in [05](05-data-model-and-storage.md); config keys in [12.10](12-ai-system.md) and [13.8](13-evaluation-and-llmops.md). Route shapes marked "carried from v2" are the v2 HTTP shape with the GCP parts replaced (git history has the full v2 text); anything v2 had that decision-v3 does not mention is TBD (not in decision-v3). The v2 Kafka topic catalogue, Identity Platform tenant discovery, Model Armor, `X-Serverless-Authorization`, Valkey rate limits, deletion-request API, acl-change API, tools catalogue and `cells.json` runtime are superseded (ADR-040 to ADR-049).
+Source: decision-v3 D3, D5, D11, D21, D22, D27, D28 and [decision-v3.1](../../library/research/r5/decision-v3.1.md) D29-D39 (ADR-054 to ADR-057; ruling R4 is reversed); tables in [05](05-data-model-and-storage.md); config keys in [12.10](12-ai-system.md) and [13.8](13-evaluation-and-llmops.md). Route shapes marked "carried from v2" are the v2 HTTP shape with the GCP parts replaced (git history has the full v2 text); anything v2 had that decision-v3 does not mention is TBD (not in decision-v3). The v2 Kafka topic catalogue, Identity Platform tenant discovery, Model Armor, `X-Serverless-Authorization`, Valkey rate limits, deletion-request API, acl-change API, tools catalogue and `cells.json` runtime are superseded (ADR-040 to ADR-049).
 
 ### 6.1 HTTP API v1 (served by `api` behind Kong; same origin as the SPA through CloudFront)
 
@@ -15,10 +15,10 @@ All `/v1` routes require `Authorization: Bearer <Cognito ID token>` (D21). The a
 | `GET /v1/conversations`, `GET /v1/conversations/{id}`, `GET /v1/conversations/{id}/messages`, `DELETE /v1/conversations/{id}` | owner | `?cursor` | own conversations, messages with redacted citations; delete = 204 (carried from v2) |
 | `POST /v1/messages/{id}/feedback` | owner | `{score: -1 or 1, comment?}` | 204 (carried from v2) |
 | `GET /healthz` | none | none | liveness; ALB health check (09.6) |
-| `GET /readyz` | none | none | DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, Voyage and Anthropic keys present, verifier initialised, JWKS loaded (09.6) |
+| `GET /readyz` | none | none | DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded; no provider key check (the api has none), no live model call (09.6) |
 
 Admin, escalation and quarantine routes: TBD (not in decision-v3). Tenant discovery by URL slug is not needed: Cognito has one pool and the tenant comes from the token claim (D21).
-Error codes (from 12.2 and 12.12): `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `INPUT_TOO_LONG` 413, `RATE_LIMITED` 429 with Retry-After (Kong), `BUSY` 429 (queue full), `GUARD_ERROR` (Presidio failed, fail closed), `UNAVAILABLE` 503, `WRONG_CELL` 421 (D27), SSE `error UPSTREAM_INTERRUPTED` (Anthropic fails after the first token, 12.2).
+Error codes (from 12.2 and 12.12): `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `INPUT_TOO_LONG` 413, `RATE_LIMITED` 429 with Retry-After (Kong), `BUSY` 429 (queue full), `GUARD_ERROR` (Presidio failed, fail closed), `UNAVAILABLE` 503, `WRONG_CELL` 421 (D27), SSE `error UPSTREAM_INTERRUPTED` (the model provider or Kong fails after the first token, 12.4).
 
 ### 6.2 SSE event contract (D5)
 
@@ -29,17 +29,21 @@ Error codes (from 12.2 and 12.12): `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `INPU
 | `meta` | turn id, `as_of` applied, `retrieval_degraded` flag |
 | `status` | stage progress (retrieving, reranking, answering) |
 | `delta` | output text, released sentence by sentence after the verifiers pass |
-| `citation` | emitted from `citations_delta` after the sentence verifies; chunk id and range |
-| `refusal` | `NO_FIRM_DOCUMENTATION` (gate failed, $0 LLM) or `UNVERIFIED`/policy refusals; escalate offer |
+| `citation` | emitted after the sentence verifies; chunk id and range; the api computes the range from where the model's quote matches the chunk |
+| `refusal` | `NO_FIRM_DOCUMENTATION` (gate failed; costs the rerank call, about $0.002, ESTIMATE), `INSUFFICIENT_CONTEXT` (`sufficient=false`), `UNVERIFIED` or policy refusals; escalate offer |
 | `degraded` | a lower model tier or retrieval-only mode is serving |
 | `error` | code and `retryable`; stream ends |
 | `done` | last event, `finish_reason` |
 
-`: ping` comment every 15 s while waiting; ALB idle timeout 300 s; Kong no-buffer; retry only before the first token (D5). Payload field names for `citation` depend on spike S-C1 (UNCONFIRMED, [12.4](12-ai-system.md)). The v2 `tool`, `notice`, `footer` and `turn` events are not in D5: TBD (not in decision-v3). If the instance producing a turn dies, the replay route appends `error {UPSTREAM_INTERRUPTED, retryable: true}` after `TURN_LEASE_S` (value TBD).
+`: ping` comment every 15 s while waiting; ALB idle timeout 300 s; Kong no-buffer; retry only before the first token (D5). The `citation` fields no longer depend on a spike (D37, [12.4](12-ai-system.md)); the 8 events are unchanged. The v2 `tool`, `notice`, `footer` and `turn` events are not in D5: TBD (not in decision-v3). If the instance producing a turn dies, the replay route appends `error {UPSTREAM_INTERRUPTED, retryable: true}` after `TURN_LEASE_S` (value TBD).
 
-### 6.3 Model-facing contract (D1, D3)
+### 6.3 Model-facing contract (D1, D3, D37)
 
-No tool loop on the default path: retrieval is run first by the workflow and its results are passed as `search_result` blocks (native Citations); retrieved text is untrusted and spotlighted (D3, D6, [12.4](12-ai-system.md)). Tools exist only in the flagged exploratory `AGENTIC_FOLLOWUP` arm (max 2 extra rounds, default off, D1); their definitions: TBD (not in decision-v3). Tools never accept `tenant_id`, tier or jurisdiction; those come from the principal (RLS, D13).
+No tool loop on the default path: retrieval is run first by the workflow and its passages are sent in the prompt, labelled `S1`..`S6` (the api maps a label to `chunk_id@doc_version`); retrieved text is untrusted and spotlighted (D3, D6). The model returns a streamed JSON object with a strict schema, `sufficient` first:
+
+`{"sufficient": bool, "sentences": [{"text": str, "citations": [{"source": "S1".."S6", "quote": str}]}]}`
+
+`sufficient=false` gives `refusal INSUFFICIENT_CONTEXT`. A sentence reaches the browser only when its object is complete and the verifiers pass ([12.4](12-ai-system.md), 12.5). Requests send `stream_options: {include_usage: true}` and `store: false` (UNCONFIRMED through Kong). Same contract for terra, luna and Ollama (Ollama adherence UNCONFIRMED). Degraded answers use the same quotes and verifiers; `verification: partial` means only that sentences were dropped. Tools exist only in the flagged exploratory `AGENTIC_FOLLOWUP` arm (max 2 extra rounds, default off, D1); their definitions: TBD (not in decision-v3). Tools never accept `tenant_id`, tier or jurisdiction; those come from the principal (RLS, D13).
 
 ### 6.4 Outbox event contract (D28; Kafka is a later lane, ADR-046)
 
@@ -55,9 +59,12 @@ No tool loop on the default path: retrieval is run first by the workflow and its
 
 The `worker` container is the standing relay (D18). No Kafka runtime, Schema Registry or topic catalogue in v3 (ADR-046).
 
-### 6.5 Kong routes and plugins (OSS 3.9.5, DB-less, edge only; D22, R4)
+<a id="65-kong-routes-and-plugins-oss-395-db-less-edge-only-d22-r4"></a>
+### 6.5 Kong routes and plugins (OSS 3.9.5, DB-less; D22, D29, D33, D34, ADR-054)
 
-Chain: CloudFront -> ALB -> Kong -> api on localhost (D18, D22). OSS plugins only: `rate-limiting` (6 req/min/user per proposal B stage 1; key without Valkey: TBD, local policy per task), `request-size-limiting` (16 KB), `correlation-id`, `request-transformer` (strip client identity headers). No `ai-*`, no Enterprise plugins, no JWT verification, never a route to `/v1/messages` (R4, r5b-A4). SSE chat routes: response and request buffering off. Which OSS plugins load unlicensed and SSE no-buffer behaviour are spike S-K1 (D26). Gateway audit goes to CloudWatch Logs and S3 (ADR-041); the field whitelist (no `Authorization`, no bodies, no query strings) is carried from v2. `kong.yml` is in git, built into the arm64 image (D18, 14.1) and validated in CI with `kong config parse` (carried from v2). Kong returns 404 for any path not listed.
+One Kong container serves two sets of routes: the user edge `/v1/*` and the model egress `/llm/*`. OSS plugins plus one custom plugin; no Enterprise plugins, no licence, no JWT verification. Kong returns 404 for any path not listed. Which plugins load unlicensed and the SSE behaviour are spike S-K1 (D26). Gateway audit goes to CloudWatch Logs and S3 (ADR-041); the field whitelist (no `Authorization`, no bodies, no query strings) is carried from v2.
+
+**Edge** (CloudFront -> ALB -> Kong -> api on localhost, D18, D22). Plugins: `rate-limiting` (6 req/min/user per proposal B stage 1; key without Valkey: TBD, local policy per task), `request-size-limiting` (16 KB), `correlation-id`, `request-transformer` (strip client identity headers). The size limit and transformer apply to `/v1/*` only, because rerank and embedding bodies are larger than 16 KB. SSE chat routes: response and request buffering off.
 
 | Route | Paths / methods | Upstream | Plugins |
 |---|---|---|---|
@@ -65,9 +72,43 @@ Chain: CloudFront -> ALB -> Kong -> api on localhost (D18, D22). OSS plugins onl
 | `chat-resume` | `GET /v1/chat/{id}/events` | api | as `chat` |
 | `api` | prefix `/v1/` | api | transformer, general rate limit, size limit, corr-id |
 
+**Model egress** (api -> Kong -> OpenAI or Ollama). Plugins on each of the six routes: `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`.
+
+| Route | Model | `ai-proxy` | Present |
+|---|---|---|---|
+| `/llm/answer` | `gpt-6.1-terra` | `provider: openai`, `route_type: llm/v1/chat` | always |
+| `/llm/degrade` | `gpt-6-luna` | same | always |
+| `/llm/aux` | `gpt-6-luna` (rerank, summary, contextual prefix) | same | always |
+| `/llm/offline` | `gpt-6.2-sol` | same | local and eval-run only (`KONG_OFFLINE_ROUTE_ENABLED`) |
+| `/llm/local` | `OLLAMA_MODEL` | same, `model.options.upstream_url`; no provider key | only when `OLLAMA_ENABLED=true` |
+| `/llm/embeddings` | `text-embedding-3-small` | `route_type: preserve`, `upstream_path: /v1/embeddings` | always |
+
+- `ai-proxy` in 3.9 fixes one model per plugin and has no embeddings route type (`llm/v1/embeddings` needs 3.11), so there is one route per model and embeddings use `preserve` (UNCONFIRMED; fallback: a plain Kong service with `request-transformer` that adds the key). Balancing across models needs `ai-proxy-advanced` (licence), so `llm_gateway` picks the route. Evidence: https://developer.konghq.com/plugins/ai-proxy/ and Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`; read, not run on 3.9.5: UNCONFIRMED, S-K1).
+- **Access:** not reachable from the internet. ALB listener rules forward only the public paths; `ip-restriction` allows loopback (and the compose network locally); `key-auth` requires the api's consumer key, with `hide_credentials: true` so it is not sent to OpenAI. The header that carries the key is TBD. Test: `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404.
+- **Body size:** set `ai-proxy` `max_request_body_size` and the Kong body buffer to 1 MB (ASSUMPTION); plugin default UNCONFIRMED (S-K1).
+- **Limits:** Kong retries = 0 on `/llm/*`; retry, breaker, degrade, concurrency and the $25 stop stay in `llm_gateway`. `rate-limiting` counts requests, not tokens; its value on `/llm/*` is TBD, set after S-L1 shows the account's rate tier, and must allow the ingest load.
+- **Keys and config:** the OpenAI key lives only in Kong (Kong `env` vault reference). `kong.yml` is a template in git, built into the arm64 image (D18, 14.1); the entrypoint renders the two optional routes and the consumer key from env. CI runs `kong config parse` on every rendered variant.
+- **Run-task:** ingest and eval-probe task definitions have two containers, `kong` (sidecar, `essential=false`) and the job (`essential=true`, `dependsOn` kong HEALTHY); the task ends when the job ends. Migrate and drills need no sidecar. The `worker` makes no model call for ingest or relay.
+
+**`langfuse-tracer` contract** (custom Lua plugin, D34):
+
+| Item | Rule |
+|---|---|
+| Location | `kong/plugins/langfuse-tracer/` (FinAdvisor repo), baked into the Kong image, `KONG_PLUGINS=bundled,langfuse-tracer`; unit tests against a stub Langfuse |
+| Scope | one Langfuse generation per `/llm/*` call |
+| `access` | reads and removes `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash`; reads `traceparent` (joins the api's trace) |
+| `body_filter` | reads the `usage` object itself and the time of the first chunk (in 3.9.1 the OpenAI stream handler returns no token metadata, `normalize-sse-chunk.lua`); the api always sends `include_usage` |
+| `log` | puts one record in a bounded `kong.tools.queue`; batch export as OTLP HTTP/JSON to Langfuse `/api/public/otel/v1/traces` (https://langfuse.com/integrations/native/opentelemetry) |
+| Fields | route, model, prompt/cached/completion tokens, cost (per-route prices in the plugin config), latency, time to first chunk, HTTP status, `prompt_version`, `request_id`, hashed tenant. Never prompt, passage or answer text ([09](09-observability.md)) |
+| Failure | never delays or fails a model call; queue full: drop + counter |
+| Boundary | the api keeps the Langfuse SDK for pipeline spans and scores and emits no generation spans. Plugin generations count toward the Hobby unit cap. `llm_ledger` in Postgres is the spend truth |
+
 ### 6.6 Configuration keys
 
-Names and defaults are owned by the component files: AI gateway, cache, SSE, retrieval and cost keys in [12.10](12-ai-system.md); eval keys in [13.8](13-evaluation-and-llmops.md); observability keys in [09](09-observability.md). Secrets (Anthropic, Voyage, Langfuse keys, DB password) come from SSM SecureString through ECS `secrets` (D23). No secret defaults in code: missing config fails boot (carried from v2).
+Names and defaults are owned by the component files: AI gateway, cache, SSE, retrieval and cost keys in [12.10](12-ai-system.md); eval keys in [13.8](13-evaluation-and-llmops.md); observability keys in [09](09-observability.md). Secrets come from SSM SecureString through ECS `secrets` (D23), split by container:
+- `api`: `KONG_LLM_API_KEY`, Langfuse keys, DB password. No provider key.
+- `kong`: `OPENAI_API_KEY`, `KONG_LLM_API_KEY` (same value), `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`.
+ No secret defaults in code: missing config fails boot (carried from v2).
 
 ### 6.7 Connector contract (D10, D11)
 

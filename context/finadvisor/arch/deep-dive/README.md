@@ -2,14 +2,14 @@
 
 > Back to [architecture](../architecture.md) · [diagram](../architecture-diagram.md) · [ADRs](../decision-logs.md) · [state](../state.md)
 
-One component or concern per file. Binding; agents read by section. v3 (AWS, [decision-v3](../../library/research/r5/decision-v3.md), ADR-040 to ADR-053) wins over any older text; files marked "v2 history" keep GCP text only as history.
+One component or concern per file. Binding; agents read by section. v3.1 (AWS, [decision-v3](../../library/research/r5/decision-v3.md) amended by [decision-v3.1](../../library/research/r5/decision-v3.1.md), D1-D39, ADR-040 to ADR-057) wins over any older text; files marked "v2 history" keep GCP text only as history.
 
 - [00-as-built-baseline.md](00-as-built-baseline.md): the MVP as built at d6c2bd3 (history), with a v3 header.
 - [01-context-and-goals.md](01-context-and-goals.md): goal, decisions, non-goals, MVP gaps mapped to v3 fixes (v3 rewrite).
 - [02-quality-attributes.md](02-quality-attributes.md): latency, scale, quality gates, cost, erasure promise (v3 rewrite).
-- [03-system-context-and-boundaries.md](03-system-context-and-boundaries.md): system context, trust and egress boundaries (v3 rewrite).
-- [04-components-and-responsibilities.md](04-components-and-responsibilities.md): containers and components (v3 rewrite).
-- [04-1-key-flows.md](04-1-key-flows.md): chat, ingest and other critical flows (v3 rewrite).
+- [03-system-context-and-boundaries.md](03-system-context-and-boundaries.md): system context, trust and egress boundaries; OpenAI reached only through Kong, Ollama local only (v3.1).
+- [04-components-and-responsibilities.md](04-components-and-responsibilities.md): containers and components, Kong edge and `/llm/*` routes (v3.1).
+- [04-1-key-flows.md](04-1-key-flows.md): chat, ingest and other critical flows; model calls go through Kong (v3.1).
 - [04-2-source-lifecycle-and-cells.md](04-2-source-lifecycle-and-cells.md): SUPERSEDED (v2 history) by ADR-046, ADR-047, ADR-049.
 - [05-data-model-and-storage.md](05-data-model-and-storage.md): v3 tables, roles, S3 layers.
 - [05-1-rls-indexes-versioning-and-deletion.md](05-1-rls-indexes-versioning-and-deletion.md): RLS, indexes, hybrid SQL, cache, versions, erasure.
@@ -21,4 +21,4 @@ One component or concern per file. Binding; agents read by section. v3 (AWS, [de
 - [11-tech-stack.md](11-tech-stack.md): AWS stack table with pinned versions.
 - [12-ai-system.md](12-ai-system.md): agent workflow, models, answer contract, RAG, guardrails, cost.
 - [13-evaluation-and-llmops.md](13-evaluation-and-llmops.md): four-arm ladder, judge gate, harness, prompts, LLMOps.
-- [14-delivery-workflows.md](14-delivery-workflows.md): dispatch workflows, TTL, destroy and sweep, CI.
+- [14-delivery-workflows.md](14-delivery-workflows.md): dispatch workflows, Kong image and sidecar, TTL, destroy and sweep, CI.
