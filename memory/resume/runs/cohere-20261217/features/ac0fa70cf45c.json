@@ -1,0 +1,13 @@
+{
+  "job_id": "ac0fa70cf45c",
+  "seniority": "not_stated",
+  "years_min": null,
+  "skills_required": ["site reliability engineering", "platform engineering", "on-call", "Kubernetes", "public cloud (GCP, AWS or Azure)", "Prometheus", "Grafana", "OpenTelemetry", "Python", "Go"],
+  "skills_nice_to_have": ["incident automation"],
+  "customer_facing": "not_stated",
+  "travel": "not_stated",
+  "location": {"cities": ["Toronto"], "country": "Canada", "workplace": "remote"},
+  "clearance": "not_stated",
+  "citizenship": "not_stated",
+  "filled_by_model": ["seniority", "years_min", "skills_required", "skills_nice_to_have", "customer_facing", "travel", "location", "clearance", "citizenship"]
+}

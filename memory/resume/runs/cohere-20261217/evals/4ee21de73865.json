@@ -1,0 +1,21 @@
+{"id":"4ee21de73865","score":2.4,"band":"skip","confidence":"medium","hard_stop":false,"legitimacy":"legit",
+"why":"Cohere GPU Infrastructure SWE: needs thousands-of-GPU Kubernetes, RDMA and Linux/network debugging; Keshav has Kubernetes, Terraform, Python and multi-cloud, but no GPU fleet work.",
+"level_fit":"stretch","base":"platform","chance":"stretch",
+"role":{"title":"Software Engineer, GPU Infrastructure","level":"mid/senior (not stated; hires at more than one level)","work_model":"remote-friendly; Seattle, Canada, New York, California","pay":"not stated","years_asked":"not stated","does":["Run GPU Kubernetes clusters across clouds","Automate GPU and node fault repair","Improve fleet use and cost; 24x7 paid on-call"]},
+"match":[
+{"req":"Run GPU Kubernetes clusters, thousands of GPUs","importance":"must","evidence":"none","match":"no"},
+{"req":"Debug Linux, networking, performance (RDMA, NCCL plus)","importance":"strong","evidence":"none (Linux is a skill only; F006 is pipeline debug)","match":"partial"},
+{"req":"Python or Go software","importance":"must","evidence":"F014, F017","match":"yes"},
+{"req":"Kubernetes, Terraform, multi-cloud","importance":"strong","evidence":"F006, F017","match":"partial"},
+{"req":"Work with researchers or other teams","importance":"nice","evidence":"F013","match":"partial"},
+{"req":"Find bottleneck, drive fix","importance":"nice","evidence":"F011, F006","match":"yes"}],
+"must_haves_missing":["GPU/TPU cluster operation at scale","RDMA, NCCL, accelerator health","Go (not in facts)"],
+"level_note":"About 2 years of experience. Role scope (thousands of GPUs, hardware vendors) points to senior work. Stretch.",
+"comp":"No pay stated. Cannot compare to min_base.",
+"legitimacy_note":"Real company, scam notice, official Ashby link. Legit.",
+"customisation":[
+{"change":"Lead with Kubernetes, ArgoCD, Helm, Terraform and incident automation (F006) in the top bullets","job_words":["Kubernetes","automate","fault detection"],"fact_ids":["F006","F014"],"blocked_by_facts":false},
+{"change":"Stress on-call style debug and 30 min to 15s detection","job_words":["troubleshoot production failures","on-call"],"fact_ids":["F006","F025"],"blocked_by_facts":false},
+{"change":"Show cost work: cloud spend cut 35%","job_words":["cost","utilization"],"fact_ids":["F010","F017"],"blocked_by_facts":false},
+{"change":"Show GPU cluster, RDMA, Go experience","job_words":["GPU","RDMA","Go"],"fact_ids":[],"blocked_by_facts":true}],
+"interview_questions":["How did you find why 0/21 exports failed, and what did you change?","How would you detect and fix a bad GPU node without a human?","Tell us about work with a team whose goals differed from yours."]}

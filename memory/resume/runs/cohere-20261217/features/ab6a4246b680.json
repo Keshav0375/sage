@@ -1,0 +1,13 @@
+{
+  "job_id": "ab6a4246b680",
+  "seniority": "not_stated",
+  "years_min": null,
+  "skills_required": ["distributed storage", "replication", "consistency", "caching", "Kubernetes", "Persistent Volumes", "CSI", "StatefulSets", "S3", "POSIX filesystems", "Python", "Go"],
+  "skills_nice_to_have": ["Weka", "VAST", "Lustre", "data-loading patterns", "checkpointing patterns"],
+  "customer_facing": false,
+  "travel": "not_stated",
+  "location": {"cities": ["San Francisco", "New York", "Ottawa", "Toronto", "Montreal"], "country": "Canada", "workplace": "remote"},
+  "clearance": "not_stated",
+  "citizenship": "not_stated",
+  "filled_by_model": ["seniority", "years_min", "skills_required", "skills_nice_to_have", "customer_facing", "travel", "location", "clearance", "citizenship"]
+}

@@ -6424,3 +6424,6 @@
 {"ts": 1797813119.702222, "tool": "Bash", "source": "bash", "status": "ok", "reason": ""}
 {"ts": 1797813195.984718, "tool": "Bash", "source": "bash", "status": "ok", "reason": ""}
 {"ts": 1797817710.001334, "tool": "Bash", "source": "bash", "status": "ok", "reason": ""}
+{"ts": 1798137983.08397, "tool": "Bash", "source": "script:check_policy", "status": "ok", "reason": ""}
+{"ts": 1798138056.2939699, "tool": "Bash", "source": "script:check_policy", "status": "ok", "reason": ""}
+{"ts": 1798138082.270327, "tool": "Bash", "source": "bash", "status": "ok", "reason": ""}

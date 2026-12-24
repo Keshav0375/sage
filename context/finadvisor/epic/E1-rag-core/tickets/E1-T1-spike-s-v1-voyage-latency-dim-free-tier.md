@@ -4,13 +4,13 @@ title: "Spike S-V1: measure Voyage embed latency, dim and free tier"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations", "deep-dive/11-tech-stack.md#112-data", "decision-logs.md#adr-046"]
+arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations","deep-dive/11-tech-stack.md#112-data","decision-logs.md#adr-046"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":379,"id":7043459330,"node_id":"I_kwDOSfd6OM8AAAABo9KpAg","url":"https://github.com/Keshav0375/FinAdvisor/issues/379"}
-branch: null
-pr: null
-updated: "2026-12-20"
+branch: "feat/E1-T1-spike-voyage"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/460"
+updated: "2026-12-24"
 ---
 ## Summary
 A measured, committed result says whether `voyage-4` at dim 1024 meets the latency and free-tier needs of the walking skeleton.

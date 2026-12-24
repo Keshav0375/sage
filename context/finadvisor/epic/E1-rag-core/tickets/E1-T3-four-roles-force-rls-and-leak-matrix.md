@@ -4,13 +4,13 @@ title: "Create four DB roles, FORCE RLS on every table, leak matrix"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E1-T2"]
-arch_refs: ["deep-dive/05-data-model-and-storage.md#54-roles-d13", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#516-failure-modes-and-done-checks", "decision-logs.md#adr-049"]
+arch_refs: ["deep-dive/05-data-model-and-storage.md#54-roles-d13","deep-dive/05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security","deep-dive/05-1-rls-indexes-versioning-and-deletion.md#516-failure-modes-and-done-checks","decision-logs.md#adr-049"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":384,"id":7043464112,"node_id":"I_kwDOSfd6OM8AAAABo9K7sA","url":"https://github.com/Keshav0375/FinAdvisor/issues/384"}
-branch: null
-pr: null
-updated: "2026-12-20"
+branch: "feat/E1-T3-roles-rls-leak-matrix"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/463"
+updated: "2026-12-24"
 ---
 ## Summary
 Roles `fa_owner`, `fa_app`, `fa_worker`, `fa_eval` with the 5.4 grants, ENABLE + FORCE RLS and policies on every table, a startup/readyz role assertion, and a leak-matrix test.

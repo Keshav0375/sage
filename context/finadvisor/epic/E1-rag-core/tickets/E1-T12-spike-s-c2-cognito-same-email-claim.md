@@ -4,13 +4,13 @@ title: "Spike S-C2: Cognito same email in two tenants, custom claim"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: []
-arch_refs: ["deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "decision-logs.md#adr-042"]
+arch_refs: ["deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042","decision-logs.md#adr-042"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":380,"id":7043460299,"node_id":"I_kwDOSfd6OM8AAAABo9Ksyw","url":"https://github.com/Keshav0375/FinAdvisor/issues/380"}
-branch: null
-pr: null
-updated: "2026-12-20"
+branch: "feat/E1-T12-spike-cognito"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/461"
+updated: "2026-12-24"
 ---
 ## Summary
 A measured result shows how Cognito names the tenant claim in the token and whether one email can exist in two tenants.

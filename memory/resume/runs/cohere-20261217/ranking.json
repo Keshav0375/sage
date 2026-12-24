@@ -1,0 +1,463 @@
+{
+  "total": 11,
+  "top_k": [
+    {
+      "id": "8f02d986fe7a",
+      "title": "Forward Deployed Engineer - Product Infra",
+      "company": "Cohere",
+      "location": "Canada; Ottawa; Toronto; Montreal",
+      "url": "https://jobs.ashbyhq.com/cohere/4c4ca464-3613-4d3d-96e1-980dc4f6e6c8",
+      "source": "ashby",
+      "workplace": "remote",
+      "salary": [
+        null,
+        null,
+        "",
+        ""
+      ],
+      "pre_score": 83.8,
+      "parts": {
+        "title": 1.0,
+        "skills": 0.88,
+        "years": 0.5,
+        "fit": 1.0,
+        "pay": 0.5,
+        "fresh": 1.0,
+        "tier": 1.0
+      },
+      "skills_asked": [
+        "AWS",
+        "Azure",
+        "CI/CD",
+        "GCP",
+        "Go",
+        "Kubernetes",
+        "Python",
+        "Terraform"
+      ],
+      "skills_matched": [
+        "AWS",
+        "Azure",
+        "CI/CD",
+        "GCP",
+        "Kubernetes",
+        "Python",
+        "Terraform"
+      ],
+      "years_asked": null
+    },
+    {
+      "id": "ac0fa70cf45c",
+      "title": "Forward Deployed Engineer - Product Infra - Reliability",
+      "company": "Cohere",
+      "location": "Toronto; Canada",
+      "url": "https://jobs.ashbyhq.com/cohere/c0643e5b-41e0-468d-bec9-62f93eae841c",
+      "source": "ashby",
+      "workplace": "remote",
+      "salary": [
+        null,
+        null,
+        "",
+        ""
+      ],
+      "pre_score": 83.4,
+      "parts": {
+        "title": 1.0,
+        "skills": 0.88,
+        "years": 0.5,
+        "fit": 1.0,
+        "pay": 0.5,
+        "fresh": 0.97,
+        "tier": 1.0
+      },
+      "skills_asked": [
+        "AI Agents",
+        "AWS",
+        "Azure",
+        "GCP",
+        "Go",
+        "Kubernetes",
+        "Observability",
+        "Python"
+      ],
+      "skills_matched": [
+        "AI Agents",
+        "AWS",
+        "Azure",
+        "GCP",
+        "Kubernetes",
+        "Observability",
+        "Python"
+      ],
+      "years_asked": null
+    },
+    {
+      "id": "2e3cdbb69308",
+      "title": "Forward Deployed Engineer - Product Infra - Performance",
+      "company": "Cohere",
+      "location": "Canada; Toronto",
+      "url": "https://jobs.ashbyhq.com/cohere/35d85b09-5ba2-4855-87b0-eb195e2b6f91",
+      "source": "ashby",
+      "workplace": "remote",
+      "salary": [
+        null,
+        null,
+        "",
+        ""
+      ],
+      "pre_score": 82.9,
+      "parts": {
+        "title": 1.0,
+        "skills": 0.86,
+        "years": 0.5,
+        "fit": 1.0,
+        "pay": 0.5,
+        "fresh": 0.97,
+        "tier": 1.0
+      },
+      "skills_asked": [
+        "AWS",
+        "Azure",
+        "GCP",
+        "Go",
+        "Kubernetes",
+        "Observability",
+        "Python"
+      ],
+      "skills_matched": [
+        "AWS",
+        "Azure",
+        "GCP",
+        "Kubernetes",
+        "Observability",
+        "Python"
+      ],
+      "years_asked": null
+    },
+    {
+      "id": "ab5752c5f6cf",
+      "title": "Forward Deployed Engineer, Infrastructure Specialist (Canada)",
+      "company": "Cohere",
+      "location": "Toronto; Canada; Vancouver; Ottawa; Montreal",
+      "url": "https://jobs.ashbyhq.com/cohere/be48aafc-9610-4ebd-8414-a0722a3cd59a",
+      "source": "ashby",
+      "workplace": "hybrid",
+      "salary": [
+        null,
+        null,
+        "",
+        ""
+      ],
+      "pre_score": 77.5,
+      "parts": {
+        "title": 1.0,
+        "skills": 1.0,
+        "years": 0.5,
+        "fit": 1.0,
+        "pay": 0.5,
+        "fresh": 0.0,
+        "tier": 1.0
+      },
+      "skills_asked": [
+        "AI Agents",
+        "AWS",
+        "Azure",
+        "CI/CD",
+        "GCP",
+        "Kubernetes"
+      ],
+      "skills_matched": [
+        "AI Agents",
+        "AWS",
+        "Azure",
+        "CI/CD",
+        "GCP",
+        "Kubernetes"
+      ],
+      "years_asked": null
+    },
+    {
+      "id": "646219052a89",
+      "title": "Forward Deployed Engineer, Sovereign AI",
+      "company": "Cohere",
+      "location": "Ottawa; Canada; Vancouver; Toronto",
+      "url": "https://jobs.ashbyhq.com/cohere/556467eb-3dc8-46e2-b015-277872210997",
+      "source": "ashby",
+      "workplace": "hybrid",
+      "salary": [
+        null,
+        null,
+        "",
+        ""
+      ],
+      "pre_score": 70.0,
+      "parts": {
+        "title": 1.0,
+        "skills": 0.75,
+        "years": 0.5,
+        "fit": 1.0,
+        "pay": 0.5,
+        "fresh": 0.0,
+        "tier": 1.0
+      },
+      "skills_asked": [
+        "AI Agents",
+        "Python",
+        "RAG",
+        "Security Clearance"
+      ],
+      "skills_matched": [
+        "AI Agents",
+        "Python",
+        "RAG"
+      ],
+      "years_asked": null
+    },
+    {
+      "id": "378248a73db5",
+      "title": "Staff/Senior Staff Software Engineer, Agent Infrastructure",
+      "company": "Cohere",
+      "location": "Toronto; Canada; United States",
+      "url": "https://jobs.ashbyhq.com/cohere/529b2dd6-4be3-49db-97cd-781f4897540b",
+      "source": "ashby",
+      "workplace": "remote",
+      "salary": [
+        null,
+        null,
+        "",
+        ""
+      ],
+      "pre_score": 69.5,
+      "parts": {
+        "title": 0.6,
+        "skills": 1.0,
+        "years": 0.5,
+        "fit": 1.0,
+        "pay": 0.5,
+        "fresh": 0.0,
+        "tier": 1.0
+      },
+      "skills_asked": [
+        "AI Agents",
+        "Kubernetes",
+        "LLM",
+        "LLM Gateway",
+        "Multi-agent"
+      ],
+      "skills_matched": [
+        "AI Agents",
+        "Kubernetes",
+        "LLM",
+        "LLM Gateway",
+        "Multi-agent"
+      ],
+      "years_asked": null
+    },
+    {
+      "id": "5e95cd2fdfc2",
+      "title": "Software Engineer, ML Workload Platform",
+      "company": "Cohere",
+      "location": "Canada; United States",
+      "url": "https://jobs.ashbyhq.com/cohere/8f60b8e2-55b9-4258-a4cc-813273161f97",
+      "source": "ashby",
+      "workplace": "remote",
+      "salary": [
+        null,
+        null,
+        "",
+        ""
+      ],
+      "pre_score": 62.0,
+      "parts": {
+        "title": 0.6,
+        "skills": 0.75,
+        "years": 0.5,
+        "fit": 1.0,
+        "pay": 0.5,
+        "fresh": 0.0,
+        "tier": 1.0
+      },
+      "skills_asked": [
+        "Go",
+        "Kubernetes",
+        "Observability",
+        "Python"
+      ],
+      "skills_matched": [
+        "Kubernetes",
+        "Observability",
+        "Python"
+      ],
+      "years_asked": null
+    },
+    {
+      "id": "b2e8fa7997c9",
+      "title": "Forward Deployed Engineer, Inference ",
+      "company": "Cohere",
+      "location": "United States; Canada",
+      "url": "https://jobs.ashbyhq.com/cohere/8df498e9-aba8-487f-80ba-362b492bad09",
+      "source": "ashby",
+      "workplace": "hybrid",
+      "salary": [
+        null,
+        null,
+        "",
+        ""
+      ],
+      "pre_score": 60.8,
+      "parts": {
+        "title": 1.0,
+        "skills": 0.69,
+        "years": 0.0,
+        "fit": 1.0,
+        "pay": 0.5,
+        "fresh": 0.0,
+        "tier": 1.0
+      },
+      "skills_asked": [
+        "AWS",
+        "Azure",
+        "C++",
+        "Communication",
+        "ETL",
+        "GCP",
+        "Go",
+        "Kubernetes",
+        "LLM",
+        "LLM Gateway",
+        "Machine Learning",
+        "Observability",
+        "Python"
+      ],
+      "skills_matched": [
+        "AWS",
+        "Azure",
+        "ETL",
+        "GCP",
+        "Kubernetes",
+        "LLM",
+        "LLM Gateway",
+        "Observability",
+        "Python"
+      ],
+      "years_asked": 8
+    },
+    {
+      "id": "4ee21de73865",
+      "title": "Software Engineer, GPU Infrastructure ",
+      "company": "Cohere",
+      "location": "Seattle; Canada; New York; California",
+      "url": "https://jobs.ashbyhq.com/cohere/735f26a3-9456-49e2-8f84-23804534cfe4",
+      "source": "ashby",
+      "workplace": "remote",
+      "salary": [
+        null,
+        null,
+        "",
+        ""
+      ],
+      "pre_score": 52.5,
+      "parts": {
+        "title": 0.0,
+        "skills": 0.83,
+        "years": 0.5,
+        "fit": 1.0,
+        "pay": 0.5,
+        "fresh": 0.0,
+        "tier": 1.0
+      },
+      "skills_asked": [
+        "Go",
+        "JavaScript",
+        "Kubernetes",
+        "Linux",
+        "Observability",
+        "Python"
+      ],
+      "skills_matched": [
+        "JavaScript",
+        "Kubernetes",
+        "Linux",
+        "Observability",
+        "Python"
+      ],
+      "years_asked": null
+    },
+    {
+      "id": "ab6a4246b680",
+      "title": "Software Engineer, Data Infrastructure",
+      "company": "Cohere",
+      "location": "United States; San Francisco; Canada; New York; Ottawa; Toronto; Montreal",
+      "url": "https://jobs.ashbyhq.com/cohere/6aa3cb2b-ee8b-4c92-b505-3a7509f80d7f",
+      "source": "ashby",
+      "workplace": "remote",
+      "salary": [
+        null,
+        null,
+        "",
+        ""
+      ],
+      "pre_score": 50.0,
+      "parts": {
+        "title": 0.0,
+        "skills": 0.75,
+        "years": 0.5,
+        "fit": 1.0,
+        "pay": 0.5,
+        "fresh": 0.0,
+        "tier": 1.0
+      },
+      "skills_asked": [
+        "AWS",
+        "Go",
+        "Kubernetes",
+        "Python"
+      ],
+      "skills_matched": [
+        "AWS",
+        "Kubernetes",
+        "Python"
+      ],
+      "years_asked": null
+    },
+    {
+      "id": "8c41204406cb",
+      "title": "Staff Software Engineer, Data Infrastructure",
+      "company": "Cohere",
+      "location": "United States; San Francisco; Canada; New York; Ottawa; Toronto; Montreal",
+      "url": "https://jobs.ashbyhq.com/cohere/c4192057-43fa-45c9-a40e-6f29131bf11d",
+      "source": "ashby",
+      "workplace": "remote",
+      "salary": [
+        null,
+        null,
+        "",
+        ""
+      ],
+      "pre_score": 45.5,
+      "parts": {
+        "title": 0.0,
+        "skills": 0.6,
+        "years": 0.5,
+        "fit": 1.0,
+        "pay": 0.5,
+        "fresh": 0.0,
+        "tier": 1.0
+      },
+      "skills_asked": [
+        "AWS",
+        "Go",
+        "Kubernetes",
+        "Mentoring",
+        "Python"
+      ],
+      "skills_matched": [
+        "AWS",
+        "Kubernetes",
+        "Python"
+      ],
+      "years_asked": null
+    }
+  ],
+  "rest": []
+}

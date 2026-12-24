@@ -4,13 +4,13 @@ title: "Add v3 Alembic migrations: tenants, bitemporal chunks, indexes"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
-depends_on: ["E0-T13", "E0-T16"]
-arch_refs: ["deep-dive/05-data-model-and-storage.md#53-tables", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#512-vector-index-fts-and-the-hybrid-statement-d12", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#513-bitemporal-versioning", "decision-logs.md#adr-049", "decision-logs.md#adr-048"]
+status: "done"
+depends_on: ["E0-T13","E0-T16"]
+arch_refs: ["deep-dive/05-data-model-and-storage.md#53-tables","deep-dive/05-1-rls-indexes-versioning-and-deletion.md#512-vector-index-fts-and-the-hybrid-statement-d12","deep-dive/05-1-rls-indexes-versioning-and-deletion.md#513-bitemporal-versioning","decision-logs.md#adr-049","decision-logs.md#adr-048"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":381,"id":7043461252,"node_id":"I_kwDOSfd6OM8AAAABo9KwhA","url":"https://github.com/Keshav0375/FinAdvisor/issues/381"}
-branch: null
-pr: null
-updated: "2026-12-20"
+branch: "feat/E1-T2-migrations-tenancy-bitemporal"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/462"
+updated: "2026-12-24"
 ---
 ## Summary
 New Alembic revisions after the `0001` baseline create every v3 table of 05 5.3 with tenant-first composite keys, bitemporal ranges, halfvec(1024) + HNSW, FTS and the EXCLUDE constraint.

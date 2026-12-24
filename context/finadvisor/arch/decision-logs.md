@@ -150,6 +150,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Status of earlier decisions.** Supersedes the runtime parts of ADR-013, ADR-014 and the reconciliation and UI parts of ADR-034.
 
+Addendum S-V1 (2026-12-23): FAIL, latency unmeasured (threshold not demonstrated); query-embed latency UNVERIFIED (Voyage key rejected, HTTP 401, 0 requests timed) against p95 <= 350 ms; dim 1024 and free tier (1,281,600 of 200M tokens) met per docs only; fallback: keep voyage-4 with the FTS-only `retrieval_degraded` path, `EMBED_DIM` / `halfvec(1024)` unchanged. Result: FinAdvisor `docs/spikes/S-V1.md`.
+
 ## ADR-045: Guardrails on AWS
 
 **Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D6; r5b-A3, A4; OWASP LLM Top 10 https://genai.owasp.org/llm-top-10/ .
@@ -221,6 +223,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 **Trigger to revisit.** A real multi-firm user.
 
 **Status of earlier decisions.** Supersedes ADR-010, ADR-032.
+
+Addendum S-C2 (2026-12-23): PASS (docs only, not run; no AWS account); the ID token carries `custom:tenant_id` and `custom:role` and the access token does not by default, so E1-T4 verifies the ID token (signature, `iss`, `aud`, `token_use=id`, `exp`); a second user with the same email in the same letter case is refused with email as username (`UsernameExistsException`) or a verified email alias (`AliasExistsException`), and is expected to be accepted with distinct usernames and no alias (inference); one firm per email (D27) stays. Result: FinAdvisor `docs/spikes/S-C2.md`.
 
 ## ADR-041: Edge: CloudFront, ALB, Kong OSS at the edge
 

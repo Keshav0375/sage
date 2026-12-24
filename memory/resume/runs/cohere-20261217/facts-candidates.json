@@ -1,0 +1,112 @@
+{
+  "_doc": "Evidence candidates for Cohere ranking. Not facts. Main session merges only after Keshav confirms. Status built means code or config exists in a repo. Status planned means no shipped proof.",
+  "run": "cohere-20261217",
+  "skipped_overlap_with_facts": [
+    "F017 (Terraform, ARM64 node, scale-to-zero, 30 scenarios)",
+    "F020 (Kong fallback, circuit breaker)"
+  ],
+  "candidates": [
+    {
+      "id": "C001",
+      "claim": "Built a Sentinel backend deploy pipeline that pushes an immutable sha-tagged image to ACR, deploys to AKS, runs a live smoke incident, then promotes the image or rolls it back.",
+      "proof": "/Users/keshav/Projects/Sentinel/.github/workflows/ci_backend_deployment.yml line 3-4 (\"immutable sha-<7> image in ACR ... deploy ... promote (stable tag, ACR cleanup) or roll back (undo, Teams)\"); line 186 (image-tag output); commit abee7d2 (backend phase 8, CI/CD Workflows)",
+      "status": "built",
+      "fits": [
+        "Kubernetes",
+        "reliability",
+        "deployment",
+        "Docker"
+      ]
+    },
+    {
+      "id": "C002",
+      "claim": "Built deploy-failure scenario tests: branches that fail at the deploy stage with the broken version still live, and a runtime check that marks /health degraded 10 minutes after deploy.",
+      "proof": "Sentinel-deployment commits 846de7b (\"deployfail/07-10 fail at the deploy stage, with the broken version live\") and 7fd634d (\"runtime/07 degrades /health 10 min after the deploy\")",
+      "status": "built",
+      "fits": [
+        "reliability",
+        "Kubernetes",
+        "deployment",
+        "observability"
+      ]
+    },
+    {
+      "id": "C003",
+      "claim": "Wrote Kubernetes namespace NetworkPolicy and a Cilium allow rule in Terraform for the Sentinel backend namespace.",
+      "proof": "/Users/keshav/Projects/Sentinel-infra/README.md line 78 (\"K8s namespace, quota, LimitRange, NetworkPolicy, ServiceAccount\"); Sentinel-infra commit eac94a8 (\"deployment pipeline prerequisites ... Cilium\"); sage context sentinel/arch/decision-logs.md line 14 (namespace quota is one pod)",
+      "status": "built",
+      "fits": [
+        "Kubernetes",
+        "VPC",
+        "private cloud",
+        "Terraform",
+        "reliability"
+      ]
+    },
+    {
+      "id": "C004",
+      "claim": "Built an edge gateway network in Terraform for FinAdvisor with Private Google Access and a private run.app DNS zone.",
+      "proof": "FinAdvisor commit 6b3f410 (\"E2-T4: add terraform/edge gateway network (PGA, run.app private zone)\"); merge commit d79f77c (PR #342)",
+      "status": "built",
+      "fits": [
+        "Terraform",
+        "VPC",
+        "private cloud",
+        "LLM gateway"
+      ]
+    },
+    {
+      "id": "C005",
+      "claim": "Spiked Kong 3.9.4 rate limiting keyed by a SHA-256 hash of the bearer token, so no raw tokens are stored in Valkey. Spike verdict PASS on a local harness; not yet run in production.",
+      "proof": "FinAdvisor commit 785a465 (\"spike X-RL-Key keying on Kong 3.9.4 (verdict PASS)\"); docs/adr/xrl-key-keying.md in the same commit; spikes/e2/xrlkey/out.txt",
+      "status": "built",
+      "fits": [
+        "LLM gateway",
+        "reliability",
+        "security",
+        "Kubernetes"
+      ]
+    },
+    {
+      "id": "C006",
+      "claim": "Built a Kong egress spike to the Anthropic API; a plain proxy was chosen over the ai-proxy plugin with preserve mode. Provisional, run against a mock.",
+      "proof": "FinAdvisor commit 981c359 (\"E2-T2: spike Kong egress to Anthropic, plain proxy beats ai-proxy preserve (provisional, mock)\")",
+      "status": "built",
+      "fits": [
+        "LLM gateway",
+        "model inference",
+        "serving"
+      ]
+    },
+    {
+      "id": "C007",
+      "claim": "Built an ops dashboard and event pipeline: deploy, incident and scale workflows emit ops.v1 events; a reconciler backfills from GitHub and LangFuse; the dashboard is published to GitHub Pages with Lighthouse checks.",
+      "proof": "Sentinel commits b49b654 (\"emit ops.v1 events from the backend deployment, incident and scale workflows\"), 0aba012 (\"ops reconciler\"), 9913db2 (\"ops dashboard on GitHub Pages\")",
+      "status": "built",
+      "fits": [
+        "observability",
+        "reliability",
+        "performance"
+      ]
+    },
+    {
+      "id": "C008",
+      "claim": "Built Terraform-only infra CI with a destroy step that reaches zero resources, and an apply that seeds its own secret store.",
+      "proof": "Sentinel-infra commit d821b7f (\"feat: destroy that reaches zero, and an apply that seeds its own vault\"); commit 56d2e82 (\"infra phase 6 - Dynamic Deployments & Workflows\"); Sentinel README.md line 209 (\"All of it is Terraform in infra/\")",
+      "status": "built",
+      "fits": [
+        "Terraform",
+        "Kubernetes",
+        "deployment",
+        "private cloud"
+      ]
+    }
+  ],
+  "gaps": [
+    "No planned-only GPU or on-prem item found; no candidate written for it.",
+    "No GPU work found in any repo.",
+    "No model serving or inference engine work (vLLM, TGI, Triton) found.",
+    "No on-prem deployment found. All infra targets Azure and GCP cloud.",
+    "F017 counts (2,693 tests) and F018/F019/F020/F021 checks are still open per facts.json checks block."
+  ]
+}
