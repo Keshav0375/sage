@@ -6,3 +6,13 @@
 4. FAIL. The card of epic issue #356 on project 7 has Status "In progress", not "Closed" (issue itself is CLOSED/COMPLETED). Everything else matches: #379, #380, #381, #384, #385, #386, #387, #388, #389, #391, #392 CLOSED with card Closed; #409 OPEN with card "Dev complete".
 5. PASS. epic.md and all 12 ticket files under context/finadvisor/epic/E1-rag-core/ say status "done". state.md (12 tickets merged, PRs #460-#472; demo-set thresholds; #409 closed by E5-T10) agrees with items 1-4; E5-T10 line 35 names #409; the two files state.md cites exist. state.md makes no board claim. Note: E1-T8 says "done" while its criterion 3 is open (state.md says so). epic.md and state.md are modified but not committed in sage.
 6. PASS. git ls-remote --heads origin: only main (57cd596) and master (2f68949). git worktree list: only /Users/keshav/Projects/FinAdvisor (detached HEAD at 2f68949). git status: no change.
+
+## Second check
+
+Live `gh api graphql` read of Keshav0375/FinAdvisor, project 7: 2026-12-24 16:13:25 EST.
+
+- A. PASS. #356 CLOSED; card Status "Closed".
+- B. PASS. subIssues totalCount=11: #379, #380, #381, #384, #385, #386, #387, #388, #389, #391, #392; each CLOSED, parent 356, card Status "Closed".
+- C. PASS. #409 OPEN; parent #358; card Status "Dev complete"; Epic "E5 Evaluation and LLMOps".
+- D. PASS. #355 (OPEN) card Status "In progress".
+- E. PASS. context/finadvisor/epic/E1-rag-core/epic.md:7 `status: "done"`. state.md:13-21 (12 tickets merged; #409 moved to E5 on the board, ticket file stays in E1; E2 active on the board) matches A-D; no line contradicts them. Ticket files and PRs were not re-read. Not part of A-D: state.md:15-16 says the gate thresholds are fitted on a demo set only, while epic.md:23 lists fitted thresholds as an exit criterion (state.md records this as not met).
