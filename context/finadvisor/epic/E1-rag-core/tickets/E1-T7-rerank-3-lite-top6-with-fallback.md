@@ -4,13 +4,13 @@ title: "Add rerank-3-lite top-6 with 700 ms timeout and RRF fallback"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "in_progress"
 depends_on: ["E1-T6"]
-arch_refs: ["deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#1210-config-keys-names-proposed-values-from-the-decision", "decision-logs.md#adr-046"]
+arch_refs: ["deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9","deep-dive/12-ai-system.md#1210-config-keys-names-proposed-values-from-the-decision","decision-logs.md#adr-046"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":391,"id":7043470887,"node_id":"I_kwDOSfd6OM8AAAABo9LWJw","url":"https://github.com/Keshav0375/FinAdvisor/issues/391"}
-branch: null
+branch: "feat/E1-T7-rerank-fallback"
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-24"
 ---
 ## Summary
 Reranks the 30 RRF candidates with Voyage `rerank-3-lite`, keeps 6, and falls back to RRF order on timeout or 429/5xx.

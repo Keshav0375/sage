@@ -4,13 +4,13 @@ title: "Add embedding generations with active-pointer switch and rollback"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "in_progress"
 depends_on: ["E1-T5"]
-arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#516-failure-modes-and-done-checks", "deep-dive/05-data-model-and-storage.md#54-roles-d13"]
+arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations","deep-dive/05-1-rls-indexes-versioning-and-deletion.md#516-failure-modes-and-done-checks","deep-dive/05-data-model-and-storage.md#54-roles-d13"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":388,"id":7043467941,"node_id":"I_kwDOSfd6OM8AAAABo9LKpQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/388"}
-branch: null
+branch: "feat/E1-T10-embedding-generations"
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-24"
 ---
 ## Summary
 A worker-side API builds a new generation beside the old one, flips `tenants.active_embed_gen` in one transaction only after `validating` passed, and can roll back with no query downtime.
