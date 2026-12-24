@@ -1,5 +1,5 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
-> **v3 status (AWS, ADR-040..053):** sections marked "Superseded v2, GCP" are history; the v3 replacement is the note under each heading. v3 data and indexing: [05](05-data-model-and-storage.md), [05-1](05-1-rls-indexes-versioning-and-deletion.md); AI system: [12](12-ai-system.md).
+> **v3 status (AWS, D1-D39, ADR-040..057; see [decision-v3.1](../../library/research/r5/decision-v3.1.md)):** sections marked "Superseded v2, GCP" are history; the v3 replacement is the note under each heading. v3 data and indexing: [05](05-data-model-and-storage.md), [05-1](05-1-rls-indexes-versioning-and-deletion.md); AI system: [12](12-ai-system.md).
 ### 4.15 Source connector framework (R4-D1, R4-D2; ADR-026) (Superseded v2, GCP)
 
 > **v3 (AWS):** Connector Protocol with 2 implementations only: HTTP fetch (declared User-Agent, <= 10 req/s) and committed-file. Skeleton S2 (eCFR Part 275, committed); phase 2 S3 (EUR-Lex, committed), S4 (legislation.gov.uk, script), S1 (SEC 497K, 50-fund sample, script); S5 eval seed only. `fca_api`, `publisher` and `etl-public` are dropped. See [05 section 5.6](05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28) (D10, D11, ADR-046).
@@ -224,6 +224,8 @@ Deterministic, per sentence, in `guardrails`, before release. It extracts number
 ### 4.27 Embedding generations and embed-backfill (R4-D13; ADR-035)
 
 > **v3 (AWS):** embedding generations and the active pointer are kept; see [05-1 section 5.14](05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations); the cache `sha256(chunk)+model` lives in the bootstrap bucket.
+
+> Text below is v2 history. The embedding model and cache key are replaced (D35: `text-embedding-3-small`, `sha256(chunk)+model+dim`); do not build from it.
 
 - A generation is a set of `chunks` rows with a given `embed_model`, beside the active one; `embed_generations` tracks `building`, `validating`, `active`, `retired`, and `tenants.active_embed_model` selects the one queries use (§5.10). The `embed-backfill` job embeds every distinct chunk content with the new model (Voyage batch) under its own semaphore at 25% of the RPM limit; recomputed time is about 20 min at 100k chunks and 200 min at 1M (ceilings, not measurements).
 - While building, the indexer writes both generations; erasure and withdrawal delete by `doc_id`, so they hit both.

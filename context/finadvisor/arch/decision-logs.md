@@ -1,8 +1,112 @@
 # finadvisor: decisions (ADRs)
 
-v2 ADRs (001-039) describe the GCP design; where marked superseded, ADR-040..053 rule.
+v2 ADRs (001-039) describe the GCP design; where marked superseded, ADR-040..057 rule.
 
 Newest first. Each entry: status (date, decided-by), context, options with costs, evidence (docs, papers, council), decision, dissent, what it makes harder later, trigger to revisit.
+
+## ADR-057: JSON citation contract with own verifiers
+
+**Status.** Accepted 2026-12-24 (v3.1, wf-20261224-1741-5c7e). decided-by: boss. Source: `library/research/r5/decision-v3.1.md` D37.
+
+**Context.** The answer provider is now OpenAI (ADR-055), so native Citations are gone. Every claim must still be cited and checked before release.
+
+**Options.** (1) Free text with citation markers parsed from the text. (2) A streamed JSON object under a strict schema, checked by our own verifiers (chosen).
+
+**Decision.** The answer is a streamed JSON object that matches a strict schema: `{"sufficient": bool, "sentences": [{"text": str, "citations": [{"source": "S1".."S6", "quote": str}]}]}`, `sufficient` first. `llm_gateway` parses the stream step by step and releases a sentence only when its object is complete and the verifiers pass: the source is one of this request's passages, the quote is a normalized substring of the chunk re-read under RLS, numbers appear in the quote. `sufficient=false` replaces the `<<INSUFFICIENT_CONTEXT>>` sentinel and gives `refusal INSUFFICIENT_CONTEXT`. The model sees short labels S1..S6; the api maps them to `chunk_id@doc_version`. `max_tokens` 600 becomes `max_completion_tokens=1200` because quotes are output tokens; answer text stays <= 180 words; at the limit the last incomplete sentence is dropped. The 8 browser SSE events do not change. The same contract holds for terra, luna and Ollama (Ollama schema adherence UNCONFIRMED). No `cache_control` markers: OpenAI caches prompt prefixes, so the static policy stays first and volatile text last (minimum prefix length and hit rate UNCONFIRMED). Requests send `store: false` where the endpoint supports it (UNCONFIRMED through Kong).
+
+**Spike.** S-L1 (was S-C1): terra and luna TTFT and token rate, strict-schema streaming, quote accuracy, cached-prefix behaviour, rate tier, all through Kong. Fallback: for TTFT or rate, shorter quotes or a new target by Keshav; for schema, TBD.
+
+**Dissent.** Model-written quotes are weaker than native citations: the verifier drops a wrong quote, so an answer can lose sentences.
+
+**What it makes harder later.** The stream parser and the quote match are our own code to keep correct. Sentence gating (350 / 700 ms) was estimated for native citations; the quote tokens of the first sentence now arrive before release, so measure it again in S-L1. Full answer p95 < 8 s is at risk: 800 output tokens at the earlier ~80 tok/s ASSUMPTION is 10 s; with TTFT 1.57 s it needs about 124 tok/s, and terra's rate is not known.
+
+**Trigger to revisit.** S-L1 shows strict-schema streaming or quote accuracy is not good enough, or the full-answer target cannot be met.
+
+**Status of earlier decisions.** Supersedes in part ADR-044 (native Citations, free text, sentinel, `max_tokens` 600) and ADR-043 (`cache_control` breakpoints).
+
+## ADR-056: Embeddings `text-embedding-3-small`, rerank by `gpt-6-luna`
+
+**Status.** Accepted 2026-12-24 (v3.1). decided-by: "OpenAI embeddings, no Voyage": Keshav 2026-12-24 (D30); model, dimension and rerank design: boss. Source: `library/research/r5/decision-v3.1.md` D35, D36; https://platform.openai.com/docs/models/text-embedding-3-small , https://platform.openai.com/docs/guides/embeddings .
+
+**Context.** Voyage is removed (ADR-055), so both embedding and rerank need a new source. OpenAI has no rerank endpoint.
+
+**Options.** Rerank: (1) a cross-encoder on the 1 vCPU task (too slow: one CPU test gave about 10 s for 20 passages with bge-reranker-v2-m3, about 1 s with MiniLM, https://raw.githubusercontent.com/zaidwhy/tiebreak/main/README.md ). (2) `gpt-6-luna` scores the candidates (chosen).
+
+**Decision.** Embeddings: `text-embedding-3-small` with `dimensions=1024`, so `halfvec(1024)` and the HNSW index do not change. No `input_type`: documents and queries are embedded the same way. Max input 8,192 tokens. The model change is a new embedding generation ([05-1](deep-dive/05-1-rls-indexes-versioning-and-deletion.md) section 5.14); vectors of two models never mix. Embedding cache key `sha256(chunk)+model+dim`. Full corpus of ~2,600 chunks of <= 512 tokens = <= 1.33M tokens = about $0.03 (ESTIMATE). Query-embed latency is UNCONFIRMED; the 350 ms limit and the FTS-only fallback stay. German and French quality on our corpus is unmeasured. Rerank: one `gpt-6-luna` call scores the 30 candidates with structured output (`{id, score 0-100}`), effort `none`, keep 6. Ids outside the candidate set are ignored; missing or malformed scores are a rerank failure. Timeout 700 ms, then RRF order with `retrieval_degraded`. The confidence gate thresholds (D7) must be fitted again; the committed demo thresholds are invalid for this reranker. A gate refusal is no longer $0 LLM: it costs about $0.002 (ESTIMATE). Ladder arms: A2 = A1 + luna rerank, A3 = A2 + contextual prefix by luna; exploratory arms may compare rerank off / 15 / 30 candidates; the Voyage arms are removed.
+
+**Spike.** S-E1 (replaces S-V1, closed as obsolete): `text-embedding-3-small` query latency; luna rerank latency and score stability. Fallback: embed, FTS only; rerank, raise the budget, cut to 15 candidates, or RRF order only.
+
+**Dissent.** Luna rerank inside 700 ms is UNCONFIRMED and is the largest risk of v3.1.
+
+**What it makes harder later.** LLM scores are coarser and less stable than cross-encoder scores, so the gate depends on a refit. Rerank load at the 2 QPS design rate is about 2.2M tokens/min for luna (ESTIMATE); the account's rate tier is UNCONFIRMED.
+
+**Trigger to revisit.** S-E1 fails; measured DE/FR retrieval quality is poor.
+
+**Status of earlier decisions.** Supersedes in part ADR-044 (rerank score gate, "$0 LLM" refusal) and ADR-050 (rerank arm and contextual-retrieval arm models).
+
+## ADR-055: Models: OpenAI, with Ollama for local use
+
+**Status.** Accepted 2026-12-24 (v3.1). decided-by: providers (OpenAI and a local LLM, no Voyage): Keshav 2026-12-24; model ids, removal of Anthropic (boss reading of "OpenAI, free LLMs like ollama"), Ollama local only: boss. Source: `library/research/r5/decision-v3.1.md` D30-D32; https://platform.openai.com/docs/pricing , https://platform.openai.com/docs/models , https://docs.ollama.com/api/openai-compatibility (read 2026-12-24).
+
+**Context.** ADR-043 set Anthropic models and Voyage retrieval. Keshav named OpenAI and a free local LLM.
+
+**Options.** For answers: (1) `gpt-6.2-sol` (effort starts at `low`, so reasoning tokens come before the first visible token). (2) `gpt-6.1-terra` with `reasoning_effort=none` (chosen; TTFT target p50 < 2.0 s; terra latency UNCONFIRMED).
+
+**Decision.** All model ids come from config. Prices are $ per 1M tokens, in / cached / out.
+
+| Role | Model | Setting | Price |
+|---|---|---|---|
+| answer | `gpt-6.1-terra` | `reasoning_effort=none` | 1.00 / 0.05 / 5.00 |
+| degrade | `gpt-6-luna` | `reasoning_effort=none` | 0.10 / 0.01 / 0.50 |
+| rerank, history summary, contextual prefix (arm A3) | `gpt-6-luna` | `reasoning_effort=none` | same |
+| offline (golden set, judge calibration) | `gpt-6.2-sol` | no Batch route in v3.1 (ADR-054) | 2.00 / 0.10 / 10.00 |
+| embeddings | `text-embedding-3-small` | `dimensions=1024` | 0.02 |
+| local | Ollama, tag from `OLLAMA_MODEL` (example `qwen3:8b`) | `/v1/chat/completions` | 0 |
+
+Ollama is for local development and an exploratory eval arm: it runs on the developer's Mac and compose Kong reaches it at `host.docker.internal:11434`. `OLLAMA_ENABLED=false` in AWS (the 1 vCPU / 2 GB task cannot host a useful model and the free plan has no GPU path). It is not a production fallback. The last tier stays retrieval-only passages ($0). The Bedrock stub is removed. The OpenAI free tier does not include terra or luna, so a prepaid balance is needed. The $25/month hard stop stays.
+
+**Dissent.** One vendor now serves answer, degrade, rerank and embeddings. Before, an Anthropic outage left Voyage retrieval intact. With OpenAI down the system falls to FTS only, RRF order and retrieval-only passages ($0).
+
+**What it makes harder later.** A second paid vendor needs a new route, price entries and a contract test.
+
+**Trigger to revisit.** OpenAI rate tier too low (S-L1); terra TTFT or token rate misses the targets; a paid plan with a GPU path.
+
+**Status of earlier decisions.** Supersedes in part ADR-043 (providers, models, Bedrock stub). Amends ADR-038.
+
+## ADR-054: Model egress through Kong, custom `langfuse-tracer` plugin
+
+**Status.** Accepted 2026-12-24 (v3.1). decided-by: every model call through Kong (D29) and "a custom plugin for Langfuse": Keshav 2026-12-24; route layout, plugin design, privacy wording: boss. Source: `library/research/r5/decision-v3.1.md` D29, D33, D34, D38; https://developer.konghq.com/plugins/ai-proxy/ ; Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`, `normalize-sse-chunk.lua`); https://langfuse.com/integrations/native/opentelemetry .
+
+**Context.** ADR-041 sent LLM egress direct because Kong `ai-*` plugins drop citations and `cache_control`. v3.1 uses neither (ADR-057), and Keshav wants every model call behind the gateway.
+
+**Options.** (1) Keep egress direct from `llm_gateway`. (2) The same Kong 3.9.5 DB-less container also serves `/llm/*` routes with `ai-proxy` (chosen). Balancing across models needs `ai-proxy-advanced` and token limits need `ai-rate-limiting-advanced`; both need a licence, so they are not used.
+
+**Decision.** Chat, rerank, embeddings, evals and ingest all call Kong; no code calls a provider directly.
+
+| Route | Purpose |
+|---|---|
+| `/llm/answer` | terra chat |
+| `/llm/degrade` | luna chat |
+| `/llm/aux` | luna: rerank, summary, contextual prefix |
+| `/llm/offline` | sol chat; local and eval-run only |
+| `/llm/local` | Ollama; only when `OLLAMA_ENABLED=true`; no provider key |
+| `/llm/embeddings` | OpenAI embeddings; `ai-proxy` with `route_type: preserve`, `upstream_path: /v1/embeddings` |
+
+Each route has `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`. There is one route per model (`ai-proxy` 3.9 fixes one model per plugin), so `llm_gateway` picks the route. `/llm/*` is not reachable from the internet: ALB forwards only public paths, `ip-restriction` allows loopback (and the compose network locally), `key-auth` needs the api's key; a test sends `/llm/answer` through the ALB and expects 403/404. The OpenAI key lives only in Kong (SSM SecureString, Kong `env` vault reference). `rate-limiting` counts requests, not tokens. Kong retries = 0 on `/llm/*`; retry, breaker, degrade, concurrency and the $25 stop stay in `llm_gateway`. The ingest and eval-probe `ecs run-task` definitions get a Kong sidecar. OpenAI Batch and Files endpoints are not used. `ai-prompt-guard` can now load but is not adopted: injection checks stay in-app.
+
+Custom Lua plugin `langfuse-tracer` (`kong/plugins/langfuse-tracer/` in the FinAdvisor repo, `KONG_PLUGINS=bundled,langfuse-tracer`): one Langfuse generation per `/llm/*` call (route, model, tokens, cost, latency, time to first chunk, status, `prompt_version`, `request_id`, hashed tenant), never prompt, passage or answer text. It reads `usage` in `body_filter` (3.9.1 returns no token metadata for streams, so the api always sends `stream_options: {include_usage: true}`), exports in the `log` phase through a bounded `kong.tools.queue` as OTLP HTTP/JSON, and a Langfuse failure never delays or fails a model call. It joins the api's trace through `traceparent`. The api keeps the Langfuse SDK for pipeline spans and scores and emits no generation spans. `llm_ledger` in Postgres stays the spend truth. See [deep-dive/12](deep-dive/12-ai-system.md), [09](deep-dive/09-observability.md).
+
+Privacy: OpenAI replaces Anthropic and Voyage as the only external model processor. Prompt, passage, rerank and embedding text leaves AWS to OpenAI. Presidio still runs first. Provider retention terms: UNCONFIRMED.
+
+**Spike.** S-K1 (grown): on Kong 3.9.5 without a licence, edge SSE no-buffer; `ai-proxy` chat SSE not buffered; pass-through of `response_format`, `reasoning_effort`, `stream_options`, `store`; body size; `preserve` for embeddings; Ollama through `upstream_url`; custom plugin loading and trace export. Route behaviour was read from source at 3.9.1, not run on 3.9.5: UNCONFIRMED. Fallback: embeddings use a plain Kong service with `request-transformer` that adds the key; other parts TBD.
+
+**Dissent.** Kong becomes part of every model call: a Kong plugin bug affects answers and ingest, not only the edge.
+
+**What it makes harder later.** The price table exists twice (api ledger, plugin config); the ledger is the truth. The plugin is Lua code to test and maintain, and its generations count toward the Langfuse Hobby unit cap.
+
+**Trigger to revisit.** S-K1 fails; a Kong licence; Kong OSS stops at 3.9.x.
+
+**Status of earlier decisions.** Supersedes in part ADR-041 (LLM egress direct) and ADR-043 (egress). Amends ADR-038.
 
 ## ADR-053: Build order: walking skeleton and lanes
 
@@ -21,6 +125,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 **Trigger to revisit.** A spike fails and removes a skeleton piece; the labelling estimate is wrong by more than 2x.
 
 **Status of earlier decisions.** Retires ADR-025 (v2 planning resolutions) as a live decision.
+
+**Amended 2026-12-24 (v3.1).** The phase 0 spikes are now S-A1, S-K1 (grown, ADR-054), S-L1 (was S-C1, ADR-057), S-E1 (replaces S-V1, ADR-056), S-O1, S-D1, S-C2. In the walking skeleton the native-citation answer is replaced by the JSON citation contract (ADR-057), and Kong 3.9.5 serves the `/llm/*` routes besides the plain edge proxy (ADR-054). Epics and tickets are updated later by Keshav.
 
 ## ADR-052: Delivery: dispatch workflows, TTL, destroy and sweep
 
@@ -60,6 +166,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Status of earlier decisions.** Supersedes the GCP parts of ADR-018 (Langfuse keep).
 
+**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-054: model generations in Langfuse now come from the Kong plugin `langfuse-tracer`, one per `/llm/*` call; the api keeps the SDK for pipeline spans and scores. The spend ledger (`llm_ledger`) stays the spend truth and is written by `llm_gateway` from `usage`. The $25/month hard stop stays.
+
 ## ADR-050: Evaluation: four-arm ladder, judge gate, harness
 
 **Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D15, D16, D17, rulings R1-R3; r5-Q4; r5b-A6.
@@ -77,6 +185,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 **Trigger to revisit.** Pilot paired-disagreement rate differs strongly from the assumed 0.15; judge fails 0.8/0.8.
 
 **Status of earlier decisions.** Supersedes ADR-037, and the gate part of ADR-017.
+
+**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-056 and ADR-055: A2 is A1 + `gpt-6-luna` rerank, A3 is A2 + contextual prefix by luna. Exploratory arms: rerank off / 15 / 30 candidates, Ollama as answer model, `AGENTIC_FOLLOWUP`, and the ADR-037 arms that do not need Voyage; the Voyage arms are removed. Golden-gen: sol generates, terra closed-book x3, luna entailment filter. Judge: sol for calibration; luna as sampled online judge only if it clears 0.8 / 0.8, else terra; the judge differs from the answer model where possible. The cross-vendor audit needs a non-OpenAI judge: a local Ollama model is the $0 candidate (quality UNCONFIRMED), still informational, skipped if not usable. The committed `gate_thresholds.json` is invalid for the luna reranker and must be fitted again.
 
 ## ADR-049: Tenancy, one cell, cell-ready keys
 
@@ -116,6 +226,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 Addendum (2026-12-24, E1-T9 as built): the key holds two corpus epochs, the own and the public tenant, and the jurisdictions; it holds no conversation history, so the cache is only for a turn without history.
 
+**Amended 2026-12-24 (v3.1).** The key fields do not change. Their model and `embed_gen` values change with ADR-055 and ADR-056, so earlier entries do not hit. A hit re-runs the verifiers of ADR-057. A hit costs only the query embed.
+
 ## ADR-047: Erasure, lighter variant
 
 **Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D13, D14; r5-Q5; r5b (no Iceberg).
@@ -154,6 +266,8 @@ Addendum (2026-12-24, E1-T9 as built): the key holds two corpus epochs, the own 
 
 Addendum S-V1 (2026-12-23): FAIL, latency unmeasured (threshold not demonstrated); query-embed latency UNVERIFIED (Voyage key rejected, HTTP 401, 0 requests timed) against p95 <= 350 ms; dim 1024 and free tier (1,281,600 of 200M tokens) met per docs only; fallback: keep voyage-4 with the FTS-only `retrieval_degraded` path, `EMBED_DIM` / `halfvec(1024)` unchanged. Result: FinAdvisor `docs/spikes/S-V1.md`.
 
+**Amended 2026-12-24 (v3.1).** The S-V1 addendum above is closed as obsolete and replaced by spike S-E1 (ADR-056): the Voyage fallback no longer applies; the FTS-only `retrieval_degraded` path and `halfvec(1024)` stay. The embedding cache key is `sha256(chunk)+model+dim`. Ingest calls models through a Kong sidecar in its run-task (ADR-054). The `worker` makes no model call for ingest or relay.
+
 ## ADR-045: Guardrails on AWS
 
 **Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D6; r5b-A3, A4; OWASP LLM Top 10 https://genai.owasp.org/llm-top-10/ .
@@ -171,6 +285,8 @@ Addendum S-V1 (2026-12-23): FAIL, latency unmeasured (threshold not demonstrated
 **Trigger to revisit.** Measured PII recall below target; a paid plan.
 
 **Status of earlier decisions.** Supersedes the GCP parts of ADR-009, ADR-036 and the Model Armor item of ADR-039.
+
+**Amended 2026-12-24 (v3.1).** The reason "Kong ai-* plugins drop `cache_control` and citations" no longer applies (ADR-054, ADR-057). `ai-prompt-guard` can now load but is not adopted: the in-app guards stay, and Kong does no content checks.
 
 ## ADR-044: Answer contract, streaming and verifiers
 
@@ -190,6 +306,8 @@ Addendum S-V1 (2026-12-23): FAIL, latency unmeasured (threshold not demonstrated
 
 **Status of earlier decisions.** Supersedes the loop of ADR-007, the gate of ADR-008 and the verifier binding of ADR-009.
 
+**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-057 (native Citations, free text, sentinel, `max_tokens` 600) and ADR-056 (rerank). The retrieve-first workflow, the SSE events, sentence-gated release and the latency budgets stay. A gate refusal now costs about $0.002 (ESTIMATE). Spike S-C1 is now S-L1.
+
 ## ADR-043: LLM gateway, models and fallback
 
 **Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D2, D4, D9, D24; r5b-A1, A4.
@@ -207,6 +325,8 @@ Addendum S-V1 (2026-12-23): FAIL, latency unmeasured (threshold not demonstrated
 **Trigger to revisit.** Paid plan; Anthropic rate tier too low (S-C1).
 
 **Status of earlier decisions.** Supersedes ADR-005, ADR-006.
+
+**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-055 (providers, models, Bedrock stub), ADR-054 (egress through Kong) and ADR-057 (no `cache_control` breakpoints). The in-process `llm_gateway` with `LLMGateway.stream(GatewayRequest)`, the retrieval-only last tier, the $25/month hard stop and the <= $0.03 mean stay.
 
 ## ADR-042: Identity: Cognito one pool with tenant claim
 
@@ -248,6 +368,8 @@ Addendum (2026-12-24, E1-T4 as built): the role is read from `users`, so `custom
 
 **Status of earlier decisions.** Supersedes ADR-012, ADR-023 and the scope of ADR-011.
 
+**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-054: LLM egress is no longer direct; every model call goes through the same Kong container on `/llm/*`, which the ALB does not forward. The edge path CloudFront -> ALB -> Kong -> api stays. The edge `request-size-limiting` and `request-transformer` belong to the `/v1/*` routes only.
+
 ## ADR-040: AWS target platform on the free plan
 
 **Status.** Accepted 2026-12-13 (v3). decided-by: boss on Keshav's intent (personal learning project, $0 extra). Source: decision-v3 D18-D20, D23; `library/research/r5b/synthesis.md` r5b-A1.
@@ -267,6 +389,8 @@ Addendum (2026-12-24, E1-T4 as built): the role is read from `users`, so `custom
 **Trigger to revisit.** Free-plan limits block a service (spike results); a real-client use.
 
 **Status of earlier decisions.** Supersedes ADR-019, ADR-024. Cloud Run, Cloud SQL, GCS, Secret Manager and Direct VPC egress are retired.
+
+**Amended 2026-12-24 (v3.1).** The ingest and eval-probe `ecs run-task` definitions now have two containers: `kong` (sidecar, `essential=false`) and the job (`essential=true`, depends on kong HEALTHY); the task ends when the job ends. Migrate and drills need no sidecar. The OpenAI key is an SSM SecureString given only to Kong (ADR-054).
 
 ## ADR-039: Stage 3 validation changes
 
@@ -339,6 +463,8 @@ Addendum (2026-12-24, E1-T4 as built): the role is read from `users`, so `custom
 **Trigger to revisit.** Anthropic or Voyage offers an EU region; a customer needs processing residency; Claude on Vertex EU is verified and priced.
 
 **Amended 2026-11-07 (validation).** (1) The wording gains the declared global data: "Data at rest (database, search index, document store, warehouse, event streams, traces) stays in the tenant's home cell, except the declared global data (ADR-031)." (user id, email, firm membership, tenant-to-cell map, PUBLIC manifest hashes, aggregate metrics; Cloud Logging, Trace and Monitoring are single-region). (2) `llm_egress_ack` records the tenant's acceptance of the egress paths; it is not a residency or zero-retention claim: Voyage offers zero-day retention only after an organization admin opts out in the dashboard (a payment method on file is required and the opt-out cannot be reversed), Voyage publishes no data region, and its default training use is not stated; Anthropic first-party processing is US/global (R4-D18 V4; https://docs.voyageai.com/docs/faq , V-docs-ai.md Q5). (3) The source path now reads `library/research/r4/decision-r4.md`.
+
+**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-054 and ADR-055: OpenAI replaces Anthropic and Voyage as the only external model processor. Prompt, passage, rerank and embedding text leaves AWS to OpenAI, through Kong. Presidio still runs first. Provider retention terms: UNCONFIRMED. The `llm_egress_ack` rule stays and now names OpenAI.
 
 ## ADR-037: Real golden set, guardrail sets, ablation protocol and statistics
 
