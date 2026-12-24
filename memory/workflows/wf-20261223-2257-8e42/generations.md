@@ -12,3 +12,4 @@ Locks: every step locks all generation rows FOR NO KEY UPDATE until commit (READ
 Errors: `GenerationError` (refused, nothing changed); DBAPIError for a missing grant (fa_app).
 Limits: `MAX_RECALL_DROP_POINTS = 2.0` (negative drop = better, passes; NaN/inf refused). `activate` refuses a tenant with chunks at its gen and no embedded one at N (chunks valid today and system-current only); partial builds pass.
 Migration 0005: fa_worker SELECT(gen, model_id, dim, status) + policy `embedding_generations_select_worker`. Head is 0005.
+- E1-T10 merged: PR #471 merge commit 64156f7b5803cadf3a0cff99bfba3f5b0f27102e, verifier aa09ce313850c7d34 (issue #388 closed, branch gone)

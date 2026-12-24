@@ -22,6 +22,8 @@ Build `backend/src/ingest/quarantine.py`: (1) `silver_contract` Pandera schema (
 
 Out of scope: injection and PII rules (E6-T5), quarantine UI, release from quarantine.
 
+From E1: open question: `fa_worker` has only SELECT and UPDATE on `quarantine_items` (migration 0003), and this ticket inserts rows; does a new migration here grant INSERT?
+
 ## Acceptance criteria
 - [ ] Given a silver frame with an empty section path, when validated, then a `contract` quarantine row is written, the version status is `quarantined`, no chunk exists for it (`backend/tests/integration/test_quarantine.py::test_contract_failure_quarantined`).
 - [ ] Given a stubbed scan returning one finding, then a `scan` row with that `rule` exists and the object is under `quarantine/` (moto S3) (`test_quarantine.py::test_scan_hit_quarantined`).

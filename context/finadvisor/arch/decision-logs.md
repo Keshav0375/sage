@@ -114,6 +114,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Status of earlier decisions.** Supersedes the store part of ADR-015 (key kept).
 
+Addendum (2026-12-24, E1-T9 as built): the key holds two corpus epochs, the own and the public tenant, and the jurisdictions; it holds no conversation history, so the cache is only for a turn without history.
+
 ## ADR-047: Erasure, lighter variant
 
 **Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D13, D14; r5-Q5; r5b (no Iceberg).
@@ -225,6 +227,8 @@ Addendum S-V1 (2026-12-23): FAIL, latency unmeasured (threshold not demonstrated
 **Status of earlier decisions.** Supersedes ADR-010, ADR-032.
 
 Addendum S-C2 (2026-12-23): PASS (docs only, not run; no AWS account); the ID token carries `custom:tenant_id` and `custom:role` and the access token does not by default, so E1-T4 verifies the ID token (signature, `iss`, `aud`, `token_use=id`, `exp`); a second user with the same email in the same letter case is refused with email as username (`UsernameExistsException`) or a verified email alias (`AliasExistsException`), and is expected to be accepted with distinct usernames and no alias (inference); one firm per email (D27) stays. Result: FinAdvisor `docs/spikes/S-C2.md`.
+
+Addendum (2026-12-24, E1-T4 as built): the role is read from `users`, so `custom:role` never authorizes; `iat` is not checked.
 
 ## ADR-041: Edge: CloudFront, ALB, Kong OSS at the edge
 

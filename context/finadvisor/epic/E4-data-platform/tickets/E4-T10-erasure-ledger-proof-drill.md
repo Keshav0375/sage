@@ -24,6 +24,8 @@ The workflow `erasure-drill` lives in E7-T13; this ticket supplies the CLI it ca
 
 Out of scope: signed receipts, canary drill, reconciliation, HTTP deletion API, Langfuse trace delete.
 
+From E1: (a) open question: `fa_worker` has only INSERT on `erasure_ledger` (migration 0003), and the write guard reads it; does this ticket's migration grant SELECT? (b) The code has no delete for the S3 embedding cache (`S3EmbeddingCache` in `src/retrieval/embeddings.py` has only get and put; objects are `embeddings/<sha256 of text>:<model>` in `PERSIST_BUCKET`), so step 5 must add it.
+
 ## Acceptance criteria
 - [ ] Given an ingested S2 document, when erase runs, then rows are 0 in `chunks`, `document_versions`, `documents`, `quarantine_items`, `answer_cache` and no S3 key or object version under `bronze/`, `silver/`, `quarantine/`, `events/` and the persist caches contains the id; one `erasure_proof` row exists (`backend/tests/integration/test_erasure.py::test_probe_zero_everywhere`).
 - [ ] Given the `erasure_ledger` row, when the same bytes are ingested again, then the write guard refuses them and no row or object is created (`test_erasure.py::test_ledger_blocks_reingest`).

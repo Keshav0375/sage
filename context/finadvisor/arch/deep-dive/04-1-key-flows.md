@@ -17,7 +17,7 @@ sequenceDiagram
     B->>K: POST /v1/chat, Bearer Cognito token, Idempotency-Key, optional as-of chip
     K->>K: strip identity headers, rate limit, size limit, correlation-id, no buffering
     K->>A: proxy on localhost
-    A->>A: verify JWT (cached JWKS); principal from claims; home_cell mismatch returns 421
+    A->>A: verify JWT (cached JWKS); tenant and sub from claims, role from users; home_cell mismatch returns 421
     A->>D: short tx: insert turn_events seq 0 (ON CONFLICT DO NOTHING), user message
     A->>A: guard_in: size cap, Presidio, injection heuristics, as_of resolve
     par cache and embed

@@ -32,7 +32,7 @@ CloudWatch Embedded Metric Format, at most 10 metric names (alarms and dimension
 
 Everything else (guard hits and latency per guard, breaker state, quarantine count, gate score distribution, unit counter) is a structured log event, aggregated later in gold `llm_usage` and `corpus_stats` or read in Langfuse; it is not a CloudWatch metric. OTel GenAI semantic conventions are "Status: Development" (names may change), so the EMF names are ours.
 
-Logs: JSON to stdout, redacted before writing: `ts`, `level`, `trace_id`, `request_id`, `tenant_id`, `user_hash`, `event`, `error_code`, `env_id`. No request bodies, queries, prompts or exception text for clients. Log groups are created by Terraform (pre-created so env-down deletes them), `/fa/<env_id>/{kong,api,worker}`; retention `LOG_RETENTION_DAYS=3` (ASSUMPTION default, 5 GB/month free). No log export from RDS. Kong access log goes to the same groups (audit in CloudWatch and S3).
+Logs: JSON to stdout, redacted before writing: `ts`, `level`, `trace_id`, `request_id`, `tenant_id`, `user_hash`, `event`, `error_code`, `env_id`. `user_hash` is SHA-256 of `users.id`, first 16 hex characters, unsalted. No request bodies, queries, prompts or exception text for clients. Log groups are created by Terraform (pre-created so env-down deletes them), `/fa/<env_id>/{kong,api,worker}`; retention `LOG_RETENTION_DAYS=3` (ASSUMPTION default, 5 GB/month free). No log export from RDS. Kong access log goes to the same groups (audit in CloudWatch and S3).
 
 ### 9.2.1 Config keys
 

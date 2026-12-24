@@ -26,6 +26,8 @@ Build in `backend/src/guard_out/verifier.py`:
 
 Out of scope: numeric gate (T3), PII-out (T4), footers (T7), NLI/AutoAIS (offline, E5).
 
+From E1: the static `valid_range @>` guard (`backend/tests/unit/test_retrieval_static.py`) misses comma joins, built strings, quoted names, predicates that sit only in a comment, and files outside `src/retrieval` (this ticket adds the next chunk re-read SQL). `refetch_cited_chunks` (`backend/src/cache/answer_cache.py`) keys chunks by id only, so the same UUID in the own and the public tenant would check the wrong row (theoretical).
+
 ## Acceptance criteria
 - [ ] Given a citation whose chunk id is not in the retrieved set, when verified, then `ok=False, reason=unknown_chunk` (`backend/tests/guard_out/test_verifier.py::test_invented_chunk_id_rejected`).
 - [ ] Given a `cited_text` not a substring of the re-read chunk (after normalization), then `reason=text_mismatch`; given extra whitespace or NFKC variants only, then `ok=True` (`test_verifier.py::test_cited_text_not_in_chunk_rejected`, `::test_normalization_tolerated`).
