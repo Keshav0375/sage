@@ -52,3 +52,7 @@
 {"ts":"2026-12-24T06:37:38.380Z","type":"worker.failed","workflow":"wf-20261223-2257-8e42","step":"identity","agent_type":"builder:security-reviewer","model":"sonnet","attempt":1,"reason":"failed"}
 {"ts":"2026-12-24T06:38:05.662Z","type":"worker.failed","workflow":"wf-20261223-2257-8e42","step":"identity","agent_type":"builder:runner","model":"sonnet","attempt":1,"reason":"failed"}
 {"ts":"2026-12-24T06:38:05.909Z","type":"worker.failed","workflow":"wf-20261223-2257-8e42","step":"identity","agent_type":"boss:executor","model":"opus","attempt":1,"reason":"failed"}
+{"ts":"2026-12-24T18:59:35.123Z","type":"worker.failed","workflow":"wf-20261223-2257-8e42","step":"t8","agent_type":"boss:executor","model":"opus","attempt":1,"reason":"E1-T8 is not verified and not merged: the boss plugin refused the verifier (\"The project clone is not on E1-T8's branch\"). I did not work around it. Nothing is"}
+{"ts":"2026-12-24T19:25:22.395Z","type":"worker.failed","workflow":"wf-20261223-2257-8e42","step":"t9","agent_type":"builder:verifier","model":"sonnet","attempt":1,"reason":"stopped"}
+{"ts":"2026-12-24T19:25:22.397Z","type":"worker.failed","workflow":"wf-20261223-2257-8e42","step":"t9","agent_type":"boss:executor","model":"opus","attempt":1,"reason":"stopped"}
+{"ts":"2026-12-24T19:25:22.753Z","type":"worker.failed","workflow":"wf-20261223-2257-8e42","step":"t11","agent_type":"builder:runner","model":"sonnet","attempt":1,"reason":"stopped"}

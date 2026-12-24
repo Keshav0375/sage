@@ -4,12 +4,12 @@ title: "Verify Cognito JWTs with PyJWT and set the tenant session"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"
-status: "in_progress"
+status: "done"
 depends_on: ["E1-T3","E1-T12"]
 arch_refs: ["deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042","deep-dive/05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security","decision-logs.md#adr-042"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":385,"id":7043465071,"node_id":"I_kwDOSfd6OM8AAAABo9K_bw","url":"https://github.com/Keshav0375/FinAdvisor/issues/385"}
 branch: "feat/E1-T4-cognito-jwt-principal"
-pr: null
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/464"
 updated: "2026-12-24"
 ---
 ## Summary

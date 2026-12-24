@@ -4,13 +4,13 @@ title: "Add Voyage voyage-4 embed client with sha256 embedding cache"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
-depends_on: ["E1-T1", "E1-T2"]
-arch_refs: ["deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations", "deep-dive/11-tech-stack.md#112-data", "decision-logs.md#adr-046"]
+status: "done"
+depends_on: ["E1-T1","E1-T2"]
+arch_refs: ["deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048","deep-dive/05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations","deep-dive/11-tech-stack.md#112-data","decision-logs.md#adr-046"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":387,"id":7043466976,"node_id":"I_kwDOSfd6OM8AAAABo9LG4A","url":"https://github.com/Keshav0375/FinAdvisor/issues/387"}
-branch: null
-pr: null
-updated: "2026-12-20"
+branch: "feat/E1-T5-voyage-embed-client"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/467"
+updated: "2026-12-24"
 ---
 ## Summary
 `embed(texts, input_type)` calls Voyage `voyage-4` at dim 1024 and skips texts whose `sha256(chunk)+model` is already cached.

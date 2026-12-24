@@ -12,3 +12,14 @@
 - One executor per ticket, 3 usd hard cap each. The editor gets the full ticket path and the binding decisions; it writes tests first and proves that each fails without its rule.
 - Quality does not go down for speed: six fresh reports, a GREEN verifier, green CI.
 - Remote branches: one per open PR, deleted on merge.
+
+## Verify turn (added 2026-12-24)
+- The plugin starts builder:verifier only when the MAIN clone /Users/keshav/Projects/FinAdvisor is on the ticket's branch. So the main clone is used by one ticket at a time, for verifier and ship only. The boss gives the turn and does the switch.
+- When your six reports are fresh and pass: hand back `READY <ticket> <full sha>`, nothing more. The boss answers with `TURN <ticket>`.
+- In your turn: verifier in the main clone, then push from the main clone and open the PR. Hand back at once with `SHIPPED <PR>`; the turn ends there. Wait for CI after that.
+- A RED verdict or a fix ends the turn too: edit again only in your worktree, after the boss gives the branch back.
+- The plugin may still allow only 3 agents at once per executor: then start the fourth when one ends.
+
+## Places for new lines (prevents conflicts in .env.example, config.py, docker-compose.yml)
+- T8: before the Cognito block; compose after LLM_MODEL_AUX. T5: before "# Langfuse". T6: before "# HTTP server"; compose after READINESS_CACHE_TTL_S. T9: after READINESS_CACHE_TTL_S; compose after PII_MODE. T11: after the HTTP server block; compose after DB_CONNECT_TIMEOUT_S. T7: rerank keys inside the T8 gate block, after RERANK_MODEL. T10: no new keys if possible.
+- Before READY: test the merge with origin/master with `git merge-tree --write-tree HEAD origin/master`.

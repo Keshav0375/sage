@@ -4,13 +4,13 @@ title: "Add confidence gate with thresholds fitted on the golden set"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
-depends_on: ["E1-T7", "E5-T3"]
-arch_refs: ["deep-dive/12-ai-system.md#1211-confidence-gate-d7", "deep-dive/12-ai-system.md#1210-config-keys-names-proposed-values-from-the-decision", "deep-dive/12-ai-system.md#1213-done-checks"]
+status: "review"
+depends_on: ["E1-T7","E5-T3"]
+arch_refs: ["deep-dive/12-ai-system.md#1211-confidence-gate-d7","deep-dive/12-ai-system.md#1210-config-keys-names-proposed-values-from-the-decision","deep-dive/12-ai-system.md#1213-done-checks"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":409,"id":7043487775,"node_id":"I_kwDOSfd6OM8AAAABo9MYHw","url":"https://github.com/Keshav0375/FinAdvisor/issues/409"}
 branch: null
-pr: null
-updated: "2026-12-20"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/465"
+updated: "2026-12-24"
 ---
 ## Summary
 `gate(passages) -> GateDecision` refuses when the rerank top score or the top1-top6 gap is below thresholds fitted by ROC on the golden set at refusal precision >= 0.9.

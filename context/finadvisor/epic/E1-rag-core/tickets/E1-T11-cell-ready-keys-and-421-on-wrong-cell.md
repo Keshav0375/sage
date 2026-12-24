@@ -4,13 +4,13 @@ title: "Add cell-ready id keys and 421 on wrong cell"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "review"
 depends_on: ["E1-T4"]
-arch_refs: ["deep-dive/05-data-model-and-storage.md#57-tenancy-overlay-d10-d27", "deep-dive/05-data-model-and-storage.md#53-tables", "decision-logs.md#adr-049"]
+arch_refs: ["deep-dive/05-data-model-and-storage.md#57-tenancy-overlay-d10-d27","deep-dive/05-data-model-and-storage.md#53-tables","decision-logs.md#adr-049"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":386,"id":7043466029,"node_id":"I_kwDOSfd6OM8AAAABo9LDLQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/386"}
-branch: null
-pr: null
-updated: "2026-12-15"
+branch: "feat/E1-T11-cell-ready-keys"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/468"
+updated: "2026-12-24"
 ---
 ## Summary
 New ids carry the `cell_id` prefix, and the principal middleware returns 421 with an empty DB query log when `tenants.home_cell` is not the running cell.
