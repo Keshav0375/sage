@@ -1,4 +1,4 @@
-# E1-T6 retriever: what later tickets build on (branch feat/E1-T6-hybrid-retriever, ccb2024, stacked on E1-T4)
+# E1-T6 retriever: what later tickets build on (branch feat/E1-T6-hybrid-retriever, fdd23aa, rebased on master with E1-T4)
 
 `from src.retrieval.retriever import Retriever`; types in `src.retrieval.interfaces`.
 - `Retriever(session, embedder: Embedder, settings)`, one per request.
@@ -12,7 +12,7 @@
 
 Settings (default): RRF_K 60, HNSW_EF_SEARCH 40, RETRIEVAL_TIMEOUT_MS 400, RETRIEVAL_LEG_LIMIT 30, RETRIEVAL_CANDIDATE_LIMIT 30.
 
-`backend/ruff.toml` ignores N818 for interfaces.py (frozen name `EmbedUnavailable`): any branch that copies interfaces.py needs the same 3 lines, or CI lint fails.
+`backend/ruff.toml` ignores N818 for interfaces.py (frozen name `EmbedUnavailable`): any branch that copies interfaces.py needs the same block (byte-equal to the E1-T8 one), or CI lint fails.
 
 Reusable in tests/integration/test_retrieval_sql.py (with the `world` and `conn` fixtures):
 - `FakeEmbedder(fail=False, dim=1024)`: always the unit vector of axis 0.

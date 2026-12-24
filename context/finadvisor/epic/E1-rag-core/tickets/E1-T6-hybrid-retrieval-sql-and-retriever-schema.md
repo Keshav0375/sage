@@ -4,13 +4,13 @@ title: "Build hybrid dense+FTS RRF retrieval and freeze the Retriever schema"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
-depends_on: ["E1-T3", "E1-T4", "E1-T5"]
-arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#512-vector-index-fts-and-the-hybrid-statement-d12", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "decision-logs.md#adr-049"]
+status: "done"
+depends_on: ["E1-T3","E1-T4","E1-T5"]
+arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#512-vector-index-fts-and-the-hybrid-statement-d12","deep-dive/05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security","deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9","decision-logs.md#adr-049"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":389,"id":7043468999,"node_id":"I_kwDOSfd6OM8AAAABo9LOxw","url":"https://github.com/Keshav0375/FinAdvisor/issues/389"}
 branch: null
-pr: null
-updated: "2026-12-20"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/466"
+updated: "2026-12-24"
 ---
 ## Summary
 `Retriever.retrieve(principal, query, as_of)` runs one SQL statement (dense + FTS, RRF k=60, as_of hard filter, active generation) under RLS and returns the frozen `Passage` list.
