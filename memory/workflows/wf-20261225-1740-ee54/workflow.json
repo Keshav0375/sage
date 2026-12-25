@@ -9,11 +9,11 @@
     "GitHub issue titles and bodies of changed tickets equal the files; new tickets are sub-issues of #355 on board #7 with Status Ready",
     "No status of an existing board item changed, and nothing in the FinAdvisor git repo changed"
   ],
-  "status": "active",
+  "status": "done",
   "policy_version": 7,
   "session": "05a1c252-fd77-4036-b761-7b97db3c661b",
   "created": "2026-12-25T22:40:35.334Z",
-  "updated": "2026-12-25T23:27:51.331Z",
+  "updated": "2026-12-25T23:29:21.523Z",
   "steps": [
     {
       "id": "tickets",
@@ -31,9 +31,14 @@
       "id": "publish",
       "title": "Sync changed and new tickets to GitHub issues and board #7",
       "owner": "boss:planner",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-25T23:09:36.221Z"
+      "status": "done",
+      "artifacts": [
+        "https://github.com/users/Keshav0375/projects/7",
+        "memory/workflows/wf-20261225-1740-ee54/publish-log.jsonl",
+        "context/finadvisor/state.md"
+      ],
+      "verified_by": "a3863ea397f99d072",
+      "updated": "2026-12-25T23:29:20.450Z"
     }
   ],
   "agents": {
@@ -495,9 +500,11 @@
       "attempt": 1,
       "started": 1798241265816,
       "deadline": 1798252065816,
-      "status": "running",
-      "usd": 0.137638,
-      "tokens": 25116
+      "status": "completed",
+      "usd": 0.240463,
+      "tokens": 65695,
+      "ended": 1798241358079,
+      "verdict": "claim"
     },
     "a3863ea397f99d072": {
       "id": "a3863ea397f99d072",
@@ -511,12 +518,13 @@
       "attempt": 1,
       "started": 1798241271331,
       "deadline": 1798242471331,
-      "status": "running",
-      "usd": 0.23077029999999998,
-      "tokens": 204116
+      "status": "completed",
+      "usd": 0.3303635,
+      "tokens": 456534,
+      "ended": 1798241350500,
+      "verdict": "claim"
     }
   },
-  "usd": 28.642304370000026,
-  "approvals": [],
-  "next": "step publish: brief boss:planner"
+  "usd": 28.878810770000023,
+  "approvals": []
 }
