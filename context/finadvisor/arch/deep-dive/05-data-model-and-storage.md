@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 5. Data model and storage (v3, AWS)
 
-Rewrite of the v2 (GCP) data model for ADR-040, 046, 047, 048, 049 (decisions D10-D14, D19, D27, D28). v2 text is in git history and in `decision-logs.md`; GCP services appear here only as superseded history. Policies, vector index, versioning and erasure are in [05-1](05-1-rls-indexes-versioning-and-deletion.md). Related: [AI system](12-ai-system.md), [evaluation](13-evaluation-and-llmops.md), [observability](09-observability.md).
+Rewrite of the v2 (GCP) data model for ADR-040, 046, 047, 048, 049 (decisions D10-D14, D19, D27, D28), amended by D29-D39 of [decision-v3.1](../../library/research/r5/decision-v3.1.md) (ADR-054 to ADR-057). v2 text is in git history and in `decision-logs.md`; GCP services appear here only as superseded history. Policies, vector index, versioning and erasure are in [05-1](05-1-rls-indexes-versioning-and-deletion.md). Related: [AI system](12-ai-system.md), [evaluation](13-evaluation-and-llmops.md), [observability](09-observability.md).
 
 ### 5.1 Stores
 
@@ -9,10 +9,10 @@ Rewrite of the v2 (GCP) data model for ADR-040, 046, 047, 048, 049 (decisions D1
 |---|---|---|---|
 | OLTP + vector + FTS | RDS PostgreSQL 17 `db.t4g.micro` single-AZ, pgvector 0.8.1 (D19) | all tables of 5.3, `chunks` with HNSW and `tsv` | private subnets, SG from the task SG only; async pool 5 per task; no RDS Proxy; `backup_retention_period=0`; no log exports; no enhanced monitoring; Alembic via `ecs run-task` |
 | Object store (env) | S3, versioned, encrypted (D11) | `bronze/{sha256}` immutable raw; `silver/` sectioned Parquet; `quarantine/`; `events/` outbox batches; `gold/` Parquet | S3 gateway endpoint (free); env-down pre-deletes versions and delete markers |
-| Object store (bootstrap, survives destroy) | S3 persist bucket (D12, D24) | embedding cache `sha256(chunk)+model`, bronze cache, golden set and labels, eval reports, spend-ledger export, Terraform state | cost < $1/month |
+| Object store (bootstrap, survives destroy) | S3 persist bucket (D12, D24) | embedding cache `sha256(chunk)+model+dim`, bronze cache, golden set and labels, eval reports, spend-ledger export, Terraform state | cost < $1/month |
 | Warehouse | Athena + Glue Data Catalog + dbt-athena over plain Parquet (D14) | gold `corpus_stats`, `eval_results`, `llm_usage` | workgroup scan cap 1 GB; no idle cost; 10 MB minimum per query (UNCONFIRMED, spike S-D1) |
 | Answer cache | Postgres table (D8) | exact-key answers | TTL 24 h; see [12.6](12-ai-system.md#126-caching-d4-d8-adr-048) |
-| Secrets | SSM Parameter Store SecureString (D23) | provider keys, DB password | injected by ECS `secrets` |
+| Secrets | SSM Parameter Store SecureString (D23) | OpenAI key (injected into the `kong` container only), Kong consumer key, Langfuse keys, DB password | injected by ECS `secrets` |
 
 No ElastiCache/Valkey, no DynamoDB, no Redshift, no Aurora (express only on the free plan), no Kafka runtime (only the D28 contract, 5.6). Superseded v2 stores: Cloud SQL (Postgres 16), GCS, BigQuery, Confluent Kafka, Valkey, Dagster, Secret Manager.
 
@@ -67,7 +67,7 @@ All tenant tables: first key column `tenant_id uuid NOT NULL`; composite FKs sta
 
 | Table | Key | Columns beyond key; rules |
 |---|---|---|
-| `tenants` | `id` | `slug` unique, `kind` (`firm`,`public`,`eval`), `home_cell` (`use1-a`), `corpus_epoch` (bumped last in a publish tx; part of cache key), `acl_version`, `active_embed_gen`, `llm_egress_ack` (boolean, default false; set true once the tenant acknowledges that question text leaves to Anthropic and Voyage); the `public` row holds public docs readable by all (D10) |
+| `tenants` | `id` | `slug` unique, `kind` (`firm`,`public`,`eval`), `home_cell` (`use1-a`), `corpus_epoch` (bumped last in a publish tx; part of cache key), `acl_version`, `active_embed_gen`, `llm_egress_ack` (boolean, default false; set true once the tenant acknowledges that prompt, passage, rerank and embedding text leaves AWS to OpenAI, D38); the `public` row holds public docs readable by all (D10) |
 | `users` | `(tenant_id, id)` | `idp_sub` (Cognito `sub`, unique per tenant), `role` (`advisor`,`compliance`,`admin`), `tier smallint CHECK 1..3`, `jurisdictions text[]` subset of (`US`,`EU`,`UK`); mirrored from Cognito `custom:tenant_id` / `custom:role` at seed (D21); admin-created only |
 | `documents` | `(tenant_id, id)` | `doc_key` (`source_id:external_id`, unique per tenant), `source_id`, `title`, `doc_type`, `jurisdiction`, `tier_required CHECK 1..3`, `licence_class`, `source_class`, `status`; no raw text column |
 | `document_versions` | `(tenant_id, version_id)` | `doc_id`, `version_key`, `valid_range daterange`, `system_range tstzrange`, `bronze_sha256`, `parser_version`, `attribution_text`, `scan_passed`, `status` (`ingesting`,`active`,`superseded`,`quarantined`,`erased`) |
@@ -113,12 +113,12 @@ Startup and `/readyz` assert for the connected role: not superuser, not BYPASSRL
 
 ### 5.6 Ingest pipeline, outbox and connectors (D11, D28)
 
-Flow (run-task `ingest`, and the standing `worker` relay):
+Flow (run-task `ingest`, and the standing `worker` relay). The `ingest` task has two containers, a `kong` sidecar (`essential=false`) and the job (`essential=true`, `dependsOn` kong HEALTHY); its model calls go through that Kong ([6](06-interfaces-and-contracts.md), ADR-054). The `worker` makes no model call for ingest or relay.
 1. `Connector.list()` / `fetch()` yields documents. Protocol with exactly 2 implementations: HTTP fetch (declared User-Agent, <= 10 req/s; SEC fair access, r5b-A5) and committed-file (S2 eCFR Part 275, S3 EUR-Lex).
 2. Bronze write by sha256 (bronze cache in the bootstrap bucket avoids refetch on rebuild).
 3. Parse and section; silver Parquet; ingest scan (injection patterns, PII scan); a hit moves the version to `quarantine/` and inserts `quarantine_items`.
-4. Chunk <= 512 tokens with section path; contextual prefix for arm A3 only.
-5. Embed: check `sha256(chunk)+model` in the embedding cache; embed only misses (voyage-4 family, dim 1024; default dim UNCONFIRMED, spike S-V1); a fresh env rebuild embeds only misses.
+4. Chunk <= 512 tokens with section path; contextual prefix for arm A3 only (`gpt-6-luna` through `/llm/aux`).
+5. Embed: check `sha256(chunk)+model+dim` in the embedding cache; embed only misses with `text-embedding-3-small`, `dimensions=1024`, through the Kong sidecar on `/llm/embeddings` (no `input_type`: documents and queries are embedded the same way; max input 8,192 tokens; D35, ADR-056). Query latency is UNCONFIRMED (spike S-E1). A fresh env rebuild embeds only misses; the full corpus of ~2,600 chunks is <= 1.33M tokens, about $0.03 (ESTIMATE).
 6. Publish tx: range merge, status flip, `corpus_epoch` bump last ([05-1](05-1-rls-indexes-versioning-and-deletion.md#513-bitemporal-versioning)); outbox row `IngestPublished`.
 7. `dbt run` builds gold.
 
@@ -128,11 +128,11 @@ Corpus (D10): skeleton ships S2 (eCFR Part 275, committed). Phase 2 adds S3 (EUR
 
 ### 5.7 Tenancy overlay (D10, D27)
 
-Three synthetic firms, each a generated internal manual, fee schedule and product shelf (Opus batch, synthetic). `tier` 1 public / 2 firm / 3 restricted; `jurisdiction` US / EU / UK; public documents sit under tenant `public`, readable by every tenant; honeytoken strings per firm make leak = 0 testable. Seed: 3 firms, the dedicated `eval` tenant (for `fa_eval`), 9 Cognito users (B, section 5 step 1d). One cell `use1-a`; keys carry `cell_id`; `tenants.home_cell`; principal middleware returns 421 on mismatch; the signed directory is a static signed JSON in the repo; no tenant-move runtime, no multi-login.
+Three synthetic firms, each a generated internal manual, fee schedule and product shelf (generated offline, synthetic; ASSUMPTION: with the offline model `gpt-6.2-sol` at the standard rate, no Batch). `tier` 1 public / 2 firm / 3 restricted; `jurisdiction` US / EU / UK; public documents sit under tenant `public`, readable by every tenant; honeytoken strings per firm make leak = 0 testable. Seed: 3 firms, the dedicated `eval` tenant (for `fa_eval`), 9 Cognito users (B, section 5 step 1d). One cell `use1-a`; keys carry `cell_id`; `tenants.home_cell`; principal middleware returns 421 on mismatch; the signed directory is a static signed JSON in the repo; no tenant-move runtime, no multi-login.
 
 ### 5.8 Config keys (names proposed)
 
-`DATABASE_URL` (SSM), `DB_POOL_SIZE=5`, `HNSW_EF_SEARCH=40`, `RRF_K=60`, `CHUNK_MAX_TOKENS=512`, `EMBED_MODEL`, `EMBED_DIM=1024`, `ANSWER_CACHE_TTL_S=86400`, `CONNECTOR_USER_AGENT`, `CONNECTOR_MAX_RPS=10`, `BRONZE_BUCKET`, `PERSIST_BUCKET`, `ATHENA_WORKGROUP`, `ATHENA_SCAN_CAP_BYTES=1073741824`, `HOME_CELL=use1-a`, `OUTBOX_POLL_MS` (to set).
+`DATABASE_URL` (SSM), `DB_POOL_SIZE=5`, `HNSW_EF_SEARCH=40`, `RRF_K=60`, `CHUNK_MAX_TOKENS=512`, `EMBED_MODEL=text-embedding-3-small`, `EMBED_DIM=1024`, `KONG_LLM_BASE_URL`, `KONG_LLM_API_KEY` (model keys are listed in [12.10](12-ai-system.md#1210-config-keys-v31-target)), `ANSWER_CACHE_TTL_S=86400`, `CONNECTOR_USER_AGENT`, `CONNECTOR_MAX_RPS=10`, `BRONZE_BUCKET`, `PERSIST_BUCKET`, `ATHENA_WORKGROUP`, `ATHENA_SCAN_CAP_BYTES=1073741824`, `HOME_CELL=use1-a`, `OUTBOX_POLL_MS` (to set).
 
 ### 5.9 Failure modes
 
@@ -140,7 +140,7 @@ Three synthetic firms, each a generated internal manual, fee schedule and produc
 |---|---|
 | RDS stopped or down | chat 503 `UNAVAILABLE`; relay and ingest retry; env is disposable, rebuild from bronze cache |
 | RDS 1 GB RAM | HNSW build and dbt temp fine at 2.5k chunks, not at 100k (to measure, re-size trigger) |
-| Voyage embed 429/5xx during ingest | retry with backoff; job stays `queued`; cache hits unaffected |
+| Embedding call fails during ingest (OpenAI 429/5xx, or the Kong sidecar fails) | the gateway client retries with backoff (`EMBED_MAX_ATTEMPTS=3`, `EMBED_BACKOFF_MS=100`; Kong retries 0); job stays `queued`; cache hits unaffected |
 | Ingest scan hit | version to `quarantine/`, never indexed |
 | Connector blocked or rate-limited | job `failed` with attempts; committed-file sources unaffected |
 | Outbox relay lag | `outbox_oldest_age_s` alarm ([09](09-observability.md#94-alarms-and-slos)); chat unaffected |

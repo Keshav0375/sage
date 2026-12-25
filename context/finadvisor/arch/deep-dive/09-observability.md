@@ -1,19 +1,20 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 9. Observability (v3, AWS)
 
-Rewrite for D24 and ADR-051 (supersedes the GCP parts of ADR-018). Intent: learn how production LLM observability fits inside free tiers. Related: [AI system](12-ai-system.md) (what is traced), [evaluation](13-evaluation-and-llmops.md) (scores), [data](05-data-model-and-storage.md) (`llm_ledger`, gold `llm_usage`). Evidence: r5b-A7 (https://langfuse.com/pricing , https://aws-otel.github.io/docs/getting-started/x-ray , https://aws.amazon.com/cloudwatch/pricing/ ) read 2026-12-13; Terraform and workflow facts r5b-A8.
+Rewrite for D24 and ADR-051 (supersedes the GCP parts of ADR-018), amended by D29-D39 of [decision-v3.1](../../library/research/r5/decision-v3.1.md) and ADR-054. Intent: learn how production LLM observability fits inside free tiers. Related: [AI system](12-ai-system.md) (what is traced), [evaluation](13-evaluation-and-llmops.md) (scores), [data](05-data-model-and-storage.md) (`llm_ledger`, gold `llm_usage`). Evidence: r5b-A7 (https://langfuse.com/pricing , https://aws-otel.github.io/docs/getting-started/x-ray , https://aws.amazon.com/cloudwatch/pricing/ ) read 2026-12-13; Terraform and workflow facts r5b-A8.
 
 ### 9.1 Tracing
 
 | Layer | Tool | What | Notes |
 |---|---|---|---|
-| LLM traces | Langfuse Cloud Hobby, Python SDK 5.x behind one wrapper (the v2 `trace()/span()/generation()` calls are gone) | one trace per turn: generations (model, usage, cache read/write, TTFT), retrieval span (chunk ids, scores), gate result, verifier counts, scores (judge, feedback) | `capture_input=False` / `capture_output=False` on sensitive spans; `mask_otel_spans` for export masking; scrubbed text only; tagged `tenant_id`, `prompt_version`, `env_id`; never blocks the request path |
+| LLM generations | custom Kong plugin `langfuse-tracer`, export to Langfuse Cloud Hobby | one generation per `/llm/*` call: route, model, prompt/cached/completion tokens, cost, latency, time to first chunk, HTTP status, `prompt_version`, `request_id`, hashed tenant ([6.5](06-interfaces-and-contracts.md)) | never prompt, passage or answer text; export failure never delays or fails a model call; queue full: drop + counter |
+| LLM pipeline traces | Langfuse Cloud Hobby, Python SDK 5.x in the `api`, behind one wrapper (the v2 `trace()/span()/generation()` calls are gone) | one trace per turn: retrieval span (chunk ids, scores), gate result, verifier counts, scores (judge, feedback). No generation spans, so nothing is counted twice | `capture_input=False` / `capture_output=False` on sensitive spans; `mask_otel_spans` for export masking; scrubbed text only; tagged `tenant_id`, `prompt_version`, `env_id`; never blocks the request path |
 | Infra traces | OpenTelemetry to AWS X-Ray, OTLP/HTTP with SigV4 to `https://xray.us-east-1.amazonaws.com/v1/traces` | spans of 9.1.1 across `api` and `worker` | requires X-Ray Transaction Search; the ADOT X-Ray exporter is deprecated; Python SigV4 exporter UNCONFIRMED (spike S-O1); fallback ADOT sidecar, then logs-only |
 
-Correlation: Kong sets the correlation id at the edge; the `api` creates the root span, reads or sets `traceparent`, puts the trace id in every log line and the Langfuse trace metadata. SQL parameter capture off; no request bodies in spans.
+Correlation: Kong sets the correlation id at the edge; the `api` creates the root span, reads or sets `traceparent`, puts the trace id in every log line and the Langfuse trace metadata. On `/llm/*` calls the plugin joins the same trace through `traceparent`; it reads and removes the `X-FA-Request-Id`, `X-FA-Prompt-Version` and `X-FA-Tenant-Hash` headers, so the provider never gets them. SQL parameter capture off; no request bodies in spans.
 
 #### 9.1.1 Span names
-`chat.turn`, `auth.verify`, `principal.load`, `guard.input`, `cache.lookup`, `embed.query`, `retrieval.hybrid_sql`, `retrieval.rerank`, `retrieval.gate`, `llm.stream` (attributes: model, tokens, cache read), `verify.sentence`, `guard.output`, `persist.turn`, `outbox.relay`, `ingest.<stage>`, `connector.<source>`, `erasure.<store>`. `llm_gateway` and L-OBS share this span contract (D26).
+`chat.turn`, `auth.verify`, `principal.load`, `guard.input`, `cache.lookup`, `embed.query`, `retrieval.hybrid_sql`, `retrieval.rerank`, `retrieval.gate`, `llm.stream` (an `api` span, not a Langfuse generation; attributes: model, tokens, cached tokens), `verify.sentence`, `guard.output`, `persist.turn`, `outbox.relay`, `ingest.<stage>`, `connector.<source>`, `erasure.<store>`. `llm_gateway` and L-OBS share this span contract (D26).
 
 ### 9.2 Metrics and logs
 
@@ -24,7 +25,7 @@ CloudWatch Embedded Metric Format, at most 10 metric names (alarms and dimension
 | `chat_ttft_ms`, `chat_total_ms` | SLO inputs |
 | `retrieval_stage_ms`, `rerank_ms` | stage latency vs the 600 / 700 ms p95 budgets |
 | `degraded_total` | turns with `retrieval_degraded` or model `degraded` |
-| `refusal_total` | gate, sentinel, policy, unverified refusals (reason in logs) |
+| `refusal_total` | gate, `sufficient=false`, policy, unverified refusals (reason in logs) |
 | `verifier_fail_total` | sentences dropped by citation, numeric or PII-out checks |
 | `llm_spend_mtd_usd` (gauge) | month-to-date `SUM(cost_usd)` from `llm_ledger`, emitted after each ledger append (provider spend is outside AWS billing, so this is the only live source); replaces the former `llm_cost_usd_total`, so the set stays 10 |
 | `answer_cache_hit_ratio` | cache effectiveness |
@@ -42,6 +43,7 @@ Logs: JSON to stdout, redacted before writing: `ts`, `level`, `trace_id`, `reque
 
 Hobby: free, 50k units/month, 2 users, 30-day data access, prompt management, LLM-as-judge, 1 annotation queue; Core is $29/month (not used). "Additional usage: not available", so treat 50k as a hard cap with unspecified over-limit behaviour (r5b-A7).
 - Client-side unit counter and sampler in the wrapper: counts units per trace, generation and score; the month counter is kept in a Postgres row and exported with the ledger so it survives env-down (ASSUMPTION; reset by month).
+- Plugin generations count toward the cap. ASSUMPTION: the wrapper counts one unit for each model call it sends through Kong. How the degrade order and the cap stop the plugin export is TBD ([10](10-open-questions.md)).
 - Units per request: to measure. At ~500 demo requests a month (B section 7) the cap allows ~100 units per request (arithmetic).
 - Degrade order when the counter passes a soft line (value to set): drop online judge scoring first, then generation detail on cache hits, then non-error traces; error and refusal traces are kept; at the cap the wrapper stops sending and logs `langfuse_cap`.
 - Prompts are Git-canonical; Langfuse labels are a best-effort mirror ([13.7](13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17)). Annotation queue is used for the 150 judge labels.
@@ -65,14 +67,14 @@ One CloudWatch dashboard per env (chat latency, degrade and refusal, cost, outbo
 
 ### 9.5 Spend control
 
-- Ledger: Postgres table `llm_ledger` in the env, appended by `llm_gateway` after every provider call (Anthropic and Voyage, tokens and cost from the price table). No DynamoDB.
+- Ledger: Postgres table `llm_ledger` in the env, the spend truth, written by `llm_gateway` from the `usage` object of each model response (OpenAI tokens and cost from the price table; Ollama is $0). The plugin holds per-route prices too, so the price table exists twice; the ledger wins. No DynamoDB.
 - Hard stop: month-to-date ledger >= USD 25 makes `llm_gateway` return retrieval-only (stage 9 of [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9)); `eval-run` takes `budget_usd` and aborts at it.
 - Export: env-down step 1 writes the ledger rows (and the Langfuse unit counter) to the bootstrap S3 bucket; env-up preflight reads that S3 object, so month-to-date spans environments. Preflight fails when ledger MTD >= USD 20, AWS month-to-date actual > USD 22 (Budgets API), or the account is within 14 days of its 6-month end.
-- Anthropic and Voyage spend is outside AWS billing; AWS Budgets only covers AWS (and Bedrock) spend.
+- OpenAI spend is outside AWS billing (prepaid balance); AWS Budgets only covers AWS spend.
 
 ### 9.6 Health
 
-`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, Voyage and Anthropic keys present, verifier initialised, JWKS loaded). ALB health check uses `/healthz`; `80-smoke` in `env-up` calls `/readyz` through CloudFront.
+`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded). No provider key check (the `api` has none) and no live model call. ALB health check uses `/healthz`; `80-smoke` in `env-up` calls `/readyz` through CloudFront.
 
 ### 9.7 What survives destroy
 
@@ -89,21 +91,22 @@ One CloudWatch dashboard per env (chat latency, degrade and refusal, cost, outbo
 | X-Ray | 100k traces free; span index $0.75 per million | sample traces; Transaction Search only on the demo env |
 | AWS Budgets | 2 free | 2 defined |
 | Athena | scan cap 1 GB per workgroup | dbt run fails, gold stale |
-| Anthropic / Voyage | own rate tier and free tier (UNCONFIRMED) | gateway throttles from `anthropic-ratelimit-*` headers |
+| OpenAI | the account's rate tier (UNCONFIRMED, S-L1) | gateway throttles from `x-ratelimit-*` headers (UNCONFIRMED through Kong, S-K1) |
 
 ### 9.9 Failure modes
 
 | Failure | Behaviour |
 |---|---|
 | Langfuse unreachable or capped | request unaffected; drop and count `langfuse_drop` in logs |
+| `langfuse-tracer` export fails or its queue is full | model call unaffected; drop and count |
 | X-Ray exporter fails | spans dropped; logs carry trace id; fallback chain 9.1 |
 | CloudWatch EMF write fails | log line only; no request impact |
-| Ledger write fails after a provider call | log with request id; reconcile from Langfuse generation usage; next call still checks the stored total |
+| Ledger write fails after a provider call | log with request id; reconcile from the usage on the `langfuse-tracer` generation; next call still checks the stored total |
 | Clock or month boundary | ledger month key from UTC date; counter resets per month |
 
 ### 9.10 Done-checks
 
-- A smoke request shows one Langfuse trace with generation usage, one X-Ray trace with the span names of 9.1.1 (or the documented fallback), and the same trace id in the log line.
+- A smoke request shows one Langfuse trace with generation usage from `langfuse-tracer` (one generation per `/llm/*` call, none from the `api` SDK), one X-Ray trace with the span names of 9.1.1 (or the documented fallback), and the same trace id in the log line.
 - Exactly <= 10 EMF metric names exist; exactly 4 alarms and 2 Budgets exist after `env-up`; none remain after `env-down` + `sweep` except the Budgets and the bootstrap SNS topic in bootstrap.
 - Test: ledger at 25 USD makes the next request return retrieval-only with `$0` LLM.
 - Test: preflight fails with a ledger fixture of 20 USD.

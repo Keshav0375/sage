@@ -41,7 +41,7 @@ One workflow, GitHub-hosted runners, jobs in parallel. A pull request cannot mer
 | iac | `terraform fmt -check`, `terraform validate`, tflint, checkov | no AWS credentials needed; `plan` runs only with the plan-ro role on dispatch |
 | supply-chain | lockfile installs, trivy, pip-audit, gitleaks (carried from E0-T14; OWASP LLM03 in [08](08-security-and-privacy.md)); `model_retirement_days` check: fails if a configured model id is within the retirement window (also run by the evals workflow) | |
 | kong-config | render the `kong.yml` template for every variant (`KONG_OFFLINE_ROUTE_ENABLED`, `OLLAMA_ENABLED`) and run `kong config parse` on each with Kong 3.9.5 | R4, D33 |
-| kong-plugin | unit tests of `langfuse-tracer` against a stub Langfuse | D34 |
+| kong-plugin | build the Kong image (3.9.5 + `langfuse-tracer`); unit tests of the plugin against a stub Langfuse | D34 |
 | eval-smoke | `eval run --suite smoke --target local --llm-mode replay`: 40 fixtures, 0 live calls, <= 5 min | cassette hash mismatch fails ([13.9](13-evaluation-and-llmops.md#139-failure-modes)); no Kong needed, cassettes replay in `llm_gateway` |
 
 Rules: the PR gate stays deterministic until the judge passes calibration (R2). A PR that changes a prompt must carry refreshed cassettes (record mode is a manual dispatch input). Reusable workflows are `workflow_call`, so each is also dispatchable alone.
@@ -73,13 +73,13 @@ Order is Keshav's: bootstrap -> infra -> ingest+index -> backend -> frontend -> 
 | 0 | `bootstrap` | none | verifies drift with `plan` only; the first apply is local |
 | 1 | `env-up` (umbrella, calls 1a-1g) | env_id, ttl_hours (10), corpus (`skeleton`/`full`), eval_suite (`none`/`smoke`), llm_mode (`live`/`replay`), keep_on_fail | builds and registers the env, arms the TTL; on any job failure runs `env-down` unless `keep_on_fail` |
 | 1a | `10-preflight` | env_id | fails if env_id exists, if month-to-date AWS spend > $22 (Budgets API), if the LLM ledger read from bootstrap S3 is >= $20, or if the account is within 14 days of its 6-month end |
-| 1b | `20-build-images` (parallel with 1c) | git sha | images to ECR |
+| 1b | `20-build-images` (parallel with 1c) | git sha | `api` and `kong` (with `langfuse-tracer`) images to ECR |
 | 1c | `30-infra` (core) | env_id | VPC, RDS, Cognito pool, SSM, buckets, ECS cluster, task definitions, task SG, log groups, Glue/Athena |
 | 1d | `40-migrate-seed` | env_id | `ecs run-task` of the api image: Alembic, roles, RLS, 3 firms, users, honeytokens |
 | 1e | `50-ingest-index` | corpus | `ecs run-task`: bronze/silver/quarantine, chunks, embeddings through the Kong sidecar (cache hits skip the `/llm/embeddings` call, D12), HNSW, dbt run |
 | 1f | `60-backend` then `70-frontend` | digests | `app` + `edge` stacks, then the SPA upload |
 | 1g | `80-smoke` | env_id | health, Cognito login, 5 golden questions through CloudFront, SSE event order, trace in Langfuse with the plugin generation, cross-tenant honeytoken probe = 0; `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404 (14.5a) |
-| 2 | `eval-run` (the `evals` job) | env_id, suite (`smoke`/`ladder`/`full`/`judge-calib`), arms, budget_usd, llm_mode | target `env` against the live URL ([13.7](13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17)) |
+| 2 | `eval-run` (the `evals` job) | env_id, suite (`smoke`/`ladder`/`full`/`judge-calib`), arms, budget_usd, llm_mode | target `env` against the live URL; an `eval-probe` run-task calls models through its Kong sidecar ([13.7](13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17)) |
 | 3 | `golden-gen` (env-less) | n_candidates | `gpt-6.2-sol` through `/llm/offline` (standard rate, no Batch, D33): candidates artifact for human labelling |
 | 4 | `reindex-drill`, `erasure-drill` | env_id | blue/green flip and rollback; erase + probe + proof row (phase 4) |
 | 5 | `report` | env_id | writes the env report and the eval report to git summary and bootstrap S3 |

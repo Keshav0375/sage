@@ -1,16 +1,16 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 10. Open questions (v3, AWS)
 
-Spikes and unverified facts only; every decided item is in `decision-logs.md` (ADR-040 to ADR-053) and [decision-v3](../../library/research/r5/decision-v3.md). Each spike is a phase 0 task (days 1-2, parallel, <= half a day, each blocks one decision; D26) and its result is recorded as an ADR addendum. The five spikes with gates and fallbacks are in [architecture part 6](../architecture.md#6-risks-and-unconfirmed-spikes). The v2 list (Kong `X-Serverless-Authorization`, private-DNS `run.app`, Cloud SQL start time, Model Armor latency, Identity Platform same-email, Confluent limits, BigQuery time travel, second-region prices, publisher-document legal view) is superseded and kept in git history.
+Spikes and unverified facts only; every decided item is in `decision-logs.md` (ADR-040 to ADR-057), [decision-v3](../../library/research/r5/decision-v3.md) (D1-D28) and [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D29-D39). Each spike is a phase 0 task (days 1-2, parallel, <= half a day, each blocks one decision; D26) and its result is recorded as an ADR addendum. The spikes with gates and fallbacks are also in [architecture part 6](../architecture.md#6-risks-and-unconfirmed-spikes). The v2 list (Kong `X-Serverless-Authorization`, private-DNS `run.app`, Cloud SQL start time, Model Armor latency, Identity Platform same-email, Confluent limits, BigQuery time travel, second-region prices, publisher-document legal view) is superseded and kept in git history.
 
 ### 10.1 Phase 0 spikes
 
 | Id | Question | Gates | Fallback |
 |---|---|---|---|
 | S-A1 | CloudFront on the free plan; SSE through it; read timeout 30 s with 15 s pings | D22 edge, D5 | ALB HTTPS with an imported self-signed cert, SPA served by api |
-| S-K1 | Kong 3.9.5 SSE no-buffer; which OSS plugins load unlicensed (rate-limiting, request-size-limiting, correlation-id, request-transformer) | D22, 06.5 | TBD (not in decision-v3) |
-| S-C1 | `search_result` spec and field names; Haiku 5.5 and Sonnet 5.5 citation support; Sonnet 5.5 TTFT and thinking behaviour; Anthropic rate tier; cache write cost | D2, D3, D9 | degrade tier without native citations, `verification: partial` ([12.3](12-ai-system.md)) |
-| S-V1 | Voyage latency, default dim, free tier | D9, D12 | none decided (TBD) |
+| S-K1 (grown) | Kong 3.9.5 without a licence: edge SSE no-buffer; which OSS plugins load unlicensed; `ai-proxy` chat SSE not buffered; pass-through of `response_format`, `reasoning_effort`, `stream_options`, `store`; body size; `preserve` for embeddings; Ollama through `upstream_url`; custom plugin loading and trace export | D22, D33, D34, 06.5 | embeddings: plain Kong service with `request-transformer` that adds the key; other parts: TBD |
+| S-L1 (was S-C1) | `gpt-6.1-terra` and `gpt-6-luna` TTFT and token rate, strict-schema streaming, quote accuracy, cached-prefix behaviour, rate tier, all through Kong | D31, D37, D9 budgets | TTFT or rate: shorter quotes, new target by Keshav; schema: TBD |
+| S-E1 (replaces S-V1, closed as obsolete) | `text-embedding-3-small` query latency; luna rerank latency and score stability | D35, D36 | embed: FTS only; rerank: raise the budget, 15 candidates, or RRF order only |
 | S-O1 | Python OTLP/SigV4 exporter to X-Ray | D24 | ADOT sidecar, then logs-only ([09.1](09-observability.md)) |
 | S-D1 | Athena + dbt-athena on plain Parquet rewrite + gold rebuild | D14 | Parquet rewrite + proof row; Iceberg deferred (dev 7) |
 | S-C2 | Cognito: same email in two tenants; custom attribute claim in the token | D21 | none decided (D27 says no multi-login) |
@@ -18,10 +18,20 @@ Spikes and unverified facts only; every decided item is in `decision-logs.md` (A
 
 ### 10.2 Unverified facts carried from proposal B (UNCONFIRMED)
 
-pgvector iterative scan flags; cache write multiplier and Sonnet 5.5 thinking-token billing; CloudFront disable duration (affects the 25 min destroy cap); Cost Explorer API charge; S3 `force_destroy` on versioned objects; aws-nuke dry-run default and tag filters; ADOT sidecar status; free non-Anthropic judge for the informational audit (ASSUMPTION: a free API tier, else skipped); Anthropic API tier for a new key (may cap near 50 RPM); Batch support for Opus 5.5 (ASSUMPTION); Presidio DE/FR recall (unmeasured, English only); `halfvec(1024)` vs `vector(1024)` (ASSUMPTION carried from v2); Langfuse Hobby over-limit behaviour (unspecified, 09.3); HNSW build time and re-size trigger at 100k chunks on 1 GB RAM (05).
+pgvector iterative scan flags; CloudFront disable duration (affects the 25 min destroy cap); Cost Explorer API charge; S3 `force_destroy` on versioned objects; aws-nuke dry-run default and tag filters; ADOT sidecar status; Presidio DE/FR recall (unmeasured, English only); `halfvec(1024)` vs `vector(1024)` (ASSUMPTION carried from v2); Langfuse Hobby over-limit behaviour (unspecified, 09.3); HNSW build time and re-size trigger at 100k chunks on 1 GB RAM (05).
 - Langfuse erasure (delete) path: Hobby deletion is provider-bound; open.
 - RDS TLS enforcement: force_ssl and client verification not decided; open.
 - env-admin IAM tag condition: restricting env-admin to env-tagged resources not decided; open.
+
+Added by v3.1, all UNCONFIRMED:
+- Models: terra latency; luna rerank inside 700 ms; query-embed latency; the account's OpenAI rate tier; prompt-cache minimum prefix length and hit rate; German and French quality of `text-embedding-3-small` on our corpus (unmeasured); Ollama schema adherence; OpenAI retention terms.
+- Kong: `preserve` for embeddings; pass-through of request fields (read from source at 3.9.1, not run on 3.9.5); `store: false` through Kong; `x-ratelimit-*` headers through Kong; `ai-proxy` body size default.
+- Not decided: the `rate-limiting` value on `/llm/*` (TBD, after S-L1); how the Langfuse unit cap stops the plugin export (TBD, [09.3](09-observability.md#93-langfuse-hobby-and-unit-budget)).
+- Cross-vendor audit: the judge vendor is OPEN. A local Ollama model is a $0 candidate (quality UNCONFIRMED); it is not decided.
+
+Two risks of v3.1:
+- Full answer p95 < 8 s is at risk with about 800 output tokens: about 124 tok/s needed (ESTIMATE). S-L1 measures it.
+- Luna rerank at 2 QPS sustained needs about 18k x 120 = 2.2M tokens/min (ESTIMATE). This is above the Build tier limit of 2,000,000 TPM (https://platform.openai.com/docs/models/gpt-6-luna, read 2026-12-24). Fewer candidates or a higher tier fixes it. Which tier the account has stays UNCONFIRMED (S-L1).
 
 Source: proposal B "UNCONFIRMED list", `memory/workflows/wf-20261213-1421-3a8e/proposals/B-production.md`.
 
@@ -30,7 +40,7 @@ Source: proposal B "UNCONFIRMED list", `memory/workflows/wf-20261213-1421-3a8e/p
 | Question | Why it matters | Owner ticket |
 |---|---|---|
 | Should text search use an OR query or keywords instead of the current `websearch_to_tsquery`? (measure on the golden set) | a whole question must match all its words, so the FTS leg, also the only leg when degraded, can return nothing | E5-T10 |
-| Should the gate accept with no score check while Voyage rerank is down? | weak retrieval can reach the LLM | E5-T10 |
+| Should the gate accept with no score check while luna rerank is down? | weak retrieval can reach the LLM | E5-T10 |
 | Should one parent be limited among the 6 rerank places? | children of one parent can fill several places with the same parent text | E5-T10 |
 | What if `doc_version` is later than `as_of`? | the citation can name a version that did not exist on that date | E2-T4 (E6-T1 re-reads by `doc_version`) |
 | When does `fa_worker` get INSERT on `ingest_jobs` and `outbox`? | it has SELECT and UPDATE only, so it cannot create jobs or events | E4-T2 |
@@ -43,3 +53,14 @@ Source: proposal B "UNCONFIRMED list", `memory/workflows/wf-20261213-1421-3a8e/p
 | Should `LANGFUSE_HOST` get the https and userinfo check of the other URLs? | it has no check, and the Langfuse keys are sent to that host | E2-T8 |
 | How should the static `valid_range @>` guard cover what it misses? | it misses comma joins, built strings, quoted names and files outside `src/retrieval`, and a predicate in a comment counts as present | E6-T1 (it adds the next chunk re-read SQL) |
 | Should `refetch_cited_chunks` key chunks by tenant and id? (theoretical) | the primary key is `(tenant_id, id)`, so the same UUID in the own and the public tenant would check the wrong row | E6-T1 |
+
+### 10.4 Work outside arch/ caused by v3.1
+
+Not done yet. The merged code and the tickets still describe the replaced providers; Keshav updates epics and tickets later.
+
+| Area | What must change |
+|---|---|
+| Merged E1 code | `backend/src/retrieval/embeddings.py` and `rerank.py`, config keys, cassette and `gate_thresholds.json` use Voyage and must be replaced |
+| `backend/src/main.py` | imports `anthropic` |
+| Gate thresholds | the committed thresholds are invalid for the luna reranker; fit them again |
+| Epics and tickets | mostly E2 (E2-T1, T2, T4, T5, T7, T8), E4 ingest, E5 arms and gate, E7 Kong |

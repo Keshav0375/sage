@@ -1,5 +1,5 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
-> **v3 status (AWS, ADR-040..053):** section 7.0 below is the current design; 7.1-7.6 are v2 (GCP) history kept for rationale, each with a v3 note under its heading.
+> **v3 status (AWS, ADR-040..057; D29-D39 of [decision-v3.1](../../library/research/r5/decision-v3.1.md)):** section 7.0 below is the current design; 7.1-7.6 are v2 (GCP) history kept for rationale, each with a v3 note under its heading.
 ## 7. Scaling, failure modes and recovery
 
 ### 7.0 v3 (AWS): failure modes, scale and recovery
@@ -11,11 +11,13 @@ Compute is ONE ECS service `app` (one Fargate ARM task, 1 vCPU / 2 GB; container
 | `api` task crash or deploy | ALB unhealthy host, `fa-api-5xx` alarm | ECS replaces the task (about one minute); in-flight SSE ends with a closed stream, the SPA retries with a new Idempotency-Key | automatic |
 | CloudFront blocked or SSE buffered (UNCONFIRMED, spike S-A1) | `80-smoke` SSE order check | fall back to ALB HTTPS with an imported self-signed cert, SPA served by api (D22) | flag in Terraform |
 | RDS down | `/readyz`, 503 | chat 503 `UNAVAILABLE`; worker retries | rebuild env (no backups) |
-| Anthropic 429/529/5xx, breaker open | `degraded_total` | Haiku 5.5 tier, then retrieval-only | automatic after breaker window |
-| Voyage embed or rerank down | stage timeouts | FTS-only or RRF order, `retrieval_degraded` | automatic |
+| terra 429/5xx before the first token, or breaker open | `degraded_total` | retry once, then `gpt-6-luna` (`/llm/degrade`), then retrieval-only | automatic after breaker window |
+| OpenAI fully down (answer, degrade, rerank and embeddings together) | errors and stage timeouts on every `/llm/*` call | FTS only, RRF order, retrieval-only passages ($0); `retrieval_degraded`. One vendor serves all four | automatic |
+| Kong `/llm/*` fails (now on every model call; a plugin bug also hits ingest) | call errors | same result as OpenAI down; there is no direct path (D29); ingest job stays `queued`. If the whole Kong container is down, the `/v1/*` edge is down too | ECS replaces the task; fix the plugin or config and redeploy |
+| Embedding call down, or rerank down, slow (> 700 ms) or malformed | stage timeouts | FTS-only or RRF order, `retrieval_degraded` | automatic |
 | Presidio error | `GUARD_ERROR` | fail closed | fix and redeploy |
 | Cognito JWKS fetch fails | auth exception | last good keys kept 1 h; none: 503 | automatic |
-| Langfuse or X-Ray down | drop counters | no request impact | none needed |
+| Langfuse export fails (api SDK or `langfuse-tracer`), or X-Ray down | drop counters | no effect on the request or model call; the plugin queue is bounded, drops with a counter | none needed |
 | Outbox relay stalled | `fa-outbox-lag` alarm | chat unaffected | restart `worker` |
 | Monthly LLM spend >= USD 25 | ledger | retrieval-only responses | next month or Keshav raises the stop |
 | `env-up` job fails | workflow status | `env-down` runs automatically unless `keep_on_fail` (D25) | re-dispatch |
@@ -25,12 +27,14 @@ Compute is ONE ECS service `app` (one Fargate ARM task, 1 vCPU / 2 GB; container
 
 Scale envelope (frame): 3 synthetic firms, <= 20 users, <= 2 QPS sustained, 10 QPS burst; corpus S1-S4 ~2,000-2,600 chunks; design headroom 100k chunks on one HNSW index. Concurrency limits: 8 requests in flight through `llm_gateway` with a 2 s queue, DB pool 5 per task.
 
+Model limits (v3.1): rerank by `gpt-6-luna` at the 2 QPS design rate is 120 requests/min x ~18k tokens = ~2.2M tokens/min (ESTIMATE). This is above the Build tier limit of 2,000,000 TPM (https://platform.openai.com/docs/models/gpt-6-luna, read 2026-12-24). Fewer candidates or a higher tier fixes it. Which tier the account has is UNCONFIRMED (S-L1). The full answer p95 < 8 s target is also at risk: about 124 tok/s needed for about 800 output tokens (ESTIMATE, S-L1; [10](10-open-questions.md)).
+
 Scale triggers (each is a new decision, not a default):
 | Trigger | Move |
 |---|---|
 | burst > 10 QPS or p95 miss from CPU | raise task size or `desired_count` (needs the pool budget re-checked against `db.t4g.micro` connections) |
 | chunks approach 100k | measure HNSW build memory (1 GB RAM), then bigger RDS class, LIST partitions (deferred, D12) |
-| need a second LLM route | Bedrock needs a paid plan (stub exists, flag off) |
+| need a second hosted provider | today one vendor (OpenAI) serves answer, degrade, rerank and embeddings; Ollama is local only, not a production fallback (D32). A second provider is a new ADR |
 | need durable events | Kafka relay lane using the D28 outbox contract |
 | real client data | new ADR: compliance, egress, retention; out of scope here |
 | second region | cells runtime, tenant move (deferred, D27) |
@@ -39,11 +43,13 @@ Recovery: no backups (`backup_retention_period=0`) and no PITR; the environment 
 
 ### 7.1 Failure modes (Superseded v2, GCP)
 
-> **v3 (AWS):** see 7.0 (v3 failure modes). The v3 stack has no Kafka, Valkey, Model Armor or Identity Platform on the request path; chat depends on RDS Postgres, Voyage, Anthropic and Cognito JWKS (cached).
+> **v3 (AWS):** see 7.0 (v3 failure modes). The v3 stack has no Kafka, Valkey, Model Armor or Identity Platform on the request path; chat depends on RDS Postgres, Kong, OpenAI and Cognito JWKS (cached).
 
 > Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 Principle: chat depends on Cloud SQL, Voyage, Anthropic, Model Armor and Identity Platform; it never depends on Kafka, BigQuery, Langfuse or Valkey-backed features other than Kong rate limiting. `chat-api` has no Kafka client. Deletes and ACL changes depend on Postgres, not Kafka (R4-D6, R4-D7).
+
+*v2 / superseded table: Anthropic, Claude, Sonnet and Voyage rows are history (v3.1 uses OpenAI and Ollama, 7.0).*
 
 | Failure | Detection | Behaviour | Recovery |
 |---|---|---|---|
@@ -88,13 +94,15 @@ Principle: chat depends on Cloud SQL, Voyage, Anthropic, Model Armor and Identit
 | Bad deploy | smoke test on tagged no-traffic revision | Traffic not shifted | Shift back to previous revision |
 | Zone or region outage | n/a | `demo`: zonal, accepted. `prod`: HA is zonal failover only. A second cell isolates tenants of another region, not a provider outage | No regional DR in scope (RPO / RTO not set) |
 
-10x load (r4/P-reliability.md §16): the new work is offline (ingest, reconcile, erasure). The chat path adds one equality predicate, one entitlement read per tool step and two regex gates. The Voyage backfill is capped at 25% of RPM so 10x ingest cannot starve queries. BigQuery allows 2 concurrent plus 20 queued DML statements per table, so erasure runs one batched DELETE per hour and 10x subjects still means one statement.
+*v2 / superseded (names the removed Voyage).* 10x load (r4/P-reliability.md §16): the new work is offline (ingest, reconcile, erasure). The chat path adds one equality predicate, one entitlement read per tool step and two regex gates. The Voyage backfill is capped at 25% of RPM so 10x ingest cannot starve queries. BigQuery allows 2 concurrent plus 20 queued DML statements per table, so erasure runs one batched DELETE per hour and 10x subjects still means one statement.
 
 ### 7.2 Scale triggers (Superseded v2, GCP)
 
 > **v3 (AWS):** see 7.0 (v3 scale triggers). One Fargate task (1 vCPU / 2 GB) and one `db.t4g.micro`; the demo envelope is 3 firms, <= 20 users, <= 2 QPS sustained, 10 QPS burst.
 
 > Text below is v2 (GCP) history, kept for rationale; do not build from it.
+
+*v2 / superseded table: Voyage, Anthropic and Claude rows are history (7.0).*
 
 | Trigger | Action | Source |
 |---|---|---|
@@ -181,11 +189,13 @@ PR-gate additions to L0 (the leak matrix stays): contracts, race harness, as-of 
 
 ### 7.5 Scale envelope: provider limits and re-embed times (Superseded v2, GCP)
 
-> **v3 (AWS):** v3 provider limits: Anthropic usage tier for a new key may cap near 50 RPM (UNCONFIRMED), gateway throttles from `anthropic-ratelimit-*` headers; Voyage limits and free tier UNCONFIRMED (spike S-V1); `llm_gateway` allows 8 requests in flight with a 2 s queue; Athena scan cap 1 GB per workgroup.
+> **v3 (AWS):** v3.1 provider limits: the OpenAI rate tier is UNCONFIRMED (S-L1); the gateway throttles from OpenAI's `x-ratelimit-*` response headers (UNCONFIRMED through Kong, S-K1); rerank load is in 7.0; `llm_gateway` allows 8 requests in flight with a 2 s queue; Athena scan cap 1 GB per workgroup.
 
 > Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
 All values are documented limits (read 2026-11-02), not measurements. Which Anthropic and Voyage tier the account has is not known; the Start tier is shown for Anthropic.
+
+*v2 / superseded table: Anthropic, Sonnet, Haiku and Voyage limits are history (v3.1 limits: 7.0).*
 
 | Provider limit | Value | Source |
 |---|---|---|
@@ -202,6 +212,8 @@ All values are documented limits (read 2026-11-02), not measurements. Which Anth
 
 Re-embed (ADR-035), at 400 tokens per chunk (ASSUMPTION) and with the backfill client capped at 25% of RPM, i.e. 25% of the voyage-4 TPM:
 
+*v2 / superseded table: voyage-4 re-embed times.*
+
 | Chunks | Tokens | At full 8M TPM | At the 25% cap (2M TPM) | Cost (list; batch -33%) |
 |---|---|---|---|---|
 | 25k (first real set) | 10M | 1.25 min (derived) | 5 min (derived) | $0.60, inside the 200M free tokens |
@@ -210,7 +222,7 @@ Re-embed (ADR-035), at 400 tokens per chunk (ASSUMPTION) and with the backfill c
 
 These are ceilings, not measurements; HNSW build time at 100k to 1M chunks is unmeasured (v2-E3 spike). Two generations double HNSW memory during the overlap; 1M chunks does not fit the 8 GiB instance and 250k per tenant does.
 
-Why contextual retrieval stays an ablation arm (default OFF): per 1k real 497K filings, voyage embedding is about $1.6 and the Model Armor scan about $2.6, Haiku batch headers with chunk-only context about $3, but whole-document context per chunk uncached is about $78 (1.56B input tokens at $0.05 per MTok), a 26x spread (r4/P-reliability.md §0). The first full ingest (about 7M tokens) exceeds the Model Armor free tier of 2M tokens by about 5M tokens, an overage of about $0.50 once (r4/S-skeptic-3.md).
+*v2 / superseded (voyage and Haiku figures).* Why contextual retrieval stays an ablation arm (default OFF): per 1k real 497K filings, voyage embedding is about $1.6 and the Model Armor scan about $2.6, Haiku batch headers with chunk-only context about $3, but whole-document context per chunk uncached is about $78 (1.56B input tokens at $0.05 per MTok), a 26x spread (r4/P-reliability.md §0). The first full ingest (about 7M tokens) exceeds the Model Armor free tier of 2M tokens by about 5M tokens, an overage of about $0.50 once (r4/S-skeptic-3.md).
 
 ### 7.6 Regional cells, control plane and tenant move (Superseded v2, GCP)
 

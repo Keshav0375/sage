@@ -136,7 +136,7 @@ flowchart TB
 | Backups | within 7 d, plus ledger replay on restore | retention only; no per-row purge |
 | Langfuse traces | provider best effort ("usually within 15 minutes"), stated as provider-bound | batch delete by trace id, retry, alert at 24 h |
 
-Evidence: store windows evidence-r4.md §2.3; BigQuery https://docs.cloud.google.com/bigquery/docs/time-travel ; GCS https://cloud.google.com/storage/docs/soft-delete ; Cloud SQL https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/backups ; Confluent https://docs.confluent.io/cloud/current/topics/manage.html . Model providers (Anthropic, Voyage) retain under their own terms and are outside the promise; text already shown to an advisor is not recalled.
+Evidence: store windows evidence-r4.md §2.3; BigQuery https://docs.cloud.google.com/bigquery/docs/time-travel ; GCS https://cloud.google.com/storage/docs/soft-delete ; Cloud SQL https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/backups ; Confluent https://docs.confluent.io/cloud/current/topics/manage.html . Model providers (v2, superseded: Anthropic, Voyage; v3.1: OpenAI only, D38) retain under their own terms and are outside the promise; text already shown to an advisor is not recalled.
 
 ### 4.20 purge_source('fca_api'): pull model with a PUBLIC `source_purges` table (R4-D8, R4-D19 M6; ADR-026, ADR-029) (Superseded v2, GCP)
 
@@ -217,13 +217,15 @@ Classifier arms (Prompt Guard 2, InjecGuard-class) are ablation arms only. Evide
 
 ### 4.26 Numeric grounding gate (R4-D14; ADR-036)
 
-> **v3 (AWS):** numeric gate is part of the sentence verifier: every number must appear in the `cited_text` of that sentence ([12 section 12.5](12-ai-system.md#125-verifiers-bound-to-citation-ranges)).
+> **v3 (AWS):** numeric gate is part of the sentence verifier: every number must appear in the quotes of that sentence's citations ([12 section 12.5](12-ai-system.md#125-verifiers-bound-to-model-written-quotes), D37).
+
+> Text below is v2 history, kept for rationale; do not build from it.
 
 Deterministic, per sentence, in `guardrails`, before release. It extracts numbers and dates with locale-aware patterns (EN `1,234.56`; DE / FR `1.234,56`, `1 234,56` including the narrow no-break space; percent, basis points, currency; EN / DE / FR dates) into `(Decimal, unit)`. Each must appear in a cited span of THAT sentence's `[n]`, compared against the ORIGINAL chunk text fetched by id (any datamarking is stripped before comparison). Rounding is allowed only to the precision the answer states; bps and percent are whitelisted as equivalent; identifiers (CELEX numbers, article and rule numbers) are excluded by pattern; the as-of date is exempt; derived figures only through a deterministic `calc` tool whose inputs are grounded. A sentence with a number and no `[n]`, or an ungrounded number, withholds the answer with "figure X not found in cited sources" and an escalate offer (counted by reason). A failing sentence is withheld and the answer ends with `ANSWER_WITHHELD` plus the reason; sentences already released before it stay released (R4-D20). `acl.changes.v1` is an analytics topic only; the ACL path polls Postgres (ADR-022 amended). No paper tests a plain regex gate (evidence-r4.md §v2-E5), so our own false-reject rate is measured and gated (release gate, ADR-037).
 
 ### 4.27 Embedding generations and embed-backfill (R4-D13; ADR-035)
 
-> **v3 (AWS):** embedding generations and the active pointer are kept; see [05-1 section 5.14](05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations); the cache `sha256(chunk)+model` lives in the bootstrap bucket.
+> **v3 (AWS):** embedding generations and the active pointer are kept; see [05-1 section 5.14](05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations); the cache `sha256(chunk)+model+dim` lives in the bootstrap bucket.
 
 > Text below is v2 history. The embedding model and cache key are replaced (D35: `text-embedding-3-small`, `sha256(chunk)+model+dim`); do not build from it.
 

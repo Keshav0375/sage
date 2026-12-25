@@ -64,7 +64,7 @@ The `worker` container is the standing relay (D18). No Kafka runtime, Schema Reg
 
 One Kong container serves two sets of routes: the user edge `/v1/*` and the model egress `/llm/*`. OSS plugins plus one custom plugin; no Enterprise plugins, no licence, no JWT verification. Kong returns 404 for any path not listed. Which plugins load unlicensed and the SSE behaviour are spike S-K1 (D26). Gateway audit goes to CloudWatch Logs and S3 (ADR-041); the field whitelist (no `Authorization`, no bodies, no query strings) is carried from v2.
 
-**Edge** (CloudFront -> ALB -> Kong -> api on localhost, D18, D22). Plugins: `rate-limiting` (6 req/min/user per proposal B stage 1; key without Valkey: TBD, local policy per task), `request-size-limiting` (16 KB), `correlation-id`, `request-transformer` (strip client identity headers). The size limit and transformer apply to `/v1/*` only, because rerank and embedding bodies are larger than 16 KB. SSE chat routes: response and request buffering off.
+**Edge** (CloudFront -> ALB -> Kong -> api on localhost, D18, D22). Plugins: `rate-limiting` (6 req/min/user per proposal B stage 1; key without Valkey: TBD, local policy per task), `request-size-limiting` (16 KB), `correlation-id`, `request-transformer` (strip client identity headers and every inbound `X-FA-*` header, so a browser cannot forge them). The size limit and transformer apply to `/v1/*` only, because rerank and embedding bodies are larger than 16 KB. SSE chat routes: response and request buffering off.
 
 | Route | Paths / methods | Upstream | Plugins |
 |---|---|---|---|
@@ -96,7 +96,7 @@ One Kong container serves two sets of routes: the user edge `/v1/*` and the mode
 |---|---|
 | Location | `kong/plugins/langfuse-tracer/` (FinAdvisor repo), baked into the Kong image, `KONG_PLUGINS=bundled,langfuse-tracer`; unit tests against a stub Langfuse |
 | Scope | one Langfuse generation per `/llm/*` call |
-| `access` | reads and removes `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash`; reads `traceparent` (joins the api's trace) |
+| `access` | reads and removes `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash` before the call goes upstream, so OpenAI never gets them; reads `traceparent` (joins the api's trace) |
 | `body_filter` | reads the `usage` object itself and the time of the first chunk (in 3.9.1 the OpenAI stream handler returns no token metadata, `normalize-sse-chunk.lua`); the api always sends `include_usage` |
 | `log` | puts one record in a bounded `kong.tools.queue`; batch export as OTLP HTTP/JSON to Langfuse `/api/public/otel/v1/traces` (https://langfuse.com/integrations/native/opentelemetry) |
 | Fields | route, model, prompt/cached/completion tokens, cost (per-route prices in the plugin config), latency, time to first chunk, HTTP status, `prompt_version`, `request_id`, hashed tenant. Never prompt, passage or answer text ([09](09-observability.md)) |

@@ -13,9 +13,10 @@ sequenceDiagram
     participant A as api (single task)
     participant D as RDS Postgres
     participant G as Kong llm routes (same container)
-    participant O as OpenAI
+    participant O as OpenAI (Ollama in local compose only)
+    participant L as Langfuse
     B->>K: POST /v1/chat, Bearer Cognito token, Idempotency-Key, optional as-of chip
-    K->>K: strip identity headers, rate limit, size limit, correlation-id, no buffering
+    K->>K: strip identity and X-FA-* headers, rate limit, size limit, correlation-id, no buffering
     K->>A: proxy on localhost
     A->>A: verify JWT (cached JWKS), tenant and sub from claims, role from users, home_cell mismatch returns 421
     A->>D: short tx: insert turn_events seq 0 (ON CONFLICT DO NOTHING), user message
@@ -38,7 +39,7 @@ sequenceDiagram
         G->>O: chat stream (gpt-6.1-terra, reasoning_effort none)
         O-->>G: JSON deltas, usage
         G-->>A: SSE not buffered
-        Note over G: langfuse-tracer exports one generation after the call
+        G-->>L: langfuse-tracer, one generation per /llm call, after the call
         A->>A: parse sufficient first, then each sentence, citation + numeric verifiers, PII-out scan
         A-->>B: SSE delta, citation (ping every 15 s), or refusal INSUFFICIENT_CONTEXT
     end
@@ -64,6 +65,7 @@ sequenceDiagram
     participant S3 as S3
     participant G as Kong sidecar (same task)
     participant O as OpenAI
+    participant L as Langfuse
     participant D as RDS Postgres
     participant W as worker
     GH->>R: run-task, corpus skeleton or full
@@ -76,6 +78,7 @@ sequenceDiagram
         R->>R: Presidio, chunk <= 512 tokens with section path
         R->>G: /llm/embeddings, cache misses only (sha256(chunk)+model+dim)
         G->>O: embeddings
+        G-->>L: generation (langfuse-tracer)
         R->>D: publish tx: versions, chunks, HNSW, corpus_epoch bumped last, outbox IngestPublished
     end
     R->>R: dbt run (Athena gold: corpus_stats, eval_results, llm_usage)
@@ -86,7 +89,7 @@ The contextual prefix (arm A3) uses `gpt-6-luna` through `/llm/aux`. Steps and t
 
 #### Flow 3: eval gate in PR CI
 
-On a GitHub-hosted runner: lint, mypy, unit tests, a pgvector service container, terraform fmt/validate, tflint, checkov, then the replay eval smoke (40 fixtures, `LLM_MODE=replay`, 0 live calls, <= 5 min; target `local`) (D17). The smoke needs no Kong: cassettes are recorded and replayed in `llm_gateway`. Failure blocks the PR. The retrieval ladder and golden filters use the same `local` target; the full quality run uses `env` against the live URL in the `evals` job of `env-up` ([13.5](13-evaluation-and-llmops.md#135-offline-and-online-evaluation), [14.3](14-delivery-workflows.md#143-pr-ci-d17)).
+On a GitHub-hosted runner: lint, mypy, unit tests, a pgvector service container, terraform fmt/validate, tflint, checkov, then the replay eval smoke (40 fixtures, `LLM_MODE=replay`, 0 live calls, <= 5 min; target `local`) (D17). The smoke needs no Kong: cassettes are recorded and replayed in `llm_gateway`. An `eval-probe` run-task in a built env calls models through its own Kong sidecar (D33). Failure blocks the PR. The retrieval ladder and golden filters use the same `local` target; the full quality run uses `env` against the live URL in the `evals` job of `env-up` ([13.5](13-evaluation-and-llmops.md#135-offline-and-online-evaluation), [14.3](14-delivery-workflows.md#143-pr-ci-d17)).
 
 #### Flow 4: build and destroy
 
