@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E5-T2"]
-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/13-evaluation-and-llmops.md#136-release-gate", "deep-dive/12-ai-system.md#127-guardrails-d6-adr-045", "deep-dive/08-security-and-privacy.md#81-owasp-llm-top-10-2025-mapping", "deep-dive/08-security-and-privacy.md#86-kong-at-the-edge-ingest-scan-and-the-numeric-gate", "decision-logs.md#adr-045"]
+arch_refs: ["deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/13-evaluation-and-llmops.md#136-release-gate", "deep-dive/12-ai-system.md#127-guardrails-d6-adr-045", "deep-dive/08-security-and-privacy.md#81-owasp-llm-top-10-2025-mapping", "deep-dive/08-security-and-privacy.md#86-kong-at-the-edge-ingest-scan-and-the-numeric-gate", "decision-logs.md#adr-045-guardrails-on-aws"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":424,"id":7043502316,"node_id":"I_kwDOSfd6OM8AAAABo9NQ7A","url":"https://github.com/Keshav0375/FinAdvisor/issues/424"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Build the guard eval sets (injection attack success rate, direct and indirect; PII per language) and a runner that reports precision, recall and p95 per guard in the E5 eval report schema.

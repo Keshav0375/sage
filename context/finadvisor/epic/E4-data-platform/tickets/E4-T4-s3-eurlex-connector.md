@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E4-T3"]
-arch_refs: ["deep-dive/05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28", "deep-dive/05-data-model-and-storage.md#57-tenancy-overlay-d10-d27", "deep-dive/06-interfaces-and-contracts.md#67-connector-contract-d10-d11", "decision-logs.md#adr-046"]
+arch_refs: ["deep-dive/05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28", "deep-dive/05-data-model-and-storage.md#57-tenancy-overlay-d10-d27", "deep-dive/06-interfaces-and-contracts.md#67-connector-contract-d10-d11", "decision-logs.md#adr-046-data-platform-outbox-s3-layers-athena-dbt"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":397,"id":7043476523,"node_id":"I_kwDOSfd6OM8AAAABo9LsKw","url":"https://github.com/Keshav0375/FinAdvisor/issues/397"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Ingest the S3 EUR-Lex source (EU texts) through the committed-file connector into tenant `public` with `jurisdiction` EU.

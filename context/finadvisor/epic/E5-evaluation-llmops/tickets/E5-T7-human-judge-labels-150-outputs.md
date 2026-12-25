@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E5-T6"]
-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#133-judge-gate-r2", "deep-dive/13-evaluation-and-llmops.md#132-golden-set-d15-d16", "decision-logs.md#adr-050"]
+arch_refs: ["deep-dive/13-evaluation-and-llmops.md#133-judge-gate-r2", "deep-dive/13-evaluation-and-llmops.md#132-golden-set-d15-d16", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":413,"id":7043491749,"node_id":"I_kwDOSfd6OM8AAAABo9MnpQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/413"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Keshav gives a pass/fail verdict on 150 judge outputs with `eval label judge`, producing the calibration label file.

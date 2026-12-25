@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: ["E7-T9", "E7-T3"]
-arch_refs: ["deep-dive/14-delivery-workflows.md#147-ttl-and-spend-guard-d24-d25", "deep-dive/14-delivery-workflows.md#149-failure-modes", "deep-dive/14-delivery-workflows.md#1410-done-checks", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "decision-logs.md#adr-052"]
+arch_refs: ["deep-dive/14-delivery-workflows.md#147-ttl-and-spend-guard-d24-d25", "deep-dive/14-delivery-workflows.md#149-failure-modes", "deep-dive/14-delivery-workflows.md#1410-done-checks", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":373,"id":7043451977,"node_id":"I_kwDOSfd6OM8AAAABo9KMSQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/373"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Add the TTL reaper: a GitHub cron that dispatches `env-down` for any env past its TTL, and a bootstrap Lambda at TTL + 2 h only if E7-T3 enabled it.

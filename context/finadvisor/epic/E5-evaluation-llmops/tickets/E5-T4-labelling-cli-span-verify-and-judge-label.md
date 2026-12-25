@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E5-T2"]
-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#132-golden-set-d15-d16", "deep-dive/13-evaluation-and-llmops.md#133-judge-gate-r2", "decision-logs.md#adr-050"]
+arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#132-golden-set-d15-d16", "deep-dive/13-evaluation-and-llmops.md#133-judge-gate-r2", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":410,"id":7043488770,"node_id":"I_kwDOSfd6OM8AAAABo9McAg","url":"https://github.com/Keshav0375/FinAdvisor/issues/410"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Provide a terminal CLI with a span-verify mode and a judge-label mode that write validated `labels/*.jsonl` files, plus the label validator the human tickets use.

@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: []
-arch_refs: ["deep-dive/10-open-questions.md#101-phase-0-spikes", "deep-dive/04-components-and-responsibilities.md#41-cloudfront-and-waf-d22-adr-041", "deep-dive/14-delivery-workflows.md#144-environments-and-iac", "decision-logs.md#adr-041"]
+arch_refs: ["deep-dive/10-open-questions.md#101-phase-0-spikes", "deep-dive/04-components-and-responsibilities.md#41-cloudfront-and-waf-d22-adr-041", "deep-dive/14-delivery-workflows.md#144-environments-and-iac", "decision-logs.md#adr-041-edge-cloudfront-alb-kong-oss-at-the-edge"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":362,"id":7043441606,"node_id":"I_kwDOSfd6OM8AAAABo9Jjxg","url":"https://github.com/Keshav0375/FinAdvisor/issues/362"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Measure whether CloudFront on the AWS free plan can front an SSE stream with a 30 s origin read timeout and 15 s pings, and record the edge mode E7-T7 must build.

@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: []
-arch_refs: ["deep-dive/09-observability.md#91-tracing", "deep-dive/10-open-questions.md#101-phase-0-spikes", "decision-logs.md#adr-051"]
+arch_refs: ["deep-dive/09-observability.md#91-tracing", "deep-dive/10-open-questions.md#101-phase-0-spikes", "decision-logs.md#adr-051-observability-and-spend-control-on-aws"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":426,"id":7043504390,"node_id":"I_kwDOSfd6OM8AAAABo9NZBg","url":"https://github.com/Keshav0375/FinAdvisor/issues/426"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Measure whether the Python OTel SDK can export spans to the X-Ray OTLP endpoint with SigV4 signing, and record the result and the fallback in an ADR addendum.

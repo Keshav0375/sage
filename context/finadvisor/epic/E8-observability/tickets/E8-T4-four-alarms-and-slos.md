@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E8-T3"]
-arch_refs: ["deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/09-observability.md#97-what-survives-destroy", "deep-dive/09-observability.md#910-done-checks", "decision-logs.md#adr-051"]
+arch_refs: ["deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/09-observability.md#97-what-survives-destroy", "deep-dive/09-observability.md#910-done-checks", "decision-logs.md#adr-051-observability-and-spend-control-on-aws"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":429,"id":7043507197,"node_id":"I_kwDOSfd6OM8AAAABo9Nj_Q","url":"https://github.com/Keshav0375/FinAdvisor/issues/429"}
 branch: null
 pr: null
-updated: "2026-12-20"
+updated: "2026-12-25"
 ---
 ## Summary
 Create the four alarms in Terraform, wired to the bootstrap SNS email topic, and add an SLO check that reads the `env` run's latency percentiles.

@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: ["E2-T6", "E7-T9"]
-arch_refs: ["deep-dive/09-observability.md#95-spend-control", "deep-dive/09-observability.md#97-what-survives-destroy", "deep-dive/09-observability.md#921-config-keys", "decision-logs.md#adr-051"]
+arch_refs: ["deep-dive/09-observability.md#95-spend-control", "deep-dive/09-observability.md#97-what-survives-destroy", "deep-dive/09-observability.md#921-config-keys", "decision-logs.md#adr-051-observability-and-spend-control-on-aws"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":431,"id":7043509125,"node_id":"I_kwDOSfd6OM8AAAABo9NrhQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/431"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Wire the ledger export (with the Langfuse unit counter) into env-down step 1, and the import and preflight threshold checks into env-up.
@@ -20,8 +20,9 @@ Why: "Export: env-down step 1 writes the ledger rows (and the Langfuse unit coun
 
 E2-T6 supplies `python -m llm_gateway.ledger_export export|import|mtd` and its placeholder slot for the counter. This ticket:
 1. Fills the counter slot: `export` also writes `langfuse_units` from E8-T5 `export_state()`; `import` calls `import_state()`; keep idempotency.
-2. Adds the steps to the env workflows (E7-T9 `env-down`): step 1 runs `export` before any destroy and fails the workflow loudly if the S3 write fails (the ledger is otherwise lost, ADR-051). `env-up` preflight: runs `import` after the DB is up, `mtd` against `PREFLIGHT_LEDGER_MAX_USD`, `aws budgets describe-budget`/Cost Explorer actual against `PREFLIGHT_AWS_MTD_MAX_USD`, and the account-end check (date from `ACCOUNT_CREATED_ON` variable, ASSUMPTION name; 14-day window).
-3. Preflight script `scripts/preflight.sh` returns distinct exit codes per failed check.
+2. Reads runner spend too. The GitHub runner uploads its ledger rows, in the E2-T6 export row format, to `ledger/runner/<YYYY-MM>/<run_id>.jsonl` (E5-T11; `golden-gen` rows reach no database before this). The `env-up` import and the preflight total both read `ledger/<YYYY-MM>.jsonl` and `ledger/runner/<YYYY-MM>/*.jsonl` of the current month, and count each row id once. Either source may be absent.
+3. Adds the steps to the env workflows (E7-T9 `env-down`): step 1 runs `export` before any destroy and fails the workflow loudly if the S3 write fails (the ledger is otherwise lost, ADR-051). `env-up` preflight (before anything is created): the `mtd` total from the S3 files against `PREFLIGHT_LEDGER_MAX_USD`, `aws budgets describe-budget`/Cost Explorer actual against `PREFLIGHT_AWS_MTD_MAX_USD`, and the account-end check (date from `ACCOUNT_CREATED_ON` variable, ASSUMPTION name; 14-day window). `env-up` runs `import` after the DB is up.
+4. Preflight script `scripts/preflight.sh` returns distinct exit codes per failed check.
 
 Out of scope: BudgetGuard and the exporter code (E2-T6), Budgets resources (E7 bootstrap).
 
@@ -31,3 +32,5 @@ Out of scope: BudgetGuard and the exporter code (E2-T6), Budgets resources (E7 b
 - [ ] Given an export with a unit counter of 12345, when imported into an empty DB, then `UnitCounter` reads 12345 (`test_preflight.py::test_counter_roundtrip`).
 - [ ] Given the S3 write fails during `env-down`, then the workflow fails before any destroy step (workflow dry-run test in `tests/infra/test_env_down_order.py`).
 - [ ] Given a built env with 3 ledger rows, when `env-down` then `env-up` run, then month-to-date after import equals the earlier total (recorded in the E7-T14 run notes).
+- [ ] Given a month file with rows A (10.00 USD) and B (5.00) and a runner file with rows B and C (5.00), then the preflight total is 20.00 and fails the ledger check, and `import` into an empty DB gives 3 rows totalling 20.00, unchanged by a second run (`tests/integration/test_preflight.py::test_runner_files_counted_once`, moto S3).
+- [ ] Given only runner files for the month and no `ledger/<YYYY-MM>.jsonl`, then their rows are in the preflight total and in the import (`test_preflight.py::test_runner_files_only`).

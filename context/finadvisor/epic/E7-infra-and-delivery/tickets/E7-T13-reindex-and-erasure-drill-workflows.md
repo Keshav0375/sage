@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E7-T8", "E1-T10", "E4-T10"]
-arch_refs: ["deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "decision-logs.md#adr-052"]
+arch_refs: ["deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":404,"id":7043483111,"node_id":"I_kwDOSfd6OM8AAAABo9MF5w","url":"https://github.com/Keshav0375/FinAdvisor/issues/404"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Add two dispatch workflows that run the reindex and erasure drills as `ecs run-task` jobs on a built env and publish their proof.

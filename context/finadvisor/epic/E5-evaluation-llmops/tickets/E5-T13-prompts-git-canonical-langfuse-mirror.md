@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: ["E2-T8"]
-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17", "deep-dive/13-evaluation-and-llmops.md#139-failure-modes", "decision-logs.md#adr-050"]
+arch_refs: ["deep-dive/13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17", "deep-dive/13-evaluation-and-llmops.md#139-failure-modes", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":406,"id":7043484913,"node_id":"I_kwDOSfd6OM8AAAABo9MM8Q","url":"https://github.com/Keshav0375/FinAdvisor/issues/406"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Store prompts as `prompts/<name>/<hash>.md` in Git, derive `prompt_version` from the hash, and mirror to Langfuse labels without ever failing on it.
@@ -18,7 +18,7 @@ Store prompts as `prompts/<name>/<hash>.md` in Git, derive `prompt_version` from
 ## Description
 Implements the prompt rules of 13.7.
 - Layout `prompts/<name>/<hash>.md`; `hash` = sha256 prefix of the file content; loader `load_prompt(name)` returns text plus `prompt_version` (hash). A CI check fails when a file name does not match its content hash or two files claim the same latest label.
-- `prompt_version` is part of the answer-cache key (E2-T8), set on every Langfuse generation and in every eval report; reuse the existing field, add no second source.
+- `prompt_version` is part of the answer-cache key (E1-T9), sent to `langfuse-tracer` as `X-FA-Prompt-Version` (so it is on every Langfuse generation) and set in every eval report; reuse the existing field, add no second source.
 - Mirror: a script/step pushes prompts to Langfuse labels best-effort (Hobby prompt API access UNCONFIRMED): on API refusal or error it logs a warning and exits 0; Git stays canonical.
 - A PR changing a prompt must carry refreshed cassettes: the E5-T1 hash check is the enforcement; this ticket adds a unit test that editing a prompt changes `prompt_version`.
 Out of scope: the prompts' content, Langfuse prompt-managed fetch at runtime.

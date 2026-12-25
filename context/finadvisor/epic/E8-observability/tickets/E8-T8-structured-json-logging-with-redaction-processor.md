@@ -6,15 +6,15 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: []
-arch_refs: ["deep-dive/09-observability.md#92-metrics-and-logs", "deep-dive/09-observability.md#921-config-keys", "decision-logs.md#adr-051"]
+arch_refs: ["deep-dive/09-observability.md#92-metrics-and-logs", "deep-dive/09-observability.md#921-config-keys", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "deep-dive/10-open-questions.md#103-open-after-e1"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":207,"id":6263598159,"node_id":"I_kwDOSfd6OM8AAAABdVbsTw","url":"https://github.com/Keshav0375/FinAdvisor/issues/207"}
 branch: null
 pr: null
-updated: "2026-12-20"
+updated: "2026-12-25"
 ---
 
 ## Summary
-Every log line is JSON with the 9.3 field set and passes through a redactor that drops bodies, queries, prompts and exception text.
+Every log line is JSON with the 9.2 field set and passes through a redactor that drops bodies, queries, prompts and exception text.
 
 ## Description
 Implements deep-dive/09-observability.md 9.2 (Logs): "JSON to stdout, redacted before writing: `ts`, `level`, `trace_id`, `request_id`, `tenant_id`, `user_hash`, `event`, `error_code`, `env_id`. No request bodies, queries, prompts or exception text for clients." Log groups `/fa/<env_id>/{kong,api,worker}` are created by Terraform (E7), not here. Config key from 9.2.1: `LOG_MAX_FIELD_CHARS=4096` (max characters per log field after redaction; longer values are truncated with a marker).
@@ -29,9 +29,15 @@ Out of scope: Kong file-log (E7-T15 / the Kong config, to the same CloudWatch gr
 
 From E1: the client's `X-Request-Id` goes to each log line with no length or format check. Handlers in `backend/src/main.py` that exist now can log driver exception text (`hide_parameters=True` hides bound parameters, but the driver message text can still hold values; E2-T4 covers its own route).
 
+Two open rows of 10.3 are owned here:
+- Handlers in `src/main.py` log exception text (`detail=str(exc)`, `exc_info=True`). Stop it: log `error_code` and the exception class name only. The key `detail` is not in the denylist above, so the call sites must change.
+- A client `X-Request-Id` goes to each log line and back in the response header with no check. Decide in this ticket whether to check its length and format; the arch sets no limit. State the decision, and any limit and format, in the PR.
+
 ## Acceptance criteria
 - [ ] Given logger.info('x', body='secret text', query='SELECT 1', error_code='INTERNAL'), When captured by a test sink, Then the JSON has body and query equal to '[redacted]', contains the keys ts, level, trace_id, request_id, tenant_id, user_hash, event, error_code, env_id, and the test fails if any other key carries the secret text (pytest backend/tests/test_logging.py).
 - [ ] Given logger.exception inside an except ValueError('card 4111 1111 1111 1111'), When captured, Then the line has no 'traceback' or 'exc_info' key and the string '4111' does not appear anywhere in the line (pytest backend/tests/test_logging.py::test_exception_card_number_redacted).
 - [ ] Given bound user_id='usr-123', When a line is logged, Then user_hash equals `tracing.user_hash("usr-123")` (16 hex) and 'usr-123' does not appear in the line (backend/tests/test_logging.py::test_user_hash_matches_tracing).
 - [ ] Given an active OTel span, When a line is logged, Then trace_id equals the span's 32-hex trace id; with no span it is an empty string (backend/tests/test_logging.py::test_trace_id_matches_span).
 - [ ] Given a field value of 10000 characters and LOG_MAX_FIELD_CHARS=4096, When logged, Then the field is at most 4096 characters plus the marker and the line is still valid JSON (test_logging.py::test_field_truncation).
+- [ ] Given a route that raises `ValueError("secret driver text")` and one that raises a `FinAdvisorError` with that message, when requested, then no log line contains "secret driver text" (`backend/tests/test_logging.py::test_handlers_log_no_exception_text`).
+- [ ] Given a client `X-Request-Id` of 10000 characters with spaces, then the logged `request_id` and the response header match the decision stated in the PR (`backend/tests/test_logging.py::test_client_request_id`).
