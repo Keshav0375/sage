@@ -18,7 +18,7 @@ FinAdvisor v3 is a personal learning project: how a big production AI system is 
 | Tenancy | RLS FORCE on every table, four roles; one cell `use1-a`, cell-ready keys, 421 on mismatch; no tenant-move runtime, no multi-login | D13, D27, ADR-049 |
 | Gateway | Kong OSS DB-less (3.9.5): the inbound edge and the only path for every model call (`/llm/*`), with the custom `langfuse-tracer` plugin; providers are OpenAI, and Ollama for local use; PII and prompt guard in-app | D22, R4, D29-D34, ADR-041, ADR-054, ADR-055 |
 | Data | Postgres outbox now, Kafka a later lane (D28 contract); Dagster dropped; dbt + bronze/silver/gold kept | D11, D14, ADR-046 |
-| Eval | Synthetic golden set 400 items, 150 judge labels, judge gate TPR/TNR >= 0.8, four-arm ladder, cross-vendor judge on public + synthetic items only | D15, D16, R1-R3 |
+| Eval | Synthetic golden set 400 items, 150 judge labels, judge gate TPR/TNR >= 0.8, four-arm ladder, cross-vendor judge on public + synthetic items only (vendor open, [10](10-open-questions.md)) | D15, D16, R1-R3 |
 | Delivery | PR CI on GitHub-hosted runners; dispatch workflows bootstrap -> infra -> ingest+index -> backend -> frontend -> evals -> report, then env-down + sweep | D17, D25, ADR-052 |
 
 ### 1.3 Non-goals

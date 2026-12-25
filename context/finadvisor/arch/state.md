@@ -17,6 +17,8 @@
 - Spike S-E1 (replaces S-V1, closed as obsolete): `text-embedding-3-small` query latency; luna rerank latency and score stability. Luna rerank inside 700 ms is the largest risk (UNCONFIRMED).
 - Spike S-K1: Kong 3.9.5 without a licence: SSE, `ai-proxy` pass-through and body size, embeddings `preserve`, Ollama, the custom plugin.
 - Full answer p95 < 8 s is at risk (UNCONFIRMED until S-L1).
+- Luna rerank at 2 QPS needs about 2.2M tokens/min (ESTIMATE), above the Build tier limit of 2,000,000 TPM; the account's tier is UNCONFIRMED (S-L1).
+- The vendor of the cross-vendor judge audit is open.
 - Spike S-A1: CloudFront on the free plan; SSE through it; read timeout 30 s with 15 s pings.
 - Spike S-O1: Python OTLP/SigV4 exporter to X-Ray.
 - Spike S-D1: Athena + dbt-athena on plain Parquet rewrite + gold rebuild.

@@ -19,7 +19,7 @@ Every model call (chat, rerank, embeddings, evals, ingest) goes from the api thr
 Frozen gateway fields (D26, fields changed by D31-D37; every field not named there is ASSUMPTION):
 - `GatewayRequest`: `request_id`, `tenant_id`, `model`, `system` (STATIC_POLICY, first), `messages` (history), `passages` (up to 6; label `S1`..`S6` mapped to `chunk_id@doc_version`; replaces `search_results`), `question`, `as_of`, `max_completion_tokens` (1200), `response_schema`, `stream=true`, `prompt_version`. ASSUMPTION: `request_id`, `tenant_id`, `prompt_version` are carried for the ledger and traces.
 - `GatewayEvent` (union): `delta`, `citation` (source label resolved to `chunk_id@doc_version`, `quote`), `refusal` (reason), `degraded` (reason), `usage` (tokens in, cached in, out; ASSUMPTION, feeds `llm_ledger`), `error` (code), `done` (stop reason). ASSUMPTION: `usage` is a separate event so the ledger append needs no text.
-- To Kong the gateway sends `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash` and `traceparent`; the plugin removes the three `X-FA-*` headers before the provider call.
+- To Kong the gateway sends `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash` and `traceparent`; `langfuse-tracer` removes them before the call goes upstream, so OpenAI never gets them. Kong strips `X-FA-*` from inbound edge (`/v1/*`) traffic, so a browser cannot forge them.
 
 Frozen interfaces for parallel lanes (D26): `GatewayRequest/GatewayEvent`, `Retriever` result schema, SSE contract (12.8), eval report schema ([13](13-evaluation-and-llmops.md)).
 
@@ -48,6 +48,7 @@ Time to first visible token p50 ~ 1.57 s (sum of stage p50s, ESTIMATE). The naiv
 Latency risks of v3.1 (all UNCONFIRMED until S-L1 / S-E1; the stage budgets stay as budgets):
 - Sentence gating (350 / 700 ms) was estimated for native citations. Now the quote tokens of the first sentence arrive before release, so it is measured again in S-L1.
 - Full answer p95 < 8 s is at risk: 800 output tokens at the earlier ~80 tok/s assumption is 10 s. With TTFT 1.57 s, 800 tokens inside 8 s needs about 800 / 6.43 = ~124 tok/s. Terra's rate is not known. If S-L1 shows less: shorten quotes, or Keshav accepts a new target ([10](10-open-questions.md)).
+- Luna rerank at 2 QPS sustained needs about 18k x 120 = 2.2M tokens/min (ESTIMATE). This is above the Build tier limit of 2,000,000 TPM (https://platform.openai.com/docs/models/gpt-6-luna, read 2026-12-24). Fewer candidates or a higher tier fixes it. Which tier the account has stays UNCONFIRMED (S-L1).
 - Whether luna reranks inside 700 ms is the largest risk of v3.1. If S-E1 fails: raise the budget, cut the candidates to 15, or run on RRF order only (D36). One CPU cross-encoder test took about 10 s (bge-reranker-v2-m3) and about 1 s (MiniLM) for 20 passages, so none runs on the 1 vCPU task (https://raw.githubusercontent.com/zaidwhy/tiebreak/main/README.md ).
 
 Rerank contract (D36): one call scores the 30 candidates with structured output, `{id, score 0-100}` per candidate, effort `none`; keep 6. Ids not in the candidate set are ignored; missing or malformed scores count as a rerank failure. The wrapper object and schema name are TBD. OpenAI has no rerank endpoint.
@@ -75,7 +76,7 @@ All model ids come from config (12.10). One Kong route per model: `ai-proxy` in 
 - Anthropic, Voyage and the Bedrock stub are removed (D30). Offline work runs at the standard rate: OpenAI Batch is not used in v3.1.
 - Golden-gen: sol generates, terra answers closed-book x3, luna is the entailment filter. Judge: sol for calibration; it differs from the answer model where possible.
 - Circuit breaker: opens after 5 failures in 30 s for 30 s (proposal B stage 10).
-- Rate: the account's OpenAI rate tier is UNCONFIRMED (S-L1). The gateway throttles from OpenAI's `x-ratelimit-*` response headers (UNCONFIRMED through Kong, S-K1). Rerank load at the 2 QPS design rate: 120 requests/min x ~18k tokens = ~2.2M tokens/min for luna (ESTIMATE).
+- Rate: the account's OpenAI rate tier is UNCONFIRMED (S-L1). The gateway throttles from OpenAI's `x-ratelimit-*` response headers (UNCONFIRMED through Kong, S-K1). Luna rerank at 2 QPS sustained needs about 18k x 120 = 2.2M tokens/min (ESTIMATE). This is above the Build tier limit of 2,000,000 TPM (https://platform.openai.com/docs/models/gpt-6-luna, read 2026-12-24). Fewer candidates or a higher tier fixes it. Which tier the account has stays UNCONFIRMED (S-L1).
 - Hard stop: month-to-date LLM + embed spend >= $25 switches live calls to retrieval-only (D24). The spend ledger lives in [09](09-observability.md#95-spend-control).
 
 <a id="124-answer-call-citations-and-structured-output-d3-adr-044"></a>
@@ -118,6 +119,7 @@ Answer call: model `gpt-6.1-terra`, streamed, no tools, `max_completion_tokens=1
 - **Insufficient context**: `sufficient` is first in the schema, so it is known before any sentence; `false` gives `refusal INSUFFICIENT_CONTEXT` (sufficient-context failures 2-10%, arXiv 2411.06037, one source). It replaces the old sentinel string.
 - **Failure after the first token**: no retry inside a stream. Emit SSE `error UPSTREAM_INTERRUPTED`, persist the partial with `status=interrupted`, skip the cache write; the SPA offers retry with a new Idempotency-Key. Before the first token: 429 honours retry-after if <= 1.5 s; 5xx gets one retry at 300 ms, then degrade to luna. Kong retries are 0 on `/llm/*`, so only the gateway retries.
 
+<a id="125-verifiers-bound-to-citation-ranges"></a>
 ### 12.5 Verifiers bound to model-written quotes
 
 Each sentence object carries `citations: [{source, quote}]`. The quotes are written by the model, so nothing in them is trusted. Per sentence, before release:
@@ -190,6 +192,8 @@ These are the target. The merged E1 code still has the old keys ([10](10-open-qu
 
 **kong container**: `OPENAI_API_KEY` (secret), `KONG_LLM_API_KEY` (secret, same value as the api's), `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `KONG_PLUGINS=bundled,langfuse-tracer`, `KONG_OFFLINE_ROUTE_ENABLED=false`, `OLLAMA_ENABLED=false`, `OLLAMA_MODEL`, `OLLAMA_UPSTREAM_URL=http://host.docker.internal:11434/v1/chat/completions`.
 
+The api holds no provider key. `/readyz` checks: DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded. It has no provider key check and makes no live model call.
+
 Secrets come from SSM SecureString via ECS `secrets` ([6.6](06-interfaces-and-contracts.md#66-configuration-keys)).
 
 ### 12.11 Confidence gate (D7)
@@ -232,4 +236,4 @@ As built (E1): reason `LOW_CONFIDENCE` maps to `refusal NO_FIRM_DOCUMENTATION` i
 - S-E1 (replaces S-V1, closed as obsolete): `text-embedding-3-small` query latency; luna rerank latency and score stability.
 - S-K1 (grown): on Kong 3.9.5 without a licence, `ai-proxy` chat SSE not buffered; pass-through of `response_format`, `reasoning_effort`, `stream_options`, `store`; body size; `preserve` for embeddings; Ollama through `upstream_url`; custom plugin loading and trace export.
 - Also open: Ollama schema adherence and judge quality; German and French embedding quality; OpenAI retention terms; `rate-limiting` value on `/llm/*` (TBD); full answer p95; CloudFront SSE and read timeout; handling of malformed answer JSON (TBD).
-- Cross-vendor audit: a non-OpenAI judge. A local Ollama model is the $0 candidate (quality UNCONFIRMED); still informational, skipped if not usable.
+- The vendor of the cross-vendor audit is open ([10](10-open-questions.md)). The audit stays informational.

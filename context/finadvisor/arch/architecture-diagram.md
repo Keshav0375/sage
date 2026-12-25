@@ -156,7 +156,7 @@ flowchart TB
     GH["GitHub Actions: bootstrap, infra, ingest+index, backend, frontend, evals, report, env-down, sweep<br/>14"]
     subgraph boot["Bootstrap stack (persists, < $1/month)"]
         BS3[("S3: tf state + lockfile, evals, ledger, caches<br/>14")]
-        ECR["ECR (arm64 images)<br/>14"]
+        ECR["ECR (arm64 images: api, Kong with langfuse-tracer)<br/>14"]
         OIDC["GitHub OIDC roles<br/>14"]
         BUD["Budgets x2 + alarm topic<br/>09"]
         LAM["TTL reaper Lambda (conditional on spike)<br/>14"]
@@ -176,6 +176,7 @@ flowchart TB
         GL["Glue + Athena workgroup<br/>05"]
     end
     GH -->|OIDC| OIDC
+    GH -->|"build and push images"| ECR
     GH -->|terraform apply / destroy| env
     ECR --> ECS
     CFD --> ALB2 --> ECS --> RDS

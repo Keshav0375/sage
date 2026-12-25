@@ -38,7 +38,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Dissent.** Luna rerank inside 700 ms is UNCONFIRMED and is the largest risk of v3.1.
 
-**What it makes harder later.** LLM scores are coarser and less stable than cross-encoder scores, so the gate depends on a refit. Rerank load at the 2 QPS design rate is about 2.2M tokens/min for luna (ESTIMATE); the account's rate tier is UNCONFIRMED.
+**What it makes harder later.** LLM scores are coarser and less stable than cross-encoder scores, so the gate depends on a refit. Rerank load at the 2 QPS design rate is about 18k x 120 = 2.2M tokens/min for luna (ESTIMATE). This is above the Build tier limit of 2,000,000 TPM (https://platform.openai.com/docs/models/gpt-6-luna, read 2026-12-24). Fewer candidates or a higher tier fixes it; the account's tier is UNCONFIRMED (S-L1).
 
 **Trigger to revisit.** S-E1 fails; measured DE/FR retrieval quality is poor.
 
@@ -69,6 +69,8 @@ Ollama is for local development and an exploratory eval arm: it runs on the deve
 
 **What it makes harder later.** A second paid vendor needs a new route, price entries and a contract test.
 
+**Spike.** S-L1 (ADR-057) also checks terra and luna latency and the account's rate tier.
+
 **Trigger to revisit.** OpenAI rate tier too low (S-L1); terra TTFT or token rate misses the targets; a paid plan with a GPU path.
 
 **Status of earlier decisions.** Supersedes in part ADR-043 (providers, models, Bedrock stub). Amends ADR-038.
@@ -93,6 +95,8 @@ Ollama is for local development and an exploratory eval arm: it runs on the deve
 | `/llm/embeddings` | OpenAI embeddings; `ai-proxy` with `route_type: preserve`, `upstream_path: /v1/embeddings` |
 
 Each route has `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`. There is one route per model (`ai-proxy` 3.9 fixes one model per plugin), so `llm_gateway` picks the route. `/llm/*` is not reachable from the internet: ALB forwards only public paths, `ip-restriction` allows loopback (and the compose network locally), `key-auth` needs the api's key; a test sends `/llm/answer` through the ALB and expects 403/404. The OpenAI key lives only in Kong (SSM SecureString, Kong `env` vault reference). `rate-limiting` counts requests, not tokens. Kong retries = 0 on `/llm/*`; retry, breaker, degrade, concurrency and the $25 stop stay in `llm_gateway`. The ingest and eval-probe `ecs run-task` definitions get a Kong sidecar. OpenAI Batch and Files endpoints are not used. `ai-prompt-guard` can now load but is not adopted: injection checks stay in-app.
+
+Two rules for the `X-FA-*` headers (the api sends request id, prompt version and tenant hash to the plugin): Kong strips `X-FA-*` from inbound edge (`/v1/*`) traffic, so a browser cannot forge them; `langfuse-tracer` removes them before the call goes upstream, so OpenAI never gets them.
 
 Custom Lua plugin `langfuse-tracer` (`kong/plugins/langfuse-tracer/` in the FinAdvisor repo, `KONG_PLUGINS=bundled,langfuse-tracer`): one Langfuse generation per `/llm/*` call (route, model, tokens, cost, latency, time to first chunk, status, `prompt_version`, `request_id`, hashed tenant), never prompt, passage or answer text. It reads `usage` in `body_filter` (3.9.1 returns no token metadata for streams, so the api always sends `stream_options: {include_usage: true}`), exports in the `log` phase through a bounded `kong.tools.queue` as OTLP HTTP/JSON, and a Langfuse failure never delays or fails a model call. It joins the api's trace through `traceparent`. The api keeps the Langfuse SDK for pipeline spans and scores and emits no generation spans. `llm_ledger` in Postgres stays the spend truth. See [deep-dive/12](deep-dive/12-ai-system.md), [09](deep-dive/09-observability.md).
 
@@ -186,7 +190,7 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 
 **Status of earlier decisions.** Supersedes ADR-037, and the gate part of ADR-017.
 
-**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-056 and ADR-055: A2 is A1 + `gpt-6-luna` rerank, A3 is A2 + contextual prefix by luna. Exploratory arms: rerank off / 15 / 30 candidates, Ollama as answer model, `AGENTIC_FOLLOWUP`, and the ADR-037 arms that do not need Voyage; the Voyage arms are removed. Golden-gen: sol generates, terra closed-book x3, luna entailment filter. Judge: sol for calibration; luna as sampled online judge only if it clears 0.8 / 0.8, else terra; the judge differs from the answer model where possible. The cross-vendor audit needs a non-OpenAI judge: a local Ollama model is the $0 candidate (quality UNCONFIRMED), still informational, skipped if not usable. The committed `gate_thresholds.json` is invalid for the luna reranker and must be fitted again.
+**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-056 and ADR-055: A2 is A1 + `gpt-6-luna` rerank, A3 is A2 + contextual prefix by luna. Exploratory arms: rerank off / 15 / 30 candidates, Ollama as answer model, `AGENTIC_FOLLOWUP`, and the ADR-037 arms that do not need Voyage; the Voyage arms are removed. Golden-gen: sol generates, terra closed-book x3, luna entailment filter. Judge: sol for calibration; luna as sampled online judge only if it clears 0.8 / 0.8, else terra; the judge differs from the answer model where possible. The cross-vendor audit needs a non-OpenAI judge. Its vendor is OPEN, not decided (see [deep-dive/10-open-questions.md](deep-dive/10-open-questions.md)). The audit stays informational and is skipped if no judge is usable. The committed `gate_thresholds.json` is invalid for the luna reranker and must be fitted again.
 
 ## ADR-049: Tenancy, one cell, cell-ready keys
 
@@ -496,6 +500,8 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 
 **Amended 2026-11-07 (planning).** Statistics fixed by R4-D20 (v2-E7-E10 Q11-Q13): labels are binary pass/fail; rho is the phi coefficient (Spearman on 0/1); gate rho^2 >= 0.4; alpha 0.05/4 (Holm worst case), power 0.8, sign-flip simulation for the detectable effect; at least 25 synthetic probe cases stay outside the 200 (security gates, no cluster statistics); the 30-item intra-rater relabel adds about 6-8 h to the labelling (total about 46-63 h, ESTIMATE). Config keys `EVAL_PRIVATE_BUCKET_URI`, `JUDGE_MIN_RHO2` (06 §6.6). Link: [decision-r4.md](../library/research/r4/decision-r4.md).
 
+**Amended 2026-12-24 (v3.1).** This record stays superseded by ADR-050. D29-D39 also change it: the Voyage arms (`voyage-context-4`, `rerank-3` vs `rerank-3-lite`) are removed (ADR-056), and the Haiku and Sonnet judge and cost figures no longer apply. The judge models are in the ADR-050 amendment (ADR-055).
+
 ## ADR-036: Guardrails on real data: ingest scan, numeric gate, licence footers, role policy
 
 **Superseded by ADR-045 (Cloud DLP and Model Armor parts) (2026-12-13).**
@@ -550,6 +556,8 @@ Cost (R4-D16): Sonnet 5.5 at $2/$10 per MTok; steady delta about $22-30/month, f
 **Trigger to revisit.** Voyage batch throughput measured far from the ceilings; a tenant above 250k chunks; HNSW memory over budget.
 
 **Amended 2026-11-07 (validation).** Chunk identity is the unique 8-column key of deep-dive 05-1 §5.10, including `valid_from` and `parser_version`; an embedding generation is a row unique on that identity, which includes `embed_model`. The 3-column key `(tenant_id, chunk_hash, embed_model)` is a non-unique reuse index (R4-D19 M1; V-consistency.md M1). The statement in Context that `chunks` is unique on the 3-column key was wrong and is corrected above.
+
+**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-056: the Voyage models, limits and prices above no longer apply. The embedding model is `text-embedding-3-small` with `dimensions=1024`. The change is a new embedding generation, and vectors of two models never mix.
 
 ## ADR-034: Data contracts, quarantine and reconciliation
 

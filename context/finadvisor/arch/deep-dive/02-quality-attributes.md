@@ -14,6 +14,10 @@ Source: frame requirements, decision-v3 D9, D13-D16, D24, [decision-v3.1](../../
 
 Per-stage budget (p50 / p95 ms, tokens, failure handling) is [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9). Anything touching OpenAI model latency is UNCONFIRMED until spikes S-L1 and S-E1 ([architecture](../architecture.md) part 6). Guard rule (D6): a guard whose p95 adds > 150 ms to the critical path moves to async-after-first-sentence or is dropped.
 
+Two open risks of v3.1 ([10](10-open-questions.md)):
+- Full answer p95 < 8 s is at risk with about 800 output tokens: about 124 tok/s is needed (ESTIMATE: 800 / (8 s - 1.57 s TTFT)). S-L1 measures it.
+- Luna rerank at 2 QPS sustained needs about 18k x 120 = 2.2M tokens/min (ESTIMATE). This is above the Build tier limit of 2,000,000 TPM (https://platform.openai.com/docs/models/gpt-6-luna, read 2026-12-24). Fewer candidates or a higher tier fixes it. Which tier the account has stays UNCONFIRMED (S-L1).
+
 ### 2.2 Availability
 
 | Profile | Target | Basis |
@@ -74,6 +78,6 @@ Reconciliation job and quarantine UI are out of v3 (decision-v3 section 2: ADR-0
 |---|---|---|
 | Golden set | 400 items in >= 80 clusters, <= 5 items per cluster; 150 human-verified spans; 150 judge labels; ~10-11 h human labelling | the frame wins over ADR-037's ~250; ADR-037's 40-cluster floor (200 items) is superseded |
 | Confirmatory arms | A0 dense, A1 +hybrid/RRF, A2 = A1 + luna rerank, A3 = A2 + contextual prefix by luna; Holm m=3 | primary metric deterministic evidence-span recall@10; exploratory: rerank off / 15 / 30, Ollama as answer model, `AGENTIC_FOLLOWUP`, and the ADR-037 arms that do not need Voyage (the Voyage arms are removed) |
-| Judge audit | cross-vendor (non-OpenAI judge) on public + synthetic items; informational on ~50 items; a local Ollama model is the $0 candidate (quality UNCONFIRMED), skipped if not usable | boss ruling 1, R3, D32 |
+| Judge audit | cross-vendor on public + synthetic items; informational on ~50 items. The vendor of the cross-vendor audit is open ([10](10-open-questions.md)). | R3 |
 | PR smoke | 40 fixtures, 0 live calls, <= 5 min | D17 |
 | PII and injection sets | guard sets per release in [13.5](13-evaluation-and-llmops.md#135-offline-and-online-evaluation); set sizes TBD (not in decision-v3) | injection ASR and PII sets measured by the harness (12.7) |

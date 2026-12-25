@@ -33,7 +33,7 @@ flowchart LR
     fa -->|"verify ID tokens (JWKS)"| cog
     fa -->|"Kong /llm routes"| oai
     fa -.->|"local compose only"| oll
-    fa -->|"traces, scores, datasets"| lf
+    fa -->|"traces, scores, datasets (api); generations (Kong)"| lf
     fa -->|"HTTPS fetch, throttled"| ecfr
     fa --> sec
     fa --> eur
