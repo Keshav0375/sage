@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E7-T4"]
-arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "deep-dive/03-system-context-and-boundaries.md#3-system-context-and-boundaries-v3-aws", "deep-dive/11-tech-stack.md#115-compute-network-iac-delivery", "decision-logs.md#adr-040"]
+arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "deep-dive/03-system-context-and-boundaries.md#3-system-context-and-boundaries-v3-aws", "deep-dive/11-tech-stack.md#115-compute-network-iac-delivery", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/04-components-and-responsibilities.md#47-ecs-run-task-jobs-api-image-d18", "decision-logs.md#adr-040-aws-target-platform-on-the-free-plan"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":367,"id":7043446364,"node_id":"I_kwDOSfd6OM8AAAABo9J2XA","url":"https://github.com/Keshav0375/FinAdvisor/issues/367"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Create the per-env `core` stack: network, single-AZ RDS PG17, env buckets, Cognito pool, SSM parameters, ECS cluster, task definitions for run-tasks, Glue and Athena.
@@ -23,8 +23,14 @@ Build `terraform/core/` (state key `envs/<env_id>/core.tfstate`, tags `project=f
 2. RDS PostgreSQL 17.12 `db.t4g.micro`, single-AZ, private subnets, `backup_retention_period=0`, `skip_final_snapshot=true`, `delete_automated_backups=true`, `deletion_protection=false`, storage encrypted, no public access, no Proxy, no log exports. Parameter group enabling `rds.force_ssl=1`; if the free plan rejects it, document the `sslmode=require` client fallback in the PR (8.3 UNCONFIRMED). pgvector floor is >= 0.8.1 (confirm available version in us-east-1 at apply and record it).
 3. Env S3 buckets (bronze, silver, quarantine, events, SPA is `edge`), Block Public Access, TLS-deny.
 4. Cognito user pool (admin-created users, immutable `custom:tenant_id` and `custom:role`, no app client; the client is `edge`).
-5. SSM SecureString parameters (Anthropic, Voyage, Langfuse keys, DB passwords per role, CloudFront secret header) created from `TF_VAR`s fed by GitHub environment secrets; AWS-managed key.
-6. ECS cluster, CloudWatch log groups `/fa/<env_id>/*`, task execution role and task roles per 8.3, task definitions for the api-image run-tasks (migrate, ingest, drills), task SG, Glue database and Athena workgroup.
+5. SSM SecureString parameters created from `TF_VAR`s fed by GitHub environment secrets, AWS-managed key: the OpenAI key, the Kong consumer key `KONG_LLM_API_KEY`, the Langfuse public and secret keys, the DB password per role and the CloudFront secret header.
+6. ECS cluster, CloudWatch log groups `/fa/<env_id>/*`, task execution role and task roles per 8.3, task definitions for the run-tasks, task SG, Glue database and Athena workgroup. Images are variables (`fa-api` and `fa-kong` in ECR at the git sha).
+7. Run-task definitions (14.4, 06.6):
+   - `ingest` and `eval-probe`: two containers. `kong` (`fa-kong` image, sidecar, `essential=false`, container health check `kong health`) and the job, named after the task (`essential=true`, `dependsOn` `kong` `HEALTHY`).
+   - `migrate` and the drills: the job container only, no sidecar.
+   - `kong` `secrets`: `OPENAI_API_KEY`, `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`. Environment: `LANGFUSE_HOST`, `KONG_OFFLINE_ROUTE_ENABLED=false`, `OLLAMA_ENABLED=false`.
+   - `ingest` and `eval-probe` job: `secrets` `KONG_LLM_API_KEY` (same SSM parameter as `kong`), the Langfuse keys and its DB password; environment `KONG_LLM_BASE_URL=http://localhost:8000/llm`. Never `OPENAI_API_KEY`.
+   - Build parameter ARNs from names, so `container_definitions` is known in the plan JSON.
 Outputs are the interface for E7-T6 and the workflows (`core-outputs.json`).
 
 Out of scope: the service, ALB, CloudFront, Cognito app client (E7-T6, T7), application schema (E1 and E4 via `40-migrate-seed`).
@@ -35,5 +41,7 @@ From E1: open question: migration 0003 creates the roles, so on RDS the first mi
 - [ ] Given `terraform validate`, tflint and checkov, then they pass; checkov skips are listed with a reason in the PR.
 - [ ] Given the plan JSON, then no `aws_nat_gateway`, no Secrets Manager secret and no customer-managed KMS key exists, and every taggable resource has `project`, `env` and `stack` (`tests/infra/test_core_plan.py::test_no_paid_extras`, `::test_tags_everywhere`).
 - [ ] Given the plan, then the RDS instance has class `db.t4g.micro`, engine version `17.12`, `multi_az=false`, `backup_retention_period=0`, `publicly_accessible=false` and its SG ingress source is the task SG only (`test_core_plan.py::test_rds_shape`).
+- [ ] Given the plan JSON, then the `ingest` and `eval-probe` task definitions each have exactly two containers: `kong` with `essential=false` and a health check, and the job with `essential=true` and `dependsOn` `kong` `HEALTHY`; the `migrate` and drill definitions have no `kong` container (`tests/infra/test_core_plan.py::test_runtask_sidecar_shape`).
+- [ ] Given the plan JSON, then `OPENAI_API_KEY` appears only in `kong` containers, each `kong` container has the four `secrets` of item 7 with `KONG_OFFLINE_ROUTE_ENABLED=false` and `OLLAMA_ENABLED=false`, and each sidecar's job has `KONG_LLM_API_KEY` from the same parameter and `KONG_LLM_BASE_URL=http://localhost:8000/llm` (`test_core_plan.py::test_runtask_secret_split`).
 - [ ] Given a real apply in a scratch env, then `psql ... -c "CREATE EXTENSION vector; SELECT extversion FROM pg_extension WHERE extname='vector'"` returns a version >= 0.8.1 and the value is recorded in the PR.
 - [ ] Given `terraform destroy` of the scratch env, then the tagging API returns no resource with that `env` (output pasted).

@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E4-T1", "E4-T3"]
-arch_refs: ["deep-dive/05-data-model-and-storage.md#55-s3-layers-and-warehouse-d11-d14", "deep-dive/05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28", "deep-dive/05-data-model-and-storage.md#58-config-keys-names-proposed", "deep-dive/05-data-model-and-storage.md#59-failure-modes", "decision-logs.md#adr-046"]
+arch_refs: ["deep-dive/05-data-model-and-storage.md#55-s3-layers-and-warehouse-d11-d14", "deep-dive/05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28", "deep-dive/05-data-model-and-storage.md#58-config-keys-names-proposed", "deep-dive/05-data-model-and-storage.md#59-failure-modes", "decision-logs.md#adr-046-data-platform-outbox-s3-layers-athena-dbt"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":402,"id":7043481204,"node_id":"I_kwDOSfd6OM8AAAABo9L-dA","url":"https://github.com/Keshav0375/FinAdvisor/issues/402"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 A dbt-athena project builds three gold models from `silver/` and `events/`, with dbt tests as the data contracts and a 1 GB workgroup scan cap.

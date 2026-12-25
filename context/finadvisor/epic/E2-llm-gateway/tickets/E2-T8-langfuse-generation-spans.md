@@ -1,35 +1,59 @@
 ---
 key: "E2-T8"
-title: "Langfuse generation spans from the gateway, capture off on sensitive spans"
+title: "Add the langfuse-tracer Kong plugin for one generation per model call"
 epic: "E2"
 repo: "FinAdvisor"
-size: "S"
+size: "M"
 status: "todo"
-depends_on: ["E2-T2", "E0-T8"]
-arch_refs: ["deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "deep-dive/12-ai-system.md#1212-failure-modes-summary-per-stage-table-in-122", "deep-dive/12-ai-system.md#121-components-and-interfaces", "decision-logs.md#adr-051"]
+depends_on: ["E2-T10", "E2-T3"]
+arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/09-observability.md#91-tracing", "deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":378,"id":7043458344,"node_id":"I_kwDOSfd6OM8AAAABo9KlKA","url":"https://github.com/Keshav0375/FinAdvisor/issues/378"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
-Emit one Langfuse generation span per gateway call through the E0-T8 wrapper, with input and output capture off for sensitive spans and tracing never able to block or fail a request.
+A custom Kong plugin sends one Langfuse generation for every `/llm/*` call, without any text, and the gateway sends the `X-FA-*` headers the plugin reads and removes.
 
 ## Description
-Why: 12.12 "Langfuse down or over unit cap: request unaffected (tracing never blocks)"; 9.3 sets a 50k units/month Hobby cap with a wrapper-side counter and sampler (E8-T5 owns the counter; this ticket only calls the wrapper). E0-T8 provides the SDK 5.3.0 wrapper with `mask_otel_spans` and capture-off.
+Arch (ADR-054): "one Langfuse generation per `/llm/*` call ... never prompt, passage or answer text ... a Langfuse failure never delays or fails a model call ... The api keeps the Langfuse SDK for pipeline spans and scores and emits no generation spans. `llm_ledger` in Postgres stays the spend truth." Paths are relative to the FinAdvisor repo. Read `docs/spikes/S-K1.md` first (custom plugin loading, reading `usage` in `body_filter`); where it differs from this ticket on Kong behaviour, the spike wins.
 
-Build `backend/src/llm_gateway/tracing.py` and call it from `gateway.py`:
-- One generation per provider call: name `llm.answer` (or `llm.degrade`), model, `prompt_version`, `request_id`, `tenant_id`, usage (tokens in/out, cache read/write), cost from T3 (when T3 is merged, else omitted), `degraded` flag, stop reason, time to first token.
-- The answer prompt carries retrieved firm text and the user question, so the answer span is a sensitive span: capture of input and output is off by default (metadata and usage only). A config flag `LANGFUSE_CAPTURE_SENSITIVE=false` is the only way to turn it on and is refused when the tenant `kind` is `firm` (ASSUMPTION: field arrives with E1-T2; until then the flag is refused outright in env).
-- All tracing calls run fire-and-forget with a timeout of 100 ms budget on the request path; any exception or wrapper-disabled state is swallowed with a debug log `tracing_dropped`. When the wrapper reports the unit cap (`langfuse_cap`), the call becomes a no-op.
+**Plugin** (new `kong/plugins/langfuse-tracer/handler.lua`, `schema.lua`)
+| Phase | Rule (06 6.5 contract) |
+|---|---|
+| `access` | read `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash`, keep them in `kong.ctx.plugin`, remove them before upstream; read `traceparent` |
+| `body_filter` | never change the bytes; note the time of the first chunk; streams: buffer by SSE line and take the `usage` object; other replies: take `usage` from the JSON body |
+| `log` | put one record in a bounded `kong.tools.queue` (default queue limits of Kong); the handler exports batches as OTLP HTTP/JSON, generation name `llm.<route>` (degrade calls show apart) |
+- Export: `POST {LANGFUSE_HOST}/api/public/otel/v1/traces`, Basic auth with the public and secret key. Use the attribute names in https://langfuse.com/integrations/native/opentelemetry (check them there) so the span is a generation.
+- Fields: route, model, prompt / cached / completion tokens, cost, latency, time to first chunk, HTTP status, `prompt_version`, `request_id`, hashed tenant. A missing value is omitted, never guessed. Cost = (prompt - cached) x in + cached x cached-in + completion x out, per million.
+- Trace: with a valid `traceparent`, use its trace id and parent span id; else make new ids.
+- No request or response text enters the record, the queue or a log line.
+- Failure: queue full = drop and count (`langfuse_drop` log); export errors are logged without body and never touch the call. Keys or host unset or placeholder: no export, headers still removed.
+- Schema: `route`, `model`, `price_in`, `price_cached_in`, `price_out`, `langfuse_host`, `public_key`, `secret_key` (keys `referenceable`, from the Kong `env` vault).
+- Set `Accept-Encoding: identity` upstream so the body can be read (ASSUMPTION).
 
-Out of scope: the unit counter and sampler (E8-T5), traces for other stages, prompt mirror (E5), OTel/X-Ray (E8).
+**Image and config** (from E2-T10)
+- `kong/Dockerfile`: copy the plugin into the Lua plugin path; `KONG_PLUGINS=bundled,langfuse-tracer`; image stays `USER kong`.
+- `kong/kong.yml.tmpl`: enable it on all six `/llm/*` routes (also the optional ones); `tests/kong/test_render.py` now expects five plugins per route. Prices $/1M in / cached / out (12.3): terra 1.00 / 0.05 / 5.00; luna 0.10 / 0.01 / 0.50; sol 2.00 / 0.10 / 10.00; embeddings 0.02 in; local 0. They duplicate the ledger price table; the ledger wins.
+- `kong/entrypoint.sh`: refuse a `LANGFUSE_HOST` with userinfo, and a non-https one unless `OPENAI_UPSTREAM_URL` is set (test mode only, never in AWS).
+- `docker-compose.yml` `kong` service: pass `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`; keep `tests/test_settings.py`'s kong-key set and `.env.example` in step.
 
-From E1: `LANGFUSE_HOST` (`backend/src/config.py`) has no https or userinfo check.
+**Gateway headers** (`backend/src/llm_gateway/transport.py`, `gateway.py`; same PR as the plugin, so the provider never receives them)
+- Every Kong request carries `X-FA-Request-Id`, `X-FA-Tenant-Hash` = `user_hash(str(tenant_id))` from `src.observability.tracing`, and for answer and degrade calls `X-FA-Prompt-Version`. `KongTransport.stream` and `post_json` take optional keywords `tenant_id` and `prompt_version` beside E2-T3's `request_id`; `gateway.py` passes them from `GatewayRequest`; otherwise `request_id` and `tenant_id` come from the structlog context. Absent values send no header.
+- Send `traceparent` when the structlog context holds `traceparent` (no `GatewayRequest` change; E8-T2 binds it).
+- The api emits no generation spans.
+
+**`LANGFUSE_HOST` check** (open row 10.3, owned here)
+- In `backend/src/config.py`, when `LANGFUSE_ENABLED=true`, apply the `_url_safe` rule to `LANGFUSE_HOST` (https, or http on localhost; no userinfo). Do not check it when disabled: `.env.example` holds a placeholder. In `tests/test_settings.py` change the `http://langfuse.test.invalid` host to https.
+
+**Tests** (new `tests/kong/stub_langfuse.py`, `tests/kong/check_langfuse_tracer.sh`): build the image and run it with E2-T10's `tests/kong/stub_openai.py` and `docker-compose.stub.yml` (extend them: record headers, send `usage`, add the Langfuse stub) and the stub Langfuse (records OTLP bodies; can be set to fail or hang). Add the script to E2-T10's CI job `kong-config`, after `check_kong.sh`, with no real key; add the command to `tests/ci/test_ci_workflow.py`.
+
+Out of scope: unit counter, sampler and how the Hobby cap stops the export (TBD; E8-T5), api pipeline spans and X-Ray (E8), prompt mirror (E5).
 
 ## Acceptance criteria
-- [ ] Given the T3 cited-answer cassette and a fake Langfuse client, when a stream completes, then exactly one generation is recorded with model, `prompt_version`, token usage and `request_id`, and its input and output fields are empty (`backend/tests/llm_gateway/test_tracing.py::test_one_generation_capture_off`).
-- [ ] Given the fake client raises on every call, when a stream runs, then all answer events still arrive and the total added latency is < 100 ms (`test_tracing.py::test_tracing_failure_does_not_affect_request`).
-- [ ] Given a 529-then-Haiku run, then two generations exist, the second named `llm.degrade` with `degraded=true` (`test_tracing.py::test_degrade_generation`).
-- [ ] Given `LANGFUSE_CAPTURE_SENSITIVE=true` in an env config, then startup fails with a clear error (`test_tracing.py::test_capture_flag_refused`).
-- [ ] Given the wrapper in the `langfuse_cap` state, then no client call is made (`test_tracing.py::test_cap_is_noop`).
+- [ ] `bash tests/kong/check_langfuse_tracer.sh`: one streamed call gives exactly one generation at the stub with route, model, the three token counts, the cost from the route prices, latency, time to first chunk, status, `prompt_version`, `request_id`, tenant hash and the trace id of the sent `traceparent`; an embeddings call gives one more.
+- [ ] Same script: the stub OpenAI saw no `X-FA-*` header, also on a route with the keys unset; the client bytes equal the stub's bytes.
+- [ ] Same script: with a marker string in the prompt and in the reply, the marker is in no OTLP body and no Kong log line.
+- [ ] Same script: with the stub Langfuse returning 500, hanging, or unreachable, the model call returns the same bytes and status without added wait.
+- [ ] Given `LANGFUSE_ENABLED=true` and a host `http://langfuse.example.com` or `https://u:p@host`, boot fails naming `LANGFUSE_HOST`; disabled with `REPLACE_ME` boots (`backend/tests/test_settings.py::test_langfuse_host_checked_when_enabled`).
+- [ ] Given a capturing transport, then stream and `post_json` requests carry the headers above (`backend/tests/llm_gateway/test_trace_headers.py`); `git grep -nE "as_type=.generation" -- backend/src` prints nothing.

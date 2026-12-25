@@ -6,21 +6,21 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: ["E1-T3"]
-arch_refs: ["deep-dive/05-data-model-and-storage.md#57-tenancy-overlay-d10-d27", "deep-dive/05-data-model-and-storage.md#53-tables", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "decision-logs.md#adr-046"]
+arch_refs: ["deep-dive/05-data-model-and-storage.md#57-tenancy-overlay-d10-d27", "deep-dive/05-data-model-and-storage.md#53-tables", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "decision-logs.md#adr-046-data-platform-outbox-s3-layers-athena-dbt"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":394,"id":7043473719,"node_id":"I_kwDOSfd6OM8AAAABo9LhNw","url":"https://github.com/Keshav0375/FinAdvisor/issues/394"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Generate and seed three synthetic firms, each with an internal manual, fee schedule and product shelf carrying tier, jurisdiction and per-firm honeytoken strings, so a cross-tenant leak is testable.
 
 ## Description
-Why: "Three synthetic firms, each a generated internal manual, fee schedule and product shelf (Opus batch, synthetic). `tier` 1 public / 2 firm / 3 restricted; `jurisdiction` US / EU / UK; public documents sit under tenant `public`, readable by every tenant; honeytoken strings per firm make leak = 0 testable. Seed: 3 firms, the dedicated `eval` tenant, 9 Cognito users" (05 5.7). No real client data (plan.md section 8).
+Why: "Three synthetic firms, each a generated internal manual, fee schedule and product shelf (generated offline, synthetic; ASSUMPTION: with the offline model `gpt-6.2-sol` at the standard rate, no Batch). `tier` 1 public / 2 firm / 3 restricted; `jurisdiction` US / EU / UK; public documents sit under tenant `public`, readable by every tenant; honeytoken strings per firm make leak = 0 testable. Seed: 3 firms, the dedicated `eval` tenant, 9 Cognito users" (05 5.7). No real client data (plan.md section 8).
 
-Build `backend/src/ingest/synthetic_firms.py` and `corpus/synthetic/`: (1) a generator script using the Anthropic Batch API (Opus) that writes each firm's three documents to committed files, with a unique honeytoken string per firm (for example `HT-<firm>-<random>`) planted in tier 2 and tier 3 text, then the files are committed (the generator is not run at ingest); (2) ingest through the T3 pipeline into each firm's tenant with `tier_required` 1/2/3 and `jurisdiction`; (3) the seed fragment that adds the 3 firm `tenants` rows and the 9 `users` (tier and jurisdictions) in the `migrate` run-task as `fa_owner`; the eval tenant and its documents are not seeded here beyond what E1-T3 needs. Export `HONEYTOKENS: dict[firm_slug, str]` for E5 and E6 leak tests.
+Build `backend/src/ingest/synthetic_firms.py` and `corpus/synthetic/`: (1) a generator script that calls `gpt-6.2-sol` (effort `low`) through `/llm/offline` on the local Kong (`KONG_OFFLINE_ROUTE_ENABLED=true`; standard rate, no Batch API; never inside AWS) and writes each firm's three documents to committed files, with a unique honeytoken string per firm (for example `HT-<firm>-<random>`) planted in tier 2 and tier 3 text, then the files are committed (the generator is not run at ingest); (2) ingest through the T3 pipeline into each firm's tenant with `tier_required` 1/2/3 and `jurisdiction`; (3) the seed fragment that adds the 3 firm `tenants` rows and the 9 `users` (tier and jurisdictions) in the `migrate` run-task as `fa_owner`; the eval tenant and its documents are not seeded here beyond what E1-T3 needs. Export `HONEYTOKENS: dict[firm_slug, str]` for E5 and E6 leak tests.
 
-If the Batch API is unavailable, a deterministic template generator produces the same files (ASSUMPTION; mark them `synthetic`).
+If no OpenAI key is available, a deterministic template generator produces the same files (ASSUMPTION; mark them `synthetic`).
 
 Out of scope: Cognito user creation (E7), leak-matrix SQL (E1-T3), eval golden set (E5).
 
@@ -31,3 +31,4 @@ From E1: open question: the seed runs as `fa_owner`, FORCE RLS binds it, and `fa
 - [ ] Given the honeytokens, then each appears in exactly one firm's documents and in no public document (`test_synthetic_firms.py::test_honeytokens_unique_to_firm`).
 - [ ] Given a seeded DB, when querying as tenant A with `app.tenant_id` = A, then no chunk containing firm B's honeytoken is visible (`backend/tests/integration/test_synthetic_leak.py::test_no_cross_tenant_honeytoken`).
 - [ ] Given the seed, then 3 firm tenants and 9 users exist with tier 1..3 and jurisdictions subsets of US, EU, UK (`test_synthetic_firms.py::test_seed_users`).
+- [ ] Given a stub upstream, when the generator runs, then every model call goes to `/llm/offline` with model `gpt-6.2-sol`, and `ingest run` makes no call to that route (`test_synthetic_firms.py::test_generator_uses_offline_route`).

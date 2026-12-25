@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: []
-arch_refs: ["deep-dive/05-data-model-and-storage.md#55-s3-layers-and-warehouse-d11-d14", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047", "decision-logs.md#adr-046", "decision-logs.md#adr-047"]
+arch_refs: ["deep-dive/05-data-model-and-storage.md#55-s3-layers-and-warehouse-d11-d14", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047", "decision-logs.md#adr-046-data-platform-outbox-s3-layers-athena-dbt", "decision-logs.md#adr-047-erasure-lighter-variant"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":393,"id":7043472738,"node_id":"I_kwDOSfd6OM8AAAABo9LdYg","url":"https://github.com/Keshav0375/FinAdvisor/issues/393"}
 branch: null
 pr: null
-updated: "2026-12-20"
+updated: "2026-12-25"
 ---
 ## Summary
 A measured, committed result says whether Athena + dbt-athena over plain Parquet can rebuild gold after a partition rewrite and prove the erased id is gone, within the 1 GB scan cap.

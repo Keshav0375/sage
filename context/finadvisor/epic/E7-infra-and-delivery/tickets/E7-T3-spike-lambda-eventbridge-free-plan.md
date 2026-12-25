@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: []
-arch_refs: ["deep-dive/14-delivery-workflows.md#147-ttl-and-spend-guard-d24-d25", "deep-dive/14-delivery-workflows.md#1411-open-unconfirmed-for-architecture-section-6", "deep-dive/10-open-questions.md#101-phase-0-spikes", "decision-logs.md#adr-052"]
+arch_refs: ["deep-dive/14-delivery-workflows.md#147-ttl-and-spend-guard-d24-d25", "deep-dive/14-delivery-workflows.md#1411-open-unconfirmed-for-architecture-section-6", "deep-dive/10-open-questions.md#101-phase-0-spikes", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":365,"id":7043444436,"node_id":"I_kwDOSfd6OM8AAAABo9Ju1A","url":"https://github.com/Keshav0375/FinAdvisor/issues/365"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Check that a scheduled Lambda can be created and invoked on the free plan, and record whether the layer-2 TTL reaper is built.

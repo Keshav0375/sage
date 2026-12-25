@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E5-T3", "E5-T4"]
-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#132-golden-set-d15-d16", "decision-logs.md#adr-050"]
+arch_refs: ["deep-dive/13-evaluation-and-llmops.md#132-golden-set-d15-d16", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":411,"id":7043489810,"node_id":"I_kwDOSfd6OM8AAAABo9MgEg","url":"https://github.com/Keshav0375/FinAdvisor/issues/411"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Keshav verifies the evidence spans of 150 core items with the E5-T4 CLI and the verified golden set is merged to `eval/golden/`.

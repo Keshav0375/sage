@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E3-T6", "E1-T12"]
-arch_refs: ["deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-behind-kong-same-origin-as-the-spa-through-cloudfront", "deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "decision-logs.md#adr-042"]
+arch_refs: ["deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-behind-kong-same-origin-as-the-spa-through-cloudfront", "deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "decision-logs.md#adr-042-identity-cognito-one-pool-with-tenant-claim"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":433,"id":7043512472,"node_id":"I_kwDOSfd6OM8AAAABo9N4mA","url":"https://github.com/Keshav0375/FinAdvisor/issues/433"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 The SPA signs users in through Cognito managed login with Authorization-code + PKCE, keeps tokens only in memory, and attaches the ID token to every `/v1` call.

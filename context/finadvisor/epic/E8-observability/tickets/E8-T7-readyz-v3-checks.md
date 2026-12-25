@@ -6,21 +6,23 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: ["E1-T3","E1-T4","E1-T5"]
-arch_refs: ["deep-dive/09-observability.md#96-health", "deep-dive/09-observability.md#910-done-checks", "decision-logs.md#adr-051"]
+arch_refs: ["deep-dive/09-observability.md#96-health", "deep-dive/09-observability.md#910-done-checks", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "deep-dive/10-open-questions.md#102-unverified-facts-carried-from-proposal-b-unconfirmed"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":432,"id":7043510067,"node_id":"I_kwDOSfd6OM8AAAABo9NvMw","url":"https://github.com/Keshav0375/FinAdvisor/issues/432"}
 branch: null
 pr: null
-updated: "2026-12-20"
+updated: "2026-12-25"
 ---
 ## Summary
-Make `/readyz` assert the v3 dependencies and leave `/healthz` as plain liveness for the ALB.
+Make `/readyz` assert the v3 dependencies (9.6) and leave `/healthz` as plain liveness for the ALB.
 
 ## Description
-Why: "`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, Voyage and Anthropic keys present, verifier initialised, JWKS loaded). ALB health check uses `/healthz`; `80-smoke` in `env-up` calls `/readyz` through CloudFront." (9.6).
+Why: "`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded). No provider key check (the `api` has none) and no live model call. ALB health check uses `/healthz`" (9.6).
+
+Nothing calls `/healthz` or `/readyz` through CloudFront and no CloudFront behaviour is added for them: `/readyz` is read inside the env by the ECS container health check of `api` (E7-T6), and `80-smoke` reads the ALB target health and calls a `/v1/*` route (E7-T11).
 
 Extend the kept `backend/src/api/probes.py` (E0-T5; `backend/src/api/health.py` was a v2 file and no longer exists). It already has `/healthz` (liveness, no DB), `/readyz` with the `db` and `models` checks, the `ReadinessCache` (TTL `READINESS_CACHE_TTL_S`, default 5 s) and the response shape `{"status":"ready"|"not_ready","checks":{name:"ok"|"fail"}}` with status 200/503. Keep that shape and the two existing checks (ASSUMPTION: the kept probe contract and `tests/compose/check_compose.sh` win over the `{"ok":true}` shape in the original wording); add these checks to the same `probe()` dict:
 1. `/healthz`: unchanged, returns 200 without touching the DB.
-2. `/readyz` new checks, named `rls_forced`, `roles`, `pgvector`, `anthropic_key`, `voyage_key`, `verifier`, `jwks` (503 body lists check names only, no secrets, no values): (a) the existing DB `SELECT 1`; (b) `roles`: the app roles from E1-T3 have the expected flags (`NOBYPASSRLS`, not superuser); `rls_forced`: every tenant table has `relrowsecurity` and `relforcerowsecurity` true; (c) `pgvector`: `SELECT extversion FROM pg_extension WHERE extname='vector'` >= 0.8; (d) `anthropic_key` and `voyage_key`: `Settings.anthropic_api_key` and `Settings.voyage_api_key` (added by E1-T5) non-empty (presence only, no call); (e) `verifier`: verifier initialised flag set by E6; (f) `jwks`: JWKS cache loaded (E1-T4 flag). Checks that depend on later tickets read a registry flag and report failed until registered.
+2. `/readyz` new checks, named `rls_forced`, `roles`, `pgvector`, `kong_llm_api_key`, `verifier`, `jwks` (503 body lists check names only, no secrets, no values): (a) the existing DB `SELECT 1`; (b) `roles`: the app roles from E1-T3 have the expected flags (`NOBYPASSRLS`, not superuser); `rls_forced`: every tenant table has `relrowsecurity` and `relforcerowsecurity` true; (c) `pgvector`: `SELECT extversion FROM pg_extension WHERE extname='vector'` >= 0.8; (d) `kong_llm_api_key`: `Settings.kong_llm_api_key` (`KONG_LLM_API_KEY`, added in E2) non-empty (presence only, no call to Kong or a provider); (e) `verifier`: verifier initialised flag set by E6; (f) `jwks`: JWKS cache loaded (E1-T4 flag). Checks that depend on later tickets read a registry flag and report failed until registered.
 3. Reuse the kept `ReadinessCache` (5 s); do not add a second cache.
 
 Out of scope: ALB target group config and smoke job (E7), the verifier and JWKS code (E6, E1).
@@ -28,6 +30,7 @@ Out of scope: ALB target group config and smoke job (E7), the verifier and JWKS 
 ## Acceptance criteria
 - [ ] Given a DB where one tenant table lacks FORCE RLS, when `/readyz` is called, then 503 and the body names `rls_forced` without table contents (`backend/tests/api/test_readyz.py::test_force_rls_asserted`, Postgres container).
 - [ ] Given pgvector 0.7.4 (stubbed), then 503 naming `pgvector`; given 0.8.0 it passes that check (`test_readyz.py::test_pgvector_min`).
-- [ ] Given `ANTHROPIC_API_KEY` unset, then 503 naming `anthropic_key`; the response body never contains key values (`test_readyz.py::test_keys_presence_only`).
-- [ ] Given all checks pass, then 200 with every check `ok` (`db`, `models` and the seven new names); `/healthz` returns 200 even when the DB is down (`test_readyz.py::test_healthz_independent`).
+- [ ] Given an empty `KONG_LLM_API_KEY`, then 503 naming `kong_llm_api_key`; the response body never contains key values (`test_readyz.py::test_keys_presence_only`).
+- [ ] Given no `OPENAI_API_KEY` and an HTTP transport that raises on any outbound call, then `/readyz` still returns 200 with every check `ok` (`test_readyz.py::test_no_provider_call`).
+- [ ] Given all checks pass, then 200 with every check `ok` (`db`, `models` and the six new names); `/healthz` returns 200 even when the DB is down (`test_readyz.py::test_healthz_independent`).
 - [ ] Given two calls within 5 s, then the DB check runs once (`test_readyz.py::test_result_cached`), and the kept `backend/tests/test_probes.py` and `test_probes_integration.py` still pass (the new checks are stubbed ok in them).

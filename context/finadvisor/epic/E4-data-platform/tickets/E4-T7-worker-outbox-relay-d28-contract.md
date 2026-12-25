@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E4-T3"]
-arch_refs: ["deep-dive/06-interfaces-and-contracts.md#64-outbox-event-contract-d28-kafka-is-a-later-lane-adr-046", "deep-dive/05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28", "deep-dive/05-data-model-and-storage.md#58-config-keys-names-proposed", "deep-dive/09-observability.md#94-alarms-and-slos", "decision-logs.md#adr-046"]
+arch_refs: ["deep-dive/06-interfaces-and-contracts.md#64-outbox-event-contract-d28-kafka-is-a-later-lane-adr-046", "deep-dive/05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28", "deep-dive/05-data-model-and-storage.md#58-config-keys-names-proposed", "deep-dive/09-observability.md#94-alarms-and-slos", "decision-logs.md#adr-046-data-platform-outbox-s3-layers-athena-dbt"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":400,"id":7043479385,"node_id":"I_kwDOSfd6OM8AAAABo9L3WQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/400"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 The `worker` container polls the `outbox` with `FOR UPDATE SKIP LOCKED` and writes ordered, idempotent, schema-valid event batches to S3 `events/dt=<date>/`.

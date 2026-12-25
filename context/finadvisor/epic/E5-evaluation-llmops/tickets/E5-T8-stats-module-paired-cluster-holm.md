@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E5-T2"]
-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#134-arm-set-and-ladder", "deep-dive/13-evaluation-and-llmops.md#1310-done-checks", "deep-dive/13-evaluation-and-llmops.md#133-judge-gate-r2", "decision-logs.md#adr-050"]
+arch_refs: ["deep-dive/13-evaluation-and-llmops.md#134-arm-set-and-ladder", "deep-dive/13-evaluation-and-llmops.md#1310-done-checks", "deep-dive/13-evaluation-and-llmops.md#133-judge-gate-r2", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":414,"id":7043492708,"node_id":"I_kwDOSfd6OM8AAAABo9MrZA","url":"https://github.com/Keshav0375/FinAdvisor/issues/414"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Implement paired cluster-level tests, Holm correction, Wilson CI, Lee correction and the sample-size formula, checked against the published numbers.

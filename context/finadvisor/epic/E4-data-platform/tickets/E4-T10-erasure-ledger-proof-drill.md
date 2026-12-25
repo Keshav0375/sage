@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E4-T9", "E1-T3", "E7-T5"]
-arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#516-failure-modes-and-done-checks", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "deep-dive/05-data-model-and-storage.md#55-s3-layers-and-warehouse-d11-d14", "deep-dive/06-interfaces-and-contracts.md#69-erasure-and-cell-directory", "decision-logs.md#adr-047"]
+arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#516-failure-modes-and-done-checks", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "deep-dive/05-data-model-and-storage.md#55-s3-layers-and-warehouse-d11-d14", "deep-dive/06-interfaces-and-contracts.md#69-erasure-and-cell-directory", "decision-logs.md#adr-047-erasure-lighter-variant"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":403,"id":7043482131,"node_id":"I_kwDOSfd6OM8AAAABo9MCEw","url":"https://github.com/Keshav0375/FinAdvisor/issues/403"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 `erase_subject()` plus an S3 and warehouse erase and an `erasure_proof` row prove a document is gone from every store: 0 rows and no S3 key holds the id.
@@ -24,7 +24,7 @@ The workflow `erasure-drill` lives in E7-T13; this ticket supplies the CLI it ca
 
 Out of scope: signed receipts, canary drill, reconciliation, HTTP deletion API, Langfuse trace delete.
 
-From E1: (a) open question: `fa_worker` has only INSERT on `erasure_ledger` (migration 0003), and the write guard reads it; does this ticket's migration grant SELECT? (b) The code has no delete for the S3 embedding cache (`S3EmbeddingCache` in `src/retrieval/embeddings.py` has only get and put; objects are `embeddings/<sha256 of text>:<model>` in `PERSIST_BUCKET`), so step 5 must add it.
+From E1: (a) open question: `fa_worker` has only INSERT on `erasure_ledger` (migration 0003), and the write guard reads it; does this ticket's migration grant SELECT? (b) The code has no delete for the S3 embedding cache (`S3EmbeddingCache` in `src/retrieval/embeddings.py` has only get and put; objects are under `embeddings/` in `PERSIST_BUCKET`, keyed by `sha256(chunk)+model+dim` once E2-T11 is in), so step 5 must add it.
 
 ## Acceptance criteria
 - [ ] Given an ingested S2 document, when erase runs, then rows are 0 in `chunks`, `document_versions`, `documents`, `quarantine_items`, `answer_cache` and no S3 key or object version under `bronze/`, `silver/`, `quarantine/`, `events/` and the persist caches contains the id; one `erasure_proof` row exists (`backend/tests/integration/test_erasure.py::test_probe_zero_everywhere`).

@@ -1,26 +1,33 @@
 ---
 key: "E5-T3"
-title: "Add golden schema, validator and golden-gen (Opus batch)"
+title: "Add golden schema, validator and golden-gen with gpt-6.2-sol through Kong"
 epic: "E5"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E4-T4", "E4-T5", "E4-T6", "E5-T2"]
-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#132-golden-set-d15-d16", "deep-dive/13-evaluation-and-llmops.md#1310-done-checks", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "decision-logs.md#adr-050", "decision-logs.md#adr-043"]
+arch_refs: ["deep-dive/13-evaluation-and-llmops.md#132-golden-set-d15-d16", "deep-dive/13-evaluation-and-llmops.md#1310-done-checks", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "decision-logs.md#adr-055-models-openai-with-ollama-for-local-use"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":408,"id":7043486833,"node_id":"I_kwDOSfd6OM8AAAABo9MUcQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/408"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
-Define the golden-item schema, a validator that enforces the set's shape, and the env-less `golden-gen` workflow that produces ~600 candidates through the Message Batches API.
+Define the golden-item schema, a validator that enforces the set's shape, and the env-less `golden-gen` workflow that produces ~600 candidates at the standard rate through the runner's own Kong, capped by a required `budget_usd` input, with the run's spend saved to a file.
 
 ## Description
 Implements 13.2 and the golden validator done-check (13.10).
 
 Schema (`eval/golden/schema.json`, JSONL items): `id`, `question`, `jurisdiction` (US/EU/UK), `cluster_id` (provision = CFR section, EU article/annex, UK SI provision, or one fund), `evidence_spans` (chunk/document ref + offsets) or `unanswerable: true`, `reference_answer`, `source` (S1-S5), `verified: bool`. Public-corpus and synthetic items only; private publisher items are dropped (R3).
 Validator `eval golden validate [path]` (`GOLDEN_PATH=eval/golden/`): >= 80 clusters, <= 5 items per cluster, >= 30 items per jurisdiction slice, every item has evidence spans or the unanswerable flag. Exit non-zero with the failing rule.
-`golden-gen` workflow (`.github/workflows/golden-gen.yml`, inputs `n_candidates` default 600, `batch` default true): Opus 5.5 generates candidates from the corpus with the S5 seed (batch per ADR-043 for the Opus batch path); Sonnet 5.5 closed-book x3 drops items answerable without evidence; Haiku 5.5 entailment filter; output `golden-candidates.jsonl` as workflow artifact. Unanswerable items (~15%, ASSUMPTION) attach to the nearest provision cluster. Honeytoken strings per firm are carried for leak probes. Spend counted against `budget_usd`.
+`golden-gen` workflow (`.github/workflows/golden-gen.yml`, inputs `n_candidates` default 600 and `budget_usd`, `required: true`, no default):
+- The runner starts the Kong container from `kong/` with `KONG_OFFLINE_ROUTE_ENABLED=true`. `OPENAI_API_KEY` comes from GitHub environment secrets and is given to the Kong container only; the job holds `KONG_LLM_API_KEY`. No direct provider call.
+- `gpt-6.2-sol` generates candidates from the corpus with the S5 seed (`/llm/offline`, effort `low`, standard rate); `gpt-6.1-terra` closed-book x3 (`/llm/answer`) drops items answerable without evidence; `gpt-6-luna` entailment filter (`/llm/aux`). Model ids come from config.
+- Output `golden-candidates.jsonl` as workflow artifact. Unanswerable items (~15%, ASSUMPTION) attach to the nearest provision cluster. Honeytoken strings per firm are carried for leak probes.
+- Budget: `BudgetGuard(limit_usd=budget_usd)` (E2-T6) is checked before each call against the run's own spend; at the limit the run aborts with a non-zero exit.
+
+Spend file (the runner has no database): `backend/src/llm_gateway/ledger_file.py` (name proposed), a ledger sink selected by `LLM_LEDGER_FILE` (name proposed). It writes one JSON line per model call in the row format of the E2-T6 export (reuse that serialiser; each row has a unique id). With this sink the gateway needs no database, so the $25 month stop is not checked here; `budget_usd` is the cap. The workflow's `if: always()` step uploads the file to `s3://$PERSIST_BUCKET/ledger/runner/<YYYY-MM>/<run_id>.jsonl`, also when the run aborts or fails. Upload only, no import (E8-T6 imports these files at env-up). The bucket and the OIDC role come from E7; while `PERSIST_BUCKET` is unset, the step keeps the file as a workflow artifact and logs a warning. That run's spend is outside the $25 stop until the artifact is uploaded by hand to `ledger/runner/<YYYY-MM>/<run_id>.jsonl`. A set `PERSIST_BUCKET` with a failed upload fails the job.
+
 Generation is a pure function of an injected LLM client so tests run with a stub.
 
 Out of scope: human verification (E5-T4/T5), the committed 400-item set itself (produced when the workflow is run and the verified PR merges).
@@ -30,6 +37,10 @@ From E1: the gate fit on the real golden set is a criterion of E5-T10, not of th
 ## Acceptance criteria
 - [ ] Given a fixture set of 400 items in 80 clusters, when `eval golden validate` runs, then exit 0 (`backend/tests/eval/test_golden_validator.py::test_valid_set_passes`).
 - [ ] Given 79 clusters, or a cluster with 6 items, or a jurisdiction slice with 29 items, or an item with neither spans nor unanswerable flag, when validated, then exit non-zero naming the rule (`test_golden_validator.py::test_rejects_each_violation`, parametrised).
-- [ ] Given a stub batch client and a 600-candidate response, when golden-gen runs, then the closed-book and entailment filters drop the stubbed answerable-without-evidence and unentailed items and the output validates against the schema (`backend/tests/eval/test_golden_gen.py::test_filters_and_output`).
-- [ ] Given `batch=true`, when golden-gen runs, then the Opus calls go through the batch client, not the sync client (`test_golden_gen.py::test_uses_batch_api`).
+- [ ] Given a stub LLM client and a 600-candidate response, when golden-gen runs, then the closed-book and entailment filters drop the stubbed answerable-without-evidence and unentailed items and the output validates against the schema (`backend/tests/eval/test_golden_gen.py::test_filters_and_output`).
+- [ ] Given a stubbed Kong, when golden-gen runs, then generator calls go to `/llm/offline`, closed-book calls to `/llm/answer`, entailment calls to `/llm/aux`, and no other host is contacted (`test_golden_gen.py::test_routes_through_kong`).
+- [ ] Given a `budget_usd` that the stubbed spend reaches after N calls, when golden-gen runs, then call N+1 is not made, the exit code is non-zero and the spend file holds N rows (`test_golden_gen.py::test_budget_usd_aborts_run`).
+- [ ] Given a run of N model calls with `LLM_LEDGER_FILE` set and no database, when it ends, then the file has N JSON lines with unique ids that `ledger_export import` loads into an empty DB with the same total (`backend/tests/integration/test_runner_ledger_file.py::test_rows_match_export_format`).
+- [ ] Given `.github/workflows/golden-gen.yml`, when parsed, then the inputs are exactly `n_candidates` and `budget_usd` (required, no default), the Kong container gets `KONG_OFFLINE_ROUTE_ENABLED=true`, and the upload step has `if: always()`, key `ledger/runner/<YYYY-MM>/<run_id>.jsonl` and no `import` call (`backend/tests/eval/test_workflow_contract.py::test_golden_gen_contract`).
 - [ ] Given a private-publisher item in the candidates, when filtered, then it is absent from the output (`test_golden_gen.py::test_private_items_dropped`).
+- [ ] Given `golden-gen.yml`, then an unset `PERSIST_BUCKET` selects the artifact upload with a `::warning::`, and a set one has no `continue-on-error` on the S3 upload (`backend/tests/eval/test_workflow_contract.py::test_golden_gen_bucket_fallback`).

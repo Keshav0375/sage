@@ -1,40 +1,64 @@
 ---
 key: "E2-T1"
-title: "Spike S-C1: search_result spec, Haiku/Sonnet 5.5 citations, TTFT, rate tier"
+title: "Spikes S-L1 and S-E1: answer, embed and rerank through Kong"
 epic: "E2"
 repo: "FinAdvisor"
-size: "S"
+size: "M"
 status: "todo"
-depends_on: []
-arch_refs: ["deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-adr-044", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048", "decision-logs.md#adr-043", "decision-logs.md#adr-044"]
+depends_on: ["E2-T10"]
+arch_refs: ["deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-adr-044", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "deep-dive/10-open-questions.md#101-phase-0-spikes", "decision-logs.md#adr-056-embeddings-text-embedding-3-small-rerank-by-gpt-6-luna", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":374,"id":7043454572,"node_id":"I_kwDOSfd6OM8AAAABo9KWbA","url":"https://github.com/Keshav0375/FinAdvisor/issues/374"}
 branch: null
 pr: null
-updated: "2026-12-20"
+updated: "2026-12-25"
 ---
 ## Summary
-Measure, against the real Anthropic API, whether `search_result` citations work on Sonnet 5.5 and Haiku 5.5, what first-token latency and rate tier a new key gets, and what a cache write costs, and record the result and the fallback.
+Measure the OpenAI answer, embedding and rerank calls through Kong, record pass or fallback for each, and set the `/llm/*` rate limit.
 
 ## Description
-Why: several arch values are UNCONFIRMED and block the gateway freeze (E2-T2): "`search_result` field names and limits are UNCONFIRMED until spike S-C1 reads the spec" (12.4); "Haiku 5.5 support for `search_result` citations is UNCONFIRMED (spike S-C1)" (12.3); "Anthropic usage tier for a new key may cap near 50 RPM (UNCONFIRMED)" (12.3); prompt-cache "write multiplier UNCONFIRMED" (12.6); Sonnet 5.5 TTFT budget 700 / 1800 ms p50 / p95 is UNCONFIRMED (12.2 stage 10). ADR-044 trigger: "Spike S-C1 shows Citations unsupported on a model."
+Latency, rate tier and quote accuracy are UNCONFIRMED and block the gateway (E2-T2). This ticket writes scripts and notes only, no product code. The gateway does not exist yet, so the scripts call Kong (E2-T10) with `httpx`: `{KONG_LLM_BASE_URL}/{route}` (default `http://127.0.0.1:8100/llm`), header `apikey: $KONG_LLM_API_KEY`. No `openai` SDK, no direct provider call.
 
-Build (script only, no product code; create `backend/scripts/spikes/`, `docs/spikes/` and `backend/tests/scripts/`, all absent after E0-T16): `backend/scripts/spikes/s_c1.py` using the pinned `anthropic` 2.21.0 SDK (plan.md P4) that:
-1. Sends the 12.4 request shape (6 `search_result` blocks with `source` `fa://chunk/<id>@<version>`, `title`, `content:[{type:text}]`, `citations:{enabled:true}`; `max_tokens=600`, `stream=true`, no `output_config.format`, no `thinking`) to `claude-sonnet-5-5` and `claude-haiku-5-5`, N >= 20 calls each. Records: whether `citations_delta` of type `search_result_location` arrives, its field names (source, block range, `cited_text`), the documented `search_result` limits, and whether the `<<INSUFFICIENT_CONTEXT>>` sentinel appears when sources do not answer.
-2. Measures time to first text delta (p50, p95 ms).
-3. Reads `anthropic-ratelimit-*` headers and states the RPM and TPM of the key's tier.
-4. Sends the same system prompt twice inside 5 min with breakpoint 1 and reads `usage.cache_creation_input_tokens` / `cache_read_input_tokens` to derive the write multiplier and confirm the 512-token minimum.
-5. Checks whether thinking tokens are billed with no `thinking` parameter (usage output tokens vs streamed text).
+### Create
+- `backend/scripts/spikes/s_l1.py`, `s_e1.py` (new). Flags: `--live`, `--n` (default 20, ASSUMPTION), `--budget-usd` (default 1, ASSUMPTION; abort non-zero when estimated spend passes it), `--out`.
+- `backend/scripts/spikes/s_l1_passages.json` (new): synthetic firm-policy text, 30 candidate passages and fixed questions, including one the passages cannot answer.
+- `backend/tests/spikes/test_s_l1_script.py`, `test_s_e1_script.py` (new): `httpx.MockTransport`, no network.
+- `docs/spikes/S-L1.md`, `docs/spikes/S-E1.md` (new).
+- Change `tests/kong/stub_openai.py` so a keyless run works: schema-valid streamed answer, rerank scores for the sent ids, a 1024-number vector.
 
-Needs `ANTHROPIC_API_KEY`; this is the one ticket that makes live calls, run by hand, never in CI. The script aborts at USD 1 estimated spend.
+### S-L1: answer and degrade (`/llm/answer` = `gpt-6.1-terra`, `/llm/degrade` = `gpt-6-luna`)
+Request body (arch 12.4): `reasoning_effort: "none"`, `max_completion_tokens: 1200`, `stream: true`, `stream_options: {include_usage: true}`, `store: false`, a static system policy of about 1.8k tokens first, then six passages labelled `S1`..`S6`, question last; `response_format` = strict `json_schema` named `cited_answer`:
+`{"sufficient": bool, "sentences": [{"text": str, "citations": [{"source": "S1".."S6", "quote": str}]}]}`, `sufficient` first, all fields required, `additionalProperties: false`. The name and the strict-mode form are ASSUMPTION: confirm here.
 
-Pass thresholds (written in the result file before the numbers): citations present on 100% of grounded answers for each model; Sonnet 5.5 TTFT p50 <= 1.0 s and p95 <= 1.8 s (arch budget 700 / 1800 ms); rate tier >= 50 RPM; write multiplier recorded (no threshold).
-Fallbacks on fail: Haiku has no citations -> the degrade tier answers from the same prompt without native citations and the verifier marks `verification: partial` (12.3); field names differ -> D3 stays, fields adjusted in code (plan.md section 7); tier too low for `LLM_MAX_INFLIGHT=8` -> lower `LLM_MAX_INFLIGHT` and record it; citations unsupported on Sonnet -> ADR-044 revisit, stop and report to the boss.
+Record per model: time to first content delta p50/p95; time until the first sentence object is complete p50/p95; output tokens/s; full call time p95; output tokens; schema-valid share; quote accuracy (share of quotes that are a whitespace- and case-normalized substring of the cited passage; rule is ASSUMPTION); `sufficient=false` on the unanswerable question; `cached_tokens` from `usage` on repeated identical prefixes (cached prefix); whether `store: false` is accepted; rate tier from the `x-ratelimit-*` headers (requests and tokens per minute; TBD if Kong drops them).
 
-Out of scope: any gateway code (E2-T2), Voyage latency (spike S-V1), CloudFront SSE (S-A1).
+### S-E1: embed and rerank
+- Embedding: `/llm/embeddings`, `text-embedding-3-small`, `dimensions: 1024`, one query per call: latency p50/p95, vector length.
+- Rerank: `/llm/aux` (`gpt-6-luna`, `reasoning_effort: "none"`, structured output `{id, score 0-100}` per candidate; wrapper and schema name are TBD in arch, so name them and record them as ASSUMPTION). One call scores all candidates, at 30 and at 15 candidates: latency p50/p95, missing or unknown ids, score stability over `--n` repeats of the same input (per-id score range and how often the top 6 set is identical).
+
+### Pass thresholds (write them above the numbers; all from arch)
+| Item | Threshold | Fallback on fail |
+|---|---|---|
+| terra first content delta | p50 <= 700 ms, p95 <= 1800 ms (UNCONFIRMED budget) | shorter quotes, or Keshav sets a new target |
+| first sentence complete after first delta | p50 <= 350 ms, p95 <= 700 ms (to measure again) | same |
+| terra output rate | >= about 124 tok/s for 800 tokens (ESTIMATE); full call p95 < 8 s (other stages come on top) | same |
+| rate tier | record; compare with about 2.2M luna tokens/min at 2 QPS (ESTIMATE) | shorter quotes or new target by Keshav; fewer rerank candidates or a higher tier |
+| strict-schema streaming | every output valid (ASSUMPTION) | TBD: stop and report to the boss |
+| quote accuracy, cached prefix, score stability, luna TTFT | record only (no arch threshold) | boss decides |
+| embedding query | p95 <= 350 ms | retrieval falls back to full-text only |
+| rerank at 30 candidates | p95 < 700 ms | raise the budget, cut to 15 candidates, or RRF order only |
+
+Each note states thresholds, numbers, `Verdict: PASS|FAIL` per row, a `## Fallback` section (or "no fallback"), and the addendum text for the sage decision log: `Addendum S-L1 (<date>): ...` for ADR-057 in `S-L1.md`, `Addendum S-E1 (<date>): ...` for ADR-056 in `S-E1.md`.
+
+### Without an OpenAI key
+Run against the stub (compose with `tests/kong/docker-compose.stub.yml`) without `--live`. Without `--live` every number is written as `UNVERIFIED (stub, no OpenAI key)` and no verdict is PASS. The ticket is then done on the scripts and notes; the live run stays open and the report to the boss says so.
+
+### Rate limit
+Set `KONG_LLM_RATE_LIMIT_PER_MINUTE` from the live tier in `.env.example`, `docker-compose.yml` and the default in `kong/entrypoint.sh`. Use the answer model's requests per minute (ASSUMPTION; Kong counts requests, not tokens) and check it covers the ingest load. Without a live run keep the placeholder and write `TBD` in `S-L1.md`.
+
+Out of scope: gateway code (E2-T2), embed and rerank clients (E2-T11, E2-T12), German and French quality, fitting the gate.
 
 ## Acceptance criteria
-- [ ] Given a key, when `python backend/scripts/spikes/s_c1.py --n 20` finishes, then `docs/spikes/S-C1.md` exists with, for both models, measured citation presence, field names, TTFT p50 and p95, rate-tier RPM/TPM and cache write multiplier, and the pass thresholds above the numbers (check: `grep -c "PASS\|FAIL" docs/spikes/S-C1.md` >= 4).
-- [ ] Given the result, when a threshold fails, then the file names which fallback from this ticket applies; when all pass it says "no fallback" (check: file has a `## Fallback` section).
-- [ ] Given the result file, then `arch/decision-logs.md` ADR-043 or ADR-044 carries a line `Addendum S-C1 (<date>): <outcome>` and 12.4 no longer says UNCONFIRMED for the confirmed fields (check: `grep "Addendum S-C1" decision-logs.md` exits 0).
-- [ ] Given a recorded citations stream via the `replay` fixture, when `parse_stream()` of the script runs, then it prints the same table with 0 live calls (`backend/tests/scripts/test_s_c1_parse.py::test_parses_recorded_stream`).
-- [ ] Given a run whose estimated spend passes USD 1, then the script aborts non-zero (`test_s_c1_parse.py::test_budget_abort`).
+- [ ] `cd backend && poetry run pytest tests/spikes/test_s_l1_script.py tests/spikes/test_s_e1_script.py` passes with no network: request bodies hold the fields above; TTFT, tokens/s, quote accuracy and id checks are computed correctly from canned responses; over-budget aborts non-zero.
+- [ ] Given no `--live`, then both notes mark every number `UNVERIFIED` and contain no `Verdict: PASS` (`backend/tests/spikes/test_spike_result_files.py::test_s_l1_s_e1_notes`, added here).
+- [ ] Given `--live` with a key, when `poetry run python scripts/spikes/s_l1.py --live` and `s_e1.py --live` finish, then each threshold row has numbers and a verdict, each FAIL names its fallback, and the addendum line exists (same test).
+- [ ] The rate-limit value is equal in `.env.example`, `docker-compose.yml` and `kong/entrypoint.sh`, and `S-L1.md` gives it or `TBD` (same test); `bash tests/kong/check_kong.sh` passes.

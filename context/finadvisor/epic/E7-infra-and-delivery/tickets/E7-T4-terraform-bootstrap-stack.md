@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E0-T13"]
-arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#141-principles", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "decision-logs.md#adr-052", "decision-logs.md#adr-040"]
+arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#141-principles", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep", "decision-logs.md#adr-040-aws-target-platform-on-the-free-plan"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":366,"id":7043445407,"node_id":"I_kwDOSfd6OM8AAAABo9Jynw","url":"https://github.com/Keshav0375/FinAdvisor/issues/366"}
 branch: null
 pr: null
-updated: "2026-12-20"
+updated: "2026-12-25"
 ---
 ## Summary
 Create the `bootstrap` Terraform stack that is applied once and kept: the state and persist bucket, ECR repos, the three GitHub OIDC roles, the SNS alarm topic and two Budgets.

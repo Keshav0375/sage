@@ -6,9 +6,9 @@ phase_name: "Walking skeleton"
 repo: "FinAdvisor"
 status: "todo"
 depends_on: ["E0"]
-arch_refs: ["deep-dive/09-observability.md#91-tracing", "deep-dive/09-observability.md#92-metrics-and-logs", "deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/09-observability.md#95-spend-control", "deep-dive/09-observability.md#96-health", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-051"]
+arch_refs: ["deep-dive/09-observability.md#91-tracing", "deep-dive/09-observability.md#92-metrics-and-logs", "deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/09-observability.md#95-spend-control", "deep-dive/09-observability.md#96-health", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":360,"id":7043432986,"node_id":"I_kwDOSfd6OM8AAAABo9JCGg","url":"https://github.com/Keshav0375/FinAdvisor/issues/360"}
-updated: "2026-12-20"
+updated: "2026-12-25"
 ---
 ## Goal
 Lane L-OBS: learn how production LLM observability fits inside free tiers. JSON logs with a trace id and redaction, OpenTelemetry to X-Ray (OTLP with SigV4), at most 10 CloudWatch EMF metrics, one dashboard, 4 alarms to one SNS topic, a Langfuse Hobby unit counter and sampler, the spend ledger export that lets month-to-date survive env-down, and the v3 `/readyz` checks.
@@ -24,14 +24,14 @@ Tickets (see plan.md section 3):
 - E8-T6 spend ledger export at env-down
 - E8-T7 `/readyz` v3 checks
 
-Out of scope: the Langfuse SDK wrapper itself (E0-T8), the gateway ledger and budget guard (E2-T3, E2-T6), Terraform for the ECS service, ALB and bootstrap SNS topic (E7), the online judge (E5), AWS Budgets definitions (E7 bootstrap).
+Out of scope: the Langfuse SDK wrapper itself (E0-T8), the gateway ledger and budget guard (E2-T3, E2-T6), the `langfuse-tracer` Kong plugin (E2-T8), Terraform for the ECS service, ALB and bootstrap SNS topic (E7), the online judge (E5), AWS Budgets definitions (E7 bootstrap).
 
 ## ADRs
-ADR-051 (observability and spend control on AWS; supersedes the GCP parts of ADR-018).
+ADR-051 (observability and spend control on AWS; supersedes the GCP parts of ADR-018), amended by ADR-054 (model generations come from the Kong plugin `langfuse-tracer`).
 
 ## Exit criteria
 From 9.10:
-- A smoke request shows one Langfuse trace with generation usage, one X-Ray trace with the span names of 9.1.1 (or the documented fallback), and the same trace id in the log line.
+- A smoke request shows one Langfuse trace with generation usage from `langfuse-tracer` (one generation per `/llm/*` call, none from the `api` SDK), one X-Ray trace with the span names of 9.1.1 (or the documented fallback), and the same trace id in the log line.
 - At most 10 EMF metric names; exactly 4 alarms after `env-up`; none remain after `env-down` + `sweep`, except Budgets and the bootstrap SNS topic.
 - Ledger at 25 USD makes the next request retrieval-only; preflight fails with a ledger fixture of 20 USD.
 - Logs contain no prompt, question or answer text (grep test on the smoke run).

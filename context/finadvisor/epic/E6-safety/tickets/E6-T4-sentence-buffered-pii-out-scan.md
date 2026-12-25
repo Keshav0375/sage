@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: ["E2-T4"]
-arch_refs: ["deep-dive/12-ai-system.md#125-verifiers-bound-to-citation-ranges", "deep-dive/12-ai-system.md#127-guardrails-d6-adr-045", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/08-security-and-privacy.md#81-owasp-llm-top-10-2025-mapping", "decision-logs.md#adr-045"]
+arch_refs: ["deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/12-ai-system.md#127-guardrails-d6-adr-045", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/08-security-and-privacy.md#81-owasp-llm-top-10-2025-mapping", "decision-logs.md#adr-045-guardrails-on-aws"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":422,"id":7043500396,"node_id":"I_kwDOSfd6OM8AAAABo9NJbA","url":"https://github.com/Keshav0375/FinAdvisor/issues/422"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Add verifier step 4: a Presidio scan of each sentence before release, dropping a sentence that contains PII.

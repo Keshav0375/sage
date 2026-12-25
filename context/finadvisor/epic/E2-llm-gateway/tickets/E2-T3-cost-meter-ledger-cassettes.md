@@ -1,34 +1,56 @@
 ---
 key: "E2-T3"
-title: "Cost meter, llm_ledger appends and record/replay cassettes"
+title: "Cost meter, llm_ledger appends and OpenAI replay cassettes"
 epic: "E2"
 repo: "FinAdvisor"
 size: "S"
 status: "todo"
-depends_on: ["E2-T2", "E1-T2"]
-arch_refs: ["deep-dive/09-observability.md#95-spend-control", "deep-dive/12-ai-system.md#129-cost-and-latency-per-request-estimate-proposal-b-section-3", "deep-dive/12-ai-system.md#121-components-and-interfaces", "decision-logs.md#adr-051", "decision-logs.md#adr-043"]
+depends_on: ["E2-T2"]
+arch_refs: ["deep-dive/09-observability.md#95-spend-control", "deep-dive/09-observability.md#99-failure-modes", "deep-dive/12-ai-system.md#123-model-routing-d2-d31-adr-043-adr-055", "deep-dive/12-ai-system.md#129-cost-and-latency-per-request-estimate-d31-d36", "deep-dive/12-ai-system.md#121-components-and-interfaces", "decision-logs.md#adr-055-models-openai-with-ollama-for-local-use"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":382,"id":7043462203,"node_id":"I_kwDOSfd6OM8AAAABo9K0Ow","url":"https://github.com/Keshav0375/FinAdvisor/issues/382"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
-Compute the cost of every provider call from a price table, append it to the `llm_ledger` table, and ship the recorded Anthropic cassettes that PR CI replays with zero live calls.
+Price every model call, append it to `llm_ledger` inside the Kong transport (chat, embeddings, rerank), and commit the OpenAI cassettes that CI replays with no live call.
 
 ## Description
-Why: 9.5 says "Ledger: Postgres table `llm_ledger` in the env, appended by `llm_gateway` after every provider call (Anthropic and Voyage, tokens and cost from the price table). No DynamoDB." The hard stop (T6) and `eval-run budget_usd` read it.
+The ledger is the spend truth (9.5): `llm_gateway` writes it from each response's `usage`; the $25 stop (E2-T6) reads it. E2-T2 created `backend/src/llm_gateway/` with `KongTransport.stream(role, body)` and `post_json(role, body, timeout_s)`, the only code that calls Kong.
 
-Build in `backend/src/llm_gateway/`:
-1. `pricing.py`: price table in a checked-in `pricing.yaml` (per MTok): Sonnet 5.5 $2 in / $10 out, cache read 0.05x of input, cache write multiplier from `docs/spikes/S-C1.md` (12.9 marks it UNCONFIRMED until then), Haiku 5.5 rates and Voyage rates read from the S-C1 / S-V1 results or the provider pages (put the source URL and date in the file). `cost_usd(model, usage) -> Decimal`.
-2. `ledger.py`: `append(request_id, tenant_id, provider, model, tokens_in, tokens_out, cache_read, cache_write, cost_usd, prompt_version, ts)` into `llm_ledger` (table from E1-T2; this ticket does not change its schema; any column the table lacks goes to Questions). The gateway appends one row per provider call from the `usage` event, with no text content, through the app DB role. A failed append logs and never fails the request (a retry queue is out of scope).
-3. `month_to_date_usd(now) -> Decimal` for T6.
-4. Cassettes: a `record` pytest option (E0-T15 `REPLAY_RECORD=1`, refused in CI) that records Anthropic streams to `backend/tests/fixtures/cassettes/llm/*.yaml` with `x-api-key` and `authorization` headers scrubbed. Commit cassettes for: cited answer, sentinel refusal, 529 then 200, 529 twice, mid-stream failure, Haiku degrade answer. Reuse the E0-T15 `replay` fixture; do not write a second recorder. ASSUMPTION: the E0-T15 helper intercepts httpx (the Anthropic SDK transport); if not, extend it in this ticket and say so in the PR.
+**`prices.py` (new).** USD per 1M tokens (input / cached input / output), with the source URL https://platform.openai.com/docs/pricing and read date 2026-12-24:
 
-Out of scope: Voyage call sites (E1-T5 appends through `ledger.append`), the budget guard (T6), S3 export (T6), the cassette set for the 40-fixture smoke (E5-T1).
+| Model | in | cached in | out |
+|---|---|---|---|
+| `gpt-6.1-terra` | 1.00 | 0.05 | 5.00 |
+| `gpt-6-luna` (degrade, aux, rerank) | 0.10 | 0.01 | 0.50 |
+| `gpt-6.2-sol` | 2.00 | 0.10 | 10.00 |
+| `text-embedding-3-small` | 0.02 | 0.02 | 0 |
+| any Ollama tag (role `local`) | 0 | 0 | 0 |
+
+**`meter.py` (new).**
+- `cost_usd(provider, model, tokens_in, tokens_cached_in, tokens_out) -> Decimal`. `tokens_in` includes the cached tokens, which are billed only at the cached rate. An unpriced OpenAI model is billed at the `gpt-6.2-sol` rates and logs an error (ASSUMPTION: never undercount).
+- `Ledger(sessionmaker)`: `append(provider, model, tokens_in, tokens_out, cost_usd, request_id)` and `month_to_date_usd(now) -> Decimal` (calendar month of the UTC date; E2-T6 uses it).
+
+**Table (exists, no migration):** `llm_ledger(id uuid, ts timestamptz default now(), provider text, model text, tokens_in int, tokens_out int, cost_usd numeric, request_id text)`. There is no `kind`, tenant or cache column. `id` is a new `uuid4`. Only `fa_app` may insert, which is the api's role. `provider` is `openai`, or `ollama` for role `local`. `model` is the model in the request body (not the dated name in the response).
+
+**`transport.py` (change).** `KongTransport(settings, http, ledger)`: `ledger` is required, so no call goes unrecorded. Append once per provider response that carries `usage`:
+- `stream`: from the final `usage` chunk (`choices: []`): `prompt_tokens`, `completion_tokens`, `prompt_tokens_details.cached_tokens` (missing = 0). The transport reads it as lines pass through; the adapter keeps parsing the same stream.
+- `post_json`: from the JSON `usage` object; embeddings have `prompt_tokens` only, `tokens_out` 0. The rerank call is chat on role `aux` and needs no extra code. A rerank or embed call that returns `usage` and later fails validation is still recorded.
+- `request_id`: an optional keyword argument, else the `request_id` bound in structlog contextvars. `gateway.py` passes `GatewayRequest.request_id`. The signatures stay compatible.
+- A stream that ends without `usage` (interrupted) writes no row and logs a warning `ledger_usage_missing` with the request id.
+
+**Ledger failure (9.9).** Any append error is caught, logged with request id, model and tokens (no text), and the model call succeeds. No retry queue. The next spend check reads the stored total.
+
+**Cassettes.** `backend/tests/fixtures/cassettes/openai_<case>.json`, served by the existing `replay` fixture (`backend/tests/helpers/http_replay.py`; do not write a second recorder): `openai_answer_cited` (with a `usage` chunk), `openai_answer_insufficient`, `openai_answer_truncated`, `openai_answer_429_then_200`, `openai_answer_500_twice`, `openai_answer_interrupted` (body ends mid-answer with no `finish_reason`), `openai_degrade_cited` (URL `/llm/degrade`). Test base URL `http://localhost:8000/llm`. Replay matches method and URL only, so body assertions use a capturing transport. Record with `REPLAY_RECORD=1` against a local Kong with a real key if there is one; otherwise hand-write them and say "UNVERIFIED (hand-made, not recorded)" in `docs/testing.md` (change). CI has no OpenAI key and makes no live call. The loader refuses files containing `authorization` or `api-key`.
+
+**Other changes:** `backend/tests/test_no_hardcoded_models.py` exempts `prices.py`; update the E2-T2 tests for the new constructor argument; add the new integration file and its test count to `ADDED_INTEGRATION` in `backend/tests/test_service_gate.py`.
+
+Out of scope: the budget stop and ledger export (E2-T6), embed and rerank clients (E2-T11, E2-T12, which record through `post_json`), Langfuse cost (E2-T8), ledger writes by the worker role (needs a grant; E4).
 
 ## Acceptance criteria
-- [ ] Given a usage of 1,800 cached-read, 4,300 fresh input and 450 output tokens on Sonnet 5.5, when `cost_usd` runs, then it equals the 12.9 arithmetic (about 0.0002 + 0.0086 + 0.0045 = 0.0133 USD, within 1e-4) (`backend/tests/llm_gateway/test_pricing.py::test_answered_request_cost`).
-- [ ] Given a `usage` event, when the gateway finishes a stream against the integration Postgres, then one `llm_ledger` row exists with the right tokens, cost, `request_id`, `tenant_id` and no text column filled (`tests/integration/test_ledger.py::test_one_row_per_call`).
-- [ ] Given ledger rows dated this and last month, when `month_to_date_usd` runs, then only this month is summed (`test_ledger.py::test_month_to_date_boundary`).
-- [ ] Given the ledger insert raises, when a stream completes, then the answer events are still delivered and an error is logged (`test_ledger.py::test_append_failure_does_not_fail_request`).
-- [ ] Given `grep -ril "x-api-key\|sk-ant" backend/tests/fixtures/cassettes/llm`, then it prints nothing, and all six cassettes replay under `REPLAY_STRICT=1` with 0 network calls (`test_cassettes.py::test_all_cassettes_replay_offline`).
+- [ ] On `gpt-6.1-terra`, 6,100 input tokens of which 1,800 cached, plus 800 output, cost 0.00839 USD; each row of the table above is checked, Ollama is 0 (`backend/tests/llm_gateway/test_prices.py::test_answered_request_cost`, `::test_every_model`).
+- [ ] A cassette answer stream, a `post_json` to `embeddings` and one to `aux` each append exactly one row with the right provider, model, tokens, cost and `request_id` (`test_transport_ledger.py::test_stream_and_post_json_append`).
+- [ ] As `fa_app` on the integration Postgres, rows dated last month and this month give a month-to-date of this month only (`backend/tests/integration/test_llm_ledger.py::test_append_and_month_to_date`).
+- [ ] With a ledger that raises, all answer events still arrive, the log holds the request id and no answer text (`test_transport_ledger.py::test_append_failure_does_not_fail_call`).
+- [ ] All seven cassettes replay under `REPLAY_STRICT=1`, and `grep -il 'authorization\|api-key' backend/tests/fixtures/cassettes` prints nothing (`test_cassettes.py::test_all_replay_offline`).

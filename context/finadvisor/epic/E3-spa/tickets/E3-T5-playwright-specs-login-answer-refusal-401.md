@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E3-T4", "E3-T1"]
-arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "decision-logs.md#adr-052"]
+arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":438,"id":7043517706,"node_id":"I_kwDOSfd6OM8AAAABo9ONCg","url":"https://github.com/Keshav0375/FinAdvisor/issues/438"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Playwright specs drive the built SPA against a stub Cognito and a stub api for login, a streamed cited answer, a refusal, and a 401, and run in CI.

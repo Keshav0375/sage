@@ -6,28 +6,31 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: ["E0-T8"]
-arch_refs: ["deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "deep-dive/09-observability.md#921-config-keys", "deep-dive/09-observability.md#99-failure-modes", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-051"]
+arch_refs: ["deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "deep-dive/09-observability.md#921-config-keys", "deep-dive/09-observability.md#99-failure-modes", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/10-open-questions.md#102-unverified-facts-carried-from-proposal-b-unconfirmed"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":430,"id":7043508101,"node_id":"I_kwDOSfd6OM8AAAABo9NnhQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/430"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
-Count Langfuse units per trace, generation and score in the E0-T8 wrapper, persist the month counter in Postgres, and degrade sending in the 9.3 order near the cap.
+Count Langfuse units per trace, model call (the generation that `langfuse-tracer` sends) and score, persist the month counter in Postgres, and degrade sending in the 9.3 order near the cap.
 
 ## Description
 Why: "Client-side unit counter and sampler in the wrapper: counts units per trace, generation and score; the month counter is kept in a Postgres row and exported with the ledger so it survives env-down (ASSUMPTION; reset by month)." "Degrade order when the counter passes a soft line (value to set): drop online judge scoring first, then generation detail on cache hits, then non-error traces; error and refusal traces are kept; at the cap the wrapper stops sending and logs `langfuse_cap`." (9.3). Config: `LANGFUSE_UNIT_CAP=50000`, `EVAL_SAMPLE_RATE=0.05`.
 
 Build in `backend/src/observability/langfuse_budget.py`, called by the wrapper from E0-T8:
-1. `UnitCounter`: increments on each trace, generation, score; month key from UTC date; stored in one Postgres row (table `langfuse_units(month text primary key, units int)`, Alembic migration, no RLS tenant data) updated with a batched flush so it is off the request path. ASSUMPTION: table name and shape are not in the arch.
+1. `UnitCounter`: increments on each trace and score the wrapper sends, and by one for each model call `llm_gateway` sends through Kong (plugin generations count toward the cap; one unit per call is an ASSUMPTION, 9.3); month key from UTC date; stored in one Postgres row (table `langfuse_units(month text primary key, units int)`, Alembic migration, no RLS tenant data) updated with a batched flush so it is off the request path. ASSUMPTION: table name and shape are not in the arch.
 2. `Sampler.allow(kind, is_error_or_refusal, is_cache_hit)`: at `units >= LANGFUSE_SOFT_LINE` (ASSUMPTION default 0.8 x cap) drops online judge scores first, at 0.9 cache-hit generation detail, at 0.95 non-error traces; error and refusal traces always pass until the cap; at the cap everything is dropped and `langfuse_cap` is logged once per month. Drops log `langfuse_drop`; the request is never affected.
 3. `export_state()` / `import_state()` returning the counter JSON, consumed by E8-T6.
 
-Out of scope: wrapper creation (E0-T8), the online judge (E5), measuring units per request (the measurement note is `docs/spikes/langfuse-units.md`).
+Open (TBD in 9.3 and 10.2): how the degrade order and the cap stop the `langfuse-tracer` export. The sampler above acts only on what the wrapper sends, so at the cap the plugin still exports. The arch names no owner of this decision: Keshav decides it before E8 closes (ASSUMPTION) and records it as an ADR-054 addendum in `decision-logs.md`. Do not build a plugin stop before that.
+
+Out of scope: wrapper creation (E0-T8), the `langfuse-tracer` plugin (E2-T8), the online judge (E5), measuring units per request (the measurement note is `docs/spikes/langfuse-units.md`).
 
 ## Acceptance criteria
 - [ ] Given a counter at 0.81 x cap, when an online judge score is offered, then `allow` is false while a refusal trace is still allowed (`backend/tests/observability/test_langfuse_budget.py::test_degrade_order`).
 - [ ] Given a counter at the cap, when any event is offered, then `allow` is false and `langfuse_cap` is logged once, not per event (`::test_cap_stops_sending`).
 - [ ] Given the Langfuse client raises, when a request runs, then it returns normally and `langfuse_drop` is logged (`::test_failure_isolated`).
 - [ ] Given a counter restored by `import_state` after a simulated env restart, then the count equals the exported value, and a new month key starts at 0 (`::test_persist_and_month_reset`, Postgres test container).
-- [ ] Given 20 smoke requests, then `docs/spikes/langfuse-units.md` is committed with the measured units per request against the ~100 per request budget (`test -s docs/spikes/langfuse-units.md`).
+- [ ] Given 20 smoke requests, then `docs/spikes/langfuse-units.md` is committed with the measured units per request, plugin generations included, against the ~100 per request budget (`test -s docs/spikes/langfuse-units.md`).
+- [ ] Given a turn that makes 3 model calls through a stub Kong, then the counter rises by 3 for those calls, and a cache hit with no model call adds none for calls (`backend/tests/observability/test_langfuse_budget.py::test_model_calls_counted`).

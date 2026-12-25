@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E3-T2"]
-arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/12-ai-system.md#125-verifiers-bound-to-citation-ranges", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "decision-logs.md#adr-044"]
+arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":435,"id":7043514656,"node_id":"I_kwDOSfd6OM8AAAABo9OBIA","url":"https://github.com/Keshav0375/FinAdvisor/issues/435"}
 branch: null
 pr: null
-updated: "2026-12-20"
+updated: "2026-12-25"
 ---
 ## Summary
 A chat screen renders streamed sentences as sanitized markdown with a numbered citation marker per sentence and a panel that shows the cited source.
@@ -21,7 +21,7 @@ Why: the SPA "renders sanitized markdown only (carried from v2)" (4.4). Model te
 Build in `frontend/src/chat/`:
 1. `ChatPage`: input box, send, Stop, message list from the store (E3-T2), `status` line (retrieving, reranking, answering). Default `as_of` empty (server echoes the applied date in `meta`; show it).
 2. `Answer`: renders each sentence with `react-markdown` (added by E3-T6) with raw HTML disabled (no `rehype-raw`), links limited to `https:` and opened with `rel="noopener noreferrer"`, images not rendered. A sentence with no `citation` still renders but without a marker.
-3. `CitationMarker` and `CitationPanel`: a numbered marker after the sentence opens a side panel with document title, section path, the cited text and, when present, the `as_of` or version label from the `citation` payload. Panel content is plain text. Use only fields in the frozen contract (E2-T4); if a field is missing show nothing for it.
+3. `CitationMarker` and `CitationPanel`: a numbered marker after the sentence opens a side panel with document title, section path, the cited text and, when present, the `as_of` or version label from the `citation` payload. Panel content is plain text. Use only fields in the frozen contract (E2-T4); if a field is missing show nothing for it. ASSUMPTION: 6.2 lists only chunk id and range; E2-T4 must add title, section_path and cited text to the citation payload (open question for arch 6.2).
 4. Stable keys per sentence so streaming appends do not remount earlier sentences; focus stays in the input; markers are buttons with an accessible name.
 
 Out of scope: refusal, degraded and footer UI (E3-T4), conversation history list, feedback buttons (the arch lists the routes, no ticket plans them).

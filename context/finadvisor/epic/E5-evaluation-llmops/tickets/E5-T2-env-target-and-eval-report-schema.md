@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: ["E5-T1"]
-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17", "deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#138-config-keys-names-proposed", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "decision-logs.md#adr-050"]
+arch_refs: ["deep-dive/13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17", "deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#138-config-keys-names-proposed", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":407,"id":7043485846,"node_id":"I_kwDOSfd6OM8AAAABo9MQlg","url":"https://github.com/Keshav0375/FinAdvisor/issues/407"}
 branch: null
 pr: null
-updated: "2026-12-15"
+updated: "2026-12-25"
 ---
 ## Summary
 Add the `env` target (live API URL of an `env-up` environment) and freeze the versioned JSON report schema that every later suite writes.
