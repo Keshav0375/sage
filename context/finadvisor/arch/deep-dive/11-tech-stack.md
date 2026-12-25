@@ -52,7 +52,7 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 | LLM (offline: golden-set generation, judge calibration) | OpenAI through `/llm/offline`, effort `low`, standard rate (no Batch) | `gpt-6.2-sol`, model id from config | ADR-055 | https://platform.openai.com/docs/models |
 | LLM (local) | Ollama, OpenAI-compatible, through `/llm/local`; local development and an exploratory eval arm; off in AWS | tag from `OLLAMA_MODEL` (example `qwen3:8b`); Ollama pin at implementation | ADR-055 (D32) | https://docs.ollama.com/api/openai-compatibility |
 | Last tier | retrieval-only passages, $0 | n/a | ADR-043 | [12](12-ai-system.md) |
-| LLM client | in-process `llm_gateway`: one `LLMGateway.stream(GatewayRequest)`; OpenAI-compatible HTTP to Kong; route per model; budget guard, concurrency slot, retry, breaker | library: pin at implementation | ADR-054 (D29, D33) | [12.1](12-ai-system.md#121-components-and-interfaces) |
+| LLM client | in-process `llm_gateway`: one `LLMGateway.stream(GatewayRequest)`; OpenAI-compatible HTTP to Kong; route picked from the role; budget guard, concurrency slot, retry, breaker | library: pin at implementation | ADR-054 (D29, D33) | [12.1](12-ai-system.md#121-components-and-interfaces) |
 | Embeddings | OpenAI `text-embedding-3-small`, `dimensions=1024`, through `/llm/embeddings`; embedding cache sha256(chunk)+model+dim | `text-embedding-3-small` (S-E1 confirms latency) | ADR-056 (D35) | https://platform.openai.com/docs/models/text-embedding-3-small , https://platform.openai.com/docs/guides/embeddings |
 | Reranker | `gpt-6-luna` scores 30 candidates in one structured-output call, keep 6, through `/llm/aux` | `gpt-6-luna` (S-E1: latency inside 700 ms UNCONFIRMED) | ADR-056 (D36) | [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9) |
 | PII | Microsoft Presidio in-process, spaCy `en_core_web_sm` (English only; DE/FR recall measured before any claim) | presidio-analyzer 2.2.366 (PyPI 2026-10-27, carried from v2, not rechecked) | ADR-045 | https://microsoft.github.io/presidio/ |
@@ -101,7 +101,7 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 | Redshift Serverless | Unavailable on the free plan | ADR-046 |
 | Anthropic (LLM), Voyage (embeddings, rerank), Bedrock adapter stub | Removed: providers are OpenAI and Ollama | ADR-055, ADR-056 (D30) |
 | Bedrock live route, Bedrock ApplyGuardrail on the hot path | Superseded in part: Bedrock is removed altogether (D30) | ADR-043, ADR-045, ADR-055 |
-| Kong `ai-proxy-advanced`, `ai-rate-limiting-advanced` | Need a licence; one route per model and request-count `rate-limiting` instead. The old "no Kong on LLM egress" rule is superseded (D29) | ADR-054 |
+| Kong `ai-proxy-advanced`, `ai-rate-limiting-advanced` | Need a licence; one model per route and request-count `rate-limiting` instead. The old "no Kong on LLM egress" rule is superseded (D29) | ADR-054 |
 | Cross-encoder reranker on the task CPU | Too slow on 1 vCPU: one CPU test, about 10 s for 20 passages with bge-reranker-v2-m3, about 1 s with MiniLM (https://raw.githubusercontent.com/zaidwhy/tiebreak/main/README.md ) | ADR-056 |
 | OpenAI Batch and Files endpoints | Not used in v3.1: they would need `preserve` routes; offline cost is at the standard rate | ADR-054 |
 | Cohere Rerank 4 Fast | New data processor (ADR-038); rerank is by `gpt-6-luna`, which replaced the earlier default | ADR-050, ADR-056 |

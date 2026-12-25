@@ -67,7 +67,7 @@ One CloudWatch dashboard per env (chat latency, degrade and refusal, cost, outbo
 
 ### 9.5 Spend control
 
-- Ledger: Postgres table `llm_ledger` in the env, the spend truth, written by `llm_gateway` from the `usage` object of each model response (OpenAI tokens and cost from the price table; Ollama is $0). The plugin holds per-route prices too, so the price table exists twice; the ledger wins. No DynamoDB.
+- Ledger: Postgres table `llm_ledger` in the env, the spend truth, written by `llm_gateway` from the `usage` object of each model response, embed and rerank calls included because their clients send through its transport (OpenAI tokens and cost from the price table; Ollama is $0). The plugin holds per-route prices too, so the price table exists twice; the ledger wins. No DynamoDB.
 - Hard stop: month-to-date ledger >= USD 25 makes `llm_gateway` return retrieval-only (stage 9 of [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9)); `eval-run` takes `budget_usd` and aborts at it.
 - Export: env-down step 1 writes the ledger rows (and the Langfuse unit counter) to the bootstrap S3 bucket; env-up preflight reads that S3 object, so month-to-date spans environments. Preflight fails when ledger MTD >= USD 20, AWS month-to-date actual > USD 22 (Budgets API), or the account is within 14 days of its 6-month end.
 - OpenAI spend is outside AWS billing (prepaid balance); AWS Budgets only covers AWS spend.

@@ -60,7 +60,7 @@ Rules: the PR gate stays deterministic until the judge passes calibration (R2). 
 | `app` | ONE service `app` (one Fargate ARM task, 1 vCPU / 2 GB: kong, api, worker) on the `core` cluster with its own 3-container task definition (kong, api, worker), ALB, alarms | D18 |
 | `edge` | CloudFront (+ WAF flag, default on), SPA bucket with OAC, Cognito app client created or updated here (callback URLs need the CloudFront domain), ALB listener rule locked by CloudFront prefix list + secret header | D22 |
 | Images | arm64 `api` (also used by the worker and by `ecs run-task` jobs) and `kong` (3.9.5 + the `langfuse-tracer` plugin + the `kong.yml` template, rendered by the entrypoint at start), tagged by git sha in ECR; build skipped if the tag exists | D18, R4, D33, D34 |
-| Secrets | GitHub environment secrets are written to SSM at env-up and removed with the env. `kong`: `OPENAI_API_KEY`, `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`. `api` and jobs: `KONG_LLM_API_KEY` (same value), Langfuse keys for the SDK, never the OpenAI key | D23, D33, D34 |
+| Secrets | GitHub environment secrets are written to SSM at env-up and removed with the env. `kong`: `OPENAI_API_KEY`, `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`. `api`, `worker` and jobs: `KONG_LLM_API_KEY` (same value), Langfuse keys for the SDK, never the OpenAI key. The GitHub runner's Kong (`eval-run`, `golden-gen`) gets `OPENAI_API_KEY` from GitHub environment secrets; PR CI jobs do not get it | D23, D33, D34 |
 
 Fallback (D22): if CloudFront is blocked on the free plan (spike S-A1), `edge` uses ALB HTTPS with an imported self-signed certificate and the api serves the SPA, and the Cognito app client callback URL uses the ALB DNS name instead of the CloudFront domain.
 
@@ -79,8 +79,8 @@ Order is Keshav's: bootstrap -> infra -> ingest+index -> backend -> frontend -> 
 | 1e | `50-ingest-index` | corpus | `ecs run-task`: bronze/silver/quarantine, chunks, embeddings through the Kong sidecar (cache hits skip the `/llm/embeddings` call, D12), HNSW, dbt run |
 | 1f | `60-backend` then `70-frontend` | digests | `app` + `edge` stacks, then the SPA upload |
 | 1g | `80-smoke` | env_id | health, Cognito login, 5 golden questions through CloudFront, SSE event order, trace in Langfuse with the plugin generation, cross-tenant honeytoken probe = 0; `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404 (14.5a) |
-| 2 | `eval-run` (the `evals` job) | env_id, suite (`smoke`/`ladder`/`full`/`judge-calib`), arms, budget_usd, llm_mode | target `env` against the live URL; an `eval-probe` run-task calls models through its Kong sidecar ([13.7](13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17)) |
-| 3 | `golden-gen` (env-less) | n_candidates | `gpt-6.2-sol` through `/llm/offline` (standard rate, no Batch, D33): candidates artifact for human labelling |
+| 2 | `eval-run` (the `evals` job) | env_id, suite (`smoke`/`ladder`/`full`/`judge-calib`), arms, budget_usd, llm_mode | target `env` against the live URL; an `eval-probe` run-task makes only retrieval, rerank and answer calls through its Kong sidecar; judge calls go through the runner's Kong (14.5a) ([13.7](13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17)) |
+| 3 | `golden-gen` (env-less) | n_candidates | `gpt-6.2-sol` through `/llm/offline` on the runner's Kong (standard rate, no Batch, D33): candidates artifact for human labelling |
 | 4 | `reindex-drill`, `erasure-drill` | env_id | blue/green flip and rollback; erase + probe + proof row (phase 4) |
 | 5 | `report` | env_id | writes the env report and the eval report to git summary and bootstrap S3 |
 | 6 | `env-down` | env_id, force | see 14.6; also callable and scheduled |
@@ -102,9 +102,9 @@ Order and dependency: each job needs the one before it unless noted. "Fail" = wh
 | `env-down` + `sweep` (env-admin) | env registered, any status | nothing | `edge`, `app`, `core` stacks, env S3 versions and buckets, RDS (no final snapshot), log groups | `down-report.json`, `sweep-report.json` | re-run safe; reaper retries every 30 min; sweep red job names leftovers | sweep: 0 env-tagged and 0 untagged billable resources; registry `destroyed`; <= 25 min |
 | PR CI (no AWS role; `terraform plan` only by dispatch with plan-ro) | none | nothing (service container only) | nothing | job results, SARIF from checkov and trivy | blocks merge | all jobs of 14.3 green |
 
-`/llm/*` exposure test: ALB listener rules forward only the public paths, `ip-restriction` allows loopback (and the compose network locally), and `key-auth` applies (D33). TBD: the ALB accepts only the CloudFront prefix list, so how the test reaches the ALB is open.
+`/llm/*` exposure test: ALB listener rules forward only the public paths, `ip-restriction` allows loopback (and the compose network locally), and `key-auth` applies (D33). TBD: the ALB accepts only the CloudFront prefix list, so how the test reaches the ALB is open ([10](10-open-questions.md)).
 
-ASSUMPTION: a job on a GitHub runner that calls a model (`golden-gen`, `eval-run`) starts the same Kong image on the runner, with `KONG_OFFLINE_ROUTE_ENABLED=true`, because `/llm/*` of the env is not reachable from outside (D29, D33).
+ASSUMPTION: in `eval-run` and `golden-gen`, sol calls (judge calibration, golden-gen) and all other judge calls go through the Kong container that the GitHub runner starts, with `KONG_OFFLINE_ROUTE_ENABLED=true`, because `/llm/*` of the env is not reachable from outside (D29, D33). The `eval-probe` run-task sidecar serves only retrieval, rerank and answer calls and keeps the flag `false`, so `/llm/offline` never exists inside AWS. The runner's Kong gets `OPENAI_API_KEY` from GitHub environment secrets; PR CI jobs do not get it.
 
 Build budget: <= 60 min end to end. The 1b and 1c jobs run in parallel; ingest is bounded by embedding cache hits (D12). Per-step timings are measured by the skeleton and written to `env-report.json`; no number beyond the 60-minute cap is decided.
 

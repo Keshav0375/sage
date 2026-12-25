@@ -62,7 +62,7 @@ The `worker` container is the standing relay (D18). No Kafka runtime, Schema Reg
 <a id="65-kong-routes-and-plugins-oss-395-db-less-edge-only-d22-r4"></a>
 ### 6.5 Kong routes and plugins (OSS 3.9.5, DB-less; D22, D29, D33, D34, ADR-054)
 
-One Kong container serves two sets of routes: the user edge `/v1/*` and the model egress `/llm/*`. OSS plugins plus one custom plugin; no Enterprise plugins, no licence, no JWT verification. Kong returns 404 for any path not listed. Which plugins load unlicensed and the SSE behaviour are spike S-K1 (D26). Gateway audit goes to CloudWatch Logs and S3 (ADR-041); the field whitelist (no `Authorization`, no bodies, no query strings) is carried from v2.
+One Kong container serves two sets of routes: the user edge (`/v1/*`, `GET /healthz`, `GET /readyz`) and the model egress `/llm/*`. OSS plugins plus one custom plugin; no Enterprise plugins, no licence, no JWT verification. Kong returns 404 for any path not listed. Which plugins load unlicensed and the SSE behaviour are spike S-K1 (D26). Gateway audit goes to CloudWatch Logs and S3 (ADR-041); the field whitelist (no `Authorization`, no bodies, no query strings) is carried from v2.
 
 **Edge** (CloudFront -> ALB -> Kong -> api on localhost, D18, D22). Plugins: `rate-limiting` (6 req/min/user per proposal B stage 1; key without Valkey: TBD, local policy per task), `request-size-limiting` (16 KB), `correlation-id`, `request-transformer` (strip client identity headers and every inbound `X-FA-*` header, so a browser cannot forge them). The size limit and transformer apply to `/v1/*` only, because rerank and embedding bodies are larger than 16 KB. SSE chat routes: response and request buffering off.
 
@@ -71,24 +71,25 @@ One Kong container serves two sets of routes: the user edge `/v1/*` and the mode
 | `chat` | `POST /v1/chat` | api | transformer, strict rate limit, size limit, corr-id, no-buffer |
 | `chat-resume` | `GET /v1/chat/{id}/events` | api | as `chat` |
 | `api` | prefix `/v1/` | api | transformer, general rate limit, size limit, corr-id |
+| `health` | `GET /healthz`, `GET /readyz` | api | TBD |
 
-**Model egress** (api -> Kong -> OpenAI or Ollama). Plugins on each of the six routes: `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`.
+**Model egress** (api, worker or job -> Kong -> OpenAI or Ollama). Plugins on each of the six routes: `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`.
 
 | Route | Model | `ai-proxy` | Present |
 |---|---|---|---|
 | `/llm/answer` | `gpt-6.1-terra` | `provider: openai`, `route_type: llm/v1/chat` | always |
 | `/llm/degrade` | `gpt-6-luna` | same | always |
 | `/llm/aux` | `gpt-6-luna` (rerank, summary, contextual prefix) | same | always |
-| `/llm/offline` | `gpt-6.2-sol` | same | local and eval-run only (`KONG_OFFLINE_ROUTE_ENABLED`) |
+| `/llm/offline` | `gpt-6.2-sol` | same | local and the GitHub runner in `eval-run` and `golden-gen` only, never inside AWS (`KONG_OFFLINE_ROUTE_ENABLED`) |
 | `/llm/local` | `OLLAMA_MODEL` | same, `model.options.upstream_url`; no provider key | only when `OLLAMA_ENABLED=true` |
 | `/llm/embeddings` | `text-embedding-3-small` | `route_type: preserve`, `upstream_path: /v1/embeddings` | always |
 
-- `ai-proxy` in 3.9 fixes one model per plugin and has no embeddings route type (`llm/v1/embeddings` needs 3.11), so there is one route per model and embeddings use `preserve` (UNCONFIRMED; fallback: a plain Kong service with `request-transformer` that adds the key). Balancing across models needs `ai-proxy-advanced` (licence), so `llm_gateway` picks the route. Evidence: https://developer.konghq.com/plugins/ai-proxy/ and Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`; read, not run on 3.9.5: UNCONFIRMED, S-K1).
-- **Access:** not reachable from the internet. ALB listener rules forward only the public paths; `ip-restriction` allows loopback (and the compose network locally); `key-auth` requires the api's consumer key, with `hide_credentials: true` so it is not sent to OpenAI. The header that carries the key is TBD. Test: `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404.
+- `ai-proxy` in 3.9 fixes one model per plugin and has no embeddings route type (`llm/v1/embeddings` needs 3.11), so each route has one model, and embeddings use `preserve` (UNCONFIRMED; fallback: a plain Kong service with `request-transformer` that adds the key). Balancing across models needs `ai-proxy-advanced` (licence), so `llm_gateway` picks the route. Evidence: https://developer.konghq.com/plugins/ai-proxy/ and Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`; read, not run on 3.9.5: UNCONFIRMED, S-K1).
+- **Access:** not reachable from the internet. ALB listener rules forward only the public paths; `ip-restriction` allows loopback (and the compose network locally); `key-auth` requires the consumer key (held by api, worker and jobs), with `hide_credentials: true` so it is not sent to OpenAI. The header that carries the key is TBD. Test: `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404.
 - **Body size:** set `ai-proxy` `max_request_body_size` and the Kong body buffer to 1 MB (ASSUMPTION); plugin default UNCONFIRMED (S-K1).
 - **Limits:** Kong retries = 0 on `/llm/*`; retry, breaker, degrade, concurrency and the $25 stop stay in `llm_gateway`. `rate-limiting` counts requests, not tokens; its value on `/llm/*` is TBD, set after S-L1 shows the account's rate tier, and must allow the ingest load.
 - **Keys and config:** the OpenAI key lives only in Kong (Kong `env` vault reference). `kong.yml` is a template in git, built into the arm64 image (D18, 14.1); the entrypoint renders the two optional routes and the consumer key from env. CI runs `kong config parse` on every rendered variant.
-- **Run-task:** ingest and eval-probe task definitions have two containers, `kong` (sidecar, `essential=false`) and the job (`essential=true`, `dependsOn` kong HEALTHY); the task ends when the job ends. Migrate and drills need no sidecar. The `worker` makes no model call for ingest or relay.
+- **Run-task:** ingest and eval-probe task definitions have two containers, `kong` (sidecar, `essential=false`) and the job (`essential=true`, `dependsOn` kong HEALTHY); the task ends when the job ends. Migrate and drills need no sidecar. The `eval-probe` sidecar serves only retrieval, rerank and answer calls and keeps `KONG_OFFLINE_ROUTE_ENABLED=false`. The `worker` makes no model call for ingest or relay; its only model call is the sampled online judge ([13.5](13-evaluation-and-llmops.md#135-offline-and-online-evaluation)), through localhost Kong.
 
 **`langfuse-tracer` contract** (custom Lua plugin, D34):
 
@@ -107,6 +108,8 @@ One Kong container serves two sets of routes: the user edge `/v1/*` and the mode
 
 Names and defaults are owned by the component files: AI gateway, cache, SSE, retrieval and cost keys in [12.10](12-ai-system.md); eval keys in [13.8](13-evaluation-and-llmops.md); observability keys in [09](09-observability.md). Secrets come from SSM SecureString through ECS `secrets` (D23), split by container:
 - `api`: `KONG_LLM_API_KEY`, Langfuse keys, DB password. No provider key.
+- `worker`: `KONG_LLM_API_KEY`, Langfuse keys (ASSUMPTION: for the judge scores), DB password. No provider key.
+- jobs that call models: `KONG_LLM_API_KEY`. No provider key.
 - `kong`: `OPENAI_API_KEY`, `KONG_LLM_API_KEY` (same value), `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`.
  No secret defaults in code: missing config fails boot (carried from v2).
 

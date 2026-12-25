@@ -8,7 +8,7 @@
 
 ## Stage reached
 - Evidence (r5, r5b) done. Design (decision-v3.md) done. Arch written: architecture.md, architecture-diagram.md, deep-dive 00-14, decision-logs ADR-040 to ADR-057.
-- Skeptic checks of the v3 arch done; residuals closed in design-finish. No skeptic check of the v3.1 edit is recorded here.
+- Skeptic checks of the v3 arch done; residuals closed in design-finish. The v3.1 edit passed its skeptic check on 2026-12-25 (0 blocking, 2 minor, both fixed after the check): `memory/workflows/wf-20261224-1741-5c7e/arch-check.md`.
 - Next step: Keshav updates the epics and tickets to v3.1 later (mostly E2, E4 ingest, E5, E7). Merged E1 code still uses the removed providers and must be replaced.
 - Build is paused until Keshav says go.
 
