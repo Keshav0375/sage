@@ -13,22 +13,27 @@
   "policy_version": 7,
   "session": "05a1c252-fd77-4036-b761-7b97db3c661b",
   "created": "2026-12-25T22:40:35.334Z",
-  "updated": "2026-12-25T22:56:54.368Z",
+  "updated": "2026-12-25T23:10:48.856Z",
   "steps": [
     {
       "id": "tickets",
       "title": "Update epic, ticket and plan files to v3.1 and check them",
       "owner": "boss:planner",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-25T22:41:09.996Z"
+      "status": "done",
+      "artifacts": [
+        "context/finadvisor/epic",
+        "memory/workflows/wf-20261225-1740-ee54/publish-diff.md"
+      ],
+      "verified_by": "a4e0c261df5ad8e5c",
+      "updated": "2026-12-25T23:09:35.841Z"
     },
     {
       "id": "publish",
       "title": "Sync changed and new tickets to GitHub issues and board #7",
       "owner": "boss:planner",
-      "status": "pending",
-      "artifacts": []
+      "status": "running",
+      "artifacts": [],
+      "updated": "2026-12-25T23:09:36.221Z"
     }
   ],
   "agents": {
@@ -43,9 +48,11 @@
       "attempt": 1,
       "started": 1798238470062,
       "deadline": 1798249270062,
-      "status": "running",
-      "usd": 2.2103420000000003,
-      "tokens": 953090
+      "status": "completed",
+      "usd": 4.18612,
+      "tokens": 4387470,
+      "ended": 1798239867413,
+      "verdict": "claim"
     },
     "ae6909e238b44896a": {
       "id": "ae6909e238b44896a",
@@ -347,9 +354,11 @@
       "attempt": 1,
       "started": 1798239389216,
       "deadline": 1798244789216,
-      "status": "running",
-      "usd": 0.1593653,
-      "tokens": 135332
+      "status": "completed",
+      "usd": 0.4459973,
+      "tokens": 999823,
+      "ended": 1798239775070,
+      "verdict": "failed"
     },
     "a4e0c261df5ad8e5c": {
       "id": "a4e0c261df5ad8e5c",
@@ -363,9 +372,11 @@
       "attempt": 1,
       "started": 1798239389268,
       "deadline": 1798240589268,
-      "status": "running",
-      "usd": 1.0147945999999999,
-      "tokens": 1917593
+      "status": "completed",
+      "usd": 2.3689665000000004,
+      "tokens": 6016985,
+      "ended": 1798240104339,
+      "verdict": "claim"
     },
     "a2a3228928d1895c0": {
       "id": "a2a3228928d1895c0",
@@ -379,12 +390,81 @@
       "attempt": 1,
       "started": 1798239414368,
       "deadline": 1798240614368,
+      "status": "completed",
+      "usd": 1.2774556000000004,
+      "tokens": 3789170,
+      "ended": 1798239844714,
+      "verdict": "done"
+    },
+    "ad7f89b0fcc392aab": {
+      "id": "ad7f89b0fcc392aab",
+      "type": "Plan",
+      "role": "checker",
+      "parent": "a6d2f8995cacb8391",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets",
+      "attempt": 1,
+      "started": 1798239589556,
+      "deadline": 1798240789556,
+      "status": "completed",
+      "usd": 0.5570063000000001,
+      "tokens": 1023612,
+      "ended": 1798239693560,
+      "verdict": "claim"
+    },
+    "a395b78a52c8fff0c": {
+      "id": "a395b78a52c8fff0c",
+      "type": "boss:planner",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "publish",
+      "attempt": 1,
+      "started": 1798240187475,
+      "deadline": 1798250987475,
       "status": "running",
-      "usd": 0.5565905,
-      "tokens": 1034721
+      "usd": 0.5751658,
+      "tokens": 181800
+    },
+    "a19ec0e83b8b535d5": {
+      "id": "a19ec0e83b8b535d5",
+      "type": "boss:coordinator",
+      "role": "coordinator",
+      "parent": "a395b78a52c8fff0c",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "publish",
+      "attempt": 1,
+      "started": 1798240236321,
+      "deadline": 1798245636321,
+      "status": "running",
+      "usd": 0.1362768,
+      "tokens": 113407
+    },
+    "a63ec2dc45d243a67": {
+      "id": "a63ec2dc45d243a67",
+      "type": "researcher:publisher",
+      "role": "worker",
+      "parent": "a19ec0e83b8b535d5",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "publish",
+      "attempt": 1,
+      "started": 1798240248856,
+      "deadline": 1798242648856,
+      "status": "completed",
+      "usd": 0.5961672000000001,
+      "tokens": 994660,
+      "ended": 1798240413220,
+      "verdict": "claim"
     }
   },
-  "usd": 18.70940747000001,
+  "usd": 26.91807317000002,
   "approvals": [],
-  "next": "step tickets: brief boss:planner"
+  "next": "step publish: brief boss:planner"
 }

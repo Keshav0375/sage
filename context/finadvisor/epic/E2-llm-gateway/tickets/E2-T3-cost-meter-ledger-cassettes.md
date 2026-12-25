@@ -38,7 +38,7 @@ The ledger is the spend truth (9.5): `llm_gateway` writes it from each response'
 - `stream`: from the final `usage` chunk (`choices: []`): `prompt_tokens`, `completion_tokens`, `prompt_tokens_details.cached_tokens` (missing = 0). The transport reads it as lines pass through; the adapter keeps parsing the same stream.
 - `post_json`: from the JSON `usage` object; embeddings have `prompt_tokens` only, `tokens_out` 0. The rerank call is chat on role `aux` and needs no extra code. A rerank or embed call that returns `usage` and later fails validation is still recorded.
 - `request_id`: an optional keyword argument, else the `request_id` bound in structlog contextvars. `gateway.py` passes `GatewayRequest.request_id`. The signatures stay compatible.
-- A stream that ends without `usage` (interrupted) writes no row and logs a warning `ledger_usage_missing` with the request id.
+- A 2xx stream that ends without `usage` (interrupted, also when the client closes it) appends one row at an upper bound, so the $25 stop never undercounts (ASSUMPTION): `tokens_in` = request body bytes / 3 rounded up, none cached, and `tokens_out` = the request's `max_completion_tokens`. It logs a warning `ledger_usage_missing` with the request id. A provider error answer (4xx, 5xx) appends no row.
 
 **Ledger failure (9.9).** Any append error is caught, logged with request id, model and tokens (no text), and the model call succeeds. No retry queue. The next spend check reads the stored total.
 
@@ -51,6 +51,7 @@ Out of scope: the budget stop and ledger export (E2-T6), embed and rerank client
 ## Acceptance criteria
 - [ ] On `gpt-6.1-terra`, 6,100 input tokens of which 1,800 cached, plus 800 output, cost 0.00839 USD; each row of the table above is checked, Ollama is 0 (`backend/tests/llm_gateway/test_prices.py::test_answered_request_cost`, `::test_every_model`).
 - [ ] A cassette answer stream, a `post_json` to `embeddings` and one to `aux` each append exactly one row with the right provider, model, tokens, cost and `request_id` (`test_transport_ledger.py::test_stream_and_post_json_append`).
+- [ ] `openai_answer_interrupted` appends exactly one row with `tokens_out` 1200 and `tokens_in` equal to body bytes / 3 rounded up, and logs `ledger_usage_missing`; a 500 answer appends none (`test_transport_ledger.py::test_interrupted_stream_upper_bound`).
 - [ ] As `fa_app` on the integration Postgres, rows dated last month and this month give a month-to-date of this month only (`backend/tests/integration/test_llm_ledger.py::test_append_and_month_to_date`).
 - [ ] With a ledger that raises, all answer events still arrive, the log holds the request id and no answer text (`test_transport_ledger.py::test_append_failure_does_not_fail_call`).
 - [ ] All seven cassettes replay under `REPLAY_STRICT=1`, and `grep -il 'authorization\|api-key' backend/tests/fixtures/cassettes` prints nothing (`test_cassettes.py::test_all_replay_offline`).

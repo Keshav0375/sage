@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E0-T16"]
-arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/11-tech-stack.md#111-runtime-and-application", "decision-logs.md#adr-041"]
+arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/11-tech-stack.md#111-runtime-and-application", "decision-logs.md#adr-041-edge-cloudfront-alb-kong-oss-at-the-edge"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":190,"id":6263565998,"node_id":"I_kwDOSfd6OM8AAAABdVZurg","url":"https://github.com/Keshav0375/FinAdvisor/issues/190"}
 branch: "feat/E3-T6-replace-next-js-14-with-a-vite-react-19"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/341"
-updated: "2026-12-20"
+updated: "2026-12-25"
 ---
 
 ## Summary

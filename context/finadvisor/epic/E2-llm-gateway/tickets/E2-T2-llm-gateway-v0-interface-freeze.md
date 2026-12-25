@@ -23,7 +23,7 @@ This is the interface freeze (D26) other work builds on. Every model call goes a
 **`types.py` (Pydantic v2, frozen, `extra="forbid"`).** Field names are those of 12.1.
 - `GatewayRequest`: `request_id`, `tenant_id`, `role` (`answer|degrade|aux|offline|local|embeddings`), `model`, `system`, `messages` (list of `{role: user|assistant, content}`), `passages` (at most 6), `question`, `as_of` (date), `max_completion_tokens` (default 1200), `response_schema` (default: the schema below), `stream` (always true), `prompt_version`. One more field, `jurisdiction: str`, ASSUMPTION: the user message of 12.4 needs it and 12.1 does not list it.
 - `GatewayPassage`: `label` (`S1`..`S6`, unique), `chunk_id`, `doc_version`, `title` (may be empty), `section_path`, `text` (ASSUMPTION).
-- `GatewayEvent`, a union with a `type` tag: `delta(text, sentence, citation_count)`, `citation(source, chunk_id, doc_version, quote, sentence)`, `refusal(reason)`, `degraded(reason)`, `usage(tokens_in, tokens_cached_in, tokens_out)`, `error(code)`, `done(stop_reason)`. `sentence` is a 0-based index (ASSUMPTION). `citation_count` is the number of `citation` events that follow for this sentence (ASSUMPTION), so a consumer can release a sentence without waiting for the next one. `error` ends the stream; no `done` follows it.
+- `GatewayEvent`, a union with a `type` tag: `delta(text, sentence, citation_count)`, `citation(source, chunk_id, doc_version, quote, sentence)`, `refusal(reason)`, `degraded(reason)` (`reason` is `answer_model_unavailable` or `retrieval_only`; ASSUMPTION, arch 6.2 names no values), `usage(tokens_in, tokens_cached_in, tokens_out)`, `error(code)`, `done(stop_reason)` (`stop_reason` is `stop`, `refusal`, `length` or `retrieval_only`; ASSUMPTION, E2-T4 sends it as `finish_reason`). `sentence` is a 0-based index (ASSUMPTION). `citation_count` is the number of `citation` events that follow for this sentence (ASSUMPTION), so a consumer can release a sentence without waiting for the next one. `error` ends the stream; no `done` follows it.
 
 **Interface:** `LLMGateway.stream(request) -> AsyncIterator[GatewayEvent]`.
 
@@ -43,13 +43,13 @@ This is the interface freeze (D26) other work builds on. Every model call goes a
      "citations": {"type": "array", "items": {"type": "object", "additionalProperties": false,
       "required": ["source", "quote"], "properties": {
        "source": {"type": "string", "enum": ["S1", "S2", "S3", "S4", "S5", "S6"]},
-       "quote": {"type": "string"}}}}}}}}}}}}}
+       "quote": {"type": "string"}}}}}}}}}}}}
 ```
 `reasoning_effort` is `LLM_REASONING_EFFORT` (role `offline`: `OFFLINE_REASONING_EFFORT`). Each passage is rendered as `[S1] <title> | <section_path>` and its text on the next line (ASSUMPTION). `STATIC_POLICY` (the prompt file, `prompt_version` `static_policy_v1`, with a loader) carries: role, refusal policy, cite every claim with an exact quote, the `sufficient` rule, the demo disclaimer (informational only, no personalised advice), "<= 180 words".
 
 **`parser.py`.** Feed it the content deltas. It needs `{"sufficient": <bool>, "sentences": [` first, then decodes one sentence object at a time (`json.JSONDecoder.raw_decode`; a decode error mid-stream means "wait for more"). No new dependency.
 - A complete, schema-valid object emits one `delta`, then its `citation` events. Nothing is emitted from an incomplete object. `source` is mapped to the request's passage; a label with no passage gets no `citation` event.
-- `sufficient=false`: `refusal INSUFFICIENT_CONTEXT`, no `delta`; drain the stream so `usage` still arrives, then `usage`, `done`.
+- `sufficient=false`: `refusal INSUFFICIENT_CONTEXT`, no `delta`; drain the stream so `usage` still arrives, then `usage`, `done(stop_reason="refusal")`. A normal end is `done(stop_reason="stop")`.
 - `finish_reason="length"`: drop the incomplete sentence, `done(stop_reason="length")`.
 - Output that breaks the schema (wrong key order or type, extra or missing key, invalid JSON at the end with `finish_reason="stop"`): release nothing more, drain for `usage`, emit `usage`, `error MALFORMED_OUTPUT`. ASSUMPTION: arch says handling of malformed JSON is TBD.
 
@@ -62,7 +62,8 @@ This is the interface freeze (D26) other work builds on. Every model call goes a
 - Remove `anthropic_api_key`, `anthropic_base_url`, `llm_model_answer|aux|judge|fallback`, `llm_fallback_enabled`, the `LLM_*` model lines in compose and `.env.example`, and the judge-differs-from-answer rule (ASSUMPTION: E5 adds its own judge key).
 - `.github/workflows/ci.yml`: in `backend-static`, `backend-unit` and `backend-integration`, replace the `ANTHROPIC_*` env with `KONG_LLM_API_KEY: ci-unused-kong-key`.
 - `docker-compose.yml` `x-backend-env`: add `KONG_LLM_API_KEY: ${KONG_LLM_API_KEY:?}` (the same variable the `kong` service reads), `KONG_LLM_BASE_URL: http://kong:8000/llm`, and the four `*_MODEL` keys, the effort keys and `ANSWER_MAX_COMPLETION_TOKENS` as pass-through. Add the new keys that `.env.example` lacks. Remove every key that is now a Settings field from `KONG_ONLY_KEYS`.
-- Update, replacing the removed keys and model ids, in `backend/tests/`: `conftest.py` (`TEST_ENV`, `live` comment), `test_settings.py` (add `KONG_LLM_API_KEY` to the required and secret keys; defaults, URL and boot-failure tests), `test_model_lifecycle.py` (inject retired rows with `monkeypatch.setitem`; CLI tests use an unknown id), `test_probes.py`, `test_entrypoint.py` (use the Langfuse rule as the model-level error), `test_no_hardcoded_models.py` (match `gpt-<n>` and `text-embedding-` ids), `docker/check_image.sh` (drop the removed import and key).
+- Update, replacing the removed keys and model ids, in `backend/tests/`: `conftest.py` (`TEST_ENV`, `live` comment), `test_settings.py` (add `KONG_LLM_API_KEY` to the required and secret keys; defaults, URL and boot-failure tests), `test_model_lifecycle.py` (inject retired rows with `monkeypatch.setitem`; CLI tests use an unknown id), `test_probes.py`, `test_entrypoint.py` (use the Langfuse rule as the model-level error), `test_no_hardcoded_models.py` (match `gpt-<n>` and `text-embedding-` ids), `docker/check_image.sh` (drop the removed import and key, and add `-e KONG_LLM_API_KEY=check-kong-key` to `migrate_env`, or `jobs migrate` fails boot).
+- `.env.example`: `KONG_LLM_BASE_URL=http://localhost:8100/llm` (host run; Kong is on host port 8100; compose overrides it with `http://kong:8000/llm`).
 - Remove the old vendor wording in `backend/pyproject.toml` (`live` marker), `README.md`, `CLAUDE.md`, `docs/ci.md`.
 
 Out of scope: ledger and cost (E2-T3); workflow, SSE and verifiers (E2-T4, E6); breaker, degrade, concurrency (E2-T5); local Ollama (E2-T7); `X-FA-*` headers and `traceparent` (E2-T8 adds them); embed and rerank clients (E2-T11, E2-T12).
@@ -76,3 +77,4 @@ Out of scope: ledger and cost (E2-T3); workflow, SSE and verifiers (E2-T4, E6); 
 - [ ] For each schema break (extra key, `sentences` before `sufficient`, wrong type, broken JSON, plain text) no `delta` carries text from the bad part and the last event is `error MALFORMED_OUTPUT` (`test_parser.py::test_schema_break_releases_nothing`).
 - [ ] 500 then 200 gives one retry after >= 300 ms; two 500s give `error`; 429 with `retry-after: 1` retries, with `5` does not; a drop after the first delta, or a stream with no `finish_reason`, gives `error UPSTREAM_INTERRUPTED` and one call (`test_retry.py`).
 - [ ] `git grep -niE 'anthropic|claude-' -- backend/src backend/pyproject.toml backend/poetry.lock poetry.lock .github docker-compose.yml .env.example .env.integration` prints nothing (that is the removal check); `poetry check --lock`, `python -m src.model_lifecycle`, `pytest` (unit and integration) and `tests/compose/check_compose.sh` pass.
+- [ ] `.env.example` has `KONG_LLM_BASE_URL=http://localhost:8100/llm` (`backend/tests/test_settings.py::test_env_example_kong_url`).

@@ -20,7 +20,7 @@ E2-T10 creates `kong/`: the pinned Dockerfile, the templated DB-less `kong.yml`,
 
 Why (6.5): "One Kong container serves two sets of routes: the user edge (`/v1/*`, `GET /healthz`, `GET /readyz`) and the model egress `/llm/*`." "Kong returns 404 for any path not listed."
 
-Add to `kong/kong.yml`:
+Add to `kong/kong.yml.tmpl`:
 1. Routes, all to the api (loopback in the ECS task; ASSUMPTION: the upstream host is a template variable so compose can point at the `api` service):
    - `chat`: `POST /v1/chat`
    - `chat-resume`: `GET /v1/chat/{id}/events`
@@ -34,8 +34,9 @@ Add to `kong/kong.yml`:
    - `request_buffering=false` and `response_buffering=false` on `chat` and `chat-resume`.
 3. Client address: `ip-restriction` on `/llm/*` must see the real peer. Do not set `trusted_ips` or `real_ip_header` in any way that lets a forged `X-Forwarded-For` be trusted.
 4. Apply the plugin substitutions E7-T2 recorded. Run `tests/kong/test_edge.py` in the `kong-config` job (14.3).
+5. Audit log (this ticket owns it): `file-log` to `/dev/stdout` on the edge routes only, with the 6.5 whitelist: timestamp, route, method, status, latency, request id, client IP hash. No `Authorization`, no bodies, no query strings, no other headers or raw client IP. The default access log stays off (E2-T10).
 
-Out of scope: the image, the template rendering and the `/llm/*` routes (E2-T10), `langfuse-tracer` (E2-T8), ECS task wiring and ALB (E7-T6), JWT verification (api), CloudWatch audit fields (E8).
+Out of scope: the image, the template rendering and the `/llm/*` routes (E2-T10), `langfuse-tracer` (E2-T8), ECS task wiring and ALB (E7-T6), JWT verification (api).
 
 ## Acceptance criteria
 - [ ] Given every rendered variant of `kong.yml` (offline and local flags on and off), then the existing CI job `kong-config` runs `kong config parse` on each and passes.
@@ -46,3 +47,4 @@ Out of scope: the image, the template rendering and the `/llm/*` routes (E2-T10)
 - [ ] Given a caller outside the `/llm/*` allow list with a valid key that sends `X-Forwarded-For: 127.0.0.1`, then Kong still returns 403 (`tests/kong/test_edge.py::test_forged_xff_still_403`).
 - [ ] Given an SSE upstream emitting one event per second, when read through `POST /v1/chat` and `GET /v1/chat/{id}/events`, then events arrive incrementally (inter-arrival under 1.5 s each) (`tests/kong/test_edge.py::test_sse_not_buffered`).
 - [ ] Given `GET /healthz` and `GET /readyz`, then the upstream status is returned; given an unlisted path outside `/v1/` (for example `/admin`), then Kong returns 404 (`tests/kong/test_edge.py::test_health_and_unlisted_404`).
+- [ ] Given `POST /v1/chat?token=q-secret` with header `Authorization: Bearer h-secret` and body `b-secret`, then stdout has one JSON log line for it with the whitelisted fields, and the Kong logs contain none of `q-secret`, `h-secret`, `b-secret` (`tests/kong/test_edge.py::test_audit_log_whitelist`).

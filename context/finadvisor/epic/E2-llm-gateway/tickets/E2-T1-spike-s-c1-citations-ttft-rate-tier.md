@@ -59,6 +59,6 @@ Out of scope: gateway code (E2-T2), embed and rerank clients (E2-T11, E2-T12), G
 
 ## Acceptance criteria
 - [ ] `cd backend && poetry run pytest tests/spikes/test_s_l1_script.py tests/spikes/test_s_e1_script.py` passes with no network: request bodies hold the fields above; TTFT, tokens/s, quote accuracy and id checks are computed correctly from canned responses; over-budget aborts non-zero.
-- [ ] Given no `--live`, then both notes mark every number `UNVERIFIED` and contain no `Verdict: PASS` (`backend/tests/spikes/test_spike_result_files.py::test_s_l1_s_e1_notes`, added here).
-- [ ] Given `--live` with a key, when `poetry run python scripts/spikes/s_l1.py --live` and `s_e1.py --live` finish, then each threshold row has numbers and a verdict, each FAIL names its fallback, and the addendum line exists (same test).
+- [ ] Given a run against the stub without `--live` (no key needed), then both notes mark every number `UNVERIFIED` and contain no `Verdict: PASS` (`backend/tests/spikes/test_spike_result_files.py::test_s_l1_s_e1_notes`, added here).
+- Optional, not needed to close the ticket (without a key the notes say UNVERIFIED): given `--live` with a key, when `poetry run python scripts/spikes/s_l1.py --live` and `s_e1.py --live` finish, then each threshold row has numbers and a verdict, each FAIL names its fallback, and the addendum line exists (same test).
 - [ ] The rate-limit value is equal in `.env.example`, `docker-compose.yml` and `kong/entrypoint.sh`, and `S-L1.md` gives it or `TBD` (same test); `bash tests/kong/check_kong.sh` passes.

@@ -86,8 +86,8 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E2-T2 | llm_gateway v0: frozen types and OpenAI adapter through Kong | M | E2-T1 | yes |
 | E2-T3 | Cost meter, llm_ledger appends and OpenAI replay cassettes | S | E2-T2 | yes |
 | E2-T4 | Build the answer workflow and SSE mapper with the eight events | M | E2-T2, E2-T12 | yes |
-| E2-T5 | Circuit breaker, terra to luna to retrieval-only, concurrency slot | M | E2-T2 | yes |
-| E2-T6 | Stop paid model calls at $25 a month and export the ledger | S | E2-T3, E2-T11, E2-T12 | yes |
+| E2-T5 | Circuit breaker, terra to luna to retrieval-only, concurrency slot | M | E2-T2, E2-T4 | yes |
+| E2-T6 | Stop paid model calls at $25 a month and export the ledger | S | E2-T3, E2-T4, E2-T11, E2-T12 | yes |
 | E2-T7 | Replace Bedrock stub: Ollama /llm/local, OLLAMA_ENABLED=false | S | E2-T2 | yes |
 | E2-T8 | Add the langfuse-tracer Kong plugin for one generation per model call | M | E2-T10, E2-T3 | yes |
 | E2-T9 | Spike S-K1: Kong 3.9.5 model egress without a licence | S | - | yes |

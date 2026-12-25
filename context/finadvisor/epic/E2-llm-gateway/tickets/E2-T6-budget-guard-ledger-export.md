@@ -5,7 +5,7 @@ epic: "E2"
 repo: "FinAdvisor"
 size: "S"
 status: "todo"
-depends_on: ["E2-T3", "E2-T11", "E2-T12"]
+depends_on: ["E2-T3", "E2-T4", "E2-T11", "E2-T12"]
 arch_refs: ["deep-dive/09-observability.md#95-spend-control", "deep-dive/09-observability.md#921-config-keys", "deep-dive/12-ai-system.md#123-model-routing-d2-d31-adr-043-adr-055", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":383,"id":7043463130,"node_id":"I_kwDOSfd6OM8AAAABo9K32g","url":"https://github.com/Keshav0375/FinAdvisor/issues/383"}
 branch: null
@@ -35,6 +35,8 @@ Arch (09 9.5): "Hard stop: month-to-date ledger >= USD 25 makes `llm_gateway` re
 
 **Config** (`backend/src/config.py`, `.env.example`, `docker-compose.yml` `x-backend-env`)
 - `LLM_MONTHLY_HARD_STOP_USD=25` (> 0) and `PREFLIGHT_LEDGER_MAX_USD=20` (> 0; key name is an arch ASSUMPTION). Both have defaults. Reuse either field if an earlier ticket added it.
+
+The criteria that use `/v1/chat` build on E2-T4.
 
 Keep: the export needs no AWS account locally; tests use `moto`. Tests in `backend/tests/llm_gateway/test_budget.py` and `backend/tests/integration/test_ledger_export.py`; add the integration count to `ADDED_INTEGRATION` in `backend/tests/test_service_gate.py`.
 

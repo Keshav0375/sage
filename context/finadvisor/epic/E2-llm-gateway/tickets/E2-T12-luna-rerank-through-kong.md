@@ -50,6 +50,10 @@ Arch: "one `gpt-6-luna` call scores the 30 candidates with structured output (`{
 **Change (tests)**
 - `backend/tests/unit/test_rerank.py`: rewrite against a stub `/llm/aux` and the new cassette.
 - `backend/tests/unit/test_gate.py`: the two `rerank-3-lite` literals are replaced by `gpt-6-luna`.
+- The equal-model boot check breaks three tests that set one of the two keys; set `RERANK_MODEL` and `AUX_MODEL` to the same value in each:
+  - `backend/tests/unit/test_gate.py::test_stale_thresholds_detected` (both the fresh value and `rerank-unit-other`).
+  - `backend/tests/test_model_lifecycle.py` (every case that sets `AUX_MODEL` to a retired, retiring, deprecated or unknown id).
+  - `backend/tests/test_probes.py` (the `/readyz` cases that set `AUX_MODEL`).
 - `backend/tests/test_settings.py`: delete the Voyage key and URL tests; rename `test_voyage_key_loaded` (replace it with `test_env_example_keys_are_read`, without the old key in its set); add the equal-model boot case.
 - `0002_v3_schema.py` and the seed row in `test_v3_schema.py` stay: they describe the replaced generation 1.
 
@@ -62,3 +66,4 @@ Out of scope: rerank latency and score stability on the live model (spike S-E1, 
 - [ ] Given `RERANK_MODEL` different from `AUX_MODEL`, then boot fails naming both keys (`tests/test_settings.py::test_rerank_model_must_equal_aux_model`).
 - [ ] From `backend/`, `python scripts/fit_gate.py --check` and `python scripts/check_gate_committed.py` exit 0, and `gate_thresholds.json` has `rerank_model: gpt-6-luna` and `demo_set: true` (`tests/unit/test_gate.py::test_committed_config_loads_and_is_labelled_demo`).
 - [ ] `git grep -niE 'voyage|rerank-3' -- backend/src backend/scripts .env.example docker-compose.yml .github backend/pyproject.toml` prints nothing (all removed); `make test-unit` passes.
+- [ ] From `backend/`, `pytest tests/unit/test_gate.py tests/test_model_lifecycle.py tests/test_probes.py` passes with the boot check in place.
