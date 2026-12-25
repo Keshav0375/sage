@@ -37,7 +37,7 @@ Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049, 
 | Kong | one DB-less container: inbound edge (`/v1/*`) and model egress (`/llm/*`, D29, D33); no admin API, status listener on localhost |
 | RDS | private subnets (the only users of them), SG ingress from the task SG only, no public access, TLS enforced (`rds.force_ssl=1`, UNCONFIRMED on the free plan, falls back to `sslmode=require` in the client), pgvector 0.8.1, async pool 5 |
 | S3 | gateway endpoint; Block Public Access on; bucket policies deny non-TLS; bootstrap bucket versioned |
-| LLM egress | api -> Kong (localhost) -> OpenAI over 443; no code calls a provider directly (D29, ADR-054); Ollama is local development only (`OLLAMA_ENABLED=false` in AWS) |
+| LLM egress | api, worker (online judge) or job -> Kong (localhost) -> OpenAI over 443; no code calls a provider directly (D29, ADR-054); Ollama is local development only (`OLLAMA_ENABLED=false` in AWS) |
 | `/llm/*` routes (`answer`, `degrade`, `aux`, `offline`, `local`, `embeddings`) | not reachable from the internet: ALB listener rules forward only the public paths; `ip-restriction` allows loopback (and the compose network locally); `key-auth` with `hide_credentials: true`, so the consumer key is not sent to OpenAI. Test: `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404 |
 | CI to AWS | GitHub OIDC, three roles: plan-ro, env-admin, eval-rw; trust policy pins repo and branch/environment; no long-lived keys |
 
@@ -54,7 +54,7 @@ IAM roles (least privilege, one per process):
 
 ### 8.4 Secrets and keys (D23)
 
-SSM Parameter Store SecureString holds the OpenAI key, the Kong consumer key, the Langfuse keys, the DB password per role and the CloudFront secret header. The OpenAI key lives only in Kong (Kong `env` vault reference); the `api` has no provider key, only the Kong consumer key `KONG_LLM_API_KEY`. Values are written at `env-up` from GitHub environment secrets and injected by the ECS `secrets` field; they are removed with the env. No Secrets Manager (D23). Terraform marks them sensitive; state lives in the encrypted bootstrap bucket. The Settings class has no secret defaults and refuses to boot on a missing value (E0-T3, done). Gitleaks runs in CI.
+SSM Parameter Store SecureString holds the OpenAI key, the Kong consumer key, the Langfuse keys, the DB password per role and the CloudFront secret header. The OpenAI key lives only in Kong (Kong `env` vault reference); `api`, `worker` and jobs have no provider key, only the Kong consumer key `KONG_LLM_API_KEY`. Values are written at `env-up` from GitHub environment secrets and injected by the ECS `secrets` field; they are removed with the env. No Secrets Manager (D23). Terraform marks them sensitive; state lives in the encrypted bootstrap bucket. The Settings class has no secret defaults and refuses to boot on a missing value (E0-T3, done). Gitleaks runs in CI.
 
 KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureString uses the AWS-managed `aws/ssm` key, S3 uses SSE-S3, RDS storage encryption uses the AWS-managed key (ASSUMPTION: RDS free-plan encryption setting is on by default for new instances; verify in the `30-infra` plan). No per-subject keys, so crypto-shredding is not a v3 erasure mechanism (ADR-047). A customer-managed key costs money (R5), so it is deferred.
 
@@ -122,7 +122,7 @@ Config keys (typed `Settings`, no secret defaults; values set in the owning tick
 |---|---|
 | `waf_enabled` (Terraform var; env `WAF_ENABLED`) | WAF on CloudFront, default on (D22) |
 | `rate_limit_per_min`, `request_max_bytes` | Kong rate and size limits (values in [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9)) |
-| `KONG_LLM_API_KEY` (secret, api and kong), `OPENAI_API_KEY` (secret, kong only) | model egress keys ([12.10](12-ai-system.md#1210-config-keys-v31-target)) |
+| `KONG_LLM_API_KEY` (secret, api, worker, jobs and kong), `OPENAI_API_KEY` (secret, kong only) | model egress keys ([12.10](12-ai-system.md#1210-config-keys-v31-target)) |
 | `home_cell` | `use1-a`; 421 on mismatch (D27) |
 | `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `COGNITO_REGION`, `COGNITO_JWKS_URL`; `JWKS_CACHE_TTL_S`, `JWKS_STALE_TTL_S`, `JWKS_REFRESH_COOLDOWN_S`, `JWKS_TIMEOUT_S`, `JWKS_FETCH_ATTEMPTS`, `JWKS_RETRY_BACKOFF_S`; `PRINCIPAL_CACHE_TTL_S`, `PRINCIPAL_CACHE_MAX_ENTRIES` | JWT verification (8.2) |
 | `presidio_fail_mode` | `closed` for input and ingest (8.6) |
@@ -147,6 +147,6 @@ Done-checks (for the planner):
 - Grants test: `fa_app` has no write on content tables; `erase_subject()` is EXECUTE for `fa_worker` only.
 - No long-lived AWS key in GitHub secrets; OIDC trust pins repo and environment.
 - Sweep finds no public RDS, no open ALB SG rule beyond the CloudFront prefix list.
-- `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404; the `api` task definition has no `OPENAI_API_KEY`.
+- `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404; the `api` and `worker` containers have no `OPENAI_API_KEY`.
 - Injection and PII sets run in the eval harness and report ASR and PII recall ([13](13-evaluation-and-llmops.md)).
 - gitleaks, trivy and pip-audit green; `model_retirement_days` check green.

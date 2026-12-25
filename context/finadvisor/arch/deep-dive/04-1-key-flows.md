@@ -89,7 +89,7 @@ The contextual prefix (arm A3) uses `gpt-6-luna` through `/llm/aux`. Steps and t
 
 #### Flow 3: eval gate in PR CI
 
-On a GitHub-hosted runner: lint, mypy, unit tests, a pgvector service container, terraform fmt/validate, tflint, checkov, then the replay eval smoke (40 fixtures, `LLM_MODE=replay`, 0 live calls, <= 5 min; target `local`) (D17). The smoke needs no Kong: cassettes are recorded and replayed in `llm_gateway`. An `eval-probe` run-task in a built env calls models through its own Kong sidecar (D33). Failure blocks the PR. The retrieval ladder and golden filters use the same `local` target; the full quality run uses `env` against the live URL in the `evals` job of `env-up` ([13.5](13-evaluation-and-llmops.md#135-offline-and-online-evaluation), [14.3](14-delivery-workflows.md#143-pr-ci-d17)).
+On a GitHub-hosted runner: lint, mypy, unit tests, a pgvector service container, terraform fmt/validate, tflint, checkov, then the replay eval smoke (40 fixtures, `LLM_MODE=replay`, 0 live calls, <= 5 min; target `local`) (D17). The smoke needs no Kong: cassettes are recorded and replayed in `llm_gateway`. An `eval-probe` run-task in a built env makes only retrieval, rerank and answer calls through its own Kong sidecar (D33); judge calls go through the Kong container on the GitHub runner ([14.5a](14-delivery-workflows.md)). Failure blocks the PR. The retrieval ladder and golden filters use the same `local` target; the full quality run uses `env` against the live URL in the `evals` job of `env-up` ([13.5](13-evaluation-and-llmops.md#135-offline-and-online-evaluation), [14.3](14-delivery-workflows.md#143-pr-ci-d17)).
 
 #### Flow 4: build and destroy
 

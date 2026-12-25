@@ -13,15 +13,19 @@
   "policy_version": 7,
   "session": "05a1c252-fd77-4036-b761-7b97db3c661b",
   "created": "2026-12-24T22:41:13.510Z",
-  "updated": "2026-12-25T16:10:35.727Z",
+  "updated": "2026-12-25T16:19:23.978Z",
   "steps": [
     {
       "id": "arch",
       "title": "Update arch/ from the decision record and check consistency",
       "owner": "boss:designer",
       "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-24T22:42:09.789Z"
+      "artifacts": [
+        "context/finadvisor/arch/",
+        "context/finadvisor/library/research/r5/decision-v3.1.md",
+        "memory/workflows/wf-20261224-1741-5c7e/arch-check.md"
+      ],
+      "updated": "2026-12-25T16:19:23.978Z"
     }
   ],
   "agents": {
@@ -143,9 +147,11 @@
       "attempt": 2,
       "started": 1798214841402,
       "deadline": 1798225641402,
-      "status": "running",
-      "usd": 0.5706596,
-      "tokens": 294338
+      "status": "completed",
+      "usd": 1.1682500000000002,
+      "tokens": 1122926,
+      "ended": 1798215355548,
+      "verdict": "failed"
     },
     "aef6e4f3d8757ee68": {
       "id": "aef6e4f3d8757ee68",
@@ -160,9 +166,9 @@
       "started": 1798214897365,
       "deadline": 1798220297365,
       "status": "completed",
-      "usd": 0.3489484,
-      "tokens": 615663,
-      "ended": 1798215020355,
+      "usd": 0.6613031999999999,
+      "tokens": 1078401,
+      "ended": 1798215446472,
       "verdict": "done"
     },
     "ab0ef35883db8bc77": {
@@ -249,12 +255,32 @@
       "attempt": 1,
       "started": 1798215035727,
       "deadline": 1798216235727,
-      "status": "running",
-      "usd": 0.9356405999999999,
-      "tokens": 1549863
+      "status": "completed",
+      "usd": 2.0345875,
+      "tokens": 6726791,
+      "ended": 1798215546396,
+      "verdict": "claim"
+    },
+    "ae0deb17329dcf998": {
+      "id": "ae0deb17329dcf998",
+      "type": "researcher:arch-writer",
+      "role": "worker",
+      "parent": "aef6e4f3d8757ee68",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "arch-e",
+      "attempt": 2,
+      "started": 1798215342657,
+      "deadline": 1798217742657,
+      "status": "completed",
+      "usd": 0.6769970000000001,
+      "tokens": 953893,
+      "ended": 1798215432799,
+      "verdict": "claim"
     }
   },
-  "usd": 9.888218599999997,
+  "usd": 13.4603837,
   "approvals": [],
-  "next": "step arch: brief boss:designer"
+  "next": "Work finished; skeptic a861bbf1f7fbb1988 gave PASS under step label arch-check, so the gate refused it. Close with verified_by user when Keshav accepts arch v3.1; then plan step: update epics and tickets."
 }

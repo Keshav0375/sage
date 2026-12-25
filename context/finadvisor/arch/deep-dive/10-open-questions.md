@@ -27,6 +27,10 @@ Added by v3.1, all UNCONFIRMED:
 - Models: terra latency; luna rerank inside 700 ms; query-embed latency; the account's OpenAI rate tier; prompt-cache minimum prefix length and hit rate; German and French quality of `text-embedding-3-small` on our corpus (unmeasured); Ollama schema adherence; OpenAI retention terms.
 - Kong: `preserve` for embeddings; pass-through of request fields (read from source at 3.9.1, not run on 3.9.5); `store: false` through Kong; `x-ratelimit-*` headers through Kong; `ai-proxy` body size default.
 - Not decided: the `rate-limiting` value on `/llm/*` (TBD, after S-L1); how the Langfuse unit cap stops the plugin export (TBD, [09.3](09-observability.md#93-langfuse-hobby-and-unit-budget)).
+- `/llm/answer` exposure test: the ALB accepts only the CloudFront prefix list, so how the test reaches the ALB is OPEN. Candidates: assert the ALB listener rules and security group in CI, or send the test through CloudFront and check that it never reaches Kong.
+- `/readyz` path: `80-smoke` calls it through CloudFront ([09.6](09-observability.md)), but CloudFront forwards only `/v1/*` ([04](04-components-and-responsibilities.md)). OPEN: add a CloudFront behaviour, or have the smoke read the ALB target health and call a `/v1/*` route. E7 decides.
+- Spend made on the GitHub runner (judge calls, the ladder, golden-gen): the runner cannot reach the private RDS, so this spend has no path into `llm_ledger` and the $25 stop does not see it. OPEN. Until it is decided, `budget_usd` caps `eval-run` only; `golden-gen` has no spend cap (its only input is `n_candidates`). E5 decides.
+- `fa_eval` is read-only in [05-1](05-1-rls-indexes-versioning-and-deletion.md), and [05](05-data-model-and-storage.md) gives it `llm_ledger` INSERT as an ASSUMPTION; the role test must allow exactly that one grant.
 - Cross-vendor audit: the judge vendor is OPEN. A local Ollama model is a $0 candidate (quality UNCONFIRMED); it is not decided.
 
 Two risks of v3.1:

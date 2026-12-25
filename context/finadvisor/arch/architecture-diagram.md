@@ -40,7 +40,7 @@ flowchart TB
     subgraph task["ECS service app: one Fargate ARM task (1 vCPU / 2 GB)"]
         KONG["kong 3.9.5 DB-less<br/>(edge and /llm routes, langfuse-tracer)<br/>04"]
         API["api (FastAPI): auth, principal, guards, retrieval, llm_gateway<br/>12"]
-        WORKER["worker (outbox relay)<br/>04-1"]
+        WORKER["worker (outbox relay, online judge)<br/>04-1"]
     end
     subgraph rt["ecs run-task (ingest, eval-probe)"]
         RUNTASK["job: api image<br/>(migrate and drills run without a sidecar)<br/>14"]
@@ -68,6 +68,7 @@ flowchart TB
     API -.->|JWKS verify| COG
     API -->|asyncpg| PG
     WORKER -->|SKIP LOCKED| PG
+    WORKER -->|"HTTP localhost /llm, online judge"| KONG
     RUNTASK --> BRZ
     RUNTASK --> PG
     WORKER --> BRZ
@@ -107,7 +108,8 @@ sequenceDiagram
     A->>P: hybrid SQL under RLS (HNSW + FTS, RRF k=60, top 30)
     A->>K: rerank 30 candidates (/llm/aux)
     K->>O: gpt-6-luna scores
-    O-->>A: scores via kong, keep top 6 (700 ms, else RRF order)
+    O-->>K: scores
+    K-->>A: scores, keep top 6 (700 ms, else RRF order)
     A->>A: confidence gate (fail: refusal NO_FIRM_DOCUMENTATION, no answer call)
     A->>G: GatewayRequest (budget guard, slot, breaker)
     G->>K: /llm/answer stream, strict JSON schema
@@ -129,7 +131,7 @@ sequenceDiagram
     participant S as Public source (eCFR, SEC, EUR-Lex)
     participant B as S3 bronze / quarantine / silver (05)
     participant P as Postgres (05)
-    participant W as worker (outbox relay only, 04)
+    participant W as worker (outbox relay, 04)
     participant K as kong sidecar (04)
     participant O as OpenAI
     participant L as Langfuse (09)

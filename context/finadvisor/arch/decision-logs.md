@@ -83,18 +83,18 @@ Ollama is for local development and an exploratory eval arm: it runs on the deve
 
 **Options.** (1) Keep egress direct from `llm_gateway`. (2) The same Kong 3.9.5 DB-less container also serves `/llm/*` routes with `ai-proxy` (chosen). Balancing across models needs `ai-proxy-advanced` and token limits need `ai-rate-limiting-advanced`; both need a licence, so they are not used.
 
-**Decision.** Chat, rerank, embeddings, evals and ingest all call Kong; no code calls a provider directly.
+**Decision.** Chat, rerank, embeddings, evals, ingest and the worker's sampled online judge all call Kong; no code calls a provider directly.
 
 | Route | Purpose |
 |---|---|
 | `/llm/answer` | terra chat |
 | `/llm/degrade` | luna chat |
 | `/llm/aux` | luna: rerank, summary, contextual prefix |
-| `/llm/offline` | sol chat; local and eval-run only |
+| `/llm/offline` | sol chat; local and the GitHub runner only, never inside AWS |
 | `/llm/local` | Ollama; only when `OLLAMA_ENABLED=true`; no provider key |
 | `/llm/embeddings` | OpenAI embeddings; `ai-proxy` with `route_type: preserve`, `upstream_path: /v1/embeddings` |
 
-Each route has `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`. There is one route per model (`ai-proxy` 3.9 fixes one model per plugin), so `llm_gateway` picks the route. `/llm/*` is not reachable from the internet: ALB forwards only public paths, `ip-restriction` allows loopback (and the compose network locally), `key-auth` needs the api's key; a test sends `/llm/answer` through the ALB and expects 403/404. The OpenAI key lives only in Kong (SSM SecureString, Kong `env` vault reference). `rate-limiting` counts requests, not tokens. Kong retries = 0 on `/llm/*`; retry, breaker, degrade, concurrency and the $25 stop stay in `llm_gateway`. The ingest and eval-probe `ecs run-task` definitions get a Kong sidecar. OpenAI Batch and Files endpoints are not used. `ai-prompt-guard` can now load but is not adopted: injection checks stay in-app.
+Each route has `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`. Each route has one model (`ai-proxy` 3.9 fixes one model per plugin), so `llm_gateway` picks the route from the role. `/llm/*` is not reachable from the internet: ALB forwards only public paths, `ip-restriction` allows loopback (and the compose network locally), `key-auth` needs the consumer key (held by api, worker and jobs); a test sends `/llm/answer` through the ALB and expects 403/404. The OpenAI key lives only in Kong (SSM SecureString, Kong `env` vault reference). `rate-limiting` counts requests, not tokens. Kong retries = 0 on `/llm/*`; retry, breaker, degrade, concurrency and the $25 stop stay in `llm_gateway`. The ingest and eval-probe `ecs run-task` definitions get a Kong sidecar. OpenAI Batch and Files endpoints are not used. `ai-prompt-guard` can now load but is not adopted: injection checks stay in-app.
 
 Two rules for the `X-FA-*` headers (the api sends request id, prompt version and tenant hash to the plugin): Kong strips `X-FA-*` from inbound edge (`/v1/*`) traffic, so a browser cannot forge them; `langfuse-tracer` removes them before the call goes upstream, so OpenAI never gets them.
 
@@ -1150,6 +1150,9 @@ Inputs from Keshav (accounts and money, not design)
 **Trigger to revisit.** The ablation shows no gain; Batch cost or latency.
 
 **Amended 2026-11-02 (round 4).** Contextual retrieval is an ablation arm and the default is OFF (`CONTEXTUAL_RETRIEVAL_ENABLED` stays, default false); the original mechanism above is unchanged. Baseline B0 is the free structural prefix (title plus section path). The Haiku-header arm and the `voyage-context-4` arm (no LLM call, $0.12/M) are two of the four confirmatory arms of ADR-037 (R4-D17) and must pass its line (gain of about 5 points or more, Holm) before the flag can turn on. Reason: Anthropic's 35/49/67% figures use a dense-only baseline and no financial data, an independent off-domain preprint finds a free section prefix roughly equal under a strong retriever, and the ingest cost spread is large (about $3 chunk-only vs about $78 whole-document uncached per 1k real 497K filings).
+
+**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-050, ADR-055, ADR-056: the prefix is by `gpt-6-luna`, no Batch.
+
 
 ## ADR-015: Exact-match answer cache
 

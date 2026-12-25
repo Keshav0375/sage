@@ -42,7 +42,7 @@ Gap IDs refer to [00-as-built-baseline.md](00-as-built-baseline.md) §13.
 | G-05 | CI installs a non-existent `dev` extra | Lockfile installs; lint, mypy, unit, terraform fmt/validate, tflint, checkov, replay smoke | 14 | D17 |
 | G-06 | Eval gate cannot run | `local` target on the runner with a pgvector service container; replay smoke 40 fixtures, 0 live calls | 13, 14 | D17, ADR-050 |
 | G-07 | `suitability_rules` has no ingest path | TBD (not in decision-v3); see ADR-046 for the ingest path | 04-1 | ADR-046 |
-| G-08 | LiteLLM shuffles traffic across providers under one name | LiteLLM removed; in-process `llm_gateway` picks one Kong route per model; OpenAI live, Ollama local only | 12.1 | D2, D4, D30, D33 |
+| G-08 | LiteLLM shuffles traffic across providers under one name | LiteLLM removed; in-process `llm_gateway` picks the Kong route by role, and each route has one model; OpenAI live, Ollama local only | 12.1 | D2, D4, D30, D33 |
 | G-09 | LiteLLM `fallbacks` key matches nothing | Tier degrade `gpt-6.1-terra` -> `gpt-6-luna` -> retrieval-only, tested | 12.3 | D2, D31 |
 | G-10 | Backend `KONG_URL` points at itself | api calls Kong on localhost (`KONG_LLM_BASE_URL`, routes `/llm/*`); Kong calls OpenAI (Ollama in local compose only) | 04, 06 | R4, D22, D29, D33 |
 | G-11 | No service-to-service wiring | One ECS service `app`, containers on localhost, Terraform wires ALB listener rules | 04, 14 | D18 |
