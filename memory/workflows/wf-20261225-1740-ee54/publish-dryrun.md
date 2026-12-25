@@ -1,6 +1,6 @@
 # Publish dry run (no GitHub write)
 
-Rendered bodies: /var/folders/8z/r4v8k6hx6tn67tv_3b1_68k80000gn/T/publish-v31-9u215zvc
+Rendered bodies: /var/folders/8z/r4v8k6hx6tn67tv_3b1_68k80000gn/T/publish-v31-w8itcguy
 
 ## Render rule
 Title: ticket `[Fin-E{n}T{XX}] <title>`, epic `[E{n}] <title>`.

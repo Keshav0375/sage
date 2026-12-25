@@ -5,9 +5,9 @@
 | E1-T8 | 409 | Add confidence gate with thresholds fitted on the golden set | Add confidence gate with thresholds fitted on the golden set | yes | context/finadvisor/epic/E1-rag-core/tickets/E1-T8-confidence-gate-fitted-on-golden-set.md |
 | E2 | 355 | LLM gateway and answer workflow | LLM gateway and answer workflow | yes | context/finadvisor/epic/E2-llm-gateway/epic.md |
 | E2-T1 | 374 | Spike S-C1: search_result spec, Haiku/Sonnet 5.5 citations, TTFT, rate tier | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T1-spike-s-c1-citations-ttft-rate-tier.md |
-| E2-T10 | - | - | Add Kong model egress routes /llm/* to the compose stack | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T10-kong-model-egress-service.md |
-| E2-T11 | - | - | Replace Voyage embeddings with OpenAI embeddings through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T11-openai-embeddings-through-kong.md |
-| E2-T12 | - | - | Replace Voyage rerank with luna scoring through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T12-luna-rerank-through-kong.md |
+| E2-T10 | 474 | - | Add Kong model egress routes /llm/* to the compose stack | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T10-kong-model-egress-service.md |
+| E2-T11 | 475 | - | Replace Voyage embeddings with OpenAI embeddings through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T11-openai-embeddings-through-kong.md |
+| E2-T12 | 476 | - | Replace Voyage rerank with luna scoring through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T12-luna-rerank-through-kong.md |
 | E2-T2 | 375 | llm_gateway v0: GatewayRequest/GatewayEvent, Anthropic adapter, 2 breakpoints | llm_gateway v0: frozen types and OpenAI adapter through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T2-llm-gateway-v0-interface-freeze.md |
 | E2-T3 | 382 | Cost meter, llm_ledger appends and record/replay cassettes | Cost meter, llm_ledger appends and OpenAI replay cassettes | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T3-cost-meter-ledger-cassettes.md |
 | E2-T4 | 390 | Answer workflow (retrieve, answer, verify) and SSE mapper, 8 events, 15 s ping | Build the answer workflow and SSE mapper with the eight events | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T4-answer-workflow-sse-mapper.md |
@@ -15,7 +15,7 @@
 | E2-T6 | 383 | Budget guard: $25/month hard stop on live calls, ledger export to persist bucket | Stop paid model calls at $25 a month and export the ledger | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T6-budget-guard-ledger-export.md |
 | E2-T7 | 377 | Bedrock adapter stub behind BEDROCK_ENABLED, default off | Replace Bedrock stub: Ollama /llm/local, OLLAMA_ENABLED=false | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T7-bedrock-adapter-stub.md |
 | E2-T8 | 378 | Langfuse generation spans from the gateway, capture off on sensitive spans | Add the langfuse-tracer Kong plugin for one generation per model call | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T8-langfuse-generation-spans.md |
-| E2-T9 | - | - | Spike S-K1: Kong 3.9.5 model egress without a licence | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T9-spike-s-k1-kong-model-egress.md |
+| E2-T9 | 473 | - | Spike S-K1: Kong 3.9.5 model egress without a licence | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T9-spike-s-k1-kong-model-egress.md |
 | E3 | 361 | SPA: login, streamed cited answer, Playwright | SPA: login, streamed cited answer, Playwright | no | context/finadvisor/epic/E3-spa/epic.md |
 | E3-T1 | 433 | Cognito managed login with PKCE, tokens in memory | Cognito managed login with PKCE, tokens in memory | no | context/finadvisor/epic/E3-spa/tickets/E3-T1-cognito-managed-login-pkce-memory-tokens.md |
 | E3-T2 | 434 | fetch-based SSE client with sentence-gated rendering | fetch-based SSE client with sentence-gated rendering | yes | context/finadvisor/epic/E3-spa/tickets/E3-T2-fetch-sse-client-sentence-gated-rendering.md |

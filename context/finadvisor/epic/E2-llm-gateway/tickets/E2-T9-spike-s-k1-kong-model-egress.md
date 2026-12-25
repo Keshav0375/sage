@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: []
 arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/10-open-questions.md#101-phase-0-spikes", "deep-dive/12-ai-system.md#1214-open-unconfirmed-kept-for-architecture-section-6", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":473,"id":7280023672,"node_id":"I_kwDOSfd6OM8AAAABsexYeA","url":"https://github.com/Keshav0375/FinAdvisor/issues/473"}
 branch: null
 pr: null
 updated: "2026-12-25"

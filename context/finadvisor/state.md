@@ -20,8 +20,9 @@
     arch/deep-dive/10-open-questions.md (10.3).
 - 2026-12-24 ARCH v3.1 (Keshav): OpenAI + local Ollama, every model call through Kong with a custom Langfuse
   plugin, OpenAI embeddings, no Voyage or Anthropic. ADR-054..057, library/research/r5/decision-v3.1.md (D29..D39).
-  It replaces the provider parts of the v3 lines above. Epics, tickets and the merged E1 Voyage code are NOT updated yet.
-- NEXT: update the epics and tickets to v3.1 before E2 starts. E2 (LLM gateway) is the active epic on the board. The build starts only when Keshav says so.
+  It replaces the provider parts of the v3 lines above. Epics E2-E8, their tickets and board #7
+  are at v3.1 since 2026-12-25 (100 tickets; new: E2-T9..T12 = #473..#476). The merged E1 Voyage code stays until E2-T11 and E2-T12.
+- NEXT: E2 (LLM gateway), first ticket E2-T9 (#473). The build starts only when Keshav says so.
 - History (v1, v2, round 4) is in the git history of this file and in library/research/.
 
 ## Open decisions
