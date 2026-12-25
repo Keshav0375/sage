@@ -9,23 +9,24 @@
     "Every unmeasured behaviour (Kong plugin, latency, rerank quality) is marked UNCONFIRMED and tied to a spike",
     "Nothing under context/finadvisor/epic/ or in the FinAdvisor repo is changed"
   ],
-  "status": "active",
+  "status": "done",
   "policy_version": 7,
   "session": "05a1c252-fd77-4036-b761-7b97db3c661b",
   "created": "2026-12-24T22:41:13.510Z",
-  "updated": "2026-12-25T16:19:23.978Z",
+  "updated": "2026-12-25T22:40:13.970Z",
   "steps": [
     {
       "id": "arch",
       "title": "Update arch/ from the decision record and check consistency",
       "owner": "boss:designer",
-      "status": "running",
+      "status": "done",
       "artifacts": [
         "context/finadvisor/arch/",
         "context/finadvisor/library/research/r5/decision-v3.1.md",
         "memory/workflows/wf-20261224-1741-5c7e/arch-check.md"
       ],
-      "updated": "2026-12-25T16:19:23.978Z"
+      "verified_by": "user",
+      "updated": "2026-12-25T22:39:50.007Z"
     }
   ],
   "agents": {
@@ -280,7 +281,6 @@
       "verdict": "claim"
     }
   },
-  "usd": 13.4603837,
-  "approvals": [],
-  "next": "Work finished; skeptic a861bbf1f7fbb1988 gave PASS under step label arch-check, so the gate refused it. Close with verified_by user when Keshav accepts arch v3.1; then plan step: update epics and tickets."
+  "usd": 14.9370701,
+  "approvals": []
 }
