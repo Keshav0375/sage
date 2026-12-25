@@ -116,7 +116,8 @@ def title_of(meta):
     return f"[Fin-E{e}T{t:02d}] {meta['title']}"
 
 
-def render(path, commit, nums, order='file', keep_replan=False):
+def render(path, commit, nums, order=None, keep_replan=False):
+    order = order or ('file' if commit else 'num')  # live text was published in file-name order
     meta, body = parse(read(commit, path))
     ref = lambda k: f"#{nums[k]}" if k in nums else f'#NEW-{k}'
     epic = path.endswith('/epic.md')

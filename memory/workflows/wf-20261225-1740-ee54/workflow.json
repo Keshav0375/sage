@@ -13,7 +13,7 @@
   "policy_version": 7,
   "session": "05a1c252-fd77-4036-b761-7b97db3c661b",
   "created": "2026-12-25T22:40:35.334Z",
-  "updated": "2026-12-25T23:10:48.856Z",
+  "updated": "2026-12-25T23:27:51.331Z",
   "steps": [
     {
       "id": "tickets",
@@ -425,9 +425,11 @@
       "attempt": 1,
       "started": 1798240187475,
       "deadline": 1798250987475,
-      "status": "running",
-      "usd": 0.5751658,
-      "tokens": 181800
+      "status": "completed",
+      "usd": 0.8598688,
+      "tokens": 811343,
+      "ended": 1798240464451,
+      "verdict": "claim"
     },
     "a19ec0e83b8b535d5": {
       "id": "a19ec0e83b8b535d5",
@@ -441,9 +443,11 @@
       "attempt": 1,
       "started": 1798240236321,
       "deadline": 1798245636321,
-      "status": "running",
-      "usd": 0.1362768,
-      "tokens": 113407
+      "status": "completed",
+      "usd": 0.23861500000000002,
+      "tokens": 509055,
+      "ended": 1798240469474,
+      "verdict": "claim"
     },
     "a63ec2dc45d243a67": {
       "id": "a63ec2dc45d243a67",
@@ -458,13 +462,61 @@
       "started": 1798240248856,
       "deadline": 1798242648856,
       "status": "completed",
-      "usd": 0.5961672000000001,
-      "tokens": 994660,
-      "ended": 1798240413220,
+      "usd": 0.8114336000000001,
+      "tokens": 2321757,
+      "ended": 1798241157146,
+      "verdict": "done"
+    },
+    "abae8263cec501daa": {
+      "id": "abae8263cec501daa",
+      "type": "Explore",
+      "role": "worker",
+      "depth": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "publish",
+      "attempt": 1,
+      "started": 1798241167569,
+      "deadline": 1798241767569,
+      "status": "completed",
+      "usd": 0.3339997,
+      "tokens": 315618,
+      "ended": 1798241243191,
       "verdict": "claim"
+    },
+    "adb2b63c1e8379af8": {
+      "id": "adb2b63c1e8379af8",
+      "type": "boss:reviewer",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "low",
+      "step": "publish",
+      "attempt": 1,
+      "started": 1798241265816,
+      "deadline": 1798252065816,
+      "status": "running",
+      "usd": 0.137638,
+      "tokens": 25116
+    },
+    "a3863ea397f99d072": {
+      "id": "a3863ea397f99d072",
+      "type": "Plan",
+      "role": "checker",
+      "parent": "adb2b63c1e8379af8",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "publish",
+      "attempt": 1,
+      "started": 1798241271331,
+      "deadline": 1798242471331,
+      "status": "running",
+      "usd": 0.23077029999999998,
+      "tokens": 204116
     }
   },
-  "usd": 26.91807317000002,
+  "usd": 28.642304370000026,
   "approvals": [],
   "next": "step publish: brief boss:planner"
 }
