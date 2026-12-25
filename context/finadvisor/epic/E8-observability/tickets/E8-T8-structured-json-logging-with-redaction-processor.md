@@ -25,7 +25,7 @@ Build on the kept `backend/src/observability/logging.py` (E0 foundation; do not 
 - bind_request_context takes request_id only; `tenant_id` and `user_hash` are bound after the token is verified (`backend/src/auth/principal.py`). A processor replaces any `user_id` key with `user_hash`.
 - Truncate any string field longer than `LOG_MAX_FIELD_CHARS` (default 4096) with a marker, after redaction.
 Update the cases in the kept `backend/tests/test_logging.py` that assert the old `user_id` / exception-info output; add the new tests to the same file.
-Out of scope: Kong file-log (E7-T15 / the Kong config, to the same CloudWatch groups), Langfuse masking (E0-T8), spans (E8-T2), metrics (E8-T3).
+Out of scope: Kong file-log (owned by E7-T15), Langfuse masking (E0-T8), spans (E8-T2), metrics (E8-T3).
 
 From E1: the client's `X-Request-Id` goes to each log line with no length or format check. Handlers in `backend/src/main.py` that exist now can log driver exception text (`hide_parameters=True` hides bound parameters, but the driver message text can still hold values; E2-T4 covers its own route).
 

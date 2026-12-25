@@ -19,7 +19,7 @@ Sample completed turns into the outbox as `eval.sample` rows and have the worker
 Implements the "Online sampling" row of 13.5. 
 - At answer completion (status `complete`), with probability `EVAL_SAMPLE_RATE=0.05` (ASSUMPTION default) write an outbox row `eval.sample` carrying ids, hashes and flags only, no text. Sampling is skipped when the judge is not calibrated (`eval/judge-status.json` `judge_passed` false).
 - The `worker` (role `fa_worker`: SELECT on `messages`, INSERT on `eval_scores`, 05 5.3) consumes the row through the outbox relay (E4-T7), reads the redacted turn under RLS, scores with `ONLINE_JUDGE_MODEL` (`gpt-6-luna` on `/llm/aux` if it cleared 0.8/0.8, else `gpt-6.1-terra` on `/llm/answer`; `llm_gateway` code over localhost Kong; the worker has `KONG_LLM_BASE_URL` and `KONG_LLM_API_KEY`, never a provider key) and writes `eval_scores` (`message_id`, `judge_model`, `metric`, `score`, `created_at`) and Langfuse scores. `fa_app` has no grant on `eval_scores`. Thumbs feedback is stored and sent as a score.
-- Budget: when the Langfuse unit counter (09.3) is exhausted the sampler drops online scoring first; reports still land in git/S3 (13.9). `llm_gateway` writes the judge spend to `llm_ledger`.
+- Budget: when the Langfuse unit counter (09.3) is exhausted the sampler drops online scoring first; reports still land in git/S3 (13.9). `llm_gateway` writes the judge spend to `llm_ledger` as `fa_worker`, using the `SELECT, INSERT` grant and policies that E4-T2's migration adds (0003 gives INSERT to `fa_app` only); this ticket adds no migration.
 Out of scope: relay implementation (E4-T7), alarms (E8), UI thumbs control.
 
 ## Acceptance criteria
@@ -29,3 +29,4 @@ Out of scope: relay implementation (E4-T7), alarms (E8), UI thumbs control.
 - [ ] Given the unit budget is exhausted, when a sample is due, then no judge call or score write occurs and a drop counter increments (`test_online_sampling.py::test_budget_drop`).
 - [ ] Given `judge_passed: false`, when a turn completes, then no sample row is written (`test_online_sampling.py::test_uncalibrated_judge_disables_sampling`).
 - [ ] Given `ONLINE_JUDGE_MODEL` set to `gpt-6-luna` or `gpt-6.1-terra` and a stubbed Kong, when a sample is scored, then the call goes to `/llm/aux` or `/llm/answer` respectively, one `llm_ledger` row is written, and no provider key is read (`test_online_sampling.py::test_judge_route_and_ledger`).
+- [ ] Given a migrated DB and a stubbed Kong, when the worker scores a sample connected as `fa_worker`, then the `llm_ledger` insert succeeds (`backend/tests/integration/test_eval_scores_rls.py::test_worker_judge_spend_in_ledger`).

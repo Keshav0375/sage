@@ -5,7 +5,7 @@ phase: 1
 phase_name: "Walking skeleton"
 repo: "FinAdvisor"
 status: "todo"
-depends_on: ["E0"]
+depends_on: ["E0", "E1"]
 arch_refs: ["deep-dive/12-ai-system.md#121-components-and-interfaces", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-adr-044", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-edge-only-d22-r4", "deep-dive/09-observability.md#95-spend-control", "decision-logs.md#adr-043-llm-gateway-models-and-fallback", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-048-answer-cache-in-postgres", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "decision-logs.md#adr-055-models-openai-with-ollama-for-local-use", "decision-logs.md#adr-056-embeddings-text-embedding-3-small-rerank-by-gpt-6-luna", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":355,"id":7043430672,"node_id":"I_kwDOSfd6OM8AAAABo9I5EA","url":"https://github.com/Keshav0375/FinAdvisor/issues/355"}
 updated: "2026-12-25"

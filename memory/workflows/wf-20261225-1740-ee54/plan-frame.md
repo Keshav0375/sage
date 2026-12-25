@@ -24,7 +24,7 @@ T9, T10, T1, T2, T3, T11, T12, T8, T7, T4, T5, T6.
 
 ## Decisions for the points the rulings leave open
 P1. **Runner spend (E5-T11 owns; E5-T3, E8-T6 follow).** The runner's gateway writes one row per call to a JSONL file in the row format of the E2-T6 export. The workflow uploads it to the persist bucket at `ledger/runner/<YYYY-MM>/<run_id>.jsonl`, also when the run aborts or fails.
-   - `eval-run` (an env is up): the last step runs an `ecs run-task` of the api image with `python -m llm_gateway.ledger_export import --key <that key>`. The rows land in `llm_ledger`, idempotent on row id, so the $25 stop sees them.
+   - `eval-run` (an env is up): the last step runs an `ecs run-task` of the api image with `python -m src.llm_gateway.ledger_export import --key <that key>`. The rows land in `llm_ledger`, idempotent on row id, so the $25 stop sees them.
    - `golden-gen` (no env): upload only. E8-T6 makes the env-up import and the preflight total read `ledger/<YYYY-MM>.jsonl` and `ledger/runner/<YYYY-MM>/*.jsonl`, each row id counted once.
    - Limit to state: until the import runs, the live stop does not see runner spend; `budget_usd` caps each run.
 P2. **`/llm/*` exposure test (E7-T6 and E7-T11).** Static, in `tests/infra/test_app_plan.py` (E7-T6): the ALB listener rules forward only the public paths, never `/llm/*`, and the ALB SG source is only the CloudFront prefix list. Runtime, in `80-smoke` (E7-T11): `POST /llm/answer` through CloudFront, also with a forged `X-Forwarded-For: 127.0.0.1`; it must not return a 2xx model answer and must carry no Kong response header. The local direct-to-Kong check (403 from an address outside the allow list, 401 without the key) belongs to E2-T10.

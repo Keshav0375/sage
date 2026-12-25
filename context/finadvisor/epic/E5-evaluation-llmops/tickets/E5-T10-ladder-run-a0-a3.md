@@ -23,6 +23,7 @@ Implements 13.4. Arms: A0 dense-only with section-path prefix; A1 = A0 + hybrid 
 - A 30-item pilot mode (`--pilot 30`) that measures the discordant-pair rate pd and prints the achievable MDE.
 - Report per E5-T2 schema, written to git summary and S3. Runs on retrieval or index change.
 Out of scope: gate verdict (E5-T11), answer/judge metrics (final pipeline only, in the full suite).
+- Spend outside `eval-run`: a live ladder run (for example on a laptop) takes `budget_usd` (required; `BudgetGuard` against the run's own spend) and writes the spend file with the E5-T3 `LLM_LEDGER_FILE` sink, then uploads it to `ledger/runner/<YYYY-MM>/<run_id>.jsonl`, also when the run aborts or fails. With `PERSIST_BUCKET` unset it keeps the file and warns (upload by hand).
 
 Gate refit: the committed thresholds are a demo fit and are invalid for the luna reranker (LLM scores 0-100 are coarser and less stable than cross-encoder scores). Fit `GATE_SCORE_MIN` and `GATE_GAP_MIN` again on the golden set with luna scores recorded through `/llm/aux`.
 
@@ -39,3 +40,4 @@ Also from E1: `scripts/fit_gate.py` does not read the golden-set format: add an 
 - [ ] Given the verified golden set in `eval/golden/` and recorded `gpt-6-luna` rerank scores, when `scripts/fit_gate.py` fits the gate, then refusal precision is >= 0.9, the committed thresholds file has `demo_set: false` and `rerank_model: gpt-6-luna`, and `fit_gate.py --check` and `scripts/check_gate_committed.py` exit 0; this closes criterion 3 of E1-T8 (issue #409).
 - [ ] Given a stubbed Kong, when arms A2 and A3 run, then rerank calls go to `/llm/aux` with model `gpt-6-luna`, and A3 retrieves over the chunks with the luna `context_prefix` (`test_ladder.py::test_a2_a3_use_luna`).
 - [ ] Given the committed ladder summary, then it has one line each for questions (a), (b) and (c) with the measured numbers and the decision (`backend/tests/eval/test_ladder.py::test_summary_has_open_question_lines`).
+- [ ] Given a live-mode ladder outside `eval-run` with a stubbed Kong and moto S3, then without `budget_usd` it exits non-zero before any call; when the budget is reached it aborts, and the spend file with one row per call made is uploaded under `ledger/runner/<YYYY-MM>/` (`backend/tests/eval/test_ladder.py::test_live_run_spend_file`).

@@ -22,6 +22,7 @@
 | E3-T3 | 435 | Cited answer UI: sanitized markdown, citation panels | Cited answer UI: sanitized markdown, citation panels | yes | context/finadvisor/epic/E3-spa/tickets/E3-T3-cited-answer-ui-sanitized-markdown.md |
 | E3-T4 | 437 | Degraded and refusal UI, disclaimer and licence footers | Degraded and refusal UI, disclaimer and licence footers | yes | context/finadvisor/epic/E3-spa/tickets/E3-T4-degraded-refusal-ui-footers.md |
 | E3-T5 | 438 | Playwright specs: login, streamed cited answer, refusal, 401 | Playwright specs: login, streamed cited answer, refusal, 401 | no | context/finadvisor/epic/E3-spa/tickets/E3-T5-playwright-specs-login-answer-refusal-401.md |
+| E3-T6 | 190 | Scaffold Vite + React 19 + TS frontend | Scaffold Vite + React 19 + TS frontend | no | context/finadvisor/epic/E3-spa/tickets/E3-T6-replace-next-js-14-with-a-vite-react-19-ts-scaff.md |
 | E4 | 357 | Data platform | Data platform | yes | context/finadvisor/epic/E4-data-platform/epic.md |
 | E4-T1 | 393 | Spike S-D1: Athena + dbt-athena and plain-Parquet erasure probe | Spike S-D1: Athena + dbt-athena and plain-Parquet erasure probe | no | context/finadvisor/epic/E4-data-platform/tickets/E4-T1-spike-s-d1-athena-dbt-parquet-erasure.md |
 | E4-T10 | 403 | Erasure ledger, erase_subject, proof and drill | Erasure ledger, erase_subject, proof and drill | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T10-erasure-ledger-proof-drill.md |
@@ -61,7 +62,7 @@
 | E7-T10 | 363 | PR CI v3 deltas: PG17 service, IaC checks, no Kafka | PR CI v3 deltas: PG17 service, IaC checks, no Kafka | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T10-pr-ci-v3-deltas.md |
 | E7-T11 | 436 | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T11-skeleton-smoke-80-smoke.md |
 | E7-T12 | 373 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | no | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T12-ttl-reaper.md |
-| E7-T13 | 404 | reindex-drill and erasure-drill workflows | reindex-drill and erasure-drill workflows | no | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T13-reindex-and-erasure-drill-workflows.md |
+| E7-T13 | 404 | reindex-drill and erasure-drill workflows | reindex-drill and erasure-drill workflows | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T13-reindex-and-erasure-drill-workflows.md |
 | E7-T14 | 371 | Release and rollback: tagged release, task-definition rollback | Release and rollback: tagged release, task-definition rollback | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T14-release-and-rollback.md |
 | E7-T15 | 43 | Kong 3.9.5 image and DB-less kong.yml | Kong edge routes and plugins in the DB-less kong.yml | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T15-kong-3-9-5-image-and-db-less-kong-yml.md |
 | E7-T2 | 364 | Spike S-K1: Kong 3.9.5 SSE no-buffer and unlicensed OSS plugins | Spike S-K1, edge part: Kong 3.9.5 SSE no-buffer and unlicensed edge plugins | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T2-spike-s-k1-kong-sse-plugins.md |
@@ -71,7 +72,7 @@
 | E7-T6 | 368 | Terraform app: one ECS service, kong/api/worker task, ALB | Terraform app: one ECS service, kong/api/worker task, ALB | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T6-terraform-app-stack.md |
 | E7-T7 | 369 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T7-terraform-edge-stack.md |
 | E7-T8 | 370 | env-up workflows 1a-1g: preflight to frontend and smoke hook | env-up workflows 1a-1g: preflight to frontend and smoke hook | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T8-env-up-workflows.md |
-| E7-T9 | 372 | env-down and sweep: destroy in order, prove zero leftovers | env-down and sweep: destroy in order, prove zero leftovers | no | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T9-env-down-and-sweep.md |
+| E7-T9 | 372 | env-down and sweep: destroy in order, prove zero leftovers | env-down and sweep: destroy in order, prove zero leftovers | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T9-env-down-and-sweep.md |
 | E8 | 360 | Observability and spend control | Observability and spend control | yes | context/finadvisor/epic/E8-observability/epic.md |
 | E8-T1 | 426 | Spike S-O1: OTLP with SigV4 to X-Ray from Python | Spike S-O1: OTLP with SigV4 to X-Ray from Python | no | context/finadvisor/epic/E8-observability/tickets/E8-T1-spike-s-o1-otlp-sigv4-to-xray.md |
 | E8-T2 | 427 | OTel tracing to X-Ray with ADOT then logs-only fallback | OTel tracing to X-Ray with ADOT then logs-only fallback | yes | context/finadvisor/epic/E8-observability/tickets/E8-T2-otel-tracing-to-xray.md |
@@ -93,10 +94,13 @@
 
 ## depends_on changes
 
+- E2 (epic): ['E0'] -> ['E0', 'E1']
 - E2-T1: [] -> ['E2-T10']
 - E2-T2: ['E0-T13', 'E2-T1'] -> ['E2-T1']
 - E2-T3: ['E2-T2', 'E1-T2'] -> ['E2-T2']
 - E2-T4: ['E2-T2', 'E1-T6'] -> ['E2-T2', 'E2-T12']
-- E2-T6: ['E2-T3'] -> ['E2-T3', 'E2-T11', 'E2-T12']
+- E2-T5: ['E2-T2'] -> ['E2-T2', 'E2-T4']
+- E2-T6: ['E2-T3'] -> ['E2-T3', 'E2-T4', 'E2-T11', 'E2-T12']
 - E2-T8: ['E2-T2', 'E0-T8'] -> ['E2-T10', 'E2-T3']
+- E7 (epic): ['E0'] -> ['E0', 'E2']
 - E7-T15: ['E7-T2'] -> ['E7-T2', 'E2-T10']

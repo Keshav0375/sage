@@ -35,7 +35,7 @@ Arch (ADR-054): "one Langfuse generation per `/llm/*` call ... never prompt, pas
 **Image and config** (from E2-T10)
 - `kong/Dockerfile`: copy the plugin into the Lua plugin path; `KONG_PLUGINS=bundled,langfuse-tracer`; image stays `USER kong`.
 - `kong/kong.yml.tmpl`: enable it on all six `/llm/*` routes (also the optional ones); `tests/kong/test_render.py` now expects five plugins per route. Prices $/1M in / cached / out (12.3): terra 1.00 / 0.05 / 5.00; luna 0.10 / 0.01 / 0.50; sol 2.00 / 0.10 / 10.00; embeddings 0.02 in; local 0. They duplicate the ledger price table; the ledger wins.
-- `kong/entrypoint.sh`: refuse a `LANGFUSE_HOST` with userinfo, and a non-https one unless `OPENAI_UPSTREAM_URL` is set (test mode only, never in AWS).
+- `kong/entrypoint.sh`: a `LANGFUSE_HOST` that is missing, a placeholder or invalid (not a URL, has userinfo, or non-https) disables the export with one log line naming `LANGFUSE_HOST`, never its value; Kong still starts. Non-https is allowed only for the test stub, that is when `OPENAI_UPSTREAM_URL` is set (never in AWS). `tests/compose/check_compose.sh` stays green.
 - `docker-compose.yml` `kong` service: pass `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`; keep `tests/test_settings.py`'s kong-key set and `.env.example` in step.
 
 **Gateway headers** (`backend/src/llm_gateway/transport.py`, `gateway.py`; same PR as the plugin, so the provider never receives them)
@@ -57,3 +57,5 @@ Out of scope: unit counter, sampler and how the Hobby cap stops the export (TBD;
 - [ ] Same script: with the stub Langfuse returning 500, hanging, or unreachable, the model call returns the same bytes and status without added wait.
 - [ ] Given `LANGFUSE_ENABLED=true` and a host `http://langfuse.example.com` or `https://u:p@host`, boot fails naming `LANGFUSE_HOST`; disabled with `REPLACE_ME` boots (`backend/tests/test_settings.py::test_langfuse_host_checked_when_enabled`).
 - [ ] Given a capturing transport, then stream and `post_json` requests carry the headers above (`backend/tests/llm_gateway/test_trace_headers.py`); `git grep -nE "as_type=.generation" -- backend/src` prints nothing.
+- [ ] Same script: with `LANGFUSE_HOST` unset, `REPLACE_ME`, `https://u:p@host`, or `http://` without `OPENAI_UPSTREAM_URL`, Kong becomes healthy, logs one line naming `LANGFUSE_HOST` without its value, exports nothing and still removes the `X-FA-*` headers (the `http://` case asserts only healthy, the log line and no export).
+- [ ] `bash tests/compose/check_compose.sh` passes with the plugin in the image.
