@@ -83,3 +83,18 @@ New minor:
 - N7 (133) UNVERIFIED: whether `eval` $2 covers a full eval run (E5-T11: 400 answers, about $3.75 at $0.0094 if all land on `eval`; which tenant they run as was not checked).
 
 Not checked: web sources, real Postgres/RLS or Valkey behaviour, diagrams, arch section 5 file list, ticket statuses again, GitHub.
+
+## Recheck 3 (2026-12-26)
+**PASS**: R1, R2a-c and N1-N6 are fixed; no blocking error found. Lines are the current decision-v3.2.md.
+- R1 FIXED 135, 218: $12 + $5 + $8 = $25; one run's 400 answers ($3.75) fit and a full budget aborts the run.
+- R2a FIXED 218 | R2b FIXED 131 | R2c FIXED 131-132 (tenant set per transaction; ledger read policy stated).
+- N1 FIXED 131 | N2 FIXED 132 | N3 FIXED 128, 133 | N4 FIXED 133, 218 | N5 FIXED 69 | N6 FIXED 126, 209.
+- Import (read, not executed): settle or sweep takes the same row lock, and an open turn counts once; same file twice gives the same total.
+
+Minor:
+- m1 (135) A second full run in one month may not fit $8: 2 x $3.75 + $1.6 ladder = $9.1 before judge and golden-gen spend. It aborts loudly. Judge cost is not recomputed (arch 13 says ~$4.2 for answers at old text, judge extra); say "one run a month, else raise `eval` and lower a firm".
+- m2 (132) "Keeps today's policy": 0003 names roles (read: fa_app, fa_eval; insert: fa_app). fa_worker and fa_eval need new policies as well as grants under FORCE RLS; E5-T11 already says so for fa_eval insert.
+- m3 (211) The E2-T6 row does not say the $25 global-stop criteria (`test_hard_stop_at_25`, `LLM_MONTHLY_HARD_STOP_USD`, `test_chat_at_hard_stop`) are replaced; D45 (186) implies it. Planner should replace them.
+- m4 (131) "Month" of a ledger row (by `ts`) and of a turn (by reservation) differ for a turn crossing midnight at month end; an import can move that cost by one month.
+- m5 E7-T8 preflight still fails env-up at $20 total ledger while the tenant limits sum to $25.
+Not checked: real Postgres/RLS, judge cost, web sources, diagrams, GitHub.

@@ -6,7 +6,7 @@ flowchart LR
     end
     SM ==> EV["<b>eval-run</b><br/>on the live URL"] ==> REP["<b>report</b>"] ==> DOWN["<b>env-down</b><br/>save the ledger,<br/>destroy"] ==> SW["<b>sweep</b><br/>find resources<br/>that remain"]
     UP -.->|failure| DOWN
-    SM ==> OKP{{"<b>You approve</b><br/>the tested image"}} ==> PROD["<b>deploy-prod</b><br/>separate AWS account,<br/>rolling update, automatic<br/>rollback on an alarm"]
+    EV ==>|gate passed| OKP{{"<b>You approve</b><br/>the tested image"}} ==> PROD["<b>deploy-prod</b><br/>separate AWS account,<br/>rolling update, automatic<br/>rollback on an alarm"]
     TTL["<b>Scheduled check</b><br/>time limit reached"] -.-> DOWN
 
     classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a

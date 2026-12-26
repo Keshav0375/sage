@@ -2,7 +2,7 @@
 
 > Part of [architecture](architecture.md) · deep-dive index: [deep-dive/README.md](deep-dive/README.md)
 
-FinAdvisor on AWS, v3.1 (D1-D40, ADR-040 to ADR-057; [decision-v3.1](../library/research/r5/decision-v3.1.md)). Start with diagram 1: it shows the full path from the user to the response. Each later diagram opens one part of it.
+FinAdvisor on AWS, v3.2 (D1-D50, ADR-040 to ADR-067; [decision-v3.1](../library/research/r5/decision-v3.1.md), [decision-v3.2](../library/research/r5/decision-v3.2.md)). Start with diagram 1: it shows the full path from the user to the response. Each later diagram opens one part of it.
 
 | # | Diagram | It answers | Detail |
 |---|---|---|---|
@@ -10,14 +10,15 @@ FinAdvisor on AWS, v3.1 (D1-D40, ADR-040 to ADR-057; [decision-v3.1](../library/
 | 2 | [Containers and data stores](#2-containers-and-data-stores) | What runs, and what does it talk to? | [04](deep-dive/04-components-and-responsibilities.md) |
 | 3 | [Chat request, step by step](#3-chat-request-step-by-step) | In what order do the calls happen? | [04-1](deep-dive/04-1-key-flows.md) |
 | 4 | [Document pipeline](#4-document-pipeline-from-the-source-to-the-index) | How does a document get into the index? | [05](deep-dive/05-data-model-and-storage.md) |
-| 5 | [AWS deployment](#5-aws-deployment) | Where does each part run? | [14](deep-dive/14-delivery-workflows.md) |
+| 5 | [AWS deployment, demo](#5-aws-deployment-demo) | Where does each part run in the demo? | [14](deep-dive/14-delivery-workflows.md) |
 | 6 | [Retrieval and answer decisions](#6-retrieval-and-answer-decisions) | When does the user get an answer, and when a refusal? | [12](deep-dive/12-ai-system.md) |
 | 7 | [Inside Kong](#7-inside-kong) | Which routes, plugins and models exist? | [06](deep-dive/06-interfaces-and-contracts.md) |
 | 8 | [When OpenAI fails or the budget ends](#8-when-openai-fails-or-the-budget-ends) | What does the user get then? | [12](deep-dive/12-ai-system.md) |
 | 9 | [Traces, metrics and cost](#9-traces-metrics-and-cost) | Where do I see what happened? | [09](deep-dive/09-observability.md) |
-| 10 | [Delivery workflows](#10-delivery-workflows) | How is it built, tested and destroyed? | [14](deep-dive/14-delivery-workflows.md) |
+| 10 | [Delivery workflows](#10-delivery-workflows) | How is it built, tested, deployed and destroyed? | [14](deep-dive/14-delivery-workflows.md) |
+| 11 | [Production on AWS](#11-production-on-aws) | What changes for real users and real money? | [07](deep-dive/07-scaling-failure-modes-and-recovery.md) |
 
-Redis (Keshav, 2026-12-25) is in diagrams 1, 2 and 3. The deep-dive text and ADRs still describe the answer cache in Postgres until arch v3.2 is written.
+"Redis" in the pictures is Valkey, which uses the same commands (D41, ADR-058). It holds only the answer cache, the request limits and the stream for a resumed answer. Money and messages stay in Postgres.
 
 Colours: blue = user and edge, green = our code, orange = Kong, purple = OpenAI, yellow = data, grey = operations, red = refusal or failure. A thick arrow is the main path. A dotted arrow is a side path.
 
@@ -59,9 +60,9 @@ The time budgets for each step are in [12.2](deep-dive/12-ai-system.md#122-reque
 
 A publish changes all data for a document in one transaction, so a search sees the old version or the new version, never a mix. Eval arm A3 also adds a context line to each chunk before step 4 (`gpt-6-luna` through `/llm/aux`).
 
-## 5. AWS deployment
+## 5. AWS deployment, demo
 
-![5. AWS deployment](diagrams/main-05-aws-deployment.png)
+![5. AWS deployment, demo](diagrams/main-05-aws-deployment.png)
 
 [Diagram source](diagrams/main-05-aws-deployment.mmd)
 
@@ -81,7 +82,7 @@ The checks run on each sentence during the stream, so good sentences reach the u
 
 [Diagram source](diagrams/main-07-inside-kong.mmd)
 
-Kong sends each call one time only. `llm_gateway` in the api owns retry, fallback and the budget stop. Spike S-K1 must still prove this Kong design on version 3.9.5 without a licence.
+Kong sends each call one time only. `llm_gateway` in the api owns retry, fallback and the tenant budget. The limits per user and per tenant are in the api, after the token check, because Kong cannot verify the token. Spike S-K1 must still prove this Kong design on version 3.9.5 without a licence.
 
 ## 8. When OpenAI fails or the budget ends
 
@@ -89,7 +90,7 @@ Kong sends each call one time only. `llm_gateway` in the api owns retry, fallbac
 
 [Diagram source](diagrams/main-08-when-openai-fails-or-the-budget.mmd)
 
-OpenAI is the only provider. If all of OpenAI is down, search uses full text only and the user gets the source passages.
+OpenAI is the only provider. If all of OpenAI is down, search uses full text only and the user gets the source passages. Each tenant has its own budget, so one tenant cannot stop the others.
 
 ## 9. Traces, metrics and cost
 
@@ -105,4 +106,12 @@ One trace id connects all of them. If Langfuse or X-Ray is down, the user reques
 
 [Diagram source](diagrams/main-10-delivery-workflows.mmd)
 
-You start `env-up`, `eval-run`, `report` and `env-down` by hand in GitHub Actions. `env-down` also runs `sweep`. `keep_on_fail` stops the automatic env-down after a failure.
+You start `env-up`, `eval-run`, `report` and `env-down` by hand in GitHub Actions. `env-down` also runs `sweep`. `keep_on_fail` stops the automatic env-down after a failure. Production gets only an image that passed the release gate in the demo and that you approved.
+
+## 11. Production on AWS
+
+![11. Production on AWS](diagrams/main-11-production-on-aws.png)
+
+[Diagram source](diagrams/main-11-production-on-aws.mmd)
+
+The picture shows two tasks. More tasks start when the load increases. All tasks are equal, so the service continues when one task or one zone fails. If Redis fails, answers continue without the cache. If Postgres fails, the standby takes over in 1 to 2 minutes.

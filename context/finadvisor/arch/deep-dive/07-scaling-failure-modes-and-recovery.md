@@ -1,49 +1,125 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
-> **v3 status (AWS, ADR-040..057; D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md)):** section 7.0 below is the current design; 7.1-7.6 are v2 (GCP) history kept for rationale, each with a v3 note under its heading.
+> **v3 status (AWS, ADR-040..067; D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md), D41-D50 of [decision-v3.2](../../library/research/r5/decision-v3.2.md)):** section 7.0 below is the current design; 7.1-7.6 are v2 (GCP) history kept for rationale, each with a v3 note under its heading.
 ## 7. Scaling, failure modes and recovery
 
 ### 7.0 v3 (AWS): failure modes, scale and recovery
 
-Compute is ONE ECS service `app` (one Fargate ARM task, 1 vCPU / 2 GB; containers kong, api, worker) behind CloudFront and an ALB, with RDS PG17 `db.t4g.micro` single-AZ (D18, D19, ADR-040). The single task and single-AZ database are accepted single points of failure for a demo environment that is rebuilt, not repaired. Per-request failure handling is in [12 section 12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9).
+Two profiles come from one codebase ([ADR-059](../decision-logs.md#adr-059-two-profiles-demo-and-prod)). **Demo:** one Fargate ARM task, 1 vCPU / 2 GB (containers kong, api, worker, valkey) behind CloudFront and an ALB, with RDS PG17 `db.t4g.micro` in one zone, destroyed after use. Its single points of failure are accepted: it is rebuilt, not repaired. **Prod:** always on, two zones, N equal tasks, Multi-AZ RDS, ElastiCache for Valkey with a replica ([prod topology](#prod-topology)). Nothing below is measured. Per-request failure handling is in [12 section 12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9).
 
 | Failure | Detection | Behaviour | Recovery |
 |---|---|---|---|
-| `api` task crash or deploy | ALB unhealthy host, `fa-api-5xx` alarm | ECS replaces the task (about one minute); in-flight SSE ends with a closed stream, the SPA retries with a new Idempotency-Key | automatic |
-| CloudFront blocked or SSE buffered (UNCONFIRMED, spike S-A1) | `80-smoke` SSE order check | fall back to ALB HTTPS with an imported self-signed cert, SPA served by api (D22) | flag in Terraform |
-| RDS down | `/readyz`, 503 | chat 503 `UNAVAILABLE`; worker retries | rebuild env (no backups) |
-| terra 429/5xx before the first token, or breaker open | `degraded_total` | retry once, then `gpt-6-luna` (`/llm/degrade`), then retrieval-only | automatic after breaker window |
-| OpenAI fully down (answer, degrade, rerank and embeddings together) | errors and stage timeouts on every `/llm/*` call | FTS only, RRF order, retrieval-only passages ($0); `retrieval_degraded`. One vendor serves all four | automatic |
+| Task lost (crash) or deploy | ALB unhealthy host, healthy-task and 5xx alarms | demo: outage until ECS replaces the task (about one minute). prod: other tasks serve; a deploy [drains first](#deploy-drain). A resume whose producer died replays the saved message, else a retryable `UPSTREAM_INTERRUPTED` and a new `Idempotency-Key` ([ADR-063](../decision-logs.md#adr-063-stream-resume-from-valkey-and-safe-drain)). A turn is dead when its `turn_events` seq 0 is older than 5 min and `data.status` is still `running`: the api sets `done` or `failed` when it saves the message, the worker sets `interrupted` | automatic |
+| Zone lost (prod) | alarms | tasks in the other zone serve; RDS fails over to the standby; the Valkey replica takes over ([RPO and RTO](#rpo-and-rto)) | automatic |
+| Valkey down or key evicted | Redis-down or eviction alarm; client timeout 50 ms. `/readyz` does not check it | per use. Answer cache: a miss (full price, correct answer). Request limits: allow (fail open); WAF, slots and the Postgres budget still hold. Resume stream: the live stream goes on; resume replays the saved message or returns a retryable error. A Valkey error never fails a turn ([ADR-058](../decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume)) | replica takes over (prod) |
+| CloudFront blocked or SSE buffered (UNCONFIRMED, spike S-A1) | `80-smoke` SSE order check | fall back to demo: ALB HTTPS with an imported self-signed cert, SPA served by api (D22) | flag in Terraform |
+| RDS down | `/readyz`, 503 | chat 503 `UNAVAILABLE`; worker retries | demo: rebuild env (no backups). prod: Multi-AZ failover; bad data: [restore](#backup-restore-and-tombstone-replay) |
+| terra 429/5xx before the first token, or breaker open | `degraded_total` | retry once in the gateway, then `gpt-6-luna` (`/llm/degrade`), then retrieval-only. 429 does not open the breaker | automatic after breaker window |
+| Token shortage (remaining tokens < 20% or 429 `slow_down`) | OpenAI `x-ratelimit-*` headers (pass-through of Kong UNCONFIRMED), 429 rate | shed ladder, per model. luna short: stop the optional luna calls (history summaries, online judge), rerank goes on. terra short: answer with luna, marked degraded. Passages only on a real 429 from luna, or when both refuse ([ADR-060](../decision-logs.md#adr-060-control-openai-tokens-not-slots)) | at the time in `x-ratelimit-reset-tokens` or `retry-after`; with neither, one test call after 10 s |
+| OpenAI fully down (answer, degrade, rerank and embeddings together) | errors and stage timeouts on every `/llm/*` call | FTS only with OR words, retrieval-only passages ($0); `retrieval_degraded`. One vendor serves all four | automatic |
 | Kong `/llm/*` fails (now on every model call; a plugin bug also hits ingest) | call errors | same result as OpenAI down; there is no direct path (D29); ingest job stays `queued`. If the whole Kong container is down, the `/v1/*` edge is down too | ECS replaces the task; fix the plugin or config and redeploy |
-| Embedding call down, or rerank down, slow (> 700 ms) or malformed | stage timeouts | FTS-only or RRF order, `retrieval_degraded` | automatic |
+| Embedding call down | stage timeout | FTS only with OR words, `retrieval_degraded` | automatic |
+| Rerank slow (over the 1,500 ms hard timeout; p95 target < 700 ms), failed or malformed | stage timeout, 429 | no score = passages only. When `SIMILARITY_FLOOR` is set (it is unset now): below it refuse, above it answer marked degraded ([ADR-061](../decision-logs.md#adr-061-no-rerank-score-means-passages-only)) | automatic |
 | Presidio error | `GUARD_ERROR` | fail closed | fix and redeploy |
 | Cognito JWKS fetch fails | auth exception | last good keys kept 1 h; none: 503 | automatic |
 | Langfuse export fails (api SDK or `langfuse-tracer`), or X-Ray down | drop counters | no effect on the request or model call; the plugin queue is bounded, drops with a counter | none needed |
 | Outbox relay stalled | `fa-outbox-lag` alarm | chat unaffected | restart `worker` |
-| Monthly LLM spend >= USD 25 | ledger | retrieval-only responses | next month or Keshav raises the stop |
+| Tenant monthly budget used up | the reserve before the first paid call; alarm at 80% (prod) | passages only, for that tenant only ([ADR-062](../decision-logs.md#adr-062-budget-per-tenant-with-reservations)) | next month, or `tenants.monthly_budget_usd` is raised |
+| Demo spend reaches USD 20 | `fa-llm-spend` alarm on `llm_spend_mtd_usd` (worker emits it every 60 s). 20, not 25: with a limit per tenant, 25 is reached only when every tenant is at its limit | alarm only; the tenant budgets are the stop | Keshav |
 | `env-up` job fails | workflow status | `env-down` runs automatically unless `keep_on_fail` (D25) | re-dispatch |
 | TTL passes with the env still up | GitHub cron reaper (layer 1); bootstrap Lambda reaper at TTL+2h (layer 2, only if Lambda/EventBridge pass the free-plan spike) | env destroyed | none |
 | Sweep finds a crumb | `sweep-report.json`, red job | fail the workflow; names the resource | delete by hand, add to Terraform |
 | Free-plan account ends (6 months) | preflight (14-day check) | `env-up` refuses | new account or plan: out of scope |
 
-Scale envelope (frame): 3 synthetic firms, <= 20 users, <= 2 QPS sustained, 10 QPS burst; corpus S1-S4 ~2,000-2,600 chunks; design headroom 100k chunks on one HNSW index. Concurrency limits: 8 requests in flight through `llm_gateway` with a 2 s queue, DB pool 5 per task.
+Scale envelope. **Demo** (frame): 3 synthetic firms, <= 20 users, <= 2 QPS sustained, 10 QPS burst; corpus S1-S4 ~2,000-2,600 chunks. **Prod** load steps (ASSUMPTION): L1 / L2 / L3 = 1 / 10 / 50 questions per second at peak, with 12 / 123 / 615 open turns. Design headroom 100k chunks on one HNSW index. Each process holds 100 model slots (wait 2 s), as a memory guard only; OpenAI tokens per minute are the real limit ([ADR-060](../decision-logs.md#adr-060-control-openai-tokens-not-slots)). The full answer p95 < 8 s target is at risk: about 124 tok/s needed for about 800 output tokens (ESTIMATE, S-L1; [10](10-open-questions.md)). Monthly cost: [2.5](02-quality-attributes.md#25-cost-monthly-us-east-1).
 
-Model limits (v3.1): rerank by `gpt-6-luna` at the 2 QPS design rate is 120 requests/min x ~18k tokens = ~2.2M tokens/min (ESTIMATE). This is above the Build tier limit of 2,000,000 TPM (https://platform.openai.com/docs/models/gpt-6-luna, read 2026-12-24). Fewer candidates or a higher tier fixes it. Which tier the account has is UNCONFIRMED (S-L1). The full answer p95 < 8 s target is also at risk: about 124 tok/s needed for about 800 output tokens (ESTIMATE, S-L1; [10](10-open-questions.md)).
+#### Prod topology
 
-Scale triggers (each is a new decision, not a default):
+```
+browser -> CloudFront + WAF -> HTTPS -> ALB (2 zones; CloudFront prefix list + secret header)
+  -> ECS service, N equal tasks [ kong | api | worker ]
+       api -> kong /llm/* -> OpenAI (chat project)
+       api -> RDS PostgreSQL 17 Multi-AZ     api, worker -> ElastiCache Valkey (primary + replica)
+  ingest run-task [ kong | ingest ] -> OpenAI (ingest project), S3, RDS
+demo: 1 task [ kong | api | worker | valkey ], RDS micro in one zone, destroyed after use
+```
+
+#### Tasks per load step and scaling signal
+
+| Tasks (Fargate ARM, ESTIMATE) | L1 | L2 | L3 |
+|---|---|---|---|
+| Peak tasks x size / off-hours | 2 x 1 vCPU/2 GB / 2 | 4 x 2/4 / 2 | 12 x 2/4 (max 18) / 2 |
+| One zone lost, before new tasks start | 1 task: 3 QPS at 60% CPU | 2 tasks: 12 QPS at 60% | 6 tasks: 50 QPS needs 83% CPU, tight until scale-out |
+
+Signal: CPU target 50% (ESTIMATE), plus a scheduled floor for 12 h on working days (1 h before to 1 h after the 10 business hours), because the default cooldown is 300 s ([target tracking](https://docs.aws.amazon.com/autoscaling/application/userguide/target-tracking-scaling-policy-overview.html)). No scale-in protection: it blocks deploys. One api process per vCPU. Presidio runs in a process pool, off the event loop.
+
+#### Database size and connections
+
+| Prod, Multi-AZ | L1 | L2 | L3 |
+|---|---|---|---|
+| Class / storage (ESTIMATE) | db.t4g.medium 50 GB | db.m7g.large 100 GB | db.m7g.xlarge 400 GB |
+| Connections, pool 10 per process (demo: 5) | 2 x 20 = 40 | 4 x 30 = 120 | 12 x 30 = 360 (720 in a deploy); at 18 tasks 540 (1,080 in a deploy, 64%) |
+
+- L3 storage: 3 months x 79 GB = 237 GB plus indexes; 400 GB also gives 12,000 IOPS. Storage autoscaling is on, because message deletion stays off until [open question 5](10-open-questions.md#105-open-questions-for-keshav-v32) is answered.
+- Default `max_connections` on 16 GB is about 1,700 ([RDS limits](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Limits.html)). No RDS Proxy: our session setting pins connections ([pinning](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-pinning.html)).
+- No transaction is open during a model stream; a test asserts 0 checked-out connections while streaming.
+- Search sets `SET LOCAL hnsw.iterative_scan = relaxed_order`, so row-level security does not starve a small tenant.
+
+#### Deploy drain
+
+Prod deploys the image that passed the demo release gate: manual approval, expand-only migration, ECS rolling (100% / 200%) with [circuit breaker](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html) and [alarm rollback](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-alarm-failure.html). Drain 120 s and stop timeout 120 s, because SIGTERM comes after the drain; the longest turn is about 30 s (ESTIMATE). No blue/green ([ADR-066](../decision-logs.md#adr-066-production-delivery-alarms-and-load-tests)).
+
+#### Load test
+
+Before each load step: 1.5x the peak for 30 min against a stub OpenAI ($0 of tokens), with one task killed and one Valkey failover. It also checks the Kong fuses ([08 8.6](08-security-and-privacy.md#86-kong-at-the-edge-ingest-scan-and-the-numeric-gate)). Then 10 min live at 1 QPS: 600 x $0.00937 = $5.62 (ESTIMATE).
+
+#### RPO and RTO
+
+Prod targets (ASSUMPTION), one region. Availability targets: [2.2](02-quality-attributes.md#22-availability).
+
+| Failure | RPO | RTO | How |
+|---|---|---|---|
+| Task or Valkey node lost | 0 for saved data | seconds to 1 min | replacement; [replica takes over](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/AutoFailover.html) |
+| Zone lost | 0 | 1 to 2 min ([RDS failover](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html)) | RDS standby |
+| Bad delete or migration | about 5 min ([PITR](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html)) | 2 h | PITR to a new instance, erasure replay, switch |
+| Region lost | not covered | not covered | [open question 6](10-open-questions.md#105-open-questions-for-keshav-v32) |
+
+#### Backup, restore and tombstone replay
+
+([ADR-065](../decision-logs.md#adr-065-recovery-backups-and-erasure-replay))
+
+- **Prod backup:** 14 days, deletion protection, final snapshot. Restore drill before launch, then every 3 months.
+- **Erasure after a restore:** a tombstone (hashes and ids only) is written **before** erasing, to `erasure/tombstones/` in the persist bucket of the same account (versioned; it stays when an environment is destroyed). After a restore the operator starts the replay run-task for the newer tombstones; `/readyz` stays red until done.
+- **Jobs:** retention runs once a day in the worker, under the same kind of advisory lock as the outbox relay. The worker's Valkey purge check is in [08 8.9](08-security-and-privacy.md#89-erasure-d13-d14-adr-047). Erased data can live in backups for up to 14 days: tell customers.
+- **Demo:** no backups (`backup_retention_period=0`) and no PITR; the environment is rebuilt by `env-up` (target <= 60 min excluding bootstrap), and bronze and embedding caches in the bootstrap bucket make the rebuild re-embed only misses. Destroy target <= 25 min; sweep must find 0 env-tagged and 0 untagged billable resources (ADR-052).
+
+#### Scale triggers
+
+Each is a new decision or step, not a default.
+
 | Trigger | Move |
 |---|---|
-| burst > 10 QPS or p95 miss from CPU | raise task size or `desired_count` (needs the pool budget re-checked against `db.t4g.micro` connections) |
-| chunks approach 100k | measure HNSW build memory (1 GB RAM), then bigger RDS class, LIST partitions (deferred, D12) |
-| need a second hosted provider | today one vendor (OpenAI) serves answer, degrade, rerank and embeddings; a second provider is a new ADR |
-| need durable events | Kafka relay lane using the D28 outbox contract |
-| real client data | new ADR: compliance, egress, retention; out of scope here |
-| second region | cells runtime, tenant move (deferred, D27) |
-
-Recovery: no backups (`backup_retention_period=0`) and no PITR; the environment is rebuilt by `env-up` (target <= 60 min excluding bootstrap) and bronze and embedding caches in the bootstrap bucket make the rebuild re-embed only misses. Destroy target <= 25 min; sweep must find 0 env-tagged and 0 untagged billable resources (ADR-052).
+| Next load step | load test first; OpenAI tier Launch before L1, Grow before L2; ask for a higher ramp limit before L2 |
+| OpenAI spend at 70% of the tier cap (`llm_spend_mtd_usd` = SUM of `tenant_budget.used_usd`, one row per tenant, open reservations included; prod has 14 custom metrics) | move up a tier |
+| Load test shows > 250 ms CPU per turn | raise the L3 floor to 18 tasks |
+| DB connections > 60% of the maximum outside a deploy | re-plan the connection budget |
+| One tenant alone passes about 50 QPS | budgets leave the single Postgres row for Valkey |
+| Live streams get evicted (Valkey memory over 100% of usable, about 60 QPS) | first step `cache.m7g.large`, +$108.62 a month |
+| 429s over 1% of calls for 15 min although shedding works (expected near L3) | Lua token bucket in Valkey |
+| Worker or Kong uses > 30% of a task's CPU | split the task |
+| > 5% of turns duplicate one that is still running | single-flight lock |
+| Exact cache hits < 10% and an eval shows < 1% wrong hits | semantic cache |
+| DB CPU > 60% at peak | read replica |
+| 3 stable months | Savings Plans |
+| Near L3, batch deletes fall behind (30M ledger rows a month) | table partitions |
+| Chunks approach 100k | demo: measure HNSW build memory (1 GB RAM); then bigger RDS class, LIST partitions (deferred, D12) |
+| Full answers miss 99.5% in 2 months of 3, or a contract asks | second model provider, a new ADR |
+| Need durable events | Kafka relay lane using the D28 outbox contract |
+| Real client data | new ADR: compliance, egress, retention; out of scope here |
+| Second region | cells runtime, tenant move (deferred, D27) |
 
 ### 7.1 Failure modes (Superseded v2, GCP)
 
-> **v3 (AWS):** see 7.0 (v3 failure modes). The v3 stack has no Kafka, Valkey, Model Armor or Identity Platform on the request path; chat depends on RDS Postgres, Kong, OpenAI and Cognito JWKS (cached).
+> **v3 (AWS):** see 7.0 (v3 failure modes). The v3 stack has no Kafka, Model Armor or Identity Platform on the request path; chat depends on RDS Postgres, Kong, OpenAI and Cognito JWKS (cached). It uses Valkey, but a Valkey failure never fails a turn.
 
 > Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
@@ -98,7 +174,7 @@ Principle: chat depends on Cloud SQL, Voyage, Anthropic, Model Armor and Identit
 
 ### 7.2 Scale triggers (Superseded v2, GCP)
 
-> **v3 (AWS):** see 7.0 (v3 scale triggers). One Fargate task (1 vCPU / 2 GB) and one `db.t4g.micro`; the demo envelope is 3 firms, <= 20 users, <= 2 QPS sustained, 10 QPS burst.
+> **v3 (AWS):** see 7.0 (scale envelope and scale triggers, demo and prod).
 
 > Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
@@ -130,7 +206,7 @@ Scaling levers: `chat-api` concurrency and max instances (Cloud Run), `fa-gatewa
 
 ### 7.3 Recovery (Superseded v2, GCP)
 
-> **v3 (AWS):** v3 has no database backups (`backup_retention_period=0`); recovery = destroy and rebuild, re-embedding only embedding-cache misses (7.0).
+> **v3 (AWS):** see 7.0 (RPO and RTO; backup, restore and tombstone replay).
 
 > Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
@@ -189,7 +265,7 @@ PR-gate additions to L0 (the leak matrix stays): contracts, race harness, as-of 
 
 ### 7.5 Scale envelope: provider limits and re-embed times (Superseded v2, GCP)
 
-> **v3 (AWS):** v3.1 provider limits: the OpenAI rate tier is UNCONFIRMED (S-L1); the gateway throttles from OpenAI's `x-ratelimit-*` response headers (UNCONFIRMED through Kong, S-K1); rerank load is in 7.0; `llm_gateway` allows 8 requests in flight with a 2 s queue; Athena scan cap 1 GB per workgroup.
+> **v3 (AWS):** v3.1 provider limits: the OpenAI rate tier is UNCONFIRMED (S-L1); the gateway throttles from OpenAI's `x-ratelimit-*` response headers (UNCONFIRMED through Kong, S-K1); token limits and model slots are in 7.0; Athena scan cap 1 GB per workgroup.
 
 > Text below is v2 (GCP) history, kept for rationale; do not build from it.
 

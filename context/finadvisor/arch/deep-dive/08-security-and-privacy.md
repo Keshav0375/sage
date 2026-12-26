@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 8. Security and privacy (v3, AWS)
 
-Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049, amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md) (ADR-054 to ADR-057). The v2 text (GCP: Identity Platform, Cloud Armor, Model Armor, Cloud DLP, Secret Manager, BigQuery, Kafka ACLs) is superseded and kept only as history in section 8.10. Intent: personal learning project, public corpus, 3 synthetic firms, no real clients, not an authorised firm (frame). Evidence: OWASP LLM Top 10 2025 https://genai.owasp.org/llm-top-10/ ; r5b-A3 (Presidio, Kong plugins); https://developer.konghq.com/plugins/ai-proxy/ (Kong `ai-proxy`); r5b-A1 (network, IAM, SSM).
+Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049, amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md) (ADR-054 to ADR-057) and D41-D50 of [decision-v3.2](../../library/research/r5/decision-v3.2.md) (ADR-058 to ADR-067). The v2 text (GCP: Identity Platform, Cloud Armor, Model Armor, Cloud DLP, Secret Manager, BigQuery, Kafka ACLs) is superseded and kept only as history in section 8.10. Intent: personal learning project, public corpus, 3 synthetic firms, no real clients, not an authorised firm (frame). Evidence: OWASP LLM Top 10 2025 https://genai.owasp.org/llm-top-10/ ; r5b-A3 (Presidio, Kong plugins); https://developer.konghq.com/plugins/ai-proxy/ (Kong `ai-proxy`); r5b-A1 (network, IAM, SSM).
 
 ### 8.1 OWASP LLM Top 10 (2025) mapping
 
@@ -15,8 +15,8 @@ Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049, 
 | LLM06 | Excessive agency | default path has no tools; the exploratory `AGENTIC_FOLLOWUP` arm (max 2 extra rounds) is flag-off and read-only; `fa_app` has no write on content tables | L0 grants test |
 | LLM07 | System prompt leakage | no secrets or tenant data in prompts; volatile text last; assume the prompt is public | red team set |
 | LLM08 | Vector and embedding weaknesses | RLS on chunks for both retrieval legs; every retrieval SQL carries `valid_range @> as_of` (CI check); PII scrub before embed; one active embedding generation per read | leak matrix; CI SQL check |
-| LLM09 | Misinformation | retrieve-first; confidence gate refusal (costs the rerank call, about $0.002, ESTIMATE) and `sufficient=false` refusal (D7, D37); every claim cited; standing disclaimer (informational, no personalised advice; r5-Q3) | faithfulness >= 0.90, citation accuracy >= 0.95 gates |
-| LLM10 | Unbounded consumption | Kong rate and size limits on `/v1/*`; request-count rate limit and 1 MB body limit (ASSUMPTION) on `/llm/*`; `max_completion_tokens=1200`; per-stage timeouts; LLM hard stop at $25/month (D24); 2 AWS Budgets; Athena workgroup scan cap 1 GB | load test on replay mode; budget drill |
+| LLM09 | Misinformation | retrieve-first; confidence gate refusal (costs the rerank call, about $0.001, ESTIMATE) and `sufficient=false` refusal (D7, D37); every claim cited; standing disclaimer (informational, no personalised advice; r5-Q3) | faithfulness >= 0.90, citation accuracy >= 0.95 gates |
+| LLM10 | Unbounded consumption | three request limits (8.6); size limit on `/v1/*`; request-count rate limit and 1 MB body limit (ASSUMPTION) on `/llm/*`; `max_completion_tokens=1200`; per-stage timeouts; a monthly budget per tenant, reserved before the first paid call ([ADR-062](../decision-logs.md#adr-062-budget-per-tenant-with-reservations)); OpenAI project hard limit as the last stop (not instant); 2 AWS Budgets; Athena workgroup scan cap 1 GB | load test on replay mode; budget drill |
 
 ### 8.2 Authentication and identity (D21, ADR-042)
 
@@ -31,11 +31,13 @@ Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049, 
 
 | Surface | Control |
 |---|---|
-| Internet | CloudFront only (HTTPS on `*.cloudfront.net`); WAF managed rules on CloudFront, flag `waf_enabled` default on. Fallback if CloudFront is blocked: ALB HTTPS with an imported self-signed certificate |
-| ALB | HTTP listener; security group allows only the CloudFront origin-facing prefix list; a listener rule requires the secret header from CloudFront (header value in SSM); any other request gets 403 |
-| Task | one Fargate ARM task (kong, api, worker on localhost); task SG inbound from the ALB SG only; egress 443 plus 5432 to the RDS SG; tasks sit in public subnets with a public IPv4 because there is no NAT (D20), but nothing inbound is reachable except from the ALB SG |
+| Internet | CloudFront only (demo: HTTPS on `*.cloudfront.net`; prod: own domain); WAF managed rules on CloudFront, flag `waf_enabled` default on. Demo fallback if CloudFront is blocked: ALB HTTPS with an imported self-signed certificate |
+| ALB | demo: HTTP listener (CloudFront to ALB is not encrypted). prod: HTTPS only, ACM certificate (CloudFront [does not accept a self-signed one](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html)). Both: security group allows only the CloudFront origin-facing prefix list; a listener rule requires the secret header from CloudFront (header value in SSM); any other request gets 403 |
+| Task | Fargate ARM tasks (demo: one, with kong, api, worker, valkey on localhost; prod: N equal tasks of kong, api, worker in 2 zones); task SG inbound from the ALB SG only; egress 443, 5432 to the RDS SG and, in prod, to the Valkey SG; tasks sit in public subnets with a public IPv4 because there is no NAT (D20), but nothing inbound is reachable except from the ALB SG |
+| Valkey | demo: localhost only. prod: ElastiCache for Valkey in private subnets, TLS required, encryption at rest, RBAC user, ingress from the task SG only ([ADR-058](../decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume)) |
+| AWS accounts | prod is a separate account without destroy tools; the TTL reaper and destroy workflows refuse the prod account id ([ADR-059](../decision-logs.md#adr-059-two-profiles-demo-and-prod)) |
 | Kong | one DB-less container: inbound edge (`/v1/*`) and model egress (`/llm/*`, D29, D33); no admin API, status listener on localhost |
-| RDS | private subnets (the only users of them), SG ingress from the task SG only, no public access, TLS enforced (`rds.force_ssl=1`, UNCONFIRMED on the free plan, falls back to `sslmode=require` in the client), pgvector 0.8.1, async pool 5 |
+| RDS | private subnets (shared only with Valkey in prod), SG ingress from the task SG only, no public access, TLS enforced (`rds.force_ssl=1`, UNCONFIRMED on the free plan, falls back to `sslmode=require` in the client), pgvector 0.8.1. The budget tables `tenant_budget` and `budget_reservation` have RLS and narrow grants, and the extra `fa_worker` grants (`turn_events`, `erasure_ledger`, retention deletes) come with their tickets ([05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security)); pool sizes are in [07](07-scaling-failure-modes-and-recovery.md#database-size-and-connections) |
 | S3 | gateway endpoint; Block Public Access on; bucket policies deny non-TLS; bootstrap bucket versioned |
 | LLM egress | api, worker (online judge) or job -> Kong (localhost) -> OpenAI over 443; no code calls a provider directly (D29, ADR-054) |
 | `/llm/*` routes (`answer`, `degrade`, `aux`, `offline`, `embeddings`) | not reachable from the internet: ALB listener rules forward only the public paths; `ip-restriction` allows loopback (and the compose network locally); `key-auth` with `hide_credentials: true`, so the consumer key is not sent to OpenAI. Test: `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404 |
@@ -47,14 +49,14 @@ IAM roles (least privilege, one per process):
 |---|---|
 | task execution role | ECR pull, CloudWatch Logs write to `/fa/<env_id>/*`, read of the SSM parameters named in the task definition `secrets` |
 | `api` task role | S3 read on `silver/`; `xray:PutTraceSegments`, `cloudwatch:PutMetricData` (EMF is via logs, so likely none); no S3 write |
-| `worker` / ingest run-task role | S3 read/write on `bronze/`, `silver/`, `quarantine/`, `events/`; Athena and Glue on the env workgroup; read/write on the persist caches |
+| `worker` / ingest run-task role | S3 read/write on `bronze/`, `silver/`, `quarantine/`, `events/`; write of erasure tombstones under `erasure/tombstones/` ([07](07-scaling-failure-modes-and-recovery.md#backup-restore-and-tombstone-replay)); Athena and Glue on the env workgroup; read/write on the persist caches |
 | erasure run-task role | the worker grants plus S3 `DeleteObjectVersion` on the env buckets |
 | `eval-rw` (OIDC) | write `evals/` in the bootstrap bucket; invoke nothing else |
 | `env-admin` (OIDC) | create and destroy resources tagged `env=<id>`; scoped by a tag condition where the service supports it (ASSUMPTION: not all services do; the sweep is the backstop) |
 
 ### 8.4 Secrets and keys (D23)
 
-SSM Parameter Store SecureString holds the OpenAI key, the Kong consumer key, the Langfuse keys, the DB password per role and the CloudFront secret header. The OpenAI key lives only in Kong (Kong `env` vault reference); `api`, `worker` and jobs have no provider key, only the Kong consumer key `KONG_LLM_API_KEY`. Values are written at `env-up` from GitHub environment secrets and injected by the ECS `secrets` field; they are removed with the env. No Secrets Manager (D23). Terraform marks them sensitive; state lives in the encrypted bootstrap bucket. The Settings class has no secret defaults and refuses to boot on a missing value (E0-T3, done). Gitleaks runs in CI.
+SSM Parameter Store SecureString holds the OpenAI keys (separate projects with their own limits for chat, ingest and evals, [ADR-067](../decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals)), `VALKEY_URL` (one SecureString with user and password), the Kong consumer key, the Langfuse keys, the DB password per role and the CloudFront secret header. An OpenAI key lives only in Kong (Kong `env` vault reference); `api`, `worker` and jobs have no provider key, only the Kong consumer key `KONG_LLM_API_KEY`. Values are written at `env-up` from GitHub environment secrets and injected by the ECS `secrets` field; they are removed with the env. No Secrets Manager (D23). Terraform marks them sensitive; state lives in the encrypted bootstrap bucket. The Settings class has no secret defaults and refuses to boot on a missing value (E0-T3, done). Gitleaks runs in CI.
 
 KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureString uses the AWS-managed `aws/ssm` key, S3 uses SSE-S3, RDS storage encryption uses the AWS-managed key (ASSUMPTION: RDS free-plan encryption setting is on by default for new instances; verify in the `30-infra` plan). No per-subject keys, so crypto-shredding is not a v3 erasure mechanism (ADR-047). A customer-managed key costs money (R5), so it is deferred.
 
@@ -64,13 +66,15 @@ KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureStrin
 |---|---|
 | Cross-tenant read or write; write into `public` | RLS ENABLE + FORCE on every table; policies by role; four roles `fa_owner`, `fa_app`, `fa_worker`, `fa_eval`; `fa_app` has no write on content; leak matrix in PR CI and on the `env` target ([05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security)) |
 | Startup with a superuser, BYPASSRLS or owner role, or a table without FORCE RLS | startup and `/readyz` assertions refuse to run ([05](05-data-model-and-storage.md)) |
+| Worker reads across tenants | the worker handles one tenant at a time: it lists the tenant ids, then opens one short transaction per tenant with `app.tenant_id` set; no policy sees all tenants. Its `messages` and `turn_events` policies (SELECT, UPDATE, DELETE) match the tenant only, not `app.user_id` |
 | Settings leaking across pooled requests | transaction-local `set_config(..., true)`; no `SET ROLE`; unset raises (fail closed) |
 | Advisor raises own tier or role | `users` UPDATE by `admin` only; `tenant_id` immutable; leak-matrix case |
-| Cached answer across tenants, tiers or after an ACL change | `answer_cache` key carries tenant, tier set, jurisdictions, `acl_version`, `corpus_epoch` of the own and of the public tenant, `as_of`, `embed_gen`, `prompt_version`, model (no conversation history); hit re-verifies under RLS (D8, ADR-048); purge on erase |
+| Cached answer across tenants, tiers or after an ACL change | Valkey key `fa:ac:{tenant_id}:{sha256}`, tenant from the verified token, hash fields as in [12.6](12-ai-system.md#126-caching-d4-d8-adr-048); every hit re-reads the cited passages under RLS and re-runs the verifiers; 24 h TTL; purge on erase (8.9) |
+| Data leak through Valkey (`fa:rl:`, `fa:turn:` keys) | keys hold only uuids, a hash and a minute, never a question, name, email, IP or token; a stream gets an event only after the verifiers released it; resume first reads the turn row in Postgres under RLS |
 | Wrong cell | principal returns 421; the tenant lookup is the only query before it, no content query (D27) |
 | SECURITY DEFINER abuse | only `erase_subject()`; CI fails on any other |
 | PII in logs and traces | JSON logs with `trace_id`, `request_id`, `tenant_id`, `user_hash`, `event`, `error_code`; no bodies, queries, prompts, exception text; SQL parameter capture off; Langfuse `capture_input`/`capture_output` off on sensitive spans and `mask_otel_spans` ([09](09-observability.md#91-tracing)); `user_hash` is SHA-256 of `users.id`, first 16 hex characters, unsalted |
-| Tokens or bodies in gateway logs | Kong access log whitelist (no `Authorization`, bodies or query strings); rate-limit key is `sha256` of the client IP or token, never the raw token |
+| Tokens or bodies in gateway logs | Kong access log whitelist (no `Authorization`, bodies or query strings); Kong limits by service, so it stores no token or IP as a rate-limit key (8.6) |
 | Prompt, passage or answer text in model traces | the `langfuse-tracer` plugin exports ids, token counts, cost, latency, status and a hashed tenant; it never exports prompt, passage or answer text (D34) |
 | Browser forges `X-FA-*` headers; internal headers reach OpenAI | Kong strips `X-FA-*` from inbound edge (`/v1/*`) traffic; `langfuse-tracer` removes them before the call goes upstream |
 | Athena or gold bypass of RLS | gold tables hold counts, hashes and redacted fields only; the dbt role has no access to Postgres; workgroup scan cap 1 GB |
@@ -79,7 +83,17 @@ KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureStrin
 
 ### 8.6 Kong at the edge, ingest scan and the numeric gate
 
-**Kong (D22, D29, D33, D34).** Kong 3.9.5 OSS, DB-less, free plugins plus one custom plugin, no Enterprise plugin. Edge (`/v1/*`): `request-transformer` or `pre-function` (strip client identity headers and `X-FA-*`), `rate-limiting` (local policy; one task, so no shared store), `request-size-limiting`, `correlation-id`; response buffering off for SSE (`: ping` every 15 s, ALB idle 300 s). Egress (`/llm/*`): `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`; the edge size limit and `request-transformer` do not apply there (the one exception is the S-K1 fallback for embeddings: a plain Kong service whose `request-transformer` adds the key). `ai-prompt-guard` can now load but is not adopted: the prompt guard and PII scrub are in-app (D6). Which plugins load unlicensed is checked by spike S-K1 and `kong config parse` in CI. The v2 `file-log` to BigQuery audit is replaced by CloudWatch/S3 (ADR-041).
+**Kong (D22, D29, D33, D34).** Kong 3.9.5 OSS, DB-less, free plugins plus one custom plugin, no Enterprise plugin. Edge (`/v1/*`): `request-transformer` or `pre-function` (strip client identity headers and `X-FA-*`), `rate-limiting` (local policy; a fuse per task, see below), `request-size-limiting`, `correlation-id`; response buffering off for SSE (`: ping` every 15 s, ALB idle 300 s). Egress (`/llm/*`): `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`; the edge size limit and `request-transformer` do not apply there (the one exception is the S-K1 fallback for embeddings: a plain Kong service whose `request-transformer` adds the key). `ai-prompt-guard` can now load but is not adopted: the prompt guard and PII scrub are in-app (D6). Which plugins load unlicensed is checked by spike S-K1 and `kong config parse` in CI. The v2 `file-log` to BigQuery audit is replaced by CloudWatch/S3 (ADR-041).
+
+**Request limits, three levels** ([ADR-064](../decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin)). Kong cannot verify the token: `limit_by: header` would store the raw token and let the client pick its bucket, and by IP one office shares a limit.
+
+| Level | Limit | Purpose |
+|---|---|---|
+| WAF | 2,000 per 5 min per IP | stops one abusive source |
+| Kong | `local`, `limit_by: service`, per task: `/v1/chat` 600/min, `chat-resume` 600/min, all other `/v1/` routes together 1,200/min (ESTIMATE; E7-T22 checks them) | a fuse |
+| api, after the token check | `RATE_LIMIT_USER_PER_MIN=6`; `RATE_LIMIT_TENANT_PER_MIN=120` (default); counted in Valkey (`fa:rl:`) | the real user and tenant limit; 429 with `Retry-After` |
+
+The api limit fails open when Valkey is down. One-minute windows allow up to 2x at a window edge; accepted, because the budget limits money.
 
 **Ingest scan (ADR-045).** (a) Parse-time sanitiser: drops script and style, comments, hidden text, zero-width and bidi characters, long base64 runs; diff count recorded per document. (b) Deterministic pattern list: instruction-override phrases, role markers, tool-call syntax, URLs outside an allow-list. (c) Presidio PII scan. A failing version is `quarantined`, its bytes go to `quarantine/`, no chunk is written, and an operator `release` or `reject` is recorded. The v2 Model Armor document screening step is gone (ADR-045).
 
@@ -102,9 +116,13 @@ Licence footers carried from v2 (not cloud-specific; ADR-036 licence part is not
 
 ### 8.9 Erasure (D13, D14, ADR-047)
 
-The mechanism and the probe are in [05-1](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047): `erasure_ledger` first, `erase_subject()`, S3 object and version deletion, Parquet rewrite and gold rebuild, persist-cache deletion, one `erasure_proof` row. Security properties: the ledger holds salted hashes, never content; the write guard reads the ledger uncached; `erase_subject()` is EXECUTE-granted only to `fa_worker`; the proof row records per-store results.
+The mechanism and the probe are in [05-1](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047): a tombstone (hashes only) to versioned S3 **before** erasing, `erasure_ledger` first, `erase_subject()`, S3 object and version deletion, Parquet rewrite and gold rebuild, persist-cache deletion, one `erasure_proof` row. Security properties: the ledger holds salted hashes, never content; the write guard reads the ledger uncached; `erase_subject()` is EXECUTE-granted only to `fa_worker`; the proof row records per-store results.
 
-Not claimed: provider retention (OpenAI, UNCONFIRMED); Postgres backups (retention 0, none exist, D19); signed receipts, canary drill and ledger replay (deferred, ADR-047).
+**Valkey purge** (both profiles): erasure writes a `cache.purge` row to the outbox, with its own aggregate so it does not delay other events. The worker deletes `fa:ac:{tenant}:*` and `fa:turn:{tenant}:*` by SCAN (all tenants for a public document), at once and again when the row is 2 min old, to catch running turns. After the second delete it scans again and sets `published_at` only when no key is left; after a crash or a Valkey error the row stays open and the delete runs again. The proof job only waits for `published_at`; it never connects to Valkey ([ADR-058](../decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume)).
+
+**Replay after a restore** (prod): newer tombstones are replayed and `/readyz` stays red until done ([07](07-scaling-failure-modes-and-recovery.md#backup-restore-and-tombstone-replay), [ADR-065](../decision-logs.md#adr-065-recovery-backups-and-erasure-replay)). Erased data can live in prod backups for up to 14 days: tell customers. The demo has no backups (D19).
+
+Not claimed: provider retention (OpenAI, UNCONFIRMED); signed receipts and canary drill (deferred, ADR-047).
 
 **Langfuse erasure: OPEN.** Langfuse Cloud keeps traces for 30 days of access and holds ids and hashes only. Whether a best-effort delete by trace id works on Hobby is UNCONFIRMED; decision-v3 leaves it open (05-1 5.15 item 6, 09.7). Until resolved, the erasure promise excludes Langfuse; the control is data minimisation (no document text in traces) and the 30-day window. Listed in architecture section 6.
 
@@ -121,12 +139,13 @@ Config keys (typed `Settings`, no secret defaults; values set in the owning tick
 | Key | Meaning |
 |---|---|
 | `waf_enabled` (Terraform var; env `WAF_ENABLED`) | WAF on CloudFront, default on (D22) |
-| `rate_limit_per_min`, `request_max_bytes` | Kong rate and size limits (values in [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9)) |
+| `rate_limit_per_min`, `request_max_bytes` | Kong rate fuse (8.6) and size limit (value in [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9)) |
+| `VALKEY_URL` (one SSM SecureString, user and password) | `rediss://` in prod, `redis://localhost` in demo (8.3) |
+| `RATE_LIMIT_USER_PER_MIN`, `RATE_LIMIT_TENANT_PER_MIN` | api request limits, 6 and 120 (8.6) |
 | `KONG_LLM_API_KEY` (secret, api, worker, jobs and kong), `OPENAI_API_KEY` (secret, kong only) | model egress keys ([12.10](12-ai-system.md#1210-config-keys-v31-target)) |
 | `home_cell` | `use1-a`; 421 on mismatch (D27) |
 | `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `COGNITO_REGION`, `COGNITO_JWKS_URL`; `JWKS_CACHE_TTL_S`, `JWKS_STALE_TTL_S`, `JWKS_REFRESH_COOLDOWN_S`, `JWKS_TIMEOUT_S`, `JWKS_FETCH_ATTEMPTS`, `JWKS_RETRY_BACKOFF_S`; `PRINCIPAL_CACHE_TTL_S`, `PRINCIPAL_CACHE_MAX_ENTRIES` | JWT verification (8.2) |
 | `presidio_fail_mode` | `closed` for input and ingest (8.6) |
-| `llm_monthly_hard_stop_usd` (env `LLM_MONTHLY_HARD_STOP_USD`) | 25 (D24) |
 | `model_retirement_days` | CI check window (8.1) |
 
 Failure modes:
@@ -140,6 +159,8 @@ Failure modes:
 | `/llm/*` call without the consumer key or from a disallowed address | rejected by Kong; no provider call |
 | Wrong cell | 421; the tenant lookup is the only query before it, no content query |
 | SSM parameter missing | task fails to start; `env-up` auto `env-down` |
+| Valkey down | api request limits fail open with an alarm; other uses in [07 7.0](07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery) |
+| Erasure replay running after a restore | `/readyz` red |
 | Honeytoken from another firm appears in an answer | release gate fails |
 
 Done-checks (for the planner):
@@ -147,6 +168,8 @@ Done-checks (for the planner):
 - Grants test: `fa_app` has no write on content tables; `erase_subject()` is EXECUTE for `fa_worker` only.
 - No long-lived AWS key in GitHub secrets; OIDC trust pins repo and environment.
 - Sweep finds no public RDS, no open ALB SG rule beyond the CloudFront prefix list.
+- Prod: Valkey is private and refuses a connection without TLS and the RBAC user; destroy tools refuse the prod account id.
+- The `cache.purge` row gets `published_at` only when a scan finds no key; the erasure proof waits for it; a restore drill replays the tombstones.
 - `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404; the `api` and `worker` containers have no `OPENAI_API_KEY`.
 - Injection and PII sets run in the eval harness and report ASR and PII recall ([13](13-evaluation-and-llmops.md)).
 - gitleaks, trivy and pip-audit green; `model_retirement_days` check green.

@@ -10,11 +10,12 @@ Source: decision-v3 D1-D9, D11, D17, D25, D28; [decision-v3.1](../../library/res
 [Diagram source](../diagrams/04-1-flow-1-chat-request.mmd)
 
 Notes:
-1. The database is never held open across the LLM call; each `D` step is its own transaction with the tenant set for RLS (D13, 12.2).
-2. Failure at any step produces one SSE `error` with a code ([06](06-interfaces-and-contracts.md) 6.1), never exception text. Retry only before the first token (D5).
-3. Langfuse and OTel spans are emitted asynchronously and never block the stream (D24, [09](09-observability.md)).
-4. The `worker` relays outbox rows later; chat does not wait for it (D11, D28).
-5. A failed or interrupted turn is not cached (12.6). Tier degrade to `gpt-6-luna` (`/llm/degrade`) emits `degraded`; budget at $25 returns retrieval-only passages (12.2 stage 9).
+1. The database is never held open across the LLM call; each `D` step is its own transaction with the tenant set for RLS (D13, 12.2). Order: request limits in Valkey, turn row (`turn_events` seq 0, the idempotency key), `guard_in`, budget reserve (before the first paid call), then the cache lookup and the query embed.
+2. A cache hit re-reads the cited passages under RLS and re-runs the verifiers. Released events go to the Valkey stream only after the verifiers pass; resume, heartbeat and gap rules are in [4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058). The turn ends by saving the message and settling the reservation, also after an error or a client disconnect ([09.5](09-observability.md#95-spend-control)).
+3. Failure at any step produces one SSE `error` with a code ([06](06-interfaces-and-contracts.md) 6.1), never exception text. Retry only before the first token (D5).
+4. Langfuse and OTel spans are emitted asynchronously and never block the stream (D24, [09](09-observability.md)).
+5. The `worker` relays outbox rows later; chat does not wait for it (D11, D28).
+6. A failed or interrupted turn is not cached (12.6). Tier degrade to `gpt-6-luna` (`/llm/degrade`) emits `degraded`. A tenant over its monthly budget gets retrieval-only passages; other tenants are not affected ([09.5](09-observability.md#95-spend-control)). No rerank score also returns passages only ([12.11](12-ai-system.md#1211-confidence-gate-d7)).
 
 #### Flow 2: ingest
 
@@ -22,7 +23,7 @@ Notes:
 
 [Diagram source](../diagrams/04-1-flow-2-ingest.mmd)
 
-The contextual prefix (arm A3) uses `gpt-6-luna` through `/llm/aux`. Steps and tables: [05.6](05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28). Embedding generations are blue/green with an active pointer (D12); `reindex-drill` flips and rolls back ([14.5](14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052)).
+The ingest task uses its own OpenAI project and key and reserves budget for each batch ([09.5](09-observability.md#95-spend-control)). The contextual prefix (arm A3) uses `gpt-6-luna` through `/llm/aux`. Steps and tables: [05.6](05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28). Embedding generations are blue/green with an active pointer (D12); `reindex-drill` flips and rolls back ([14.5](14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052)).
 
 #### Flow 3: eval gate in PR CI
 
@@ -31,3 +32,7 @@ On a GitHub-hosted runner: lint, mypy, unit tests, a pgvector service container,
 #### Flow 4: build and destroy
 
 `bootstrap` (once) -> `infra` -> `ingest+index` -> `backend` -> `frontend` -> `evals` -> `report`; then `env-down` (export ledger, stop service, destroy edge and app, empty buckets, destroy core, call `sweep`); failure of `env-up` auto-runs `env-down` unless `keep_on_fail` (D25, ADR-052). Contracts and timings: [14](14-delivery-workflows.md).
+
+#### Flow 5: erasure
+
+The `erasure-drill` run-task erases; the steps and checks are in [5.15](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047). Order: ledger row in Postgres, tombstone to S3, erase Postgres and S3, `cache.purge` outbox row, the `worker` purges Valkey twice ([4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058)), then the proof.

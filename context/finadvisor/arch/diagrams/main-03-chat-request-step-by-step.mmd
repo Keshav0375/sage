@@ -22,9 +22,9 @@ sequenceDiagram
         K->>O: text-embedding-3-small
         O-->>A: vector, through Kong
     end
-    Note over A,P: Cache hit: read the cited passages again, verify, send, stop here
-    A->>P: hybrid search under row-level security, best 15
-    A->>K: /llm/aux: score 15 passages
+    Note over A,P: Cache hit: read the cited passages again, verify, send, settle the budget, stop here
+    A->>P: hybrid search under row-level security, best 30
+    A->>K: /llm/aux: score the first 15 passages
     K->>O: gpt-6-luna
     O-->>A: scores, through Kong (keep 6, limit 1.5 s)
     A->>A: confidence gate (no scores: show passages only)
@@ -43,5 +43,5 @@ sequenceDiagram
         A-->>U: SSE done
     end
     A->>P: save the message, replace the reservation with the real cost
-    A->>R: save the answer in the cache
+    A->>R: save the answer in the cache (complete answers only)
     K-)L: one generation for each /llm call (does not delay the call)

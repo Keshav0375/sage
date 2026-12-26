@@ -2,18 +2,18 @@
 ## 1. Context and goals (v3, AWS)
 
 
-Source: [decision-v3](../../library/research/r5/decision-v3.md) (intro, D1-D28, R1-R5), amended by [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D29-D40), and the frame `memory/workflows/wf-20261213-1421-3a8e/design-frame.md`. v2 (GCP) goals text is superseded by ADR-040 to ADR-057 and kept in git history.
+Source: [decision-v3](../../library/research/r5/decision-v3.md) (intro, D1-D28, R1-R5), amended by [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D29-D40) and [decision-v3.2](../../library/research/r5/decision-v3.2.md) (D41-D50), and the frame `memory/workflows/wf-20261213-1421-3a8e/design-frame.md`. v2 (GCP) goals text is superseded by ADR-040 to ADR-057 and kept in git history.
 
 ### 1.1 Goal
 
-FinAdvisor v3 is a personal learning project: how a big production AI system is built end to end. It is a compliance-aware RAG assistant for wealth advisors over a real public corpus, with three synthetic demo firms. Every claim is cited. Tier (1-3) and jurisdiction (US/EU/UK) access control is enforced in the database (RLS). PII is redacted before embedding, before LLM calls, in traces and on output (D6, D10, D13). Backend Python FastAPI, frontend React + TypeScript; the cloud deployment is built from scratch by manual-dispatch GitHub Actions and destroyed afterwards, leaving no billable resource (D25).
+FinAdvisor v3 is a personal learning project: how a big production AI system is built end to end. It is a compliance-aware RAG assistant for wealth advisors over a real public corpus, with three synthetic demo firms. Every claim is cited. Tier (1-3) and jurisdiction (US/EU/UK) access control is enforced in the database (RLS). PII is redacted before embedding, before LLM calls, in traces and on output (D6, D10, D13). Backend Python FastAPI, frontend React + TypeScript; the demo deployment is built from scratch by manual-dispatch GitHub Actions and destroyed afterwards, leaving no billable resource (D25). The prod profile ([1.5](#15-two-profiles-demo-and-prod-d42)) stays on.
 
 ### 1.2 Intent and decisions (binding)
 
 | Topic | Decision | Source |
 |---|---|---|
 | Nature | Personal learning project; no real clients; not an authorised firm; demo compliance floor: informational only, standing disclaimer, no personalised advice | decision-v3 intro; r5-Q3 |
-| Money | AWS free plan us-east-1, $0 extra, Langfuse Hobby; the free option wins every tie; no plan upgrade. One exception: a prepaid OpenAI balance is needed, under the $25/month hard stop | R5, ADR-040, D24, D31 |
+| Money | Demo: AWS free plan us-east-1, $0 extra, Langfuse Hobby; the free option wins every tie; no plan upgrade. One exception: a prepaid OpenAI balance, split into tenant budgets that add up to $25/month. Prod: paid ([2.5](02-quality-attributes.md#25-cost-monthly-us-east-1)) | R5, ADR-040, D24, D31, D42, D45 |
 | Corpus | Real public sources S2 eCFR Part 275 (skeleton), S3, S4, S1 (phase 2), S5 eval seed only; three synthetic firms overlay public docs (tier 1/2/3, US/EU/UK, public docs under tenant `public`, honeytokens per firm) | D10 |
 | Tenancy | RLS FORCE on every table, four roles; one cell `use1-a`, cell-ready keys, 421 on mismatch; no tenant-move runtime, no multi-login | D13, D27, ADR-049 |
 | Gateway | Kong OSS DB-less (3.9.5): the inbound edge and the only path for every model call (`/llm/*`), with the custom `langfuse-tracer` plugin; the only provider is OpenAI; PII and prompt guard in-app | D22, R4, D29-D34, D40, ADR-041, ADR-054, ADR-055 |
@@ -23,11 +23,12 @@ FinAdvisor v3 is a personal learning project: how a big production AI system is 
 
 ### 1.3 Non-goals
 
-- Tickets and the GitHub board, edits to the product repo, AWS account creation, Kafka runtime, cells runtime, paid services or plan upgrades, Kong Enterprise plugins, real client data, legal advice (frame scope line).
+- Tickets and the GitHub board, edits to the product repo, creating AWS accounts as part of arch work (the prod account is a ticket), Kafka runtime, cells runtime, paid services or plan upgrades for the demo, Kong Enterprise plugins, real client data, legal advice (frame scope line).
 - No cross-provider LLM fallback (D2). No semantic answer cache (D8). No LLM guard classifier on the hot path (D6).
-- No Redshift, Aurora, ElastiCache/Valkey, Secrets Manager, NAT, RDS Proxy, LIST partitions, Iceberg (decision-v3 D8, D14, D19, D20, D23).
+- No Redshift, Aurora, Secrets Manager, NAT, RDS Proxy, LIST partitions, Iceberg, in both profiles (decision-v3 D14, D19, D20, D23). Valkey is used for three things only (D41): a container in demo, ElastiCache in prod.
 - Private publisher items (497K private bucket, KIDs, ADV) are dropped (R3).
-- No always-on environment: at 730 h/month the stack is ~$90 (ESTIMATE, [architecture](../architecture.md) 13.1), so it is built for demos and destroyed.
+- No always-on demo: at 730 h/month the demo stack is ~$90 (ESTIMATE, [architecture](../architecture.md) 13.1), so it is built for demos and destroyed. Only prod is always on.
+- No second region, Kafka, Kubernetes or microservices: no number justifies them yet (decision-v3.2 section 8).
 
 ### 1.4 MVP critical gaps and where v3 fixes them
 
@@ -48,3 +49,16 @@ Gap IDs refer to [00-as-built-baseline.md](00-as-built-baseline.md) §13.
 | G-11 | No service-to-service wiring | One ECS service `app`, containers on localhost, Terraform wires ALB listener rules | 04, 14 | D18 |
 | G-12 | `schema.sql` never applied; superuser + `SET ROLE` | Alembic via `ecs run-task` as `fa_owner`; non-superuser NOBYPASSRLS roles; startup asserts role flags and FORCE RLS | 05 | D13, D18 |
 | G-13 | No frontend Dockerfile; `/api/*` rewrite to localhost | Vite SPA on S3 via CloudFront OAC; API on `/v1/*` | 04 | D18, D22 |
+
+### 1.5 Two profiles: demo and prod (D42)
+
+One codebase, two profiles ([decision-v3.2](../../library/research/r5/decision-v3.2.md), ADR-059).
+
+| Topic | Demo | Prod |
+|---|---|---|
+| Life | built on demand, destroyed after use | always on |
+| AWS account | free plan | separate paid account, no destroy tools |
+| Compute and data | 1 task, single-AZ RDS, Valkey container | 2 or more equal tasks in 2 zones, Multi-AZ RDS, ElastiCache Valkey |
+| Goal | show the system works | run with real money |
+
+Prod targets (ASSUMPTION): availability and recovery in [2.2](02-quality-attributes.md#22-availability), load steps L1-L3 in [2.3](02-quality-attributes.md#23-scale-envelope), cost in [2.5](02-quality-attributes.md#25-cost-monthly-us-east-1). Prod is designed, not built; nothing is measured.
