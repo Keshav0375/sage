@@ -1,6 +1,6 @@
 flowchart TB
     IN(["<b>Question</b>"]) ==> B{{"Money left in the budget<br/>of this tenant?"}}
-    B -->|no| RO
+    B -->|"no: cached answer if there is one, else"| RO
     B ==>|"yes: reserve the highest cost"| RK{{"Rerank gives scores in 1.5 s?"}}
     RK -->|no| RO
     RK ==>|yes| SL{{"Free slot in 2 s?<br/>(100 for each process)"}}

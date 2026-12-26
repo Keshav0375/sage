@@ -15,7 +15,7 @@ sequenceDiagram
     A->>V: INCR user and tenant minute counters (Valkey down: allow and alarm)
     A->>D: short tx: insert turn_events seq 0 (ON CONFLICT DO NOTHING), user message
     A->>A: guard_in: size cap, Presidio, injection heuristics, as_of resolve
-    A->>D: short tx: reserve from tenant_budget (no money left: passages only)
+    A->>D: short tx: reserve from tenant_budget (no money left: cache only, no embed, passages only)
     par cache and embed
         A->>V: answer cache lookup (exact key, a hit re-reads passages under RLS)
     and

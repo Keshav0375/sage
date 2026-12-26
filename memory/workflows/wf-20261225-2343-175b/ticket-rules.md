@@ -1,6 +1,6 @@
 # Rules for the ticket step, v3.2 (boss, 2026-12-26)
-Source: context/finadvisor/library/research/r5/decision-v3.2.md. Section 6 = the exact list: 34 existing tickets change
-(E8-T4 is in ruling 14), 12 are new. Section 9 = rulings, also binding. The arch in context/finadvisor/arch/ is already v3.2: link and quote it.
+Source: context/finadvisor/library/research/r5/decision-v3.2.md. Section 6 = the exact list: 35 existing tickets change
+(E8-T4 is in ruling 14, E4-T11 in ruling 21), 12 are new. Section 9 = rulings, also binding. The arch in context/finadvisor/arch/ is already v3.2: link and quote it.
 
 1. Change only what v3.2 changes in a ticket. Replace old text; do not leave the old rule beside the new one. Every changed
    rule has an acceptance criterion that names its test. Remove criteria for removed behaviour (E2-T6 `test_hard_stop_at_25`).
@@ -14,7 +14,7 @@ Source: context/finadvisor/library/research/r5/decision-v3.2.md. Section 6 = the
 5. The code is written by Keshav. Read /Users/keshav/Projects/FinAdvisor only to check that a file or function exists
    (read-only). Never change it. Write "new" for files that do not exist.
 6. E2 must be buildable alone and in the order T9, T10, T1, T2, T3, T11, T12, T13, T4, T5, T6, T14, T8.
-   T12 returns "no score"; T4 owns the gate branch; T6 owns all budget tables and the migration for them; T3 owns the three new
+   T12 returns "no score"; T4 owns the gate branch; T6 owns all budget tables and the migration for them; T3 owns the four new
    ledger columns and their migration; T13 owns Valkey in compose and CI, the client, the cache move and the migration
    that drops `answer_cache`; T14 owns the request limits.
 7. If the text of E2-T4 needs a budget before E2-T6 exists: E2-T4 only calls a small interface that always allows; E2-T6

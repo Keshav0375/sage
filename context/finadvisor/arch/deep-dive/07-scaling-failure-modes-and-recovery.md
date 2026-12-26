@@ -23,7 +23,7 @@ Two profiles come from one codebase ([ADR-059](../decision-logs.md#adr-059-two-p
 | Cognito JWKS fetch fails | auth exception | last good keys kept 1 h; none: 503 | automatic |
 | Langfuse export fails (api SDK or `langfuse-tracer`), or X-Ray down | drop counters | no effect on the request or model call; the plugin queue is bounded, drops with a counter | none needed |
 | Outbox relay stalled | `fa-outbox-lag` alarm | chat unaffected | restart `worker` |
-| Tenant monthly budget used up | the reserve before the first paid call; alarm at 80% (prod) | passages only, for that tenant only ([ADR-062](../decision-logs.md#adr-062-budget-per-tenant-with-reservations)) | next month, or `tenants.monthly_budget_usd` is raised |
+| Tenant monthly budget used up | the reserve before the first paid call; alarm at 80% (prod) | the cached answer if there is one, else passages only, for that tenant only ([ADR-062](../decision-logs.md#adr-062-budget-per-tenant-with-reservations)) | next month, or `tenants.monthly_budget_usd` is raised |
 | Demo spend reaches USD 20 | `fa-llm-spend` alarm on `llm_spend_mtd_usd` (worker emits it every 60 s). 20, not 25: with a limit per tenant, 25 is reached only when every tenant is at its limit | alarm only; the tenant budgets are the stop | Keshav |
 | `env-up` job fails | workflow status | `env-down` runs automatically unless `keep_on_fail` (D25) | re-dispatch |
 | TTL passes with the env still up | GitHub cron reaper (layer 1); bootstrap Lambda reaper at TTL+2h (layer 2, only if Lambda/EventBridge pass the free-plan spike) | env destroyed | none |

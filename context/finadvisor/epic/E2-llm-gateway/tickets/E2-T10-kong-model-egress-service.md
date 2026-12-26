@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins
 issue: {"repo":"Keshav0375/FinAdvisor","number":474,"id":7280046594,"node_id":"I_kwDOSfd6OM8AAAABseyyAg","url":"https://github.com/Keshav0375/FinAdvisor/issues/474"}
 branch: null
 pr: null
-updated: "2026-12-25"
+updated: "2026-12-26"
 ---
 ## Summary
 `docker compose up` runs a Kong that serves five protected `/llm/*` model routes and is the only container that holds the OpenAI key.
@@ -20,8 +20,10 @@ Arch 6.5: every route has `key-auth`, `ip-restriction`, `rate-limiting`, `ai-pro
 
 ### `kong/` (new), file by file
 - `kong/Dockerfile`: `FROM kong:3.9.5@sha256:<digest>`; copies template and entrypoint; `USER kong`; env `KONG_DATABASE=off`, `KONG_PROXY_LISTEN=0.0.0.0:8000`, `KONG_ADMIN_LISTEN=off`, `KONG_NGINX_HTTP_CLIENT_BODY_BUFFER_SIZE=1m`, `KONG_STATUS_LISTEN=127.0.0.1:8100` (status listener on localhost, 08; container port, not published), `KONG_PROXY_ACCESS_LOG=off` (the default access log writes query strings); `KONG_PLUGINS=bundled`. The image must also build for `linux/arm64` (E7 runs it on Fargate ARM): pin the multi-arch index digest.
-- `kong/kong.yml.tmpl`: one service and one POST route per row below (exact path match). Services: `retries: 0`. Route plugins: `key-auth` (header `apikey`, ASSUMPTION: arch says TBD; `hide_credentials: true`), `ip-restriction` (allow list), `rate-limiting` (`minute`, `policy: local`, `limit_by: consumer`), `ai-proxy` (`max_request_body_size` 1 MB ASSUMPTION, payload logging off). One consumer holding the key. The provider auth header is an env vault reference, never a literal.
+- `kong/kong.yml.tmpl`: one service and one POST route per row below (exact path match). Services: `retries: 0`. Route plugins: `key-auth` (header `apikey`, ASSUMPTION: arch says TBD; `hide_credentials: true`), `ip-restriction` (allow list), `rate-limiting` (`minute`, `policy: local`, `limit_by: consumer`; a loop guard only, see below), `ai-proxy` (`max_request_body_size` 1 MB ASSUMPTION, payload logging off). One consumer holding the key. The provider auth header is an env vault reference, never a literal.
 - `kong/entrypoint.sh`: POSIX sh. Renders the template, removes the offline block when its flag is not `true`, adds `upstream_url` from `OPENAI_UPSTREAM_URL` when set (ASSUMPTION: test stub only, never set in AWS), then starts Kong. `entrypoint.sh render <file>` only writes the config. Exits non-zero with the variable name (never the value) when `OPENAI_API_KEY` or `KONG_LLM_API_KEY` is blank or `REPLACE_ME`, or when a key holds characters outside `[A-Za-z0-9._-]`.
+
+Rate limit (arch 6.5): "`rate-limiting` counts requests, not tokens; on `/llm/*` it stays `local`, set high as a loop guard only, and must allow the ingest load." It does not throttle for OpenAI limits or budgets; those stay in `llm_gateway`. It counts in each Kong, so never use a Redis or Valkey policy.
 
 | Route | Model env (default) | `ai-proxy` | Present |
 |---|---|---|---|
@@ -32,7 +34,7 @@ Arch 6.5: every route has `key-auth`, `ip-restriction`, `rate-limiting`, `ai-pro
 | `/llm/embeddings` | `EMBED_MODEL` (`text-embedding-3-small`) | `preserve`, `upstream_path: /v1/embeddings` | always |
 
 ### Compose and env
-- `docker-compose.yml`: service `kong` (`build: ./kong`), port `127.0.0.1:${KONG_LLM_HOST_PORT:-8100}:8000` (the api uses 8000), healthcheck `kong health`. Its env (not in `x-backend-env`): `OPENAI_API_KEY` and `KONG_LLM_API_KEY` (both `:?` required), `KONG_OFFLINE_ROUTE_ENABLED` (default `false`), `OPENAI_UPSTREAM_URL`, `KONG_LLM_ALLOW_CIDRS` (ASSUMPTION; compose default `127.0.0.1/32,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`, entrypoint default `127.0.0.1/32`), `KONG_LLM_RATE_LIMIT_PER_MINUTE` (value TBD in arch; 600 is a placeholder that E2-T1 replaces), `ANSWER_MODEL`, `DEGRADE_MODEL`, `AUX_MODEL`, `OFFLINE_MODEL`. Set `EMBED_MODEL: text-embedding-3-small` as a literal here: the api's `EMBED_MODEL` still names the old model until E2-T11, which changes this line to read the shared variable. Remove both `ANTHROPIC_*` lines from `x-backend-env`.
+- `docker-compose.yml`: service `kong` (`build: ./kong`), port `127.0.0.1:${KONG_LLM_HOST_PORT:-8100}:8000` (the api uses 8000), healthcheck `kong health`. Its env (not in `x-backend-env`): `OPENAI_API_KEY` and `KONG_LLM_API_KEY` (both `:?` required), `KONG_OFFLINE_ROUTE_ENABLED` (default `false`), `OPENAI_UPSTREAM_URL`, `KONG_LLM_ALLOW_CIDRS` (ASSUMPTION; compose default `127.0.0.1/32,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`, entrypoint default `127.0.0.1/32`), `KONG_LLM_RATE_LIMIT_PER_MINUTE` (default 600, ESTIMATE; a loop guard; E2-T1 may raise it, never lower it), `ANSWER_MODEL`, `DEGRADE_MODEL`, `AUX_MODEL`, `OFFLINE_MODEL`. Set `EMBED_MODEL: text-embedding-3-small` as a literal here: the api's `EMBED_MODEL` still names the old model until E2-T11, which changes this line to read the shared variable. Remove both `ANTHROPIC_*` lines from `x-backend-env`.
 - `.env.example`: add every kong env key above with its default (`OPENAI_API_KEY`, `KONG_LLM_API_KEY` as `REPLACE_ME`; `KONG_LLM_HOST_PORT=8100`; these names go in `KONG_ONLY_KEYS` below); remove `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`.
 - `.env.integration`: remove both `ANTHROPIC_*`; add `OPENAI_API_KEY=demo-openai-api-key`, `KONG_LLM_API_KEY=demo-kong-llm-key`, `KONG_LLM_HOST_PORT=18100` (no value may start with `sk-` or `pa-`).
 
@@ -61,6 +63,7 @@ Out of scope: `langfuse-tracer` (E2-T8); edge routes `/v1/*`, health routes and 
 - [ ] Same script: with `KONG_OFFLINE_ROUTE_ENABLED=false` `/llm/offline` returns 404, with it `true` the route answers; `kong config parse` passes on both rendered variants.
 - [ ] Same script: when the stub answers 500, it has received exactly one request (retries 0); the stub sees the OpenAI auth header and never the `apikey` header.
 - [ ] `python -m unittest tests/kong/test_render.py`: five routes as in the table, every service `retries: 0`, the four plugins on each, no OpenAI key value in the rendered file, and a non-zero exit for a blank key.
+- [ ] `python -m unittest tests/kong/test_render.py`: each `/llm/*` route has `rate-limiting` with `policy: local` and `minute: 600` when `KONG_LLM_RATE_LIMIT_PER_MINUTE` is unset, and the env value when it is set.
 - [ ] `tests/compose/check_compose.sh` passes with `kong` healthy and fails if `OPENAI_API_KEY` is added to the api service.
 - [ ] CI is green, including `kong-config`, `backend-static`, `backend-unit`, `backend-integration`, `compose`, `trivy`; `make test-integration` passes.
 - [ ] `bash tests/kong/check_kong.sh`: `docker buildx build --platform linux/arm64 kong/` exits 0; in the running container `http://127.0.0.1:8100/status` answers 200; after a request with `?probe=secret123`, `docker compose logs kong` does not contain `secret123`.

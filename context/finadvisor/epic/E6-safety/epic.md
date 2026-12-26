@@ -6,17 +6,17 @@ phase_name: "Walking skeleton"
 repo: "FinAdvisor"
 status: "todo"
 depends_on: ["E0"]
-arch_refs: ["deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/12-ai-system.md#127-guardrails-d6-adr-045", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "deep-dive/08-security-and-privacy.md#81-owasp-llm-top-10-2025-mapping", "deep-dive/08-security-and-privacy.md#86-kong-at-the-edge-ingest-scan-and-the-numeric-gate", "deep-dive/08-security-and-privacy.md#88-role-policy-and-licence-footers", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-045-guardrails-on-aws", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers"]
+arch_refs: ["deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/12-ai-system.md#127-guardrails-d6-adr-045", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "deep-dive/08-security-and-privacy.md#81-owasp-llm-top-10-2025-mapping", "deep-dive/08-security-and-privacy.md#86-kong-at-the-edge-ingest-scan-and-the-numeric-gate", "deep-dive/08-security-and-privacy.md#88-role-policy-and-licence-footers", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-045-guardrails-on-aws", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":359,"id":7043432534,"node_id":"I_kwDOSfd6OM8AAAABo9JAVg","url":"https://github.com/Keshav0375/FinAdvisor/issues/359"}
-updated: "2026-12-25"
+updated: "2026-12-26"
 ---
 ## Goal
 Lane L-SAFE: all guards run in-app, with no vendor guardrail service. Query time: input guard (size cap, Presidio pseudonymize fail closed, injection heuristics, spotlighting of passages `S1`..`S6`, disclaimer), citation verifier bound to the `source` label and the model-written `quote`, numeric gate, sentence-buffered PII-out scan. Ingest time: scan and quarantine before indexing. Plus the injection ASR and PII eval sets, the refusal and role policy with licence footers, and the OWASP LLM Top 10 map as a test. Nothing is dropped silently: a failed sentence is counted (`verifier_fail`) and never emitted.
 
 ## Scope
 Tickets (see plan.md section 3):
-- E6-T1 citation verifier bound to source labels and quotes (slice 1)
-- E6-T2 input guard: Presidio, injection heuristics, spotlighting, disclaimer (slice 1)
+- E6-T1 citation verifier bound to source labels and quotes (slice 1); `refetch_cited_chunks` moves with the cache module (v3.2)
+- E6-T2 input guard: Presidio (in a process pool, off the event loop), injection heuristics, spotlighting, disclaimer (slice 1)
 - E6-T3 numeric gate
 - E6-T4 sentence-buffered PII-out scan
 - E6-T5 ingest scan into quarantine

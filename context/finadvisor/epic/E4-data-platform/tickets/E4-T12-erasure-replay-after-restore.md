@@ -1,0 +1,45 @@
+---
+key: "E4-T12"
+title: "Replay erasures from S3 after a database restore"
+epic: "E4"
+repo: "FinAdvisor"
+size: "S"
+status: "todo"
+depends_on: ["E4-T10"]
+arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "deep-dive/09-observability.md#96-health", "decision-logs.md#adr-065-recovery-backups-and-erasure-replay"]
+issue: null
+branch: null
+pr: null
+updated: "2026-12-26"
+---
+## Summary
+After a database restore, an operator run-task replays the newer erasure tombstones, and `/readyz` stays red until it is done.
+
+## Description
+For: prod profile. The demo works without it: the demo has no backups and is rebuilt, not restored.
+
+Why: "a tombstone (hashes and ids only) is written **before** erasing, to `erasure/tombstones/` in the persist bucket of the same account (versioned; it stays when an environment is destroyed). After a restore the operator starts the replay run-task for the newer tombstones; `/readyz` stays red until done" (07 7.0). A restore brings back erased rows and loses their `erasure_ledger` rows.
+
+Files:
+- New `backend/src/erasure/replay.py` (`python -m erasure replay --since <restore point, ISO 8601 UTC>`), next to `erase.py` of E4-T10.
+- Change `backend/src/api/probes.py` (`/readyz`), `backend/src/config.py`, `.env.example`.
+- New tests `backend/tests/integration/test_erasure_replay.py`.
+
+Replay, as `fa_worker`, one tenant at a time with `app.tenant_id` set:
+1. List the tombstones with `requested_at` >= `--since` (the tombstone format is E4-T10's).
+2. For each one: insert the `erasure_ledger` row if missing; find the document by its id, or by the salted hash of `doc_key`; run the E4-T10 erase steps (rows, `cache.purge` row, S3 objects) and probe, which writes the `erasure_proof` row. A document that is already gone still gets its ledger row and S3 check.
+3. Only when every tombstone passed, write the marker `erasure/replay-done/<restore point>` in the persist bucket and exit 0. Else exit 1, no marker. A rerun is safe.
+
+The worker must be running: it does the Valkey purge that the probe waits for.
+
+`/readyz` (ASSUMPTION: the arch does not say how the api knows): setting `ERASURE_REPLAY_SINCE`, default empty (no check). When set, `/readyz` returns 503 while the marker for that value does not exist. The operator sets it on the restored environment before traffic is switched. An S3 read error also gives 503. The api task role needs read on `erasure/replay-done/` (Terraform is E7).
+
+Grants: `fa_worker` needs SELECT on `erasure_ledger` ("SELECT on `erasure_ledger` (E4-T12)", 05 5.4). E4-T10 adds it for its write guard; add it here only if it is missing.
+
+Out of scope: the restore itself and the drill (E7-T21), Terraform, backup settings (E7-T17).
+
+## Acceptance criteria
+- [ ] Given a database copy taken before an erasure, then restored, when replay runs with `--since` the copy time, then the subject has 0 rows in every table and one `erasure_proof` row exists (`backend/tests/integration/test_erasure_replay.py::test_replay_after_restore`, moto S3, compose Postgres and Valkey).
+- [ ] Given tombstones older and newer than `--since`, then only the newer ones are replayed (`test_erasure_replay.py::test_only_newer_tombstones`).
+- [ ] Given a replay that stops half way, then no marker exists; a rerun finishes, writes the marker and one proof row per tombstone (`test_erasure_replay.py::test_rerun_is_safe`).
+- [ ] Given `ERASURE_REPLAY_SINCE` set and no marker, then `/readyz` is 503; with the marker it is 200; with the setting empty no S3 call is made (`test_erasure_replay.py::test_readyz_red_until_done`).

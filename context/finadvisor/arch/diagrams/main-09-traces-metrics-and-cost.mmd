@@ -9,7 +9,7 @@ flowchart LR
         CW["<b>CloudWatch</b><br/>logs and metrics;<br/>alarms: 4 in demo, 12 in production"]
     end
     LED[("<b>llm_ledger</b> in Postgres<br/>cost of each model call,<br/>the correct value for spend")]
-    STOP[("<b>tenant_budget</b> in Postgres<br/>one budget for each tenant;<br/>none left: passages only")]
+    STOP[("<b>tenant_budget</b> in Postgres<br/>one budget for each tenant;<br/>none left: cached answer<br/>or passages only")]
     BS3[("<b>S3 bootstrap</b><br/>keeps the ledger after<br/>the environment is destroyed")]
 
     API -->|"search results, gate, checks"| LF
@@ -20,6 +20,7 @@ flowchart LR
     WORKER --> CW
     WORKER -->|judge scores| LF
     WORKER -->|judge calls| LED
+    WORKER -->|reserve for the judge| STOP
     KONG -->|access log| CW
     API ==>|"after each model call"| LED
     API ==>|"reserve before each question"| STOP

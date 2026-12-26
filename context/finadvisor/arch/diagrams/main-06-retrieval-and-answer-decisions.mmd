@@ -9,7 +9,7 @@ flowchart TB
     H ==> RR{{"Rerank answers in 1.5 s?"}}
     FT --> RR
     RR ==>|"yes: best 6 by gpt-6-luna score"| CG{{"Evidence strong enough?"}}
-    RR -->|"no scores"| PO["<b>Passages only</b><br/>no model text (until a<br/>similarity limit is set)"]
+    RR -->|"no scores"| PO["<b>Passages only</b><br/>no model text (until<br/>SIMILARITY_FLOOR is set)"]
     CG -->|no| R2["Refusal <b>NO_FIRM_DOCUMENTATION</b>"]
     CG ==>|yes| LLM["<b>gpt-6.1-terra</b><br/>JSON: sufficient, sentences,<br/>source and quote for each claim"]
     LLM ==> SU{{"Model says sources are sufficient?"}}

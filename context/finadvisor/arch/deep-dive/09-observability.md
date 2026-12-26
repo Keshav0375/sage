@@ -99,7 +99,7 @@ One CloudWatch dashboard per demo env (chat latency, degrade and refusal, cost, 
 
 Rule that is always true: `used_usd` = settled spend + open reservations. There is no nightly reset.
 
-**No paid call without a reservation.** A question reserves once for all its calls. The history summary (after the turn) and the sampled online judge each make their own reservation on the same tenant, with their own uuid as `turn_id`; if it is refused, the step is skipped.
+**No paid call without a reservation.** A question reserves once for all its calls. The history summary (after the turn) and the sampled online judge each make their own reservation on the same tenant, with their own uuid as `turn_id`; if it is refused, the step is skipped. Exception: model calls in a GitHub runner have no database. `budget_usd` limits them, and the import counts them.
 
 **Clean up first.** Before a reserve, the same code settles this tenant's reservations older than 5 min by the dead-turn rule (a turn has a hard deadline of 60 s, `TURN_DEADLINE_S`). Each one is its own transaction and locks the row of the month of that reservation, which can be last month. So one transaction never holds two budget rows.
 
@@ -108,18 +108,18 @@ Rule that is always true: `used_usd` = settled spend + open reservations. There 
 2. `SELECT ... FOR UPDATE` that row. This is the lock for every budget change.
 3. If `used_usd + :r` is over `tenants.monthly_budget_usd`: no paid call for this question. The api still looks in the answer cache; on a miss it searches with full text only (no embedding, OR words) and shows passages only. Other tenants are not affected. Else add `:r` to `used_usd` and insert the reservation row.
 
-Amount: `:r` = the larger of $0.015 and the worst case computed for this request. A normal turn at worst: 6.1k x $1.25/M + 1.2k x $5/M + luna $0.0011 = $0.0147 (ESTIMATE). A retry, a second rerank call or a fallback after billed output reserves again; the same row grows.
+Amount: `:r` = the larger of $0.015 and the worst case computed for this request. A normal turn at worst: 6.1k x $1.25/M + 1.2k x $5/M + luna $0.0011 = $0.0147 (ESTIMATE). A retry, a fallback, or the second rerank call (only if E2-T1 selects it, 12.2) after billed output needs a top-up: lock the month row of the existing reservation (not of today), check the limit, then add to its `amount_usd` and to `used_usd`. If the top-up is refused, that extra call is skipped.
 
 **Settle**, one transaction at the end of the turn, also after an error or a client disconnect:
 1. Lock the budget row, delete the reservation and read its amount. No row = already settled, stop.
-2. If a ledger append failed or `usage` is missing, add an `estimated` ledger row for the missing part, up to the amount. If the gateway already wrote its own upper bound for an interrupted stream (E2-T3), that row counts, also when it is above the amount: real or bounded spend always wins over the reservation.
+2. If a ledger append failed or `usage` is missing, add an `estimated` ledger row for the missing part, up to the amount. Every ledger row of a turn has the `month` of its reservation, also when it is written after midnight. If the gateway already wrote its own upper bound for an interrupted stream (E2-T3), that row counts, also when it is above the amount: real or bounded spend always wins over the reservation.
 3. `used_usd = used_usd + actual - amount`, where actual = SUM of the ledger rows of this `turn_id`.
 
 **Dead turn** (process died, or settle failed): the settle steps, but always add an `estimated` ledger row for amount minus ledger sum when that is above 0. Money is over-counted, never lost. A settle that comes later finds no reservation and does nothing.
 
-**Month and import.** A turn belongs to the month of its reservation. `used_usd` is never recomputed in normal work; only `ledger_export import` sets it. The import runs after a demo rebuild, and also in a live environment at the end of each eval run (E5-T11). For each (tenant, month) in the file, in its own transaction with that tenant set for RLS and under the same row lock: `used_usd` = SUM(ledger rows whose `turn_id` has no open reservation) + SUM(open reservations), so a running turn is counted once.
+**Month and import.** A turn belongs to the month of its reservation. `used_usd` is never recomputed in normal work; only `ledger_export import` sets it. The import runs after a demo rebuild, and also in a live environment at the end of each eval run (E5-T11). It first inserts the file rows into `llm_ledger` by their `id` (`ON CONFLICT DO NOTHING`). Then, for each (tenant, month) in the file, in its own transaction with that tenant set for RLS and under the same row lock (Reserve steps 1 and 2, so the row exists): `used_usd` = SUM(ledger rows of that `month` whose `turn_id` has no open reservation) + SUM(open reservations of that month), so a running turn is counted once.
 
-**Export.** Each row carries `tenant_id`, `turn_id` and `estimated`. The export also writes one `estimated` row for each open reservation, for amount minus the ledger rows of that turn (id made from the `turn_id`, so a second import adds nothing). Runner files (E5-T3, E5-T10, E5-T11) use the same row with the `eval` tenant.
+**Export.** Each row carries `tenant_id`, `turn_id`, `month` and `estimated`. The export reads the ledger and the reservations in one REPEATABLE READ transaction per tenant, so a turn that settles at that moment is not lost. It also writes one `estimated` row for each open reservation, for amount minus the ledger rows of that turn (id made from the `turn_id`, so a second import adds nothing). Runner files (E5-T3, E5-T10, E5-T11) use the same row with the `eval` tenant and the month of `ts`.
 
 **Ingest and evals.** Ingest spends on the row of the tenant it loads (`public` for public documents), evals on the existing `eval` tenant. Same code, one reservation per batch with its own uuid as `turn_id`. The 5-min rule does not fit batches, so a batch is at most 2 min. At the `eval` budget an eval run aborts; it does not go on with passages only.
 

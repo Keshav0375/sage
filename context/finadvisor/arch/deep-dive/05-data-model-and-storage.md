@@ -39,13 +39,13 @@ All tenant tables: first key column `tenant_id uuid NOT NULL`; composite FKs sta
 | `messages` | `(tenant_id, id)` | `conversation_id`, `turn_id`, `role`, `content` (redacted), `status` (`complete`,`refused`,`interrupted`,`failed`), `model`, `prompt_version`, `citations jsonb`, `retrieval_chunk_ids uuid[]`, `retrieval_degraded`, `usage jsonb`, `refusal_code`. No month partitions in v3. Retention 90 days (prod, batch delete); the message delete stays OFF until Keshav answers open question 5 (a lawyer first) |
 | `turn_events` | `(tenant_id, turn_id, seq)` | The turn row: only `seq 0` is written (resume events are in Valkey, 4.13). `user_id` (composite FK to `users`; the subject policy of 5.11 needs it), `event`, `data jsonb` (redacted), `request_hash`, `expires_at`; `seq 0` insert `ON CONFLICT DO NOTHING` enforces `Idempotency-Key` (a different hash returns 409) |
 | `tenant_budget` | `(tenant_id, month)` | `used_usd` = settled spend + open reservations. No reset job; rules in [09.5](09-observability.md#95-spend-control) |
-| `budget_reservation` | `turn_id` (PK) | `tenant_id`, `month`, `amount_usd`, `created_at`; one row per open turn or ingest batch |
+| `budget_reservation` | `turn_id` (PK) | `tenant_id`, `month`, `amount_usd`, `created_at`; one row per open turn, ingest batch, history summary or judged turn |
 | `ingest_jobs` | `(tenant_id, id)` | `source_id`, `connector`, `state` (`queued`,`running`,`done`,`failed`), `attempts`, `claimed_at`; polled `FOR UPDATE SKIP LOCKED` |
 | `outbox` | `(tenant_id, id)` | D28 contract (5.6); `aggregate_id`, `aggregate_seq`, `event_type`, `schema_version`, `payload jsonb` (ids and hashes only), `created_at`, `published_at`. Also `cache.purge` rows (own aggregate, 4.13). Published rows are deleted after 30 days (prod) |
 | `quarantine_items` | `(tenant_id, id)` | `document_id`, `bronze_sha256`, `stage` (`scan`,`contract`), `rule`, `detail` (redacted); one table, no UI (ADR-034 change) |
 | `erasure_ledger` | `(tenant_id, doc_key_hash, sha256)` | append-only tombstone, hashes only, no content; `request_id`, `requested_at` |
 | `erasure_proof` | `(tenant_id, request_id)` | stores checked, rows removed per store, S3 probe result, `proved_at`; lands phase 4 (D13) |
-| `llm_ledger` | `(id)` | spend ledger: `tenant_id`, `turn_id`, `estimated`, `ts`, `provider`, `model`, `tokens_in`, `tokens_out`, `cost_usd`, `request_id`; the export carries the three new columns (import rules in [09.5](09-observability.md#95-spend-control)); exported to bootstrap S3 at env-down (D24); read by preflight |
+| `llm_ledger` | `(id)` | spend ledger: `tenant_id`, `turn_id`, `month` (copied from the reservation), `estimated`, `ts`, `provider`, `model`, `tokens_in`, `tokens_out`, `cost_usd`, `request_id`; the export carries the four new columns (import rules in [09.5](09-observability.md#95-spend-control)); exported to bootstrap S3 at env-down (D24); read by preflight |
 | `langfuse_usage` | `(month)` | `month` (date, first of month), `units` (bigint); unit counter for the 50k Hobby cap ([09.3](09-observability.md#93-langfuse-hobby-and-unit-budget)); `fa_app` increments, exported to bootstrap S3 at env-down; global, no tenant column |
 | `eval_scores` | `(tenant_id, id)` | `message_id`, `judge_model`, `metric`, `score`, `created_at`; `fa_app` has no grant |
 | `feedback` | `(tenant_id, id)` | `message_id`, `user_id`, `score` (-1, 1), `comment` (redacted) |
@@ -69,7 +69,7 @@ One login role per process; no `SET ROLE`. All NOSUPERUSER, NOCREATEDB, NOCREATE
 
 RLS for the budget objects (ADR-062): `tenant_budget` and `budget_reservation` have a tenant policy (`tenant_id = app.tenant_id`). `llm_ledger` keeps today's policy (a runtime role with the grant reads and inserts all rows; it holds ids and costs, no text), so the export as `fa_app` is complete. The policies of migration 0003 name roles, so `fa_worker` and `fa_eval` each need a new `llm_ledger` policy as well as the grant. No new `SECURITY DEFINER` function. Until E2-T13 drops `answer_cache`, its old grants stay.
 
-`seed` (tenants incl. `eval`, users, firm documents) runs as `fa_owner` in the `migrate` run-task, not as a runtime role. FORCE RLS binds `fa_owner` too, so seed needs its own policy ([10.3](10-open-questions.md)).
+`seed` (tenants incl. `eval`, users, firm documents) gives the three firms fixed ids, the same in every rebuild, as `public` and `eval` already have, so an imported ledger finds its tenant. It runs as `fa_owner` in the `migrate` run-task, not as a runtime role. FORCE RLS binds `fa_owner` too, so seed needs its own policy ([10.3](10-open-questions.md)).
 
 Startup and `/readyz` assert for the connected role: not superuser, not BYPASSRLS, owns no table, FORCE RLS on every table, pgvector >= 0.8, expected policies exist; failure refuses to start. A CI test fails on any `SECURITY DEFINER` function other than `erase_subject()` (owned by `fa_owner`, `search_path` fixed, EXECUTE only to `fa_worker`).
 
