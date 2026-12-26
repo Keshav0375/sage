@@ -1,0 +1,40 @@
+erDiagram
+    documents ||--o{ chunks : "document_id FK ON DELETE CASCADE"
+    documents {
+        uuid id PK
+        text title
+        text doc_type "CHECK 4 values"
+        text jurisdiction "CHECK US EU UK APAC"
+        int tier_required "CHECK 1..4 default 1"
+        text regulatory_ref
+        date last_reviewed_at
+        text product_category
+        text risk_level "CHECK conservative moderate aggressive"
+        text raw_content "UNREDACTED"
+        timestamptz created_at
+    }
+    chunks {
+        uuid id PK
+        uuid document_id FK
+        int chunk_index
+        text content "redacted"
+        vector_1024 embedding "NOT NULL"
+        text jurisdiction "no CHECK"
+        int tier_required "no CHECK"
+        text regulatory_ref
+        date last_reviewed_at
+        text source_title
+        timestamptz created_at
+    }
+    suitability_rules {
+        uuid id PK
+        text rule_name
+        text product_category
+        text client_risk_profile "CHECK 3 values"
+        int min_tier_required "default 1"
+        text jurisdiction
+        text regulatory_ref
+        text rule_text
+        date last_reviewed_at
+        timestamptz created_at
+    }

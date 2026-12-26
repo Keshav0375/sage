@@ -74,84 +74,17 @@ Chunk counts are the figures recorded when the E2E RLS test last ran (TODO.md:34
 
 ## 2. System context
 
-```mermaid
-flowchart LR
-    advisor["Advisor browser"]
-    subgraph sys["FinAdvisor"]
-        next["Next.js frontend"]
-        api["FastAPI backend"]
-        pg[("Postgres + pgvector")]
-        kong["Kong gateway"]
-        litellm["LiteLLM proxy"]
-        lf["Langfuse v2"]
-        lfdb[("Langfuse Postgres")]
-        redis[("Redis (unused)")]
-    end
-    anth["Anthropic API"]
-    oai["OpenAI API"]
-    gem["Gemini API"]
-    voy["Voyage AI embeddings"]
-    advisor -->|"HTTP, X-User-Id header"| next
-    next -->|"rewrite /api/* to localhost:8000, SSE"| api
-    api -->|"asyncpg, SET ROLE + RLS"| pg
-    api -->|"Anthropic SDK, /v1/messages"| kong
-    kong -->|"HTTP reverse proxy"| litellm
-    litellm -->|"shuffle across 3"| anth
-    litellm -->|"shuffle across 3"| oai
-    litellm -->|"shuffle across 3"| gem
-    api -.->|"LLM_BASE_URL bypass"| anth
-    api -->|"HTTPS embed (sync SDK in thread)"| voy
-    api -.->|"Langfuse SDK, only if keys set"| lf
-    lf --> lfdb
-```
+![2. System context](../diagrams/00-2-system-context.png)
+
+[Diagram source](../diagrams/00-2-system-context.mmd)
 
 Evidence: frontend rewrite `frontend/next.config.mjs:3-9`; DB `backend/src/dependencies.py:33-38`; LLM client `backend/src/main.py:45-51`; Kong route `kong/kong.yml:3-10`; LiteLLM models `litellm/config.yaml:1-21`; Voyage `backend/src/retrieval/embeddings.py:38-47`; Langfuse `backend/src/main.py:53-68`; Redis `DC:97-102` (no consumer anywhere in the configs read).
 
 ## 3. Containers and components
 
-```mermaid
-flowchart TB
-    subgraph frontend["frontend (Next.js 14.2.35)"]
-        ui["ChatWindow, useChat, api.ts"]
-    end
-    subgraph backend["backend (FastAPI, one process)"]
-        api["api: /api/health, /api/me, /api/chat/stream"]
-        auth["auth: X-User-Id lookup"]
-        agent["agent: FinAdvisorAgent ReAct loop"]
-        tools["tools: ToolRegistry, 4 tools"]
-        retrieval["retrieval: VoyageEmbeddings, VectorStore"]
-        pii["pii: RegexRedactor / PIIRedactor"]
-        observability["observability: structlog, Langfuse tracing"]
-        dbm["db: session pool, set_rls_context"]
-    end
-    subgraph gateway["gateway"]
-        kong["Kong 3.9 DB-less"]
-        litellm["LiteLLM main-latest"]
-    end
-    subgraph data["data"]
-        pg[("Postgres 16 + pgvector")]
-        redis[("Redis 7 unused")]
-    end
-    subgraph obs["observability"]
-        lf["Langfuse 2"]
-        lfdb[("Langfuse Postgres 16")]
-    end
-    ui -->|"POST /api/chat/stream, SSE"| api
-    api --> auth
-    api --> agent
-    api --> pii
-    auth --> dbm
-    dbm -->|"asyncpg"| pg
-    agent --> tools
-    agent -->|"HTTP /v1/messages"| kong
-    kong -->|"HTTP"| litellm
-    tools --> retrieval
-    tools --> dbm
-    retrieval -->|"HTTPS Voyage"| ext["Voyage AI"]
-    agent --> observability
-    observability -.->|"HTTP, keys required"| lf
-    lf --> lfdb
-```
+![3. Containers and components](../diagrams/00-3-containers-and-components.png)
+
+[Diagram source](../diagrams/00-3-containers-and-components.mmd)
 
 ### 3.1 frontend
 - Responsibility: single-page chat UI; user switcher; tool-call cards; markdown with `[N]` badges; sources panel; stale badge.
@@ -212,38 +145,9 @@ flowchart TB
 
 ### 4.a Chat request, end to end
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant B as Browser (useChat)
-    participant N as Next.js rewrite
-    participant A as FastAPI /api/chat/stream
-    participant D as Postgres (finadvisor_app role)
-    participant L as Anthropic SDK -> Kong -> LiteLLM
-    participant V as Voyage AI
-    B->>N: POST /api/chat/stream, X-User-Id, {message}
-    N->>A: proxy to localhost:8000
-    A->>A: get_current_user: header lookup in MOCK_USERS (401 if unknown)
-    A->>D: autobegin, SET ROLE finadvisor_app, SET app.user_tier, SET app.user_jurisdictions
-    A->>A: build ToolRegistry(session) + FinAdvisorAgent
-    A-->>B: 200 text/event-stream opened
-    loop iteration 0..4 (max_iterations=5)
-        A->>L: messages.create(model, max_tokens 4096, system, messages, 4 tools), non-streaming
-        L-->>A: full response
-        alt stop_reason == tool_use
-            A-->>B: event: tool {tool, input, tool_use_id}
-            A->>V: embed_query (search_firm_kb only)
-            A->>D: SELECT ... (RLS applies to chunks)
-            A-->>B: event: tool_result {content} (raw JSON, not redacted)
-        else final answer
-            A->>A: RegexRedactor.redact(text)
-            A-->>B: event: message {"type":"text","content":redacted}
-        end
-    end
-    A-->>B: event: error {message} (only if 5 iterations used up)
-    A-->>B: event: done {}
-    A->>D: session closes -> rollback (reverts SET ROLE and app.* settings)
-```
+![4.a Chat request, end to end](../diagrams/00-4a-chat-request-end-to-end.png)
+
+[Diagram source](../diagrams/00-4a-chat-request-end-to-end.mmd)
 
 Evidence by step: header auth `backend/src/auth/jwt.py:9-13`; RLS context `backend/src/dependencies.py:33-38, 57-68` and `backend/src/db/rls.py:9-17`; loop `backend/src/agent/orchestrator.py:65-157`; encoder `backend/src/api/chat.py:46-87`; `done` event `chat.py:41`.
 
@@ -263,58 +167,17 @@ Because the final text is a single event, the "split PII across events" concern 
 
 ### 4.b Ingest
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant S as scripts/ingest.py
-    participant C as data/corpus/*/NN_slug.json
-    participant R as RegexRedactor or PIIRedactor
-    participant V as Voyage (voyage-3)
-    participant D as Postgres (as finadvisor)
-    S->>C: rglob *.json (50 files)
-    loop each document
-        S->>R: redact(content)
-        R-->>S: redacted text
-        S->>S: chunk 2048 chars, overlap 200 (recursive split)
-        S->>S: new uuid4 for document and each chunk
-    end
-    S->>S: cost estimate = words*1.3 /1e6 * 0.06
-    S->>V: embed_texts(all chunks), batch 128, input_type=document
-    V-->>S: 1024-d vectors
-    S->>D: BEGIN, INSERT documents (raw_content UNREDACTED), INSERT chunks, COMMIT
-    Note over S,D: plain INSERT, no unique key: re-run duplicates everything. suitability_rules never written.
-```
+![4.b Ingest](../diagrams/00-4b-ingest.png)
+
+[Diagram source](../diagrams/00-4b-ingest.mmd)
 
 Evidence: corpus load `backend/scripts/ingest.py:89-96`; redaction before chunking `:120-125`; chunker `:23-86` (overlap text is prepended after splitting, so a chunk can exceed 2048, `:78-84`); `raw_content` stored unredacted `:141`; uuid4 `:127, 149`; Voyage `:177-191`; single transaction `:203-228`; `--target test` `:196-198`; `_source_file` loaded `:94` but not stored. Only `documents` and `chunks` are written; chunks carry jurisdiction, tier, regulatory_ref, last_reviewed_at, source_title but not doc_type, product_category or risk_level (`:146-160`). The CLI avoids re-ingest by skipping when `chunks` already has rows (`backend/src/cli.py:206-211`); direct `ingest.py` runs do not.
 
 ### 4.c Eval gate in CI
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant GH as GitHub Actions (PR to main)
-    participant J1 as job lint-and-test
-    participant J2 as job eval-gate
-    participant PG as pgvector service (test/test)
-    participant API as uvicorn backend
-    participant E as scripts/run_eval.py
-    participant J as Anthropic judge
-    GH->>J1: pip install -e ".[dev]" (dev extra does not exist)
-    J1->>J1: ruff check, ruff format --check, mypy src/, pytest -x
-    GH->>J2: needs lint-and-test
-    J2->>PG: psql -f db/schema.sql
-    J2->>J2: python scripts/ingest.py --target test (no VOYAGE_API_KEY, no DATABASE_URL in step env)
-    J2->>API: uvicorn in background, sleep 5
-    J2->>E: run_eval.py --api-base http://localhost:8000
-    loop 50 golden questions
-        E->>API: POST /api/chat/stream as mock user
-        API-->>E: SSE events
-        E->>J: judge prompt (faithfulness, citation_accuracy)
-    end
-    E-->>J2: eval_results.json
-    J2->>J2: fail if avg_citation_accuracy < 0.95 or avg_faithfulness < 0.90
-    J2->>GH: upload eval-results artifact
-```
+![4.c Eval gate in CI](../diagrams/00-4c-eval-gate-in-ci.png)
+
+[Diagram source](../diagrams/00-4c-eval-gate-in-ci.mmd)
 
 Evidence: `.github/workflows/eval-gate.yml:7-121`; judge model `backend/scripts/run_eval.py:23`; scoring thresholds also inside the script `run_eval.py:376-381`; the script talks to the backend directly with `X-User-Id` (`run_eval.py:49-55`) and calls Anthropic for judging with `ANTHROPIC_API_KEY` (`:194`). As written this job cannot reach the threshold step (G-05, G-06). It has never run on a PR (TODO.md:847).
 
@@ -322,48 +185,9 @@ Evidence: `.github/workflows/eval-gate.yml:7-121`; judge model `backend/scripts/
 
 Source: `backend/db/schema.sql` (raw SQL, no migrations, no version table). Extensions `vector`, `pgcrypto` (`:6-7`).
 
-```mermaid
-erDiagram
-    documents ||--o{ chunks : "document_id FK ON DELETE CASCADE"
-    documents {
-        uuid id PK
-        text title
-        text doc_type "CHECK 4 values"
-        text jurisdiction "CHECK US EU UK APAC"
-        int tier_required "CHECK 1..4 default 1"
-        text regulatory_ref
-        date last_reviewed_at
-        text product_category
-        text risk_level "CHECK conservative moderate aggressive"
-        text raw_content "UNREDACTED"
-        timestamptz created_at
-    }
-    chunks {
-        uuid id PK
-        uuid document_id FK
-        int chunk_index
-        text content "redacted"
-        vector_1024 embedding "NOT NULL"
-        text jurisdiction "no CHECK"
-        int tier_required "no CHECK"
-        text regulatory_ref
-        date last_reviewed_at
-        text source_title
-        timestamptz created_at
-    }
-    suitability_rules {
-        uuid id PK
-        text rule_name
-        text product_category
-        text client_risk_profile "CHECK 3 values"
-        int min_tier_required "default 1"
-        text jurisdiction
-        text regulatory_ref
-        text rule_text
-        date last_reviewed_at
-        timestamptz created_at
-    }
-```
+![5. Data model](../diagrams/00-5-data-model.png)
+
+[Diagram source](../diagrams/00-5-data-model.mmd)
 
 - `documents` `schema.sql:12-29`; `chunks` `:34-46`; `suitability_rules` `:95-108` (no FK to anything; nothing populates it).
 - Indexes: `idx_chunks_embedding` IVFFlat `vector_cosine_ops` `lists = 10` (`:51-52`) created in the same script as the empty table, so no training data at build time; no HNSW; no `ivfflat.probes` setting anywhere in the repo. Btree on `chunks(document_id)`, `chunks(jurisdiction)`, `chunks(tier_required)` (`:54-56`). Nothing else on `documents` or `suitability_rules` (no index on `doc_type`, `title`).
@@ -526,35 +350,9 @@ A missing production variable falls back silently to a dev value (`config.py:13,
 
 **Never deployed. `terraform validate` was never run** (Terraform CLI not installed on the author's machine, TODO.md:877; nothing in the repo contradicts it). Everything below is read from the `.tf` files.
 
-```mermaid
-flowchart TB
-    internet["Internet (allUsers)"]
-    subgraph gcp["GCP project, us-central1"]
-        subgraph run["Cloud Run v2 services"]
-            fe["frontend (no Dockerfile)"]
-            be["backend KONG_URL=localhost:8000"]
-            kg["kong (no ingress rule)"]
-            ll["litellm"]
-            lfs["langfuse:2"]
-        end
-        sql[("Cloud SQL POSTGRES_16 finadvisor, public IPv4")]
-        lsql[("Cloud SQL langfuse, public IPv4, no backups")]
-        sm["Secret Manager (9 secrets, only db-url populated)"]
-        ar["Artifact Registry finadvisor"]
-        gcs["GCS corpus + eval-results buckets"]
-        dlp["Cloud DLP (roles/dlp.user)"]
-    end
-    state[("GCS finadvisor-tfstate (unmanaged)")]
-    internet -->|"roles/run.invoker allUsers"| fe
-    internet -->|"roles/run.invoker allUsers"| be
-    be -->|"/cloudsql unix socket"| sql
-    lfs -->|"/cloudsql unix socket"| lsql
-    be -.->|"env KONG_URL, points at itself"| kg
-    kg -.->|"upstream litellm:4000 Docker DNS"| ll
-    be --> sm
-    ll --> sm
-    be --> dlp
-```
+![8b. GCP Terraform as written](../diagrams/00-8b-gcp-terraform-as-written.png)
+
+[Diagram source](../diagrams/00-8b-gcp-terraform-as-written.mmd)
 
 - Backend: min 1 instance in prod else 0, max 10, 1 CPU 512Mi, Cloud SQL volume mount, 7 secret env vars plus `KONG_URL`, `LANGFUSE_HOST`, `PII_MODE`, `GCP_PROJECT_ID` (`cloud_run.tf:1-126`). Frontend, litellm, kong, langfuse services: `cloud_run.tf:128-330`. No concurrency, timeout, VPC connector or egress settings anywhere.
 - Cloud SQL app instance: `POSTGRES_16`, `db-f1-micro`, `REGIONAL` + backups + PITR + `deletion_protection` only when `environment == "prod"`, flag `cloudsql.enable_pgvector` (`cloud_sql.tf:1-26`); Langfuse instance has no backups, no HA, no deletion protection (`:56-70`); both `ipv4_enabled = true`, no private networking.

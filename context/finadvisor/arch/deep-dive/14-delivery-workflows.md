@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 14. Delivery workflows (v3, AWS)
 
-Sources: `library/research/r5/decision-v3.md` (D17, D18, D19, D20, D22, D23, D24, D25, D26; ADR-040, ADR-050, ADR-052, ADR-053), [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D29, D32-D34, D36, D39; ADR-054 to ADR-057), proposal B section 5 (`memory/workflows/wf-20261213-1421-3a8e/proposals/B-production.md`), `r5b/synthesis.md` (r5b-A1, A8). Intent: a personal learning project on the AWS free plan in us-east-1, $0 extra. There is no always-on environment and no continuous deploy: every environment is built from nothing by manual-dispatch workflows and destroyed after use.
+Sources: `library/research/r5/decision-v3.md` (D17, D18, D19, D20, D22, D23, D24, D25, D26; ADR-040, ADR-050, ADR-052, ADR-053), [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D29, D33, D34, D36, D39, D40; ADR-054 to ADR-057), proposal B section 5 (`memory/workflows/wf-20261213-1421-3a8e/proposals/B-production.md`), `r5b/synthesis.md` (r5b-A1, A8). Intent: a personal learning project on the AWS free plan in us-east-1, $0 extra. There is no always-on environment and no continuous deploy: every environment is built from nothing by manual-dispatch workflows and destroyed after use.
 
 ### 14.1 Principles
 
@@ -17,15 +17,9 @@ Sources: `library/research/r5/decision-v3.md` (D17, D18, D19, D20, D22, D23, D24
 
 ### 14.2 Pipeline overview
 
-```mermaid
-flowchart LR
-  PR["PR CI (hosted runner)"] --> M["merge to main"]
-  M --> UP["env-up (dispatch)"]
-  UP --> EV["evals job"] --> RP["report"]
-  RP --> DN["env-down"] --> SW["sweep"]
-  TTL["TTL reaper (cron + Lambda)"] --> DN
-  UP -. "failure" .-> DN
-```
+![14.2 Pipeline overview](../diagrams/14-142-pipeline-overview.png)
+
+[Diagram source](../diagrams/14-142-pipeline-overview.mmd)
 
 Deep dives for the nodes: PR CI 14.3, env-up 14.5, evals 14.8 ([13](13-evaluation-and-llmops.md)), env-down and sweep 14.6, TTL reaper 14.7.
 
@@ -40,7 +34,7 @@ One workflow, GitHub-hosted runners, jobs in parallel. A pull request cannot mer
 | integration | pytest with a `pgvector/pgvector` service container on PG17 with pgvector 0.8.1 (same major as RDS, D19); Alembic upgrade; the L0 leak matrix of [05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security) | the Kafka service container of the v2 plan is gone (ADR-046) |
 | iac | `terraform fmt -check`, `terraform validate`, tflint, checkov | no AWS credentials needed; `plan` runs only with the plan-ro role on dispatch |
 | supply-chain | lockfile installs, trivy, pip-audit, gitleaks (carried from E0-T14; OWASP LLM03 in [08](08-security-and-privacy.md)); `model_retirement_days` check: fails if a configured model id is within the retirement window (also run by the evals workflow) | |
-| kong-config | render the `kong.yml` template for every variant (`KONG_OFFLINE_ROUTE_ENABLED`, `OLLAMA_ENABLED`) and run `kong config parse` on each with Kong 3.9.5 | R4, D33 |
+| kong-config | render the `kong.yml` template for both variants (`KONG_OFFLINE_ROUTE_ENABLED`) and run `kong config parse` on each with Kong 3.9.5 | R4, D33 |
 | kong-plugin | build the Kong image (3.9.5 + `langfuse-tracer`); unit tests of the plugin against a stub Langfuse | D34 |
 | eval-smoke | `eval run --suite smoke --target local --llm-mode replay`: 40 fixtures, 0 live calls, <= 5 min | cassette hash mismatch fails ([13.9](13-evaluation-and-llmops.md#139-failure-modes)); no Kong needed, cassettes replay in `llm_gateway` |
 

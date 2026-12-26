@@ -1,0 +1,27 @@
+flowchart TB
+    internet["Internet (allUsers)"]
+    subgraph gcp["GCP project, us-central1"]
+        subgraph run["Cloud Run v2 services"]
+            fe["frontend (no Dockerfile)"]
+            be["backend KONG_URL=localhost:8000"]
+            kg["kong (no ingress rule)"]
+            ll["litellm"]
+            lfs["langfuse:2"]
+        end
+        sql[("Cloud SQL POSTGRES_16 finadvisor, public IPv4")]
+        lsql[("Cloud SQL langfuse, public IPv4, no backups")]
+        sm["Secret Manager (9 secrets, only db-url populated)"]
+        ar["Artifact Registry finadvisor"]
+        gcs["GCS corpus + eval-results buckets"]
+        dlp["Cloud DLP (roles/dlp.user)"]
+    end
+    state[("GCS finadvisor-tfstate (unmanaged)")]
+    internet -->|"roles/run.invoker allUsers"| fe
+    internet -->|"roles/run.invoker allUsers"| be
+    be -->|"/cloudsql unix socket"| sql
+    lfs -->|"/cloudsql unix socket"| lsql
+    be -.->|"env KONG_URL, points at itself"| kg
+    kg -.->|"upstream litellm:4000 Docker DNS"| ll
+    be --> sm
+    ll --> sm
+    be --> dlp

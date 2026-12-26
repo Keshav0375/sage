@@ -16,7 +16,7 @@ updated: "2026-12-25"
 Add the circuit breaker, the `gpt-6.1-terra` to `gpt-6-luna` to retrieval-only ladder, the in-flight slot with a short queue, and header-driven throttling to `llm_gateway`.
 
 ## Description
-Retry, breaker, degrade and concurrency live in `llm_gateway`; Kong retries are 0 on `/llm/*`. E2-T2 made `backend/src/llm_gateway/` with the one pre-first-token retry in `gateway.py`; E2-T3 the ledger in `transport.py`. All of this ticket applies to requests with role `answer` (ASSUMPTION: `local`, `offline`, `embeddings` and `aux` are not on the answer path).
+Retry, breaker, degrade and concurrency live in `llm_gateway`; Kong retries are 0 on `/llm/*`. E2-T2 made `backend/src/llm_gateway/` with the one pre-first-token retry in `gateway.py`; E2-T3 the ledger in `transport.py`. All of this ticket applies to requests with role `answer` (ASSUMPTION: `offline`, `embeddings` and `aux` are not on the answer path).
 
 **`breaker.py` (new).** One breaker per model, state in the gateway instance (one per process), clock injected.
 - Opens after `BREAKER_FAILS=5` failures within `BREAKER_WINDOW_S=30`; stays open 30 s; then one probe call, success closes it, failure reopens it (the probe is an ASSUMPTION).
@@ -40,7 +40,7 @@ The criteria that use `/v1/chat` build on E2-T4.
 
 Tests use `httpx.MockTransport` and a fake clock (the replay recorder drops headers whose name contains `token`). No live call.
 
-Out of scope: the $25 stop (E2-T6), the 6 requests/min user limit (Kong edge, E7-T15), Ollama as a fallback (never).
+Out of scope: the $25 stop (E2-T6), the 6 requests/min user limit (Kong edge, E7-T15).
 
 ## Acceptance criteria
 - [ ] After 5 failures within 30 s the next call for that model makes no request; after 30 s one probe goes through and success closes the breaker; 5 failures spread over more than 30 s do not open it (`backend/tests/llm_gateway/test_breaker.py::test_opens_after_5_in_30s`, `::test_half_open_probe`, `::test_window`).

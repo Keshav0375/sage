@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    participant GH as GitHub Actions (PR to main)
+    participant J1 as job lint-and-test
+    participant J2 as job eval-gate
+    participant PG as pgvector service (test/test)
+    participant API as uvicorn backend
+    participant E as scripts/run_eval.py
+    participant J as Anthropic judge
+    GH->>J1: pip install -e ".[dev]" (dev extra does not exist)
+    J1->>J1: ruff check, ruff format --check, mypy src/, pytest -x
+    GH->>J2: needs lint-and-test
+    J2->>PG: psql -f db/schema.sql
+    J2->>J2: python scripts/ingest.py --target test (no VOYAGE_API_KEY, no DATABASE_URL in step env)
+    J2->>API: uvicorn in background, sleep 5
+    J2->>E: run_eval.py --api-base http://localhost:8000
+    loop 50 golden questions
+        E->>API: POST /api/chat/stream as mock user
+        API-->>E: SSE events
+        E->>J: judge prompt (faithfulness, citation_accuracy)
+    end
+    E-->>J2: eval_results.json
+    J2->>J2: fail if avg_citation_accuracy < 0.95 or avg_faithfulness < 0.90
+    J2->>GH: upload eval-results artifact

@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 13. Evaluation and LLMOps (v3, AWS)
 
-Records D15-D17 and rulings R1-R3 of `library/research/r5/decision-v3.md`, amended by D29-D39 of [decision-v3.1](../../library/research/r5/decision-v3.1.md); ADR-050 (supersedes ADR-037 and the ADR-017 gate), ADR-052 (delivery), ADR-054 to ADR-056. Sample-size arithmetic is proposal B section 4 (Connor paired formula; reproduces the r5b table n=666 at delta 0.05, pd 0.15, alpha 0.0125, m=4) and a second assertion for the Holm ladder m=3 (alpha 0.0167, z=2.394). Related: [AI system](12-ai-system.md), [observability](09-observability.md), [data](05-data-model-and-storage.md).
+Records D15-D17 and rulings R1-R3 of `library/research/r5/decision-v3.md`, amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md); ADR-050 (supersedes ADR-037 and the ADR-017 gate), ADR-052 (delivery), ADR-054 to ADR-056. Sample-size arithmetic is proposal B section 4 (Connor paired formula; reproduces the r5b table n=666 at delta 0.05, pd 0.15, alpha 0.0125, m=4) and a second assertion for the Holm ladder m=3 (alpha 0.0167, z=2.394). Related: [AI system](12-ai-system.md), [observability](09-observability.md), [data](05-data-model-and-storage.md).
 
 ### 13.1 Components
 
@@ -50,7 +50,7 @@ Confirmatory arms (R1, the four-arm ladder):
 - Three adjacent paired contrasts, Holm m=3 (worst-case alpha 0.05/3 = 0.0167, z=2.394), power 0.8. Primary metric: deterministic evidence-span recall@10 per item (no judge, no answer call; costs are re-embedding and luna rerank). Secondary, descriptive: MRR, gold-version-in-top-5; citation accuracy and faithfulness only on the final pipeline via the calibrated judge.
 - Sample size (pd 0.15, unmeasured): delta 0.08 needs n = 243 independent items; delta 0.10 needs 154. Clustering (design effect 1.5-2x SE, i.e. 2.25-4x variance) leaves effective n 100-178 for 400 items: MDE ~10 points (deff 2.25) to ~13 (deff 4); unclustered MDE ~7. A 5-point confirmatory claim is not reachable at 400 items. Rule: inconclusive means the component is off by default. Analysis: per-cluster aggregation, exact McNemar and sign-flip permutation, Holm; paired SE (arXiv 2411.00640).
 - Cluster floor >= 80 at <= 5 per cluster; ADR-037's 40-cluster floor (200 items) is superseded.
-- Exploratory arms in the same harness, never promoted alone: rerank off / 15 / 30 candidates; Ollama as answer model (local); the ADR-037 arms that stay (contextual vs prefix, structured lookup vs table chunks); `AGENTIC_FOLLOWUP`. The Voyage arms are removed. Cohere Rerank 4 Fast rejected (new data processor). Each exploratory arm declares its own metric before running.
+- Exploratory arms in the same harness, never promoted alone: rerank off / 15 / 30 candidates; the ADR-037 arms that stay (contextual vs prefix, structured lookup vs table chunks); `AGENTIC_FOLLOWUP`. The Voyage arms are removed. Cohere Rerank 4 Fast rejected (new data processor). Each exploratory arm declares its own metric before running.
 - Cost (ESTIMATE, v3.1 rates): re-embed only cache misses, the whole corpus is ~$0.03 per generation; rerank in A2 and A3, 400 items x 2 arms x $0.002 = ~$1.6; the A3 prefix cost: to recompute.
 
 ### 13.5 Offline and online evaluation

@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    participant GH as GitHub workflow (ingest+index)
+    participant R as ecs run-task ingest (api image)
+    participant S as Source
+    participant S3 as S3
+    participant G as Kong sidecar (same task)
+    participant O as OpenAI
+    participant L as Langfuse
+    participant D as RDS Postgres
+    participant W as worker
+    GH->>R: run-task, corpus skeleton or full
+    R->>S: Connector.list() / fetch() (declared User-Agent, throttled)
+    R->>S3: bronze/ by sha256 (bronze cache in bootstrap bucket skips refetch)
+    R->>R: parse, section, silver, then ingest scan (injection patterns, PII)
+    alt scan hit
+        R->>S3: quarantine/ and insert quarantine_items
+    else clean
+        R->>R: Presidio, chunk <= 512 tokens with section path
+        R->>G: /llm/embeddings, cache misses only (sha256(chunk)+model+dim)
+        G->>O: embeddings
+        G-->>L: generation (langfuse-tracer)
+        R->>D: publish tx: versions, chunks, HNSW, corpus_epoch bumped last, outbox IngestPublished
+    end
+    R->>R: dbt run (Athena gold: corpus_stats, eval_results, llm_usage)
+    W->>D: relay outbox rows (SKIP LOCKED)

@@ -1,0 +1,41 @@
+flowchart LR
+    GH["<b>GitHub workflow</b><br/>ingest + index"]
+    SRC["<b>Public source</b>"]
+    subgraph JOB["Ingest job (ecs run-task)"]
+        direction LR
+        F["<b>1. Fetch and parse</b><br/>new and changed<br/>documents only"]
+        SC{"<b>2. Scan</b><br/>injection,<br/>personal data"}
+        CH["<b>3. Hide personal data,<br/>then chunk</b><br/>512 tokens or less,<br/>with section path"]
+        EM["<b>4. Embed</b><br/>only chunks that are<br/>not in the cache"]
+        PU["<b>5. Publish</b><br/>one transaction"]
+        F ==> SC ==>|clean| CH ==> EM ==> PU
+    end
+    BR[("<b>S3 bronze</b><br/>original files, never changed")]
+    QU[("<b>S3 quarantine</b><br/>never indexed")]
+    SI[("<b>S3 silver</b><br/>sections as Parquet")]
+    KS["<b>Kong sidecar</b><br/>/llm/embeddings"]
+    OAI["<b>OpenAI</b><br/>text-embedding-3-small"]
+    PG[("<b>Postgres index</b><br/>vector (HNSW) + full text")]
+    RAG["<b>api</b><br/>hybrid search"]
+
+    GH --> F
+    SRC ==> F
+    F --> BR
+    SC -->|problem found| QU
+    F --> SI
+    EM --> KS --> OAI
+    PU ==> PG
+    PG ==>|read| RAG
+
+    classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
+    classDef kong fill:#ffedd5,stroke:#c2410c,color:#0f172a
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
+    classDef data fill:#fef9c3,stroke:#a16207,color:#0f172a
+    classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
+    classDef bad fill:#fee2e2,stroke:#b91c1c,color:#0f172a
+    class F,SC,CH,EM,PU,RAG code
+    class KS kong
+    class OAI ai
+    class BR,SI,PG data
+    class QU bad
+    class GH,SRC ops

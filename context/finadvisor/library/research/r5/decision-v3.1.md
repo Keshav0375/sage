@@ -82,6 +82,8 @@ Evidence: https://developer.konghq.com/plugins/ai-proxy/ (route types and minimu
 
 **D39 (boss). Spikes.** S-C1 becomes **S-L1**: terra and luna TTFT, strict-schema streaming, quote accuracy, cached-prefix behaviour, rate tier, all through Kong. S-V1 is closed as obsolete and replaced by **S-E1**: `text-embedding-3-small` query latency, and luna rerank latency and score stability. **S-K1** grows: on Kong 3.9.5 without a licence, `ai-proxy` chat with SSE not buffered, field pass-through (`response_format`, `reasoning_effort`, `stream_options`), `preserve` for embeddings, Ollama through `upstream_url`, custom plugin loading and trace export.
 
+**D40 (Keshav, 2026-12-25). OpenAI is the only model provider.** Removed: Ollama, route `/llm/local`, gateway role `local`, `OLLAMA_ENABLED`, `OLLAMA_MODEL`, `OLLAMA_UPSTREAM_URL`, error `LOCAL_DISABLED`, the `ollama` ledger provider and price row, and the Ollama eval arm. Reason: no resources to host a local LLM. Supersedes D32 and the Ollama parts of D29, D30 and D33. Kong has five `/llm/*` routes. A second provider or local model needs a new ADR.
+
 ## Cost per answered request (ESTIMATE, replaces 12.9)
 - static system 1.8k cached x $0.05/M = $0.0001
 - fresh input 4.3k x $1/M = $0.0043

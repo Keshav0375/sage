@@ -29,7 +29,7 @@ Build `terraform/core/` (state key `envs/<env_id>/core.tfstate`, tags `project=f
    - `ingest` and `eval-probe`: two containers. `kong` (`fa-kong` image, sidecar, `essential=false`, container health check `kong health`) and the job, named after the task (`essential=true`, `dependsOn` `kong` `HEALTHY`).
    - `migrate` and the drills: the job container only, no sidecar.
    - Every api-image job container also has `secrets` `KONG_LLM_API_KEY`: `migrate` and the drills load `Settings`, which requires it since E2-T2.
-   - `kong` `secrets`: `OPENAI_API_KEY`, `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`. Environment: `LANGFUSE_HOST`, `KONG_OFFLINE_ROUTE_ENABLED=false`, `OLLAMA_ENABLED=false`.
+   - `kong` `secrets`: `OPENAI_API_KEY`, `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`. Environment: `LANGFUSE_HOST`, `KONG_OFFLINE_ROUTE_ENABLED=false`.
    - `ingest` and `eval-probe` job: `secrets` `KONG_LLM_API_KEY` (same SSM parameter as `kong`), the Langfuse keys and its DB password; environment `KONG_LLM_BASE_URL=http://localhost:8000/llm`. Never `OPENAI_API_KEY`.
    - Build parameter ARNs from names, so `container_definitions` is known in the plan JSON.
 Outputs are the interface for E7-T6 and the workflows (`core-outputs.json`).
@@ -43,7 +43,7 @@ From E1: open question: migration 0003 creates the roles, so on RDS the first mi
 - [ ] Given the plan JSON, then no `aws_nat_gateway`, no Secrets Manager secret and no customer-managed KMS key exists, and every taggable resource has `project`, `env` and `stack` (`tests/infra/test_core_plan.py::test_no_paid_extras`, `::test_tags_everywhere`).
 - [ ] Given the plan, then the RDS instance has class `db.t4g.micro`, engine version `17.12`, `multi_az=false`, `backup_retention_period=0`, `publicly_accessible=false` and its SG ingress source is the task SG only (`test_core_plan.py::test_rds_shape`).
 - [ ] Given the plan JSON, then the `ingest` and `eval-probe` task definitions each have exactly two containers: `kong` with `essential=false` and a health check, and the job with `essential=true` and `dependsOn` `kong` `HEALTHY`; the `migrate` and drill definitions have no `kong` container (`tests/infra/test_core_plan.py::test_runtask_sidecar_shape`).
-- [ ] Given the plan JSON, then `OPENAI_API_KEY` appears only in `kong` containers, each `kong` container has the four `secrets` of item 7 with `KONG_OFFLINE_ROUTE_ENABLED=false` and `OLLAMA_ENABLED=false`, and each sidecar's job has `KONG_LLM_API_KEY` from the same parameter and `KONG_LLM_BASE_URL=http://localhost:8000/llm` (`test_core_plan.py::test_runtask_secret_split`).
+- [ ] Given the plan JSON, then `OPENAI_API_KEY` appears only in `kong` containers, each `kong` container has the four `secrets` of item 7 with `KONG_OFFLINE_ROUTE_ENABLED=false`, and each sidecar's job has `KONG_LLM_API_KEY` from the same parameter and `KONG_LLM_BASE_URL=http://localhost:8000/llm` (`test_core_plan.py::test_runtask_secret_split`).
 - [ ] Given a real apply in a scratch env, then `psql ... -c "CREATE EXTENSION vector; SELECT extversion FROM pg_extension WHERE extname='vector'"` returns a version >= 0.8.1 and the value is recorded in the PR.
 - [ ] Given `terraform destroy` of the scratch env, then the tagging API returns no resource with that `env` (output pasted).
 - [ ] Given the plan JSON, then the `migrate` and drill job containers have `secrets` `KONG_LLM_API_KEY` from the same parameter as `kong` and no `OPENAI_API_KEY` (`tests/infra/test_core_plan.py::test_jobs_boot_secrets`).

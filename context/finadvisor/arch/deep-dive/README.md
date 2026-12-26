@@ -2,12 +2,12 @@
 
 > Back to [architecture](../architecture.md) · [diagram](../architecture-diagram.md) · [ADRs](../decision-logs.md) · [state](../state.md)
 
-One component or concern per file. Binding; agents read by section. v3.1 (AWS, [decision-v3](../../library/research/r5/decision-v3.md) amended by [decision-v3.1](../../library/research/r5/decision-v3.1.md), D1-D39, ADR-040 to ADR-057) wins over any older text; files marked "v2 history" keep GCP text only as history.
+One component or concern per file. Binding; agents read by section. v3.1 (AWS, [decision-v3](../../library/research/r5/decision-v3.md) amended by [decision-v3.1](../../library/research/r5/decision-v3.1.md), D1-D40, ADR-040 to ADR-057) wins over any older text; files marked "v2 history" keep GCP text only as history.
 
 - [00-as-built-baseline.md](00-as-built-baseline.md): the MVP as built at d6c2bd3 (history), with a v3 header.
 - [01-context-and-goals.md](01-context-and-goals.md): goal, decisions, non-goals, MVP gaps mapped to v3 fixes (v3 rewrite).
 - [02-quality-attributes.md](02-quality-attributes.md): latency, scale, quality gates, cost, erasure promise (v3 rewrite).
-- [03-system-context-and-boundaries.md](03-system-context-and-boundaries.md): system context, trust and egress boundaries; OpenAI reached only through Kong, Ollama local only (v3.1).
+- [03-system-context-and-boundaries.md](03-system-context-and-boundaries.md): system context, trust and egress boundaries; OpenAI reached only through Kong (v3.1).
 - [04-components-and-responsibilities.md](04-components-and-responsibilities.md): containers and components, Kong edge and `/llm/*` routes (v3.1).
 - [04-1-key-flows.md](04-1-key-flows.md): chat, ingest and other critical flows; model calls go through Kong (v3.1).
 - [04-2-source-lifecycle-and-cells.md](04-2-source-lifecycle-and-cells.md): SUPERSEDED (v2 history) by ADR-046, ADR-047, ADR-049.

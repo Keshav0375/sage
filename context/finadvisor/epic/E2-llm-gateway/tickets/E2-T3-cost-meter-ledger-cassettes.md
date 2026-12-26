@@ -26,13 +26,12 @@ The ledger is the spend truth (9.5): `llm_gateway` writes it from each response'
 | `gpt-6-luna` (degrade, aux, rerank) | 0.10 | 0.01 | 0.50 |
 | `gpt-6.2-sol` | 2.00 | 0.10 | 10.00 |
 | `text-embedding-3-small` | 0.02 | 0.02 | 0 |
-| any Ollama tag (role `local`) | 0 | 0 | 0 |
 
 **`meter.py` (new).**
 - `cost_usd(provider, model, tokens_in, tokens_cached_in, tokens_out) -> Decimal`. `tokens_in` includes the cached tokens, which are billed only at the cached rate. An unpriced OpenAI model is billed at the `gpt-6.2-sol` rates and logs an error (ASSUMPTION: never undercount).
 - `Ledger(sessionmaker)`: `append(provider, model, tokens_in, tokens_out, cost_usd, request_id)` and `month_to_date_usd(now) -> Decimal` (calendar month of the UTC date; E2-T6 uses it).
 
-**Table (exists, no migration):** `llm_ledger(id uuid, ts timestamptz default now(), provider text, model text, tokens_in int, tokens_out int, cost_usd numeric, request_id text)`. There is no `kind`, tenant or cache column. `id` is a new `uuid4`. Only `fa_app` may insert, which is the api's role. `provider` is `openai`, or `ollama` for role `local`. `model` is the model in the request body (not the dated name in the response).
+**Table (exists, no migration):** `llm_ledger(id uuid, ts timestamptz default now(), provider text, model text, tokens_in int, tokens_out int, cost_usd numeric, request_id text)`. There is no `kind`, tenant or cache column. `id` is a new `uuid4`. Only `fa_app` may insert, which is the api's role. `provider` is `openai`. `model` is the model in the request body (not the dated name in the response).
 
 **`transport.py` (change).** `KongTransport(settings, http, ledger)`: `ledger` is required, so no call goes unrecorded. Append once per provider response that carries `usage`:
 - `stream`: from the final `usage` chunk (`choices: []`): `prompt_tokens`, `completion_tokens`, `prompt_tokens_details.cached_tokens` (missing = 0). The transport reads it as lines pass through; the adapter keeps parsing the same stream.
@@ -49,7 +48,7 @@ The ledger is the spend truth (9.5): `llm_gateway` writes it from each response'
 Out of scope: the budget stop and ledger export (E2-T6), embed and rerank clients (E2-T11, E2-T12, which record through `post_json`), Langfuse cost (E2-T8), ledger writes by the worker role (needs a grant; E4).
 
 ## Acceptance criteria
-- [ ] On `gpt-6.1-terra`, 6,100 input tokens of which 1,800 cached, plus 800 output, cost 0.00839 USD; each row of the table above is checked, Ollama is 0 (`backend/tests/llm_gateway/test_prices.py::test_answered_request_cost`, `::test_every_model`).
+- [ ] On `gpt-6.1-terra`, 6,100 input tokens of which 1,800 cached, plus 800 output, cost 0.00839 USD; each row of the table above is checked (`backend/tests/llm_gateway/test_prices.py::test_answered_request_cost`, `::test_every_model`).
 - [ ] A cassette answer stream, a `post_json` to `embeddings` and one to `aux` each append exactly one row with the right provider, model, tokens, cost and `request_id` (`test_transport_ledger.py::test_stream_and_post_json_append`).
 - [ ] `openai_answer_interrupted` appends exactly one row with `tokens_out` 1200 and `tokens_in` equal to body bytes / 3 rounded up, and logs `ledger_usage_missing`; a 500 answer appends none (`test_transport_ledger.py::test_interrupted_stream_upper_bound`).
 - [ ] As `fa_app` on the integration Postgres, rows dated last month and this month give a month-to-date of this month only (`backend/tests/integration/test_llm_ledger.py::test_append_and_month_to_date`).

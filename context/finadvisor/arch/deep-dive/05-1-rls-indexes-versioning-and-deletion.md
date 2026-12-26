@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ### 5.11 Row-level security
 
-Rewrite for v3 (D13, ADR-049; amended by D29-D39 of [decision-v3.1](../../library/research/r5/decision-v3.1.md), ADR-054 to ADR-057) of the v2 RLS, partition, versioning and deletion sections. Tables and roles are in [05](05-data-model-and-storage.md). v2 (GCP, 16 roles, LIST partitions per tenant, Kafka and BigQuery deletion windows) is superseded; evidence for the pattern stays PostgreSQL RLS docs https://www.postgresql.org/docs/17/ddl-rowsecurity.html and AWS multi-tenant pgvector https://aws.amazon.com/blogs/database/self-managed-multi-tenant-vector-search-with-amazon-aurora-postgresql/ .
+Rewrite for v3 (D13, ADR-049; amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md), ADR-054 to ADR-057) of the v2 RLS, partition, versioning and deletion sections. Tables and roles are in [05](05-data-model-and-storage.md). v2 (GCP, 16 roles, LIST partitions per tenant, Kafka and BigQuery deletion windows) is superseded; evidence for the pattern stays PostgreSQL RLS docs https://www.postgresql.org/docs/17/ddl-rowsecurity.html and AWS multi-tenant pgvector https://aws.amazon.com/blogs/database/self-managed-multi-tenant-vector-search-with-amazon-aurora-postgresql/ .
 
 Rules:
 - Every table: `ENABLE` and `FORCE ROW LEVEL SECURITY`. Four roles: `fa_owner` (migrations), `fa_app`, `fa_worker`, `fa_eval` (read-only).

@@ -1,0 +1,53 @@
+flowchart TB
+    U(["<b>User</b>"])
+    GH["<b>GitHub Actions</b><br/>login to AWS with OIDC, no stored keys"]
+    subgraph BOOT["Bootstrap stack: always there, less than $1 a month"]
+        direction LR
+        ECR["<b>ECR</b><br/>api and Kong images"]
+        BS3[("<b>S3</b><br/>Terraform state, evals,<br/>cost ledger, caches")]
+        BUD["<b>Budgets</b><br/>and alarm topic"]
+        REAP["<b>Reaper Lambda</b><br/>deletes ECS service, ALB<br/>and RDS after the time limit"]
+    end
+    subgraph ENV["Environment stack: us-east-1, built and destroyed on demand"]
+        CF["<b>CloudFront + WAF</b>"]
+        COG["<b>Cognito</b>"]
+        S3E[("<b>S3</b><br/>SPA and document buckets")]
+        GLUE["<b>Glue + Athena</b>"]
+        subgraph VPC["VPC, no NAT gateway"]
+            subgraph PUB["Public subnets x2"]
+                ALB["<b>ALB</b><br/>accepts CloudFront only"]
+                ECS["<b>ECS Fargate: service app</b><br/>kong, api, worker"]
+                JOB["<b>ECS run-task</b><br/>job + kong sidecar"]
+            end
+            subgraph PRIV["Private subnets x2"]
+                RDS[("<b>RDS Postgres 17</b><br/>db.t4g.micro, one zone")]
+            end
+        end
+    end
+    OAI["<b>OpenAI</b>"]
+
+    U ==> CF ==> ALB ==> ECS ==> RDS
+    U -.-> COG
+    CF --> S3E
+    ECS ==>|HTTPS from Kong| OAI
+    JOB -->|HTTPS from Kong| OAI
+    JOB --> RDS
+    JOB --> S3E
+    ECS -->|events| S3E
+    S3E --> GLUE
+    ECR -.->|images| ECS
+    ECR -.->|images| JOB
+    GH -->|images, drift check| BOOT
+    GH -->|Terraform apply and destroy| ENV
+    REAP -.->|time limit + 2 h| ENV
+
+    classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
+    classDef data fill:#fef9c3,stroke:#a16207,color:#0f172a
+    classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
+    class U,CF,ALB,COG user
+    class ECS,JOB code
+    class OAI ai
+    class S3E,RDS,BS3,GLUE data
+    class GH,ECR,BUD,REAP ops

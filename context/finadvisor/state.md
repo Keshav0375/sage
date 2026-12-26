@@ -18,10 +18,13 @@
   - UNVERIFIED (no accounts): real Voyage key (latency, rerank reply), Cognito pool, RDS roles.
   - Limits and items without an owner: memory/workflows/wf-20261223-2257-8e42/arch-fixes.md and
     arch/deep-dive/10-open-questions.md (10.3).
-- 2026-12-24 ARCH v3.1 (Keshav): OpenAI + local Ollama, every model call through Kong with a custom Langfuse
+- 2026-12-24 ARCH v3.1 (Keshav): OpenAI (Ollama too, until D40), every model call through Kong with a custom Langfuse
   plugin, OpenAI embeddings, no Voyage or Anthropic. ADR-054..057, library/research/r5/decision-v3.1.md (D29..D39).
   It replaces the provider parts of the v3 lines above. Epics E2-E8, their tickets and board #7
   are at v3.1 since 2026-12-25 (100 tickets; new: E2-T9..T12 = #473..#476). The merged E1 Voyage code stays until E2-T11 and E2-T12.
+- 2026-12-25 D40 (Keshav): Ollama and the local model route are removed. OpenAI is the only model provider; Kong has five
+  `/llm/*` routes. E2-T7 (#377) is removed; E2 has 11 tickets, 99 in total. New diagrams: arch/architecture-diagram.md
+  (one big picture + nine details).
 - NEXT: E2 (LLM gateway), first ticket E2-T9 (#473). The build starts only when Keshav says so.
 - History (v1, v2, round 4) is in the git history of this file and in library/research/.
 

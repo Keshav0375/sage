@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    participant B as Browser SPA
+    participant K as CloudFront, ALB, Kong
+    participant A as api (single task)
+    participant D as RDS Postgres
+    participant G as Kong llm routes (same container)
+    participant O as OpenAI
+    participant L as Langfuse
+    B->>K: POST /v1/chat, Bearer Cognito token, Idempotency-Key, optional as-of chip
+    K->>K: strip identity and X-FA-* headers, rate limit, size limit, correlation-id, no buffering
+    K->>A: proxy on localhost
+    A->>A: verify JWT (cached JWKS), tenant and sub from claims, role from users, home_cell mismatch returns 421
+    A->>D: short tx: insert turn_events seq 0 (ON CONFLICT DO NOTHING), user message
+    A->>A: guard_in: size cap, Presidio, injection heuristics, as_of resolve
+    par cache and embed
+        A->>D: answer_cache lookup (exact key, D8)
+    and
+        A->>G: /llm/embeddings, query (text-embedding-3-small, dimensions 1024)
+        G->>O: embeddings
+    end
+    A->>D: hybrid SQL under RLS (HNSW + FTS, RRF k=60, valid_range @> as_of), top 30
+    A->>G: /llm/aux, gpt-6-luna scores 30 candidates, keep 6 (timeout 700 ms, else RRF order, retrieval_degraded)
+    G->>O: chat, structured output
+    A-->>B: SSE meta, status
+    A->>A: confidence gate (top score + top1-top6 gap, D7)
+    alt gate fails
+        A-->>B: SSE refusal NO_FIRM_DOCUMENTATION (no answer call, rerank cost about $0.002)
+    else gate passes
+        A->>G: llm_gateway stream to /llm/answer, passages S1 to S6, strict JSON schema
+        G->>O: chat stream (gpt-6.1-terra, reasoning_effort none)
+        O-->>G: JSON deltas, usage
+        G-->>A: SSE not buffered
+        G-->>L: langfuse-tracer, one generation per /llm call, after the call
+        A->>A: parse sufficient first, then each sentence, citation + numeric verifiers, PII-out scan
+        A-->>B: SSE delta, citation (ping every 15 s), or refusal INSUFFICIENT_CONTEXT
+    end
+    A-->>B: SSE done
+    A->>D: short tx: persist message, turn_events, outbox rows, cache write, spend ledger append

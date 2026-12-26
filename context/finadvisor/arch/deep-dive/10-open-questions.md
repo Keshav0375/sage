@@ -1,14 +1,14 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 10. Open questions (v3, AWS)
 
-Spikes and unverified facts only; every decided item is in `decision-logs.md` (ADR-040 to ADR-057), [decision-v3](../../library/research/r5/decision-v3.md) (D1-D28) and [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D29-D39). Each spike is a phase 0 task (days 1-2, parallel, <= half a day, each blocks one decision; D26) and its result is recorded as an ADR addendum. The spikes with gates and fallbacks are also in [architecture part 6](../architecture.md#6-risks-and-unconfirmed-spikes). The v2 list (Kong `X-Serverless-Authorization`, private-DNS `run.app`, Cloud SQL start time, Model Armor latency, Identity Platform same-email, Confluent limits, BigQuery time travel, second-region prices, publisher-document legal view) is superseded and kept in git history.
+Spikes and unverified facts only; every decided item is in `decision-logs.md` (ADR-040 to ADR-057), [decision-v3](../../library/research/r5/decision-v3.md) (D1-D28) and [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D29-D40). Each spike is a phase 0 task (days 1-2, parallel, <= half a day, each blocks one decision; D26) and its result is recorded as an ADR addendum. The spikes with gates and fallbacks are also in [architecture part 6](../architecture.md#6-risks-and-unconfirmed-spikes). The v2 list (Kong `X-Serverless-Authorization`, private-DNS `run.app`, Cloud SQL start time, Model Armor latency, Identity Platform same-email, Confluent limits, BigQuery time travel, second-region prices, publisher-document legal view) is superseded and kept in git history.
 
 ### 10.1 Phase 0 spikes
 
 | Id | Question | Gates | Fallback |
 |---|---|---|---|
 | S-A1 | CloudFront on the free plan; SSE through it; read timeout 30 s with 15 s pings | D22 edge, D5 | ALB HTTPS with an imported self-signed cert, SPA served by api |
-| S-K1 (grown) | Kong 3.9.5 without a licence: edge SSE no-buffer; which OSS plugins load unlicensed; `ai-proxy` chat SSE not buffered; pass-through of `response_format`, `reasoning_effort`, `stream_options`, `store`; body size; `preserve` for embeddings; Ollama through `upstream_url`; custom plugin loading and trace export | D22, D33, D34, 06.5 | embeddings: plain Kong service with `request-transformer` that adds the key; other parts: TBD |
+| S-K1 (grown) | Kong 3.9.5 without a licence: edge SSE no-buffer; which OSS plugins load unlicensed; `ai-proxy` chat SSE not buffered; pass-through of `response_format`, `reasoning_effort`, `stream_options`, `store`; body size; `preserve` for embeddings; custom plugin loading and trace export | D22, D33, D34, 06.5 | embeddings: plain Kong service with `request-transformer` that adds the key; other parts: TBD |
 | S-L1 (was S-C1) | `gpt-6.1-terra` and `gpt-6-luna` TTFT and token rate, strict-schema streaming, quote accuracy, cached-prefix behaviour, rate tier, all through Kong | D31, D37, D9 budgets | TTFT or rate: shorter quotes, new target by Keshav; schema: TBD |
 | S-E1 (replaces S-V1, closed as obsolete) | `text-embedding-3-small` query latency; luna rerank latency and score stability | D35, D36 | embed: FTS only; rerank: raise the budget, 15 candidates, or RRF order only |
 | S-O1 | Python OTLP/SigV4 exporter to X-Ray | D24 | ADOT sidecar, then logs-only ([09.1](09-observability.md)) |
@@ -24,14 +24,14 @@ pgvector iterative scan flags; CloudFront disable duration (affects the 25 min d
 - env-admin IAM tag condition: restricting env-admin to env-tagged resources not decided; open.
 
 Added by v3.1, all UNCONFIRMED:
-- Models: terra latency; luna rerank inside 700 ms; query-embed latency; the account's OpenAI rate tier; prompt-cache minimum prefix length and hit rate; German and French quality of `text-embedding-3-small` on our corpus (unmeasured); Ollama schema adherence; OpenAI retention terms.
+- Models: terra latency; luna rerank inside 700 ms; query-embed latency; the account's OpenAI rate tier; prompt-cache minimum prefix length and hit rate; German and French quality of `text-embedding-3-small` on our corpus (unmeasured); OpenAI retention terms.
 - Kong: `preserve` for embeddings; pass-through of request fields (read from source at 3.9.1, not run on 3.9.5); `store: false` through Kong; `x-ratelimit-*` headers through Kong; `ai-proxy` body size default.
 - Not decided: the `rate-limiting` value on `/llm/*` (TBD, after S-L1); how the Langfuse unit cap stops the plugin export (TBD, [09.3](09-observability.md#93-langfuse-hobby-and-unit-budget)).
 - `/llm/answer` exposure test: the ALB accepts only the CloudFront prefix list, so how the test reaches the ALB is OPEN. Candidates: assert the ALB listener rules and security group in CI, or send the test through CloudFront and check that it never reaches Kong.
 - `/readyz` path: `80-smoke` calls it through CloudFront ([09.6](09-observability.md)), but CloudFront forwards only `/v1/*` ([04](04-components-and-responsibilities.md)). OPEN: add a CloudFront behaviour, or have the smoke read the ALB target health and call a `/v1/*` route. E7 decides.
 - Spend made on the GitHub runner (judge calls, the ladder, golden-gen): the runner cannot reach the private RDS, so this spend has no path into `llm_ledger` and the $25 stop does not see it. OPEN. Until it is decided, `budget_usd` caps `eval-run` only; `golden-gen` has no spend cap (its only input is `n_candidates`). E5 decides.
 - `fa_eval` is read-only in [05-1](05-1-rls-indexes-versioning-and-deletion.md), and [05](05-data-model-and-storage.md) gives it `llm_ledger` INSERT as an ASSUMPTION; the role test must allow exactly that one grant.
-- Cross-vendor audit: the judge vendor is OPEN. A local Ollama model is a $0 candidate (quality UNCONFIRMED); it is not decided.
+- Cross-vendor audit: the judge vendor is OPEN, not decided.
 
 Two risks of v3.1:
 - Full answer p95 < 8 s is at risk with about 800 output tokens: about 124 tok/s needed (ESTIMATE). S-L1 measures it.

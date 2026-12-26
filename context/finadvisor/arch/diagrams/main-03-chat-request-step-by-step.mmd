@@ -1,0 +1,42 @@
+sequenceDiagram
+    autonumber
+    participant U as User (SPA)
+    participant K as Kong
+    participant A as api
+    participant P as Postgres
+    participant O as OpenAI
+    participant L as Langfuse
+    U->>K: POST /v1/chat with login token (through CloudFront and ALB)
+    K->>K: remove identity headers, rate limit, size limit
+    K->>A: forward on localhost
+    A->>A: verify token, find tenant and role
+    A->>P: save the turn (a repeated request gets the stored result)
+    A->>A: input guard: personal data, prompt injection, as-of date
+    par cache lookup
+        A->>P: answer cache (exact key)
+    and embed the question
+        A->>K: /llm/embeddings
+        K->>O: text-embedding-3-small
+        O-->>A: vector, through Kong
+    end
+    Note over A,P: Cache hit: verify the stored answer again, send it, stop here
+    A->>P: hybrid search under row-level security, best 30
+    A->>K: /llm/aux: score 30 passages
+    K->>O: gpt-6-luna
+    O-->>A: scores, through Kong (keep 6, limit 700 ms)
+    A->>A: confidence gate
+    alt evidence is weak
+        A-->>U: refusal NO_FIRM_DOCUMENTATION (no answer call)
+    else evidence is good
+        A->>K: /llm/answer: question + 6 passages
+        K->>O: gpt-6.1-terra, stream
+        Note over A,O: If the model says the sources are not sufficient: refusal INSUFFICIENT_CONTEXT
+        loop each complete sentence
+            O-->>A: sentence with source and quote, through Kong
+            A->>A: verify source, quote, numbers, personal data
+            A-->>U: SSE delta, then citation
+        end
+        A-->>U: SSE done
+    end
+    A->>P: save the message, the event and the cache entry
+    K-)L: one generation for each /llm call (does not delay the call)

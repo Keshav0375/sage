@@ -16,13 +16,13 @@ updated: "2026-12-25"
 Prove with a stub OpenAI upstream that Kong OSS 3.9.5 can carry every model call, and record each answer and its fallback.
 
 ## Description
-All model calls will go from the app through Kong routes `/llm/*` to OpenAI or a local Ollama. Arch 6.5: "`ai-proxy` in 3.9 fixes one model per plugin and has no embeddings route type (`llm/v1/embeddings` needs 3.11), so each route has one model, and embeddings use `preserve` (UNCONFIRMED; fallback: a plain Kong service with `request-transformer` that adds the key)". The behaviour was read from Kong source at 3.9.1 and never run on 3.9.5. This ticket is the model part of spike S-K1. The edge part (browser routes, edge SSE, edge plugins) is a later ticket, E7-T2, which adds to the same note.
+All model calls will go from the app through Kong routes `/llm/*` to OpenAI. Arch 6.5: "`ai-proxy` in 3.9 fixes one model per plugin and has no embeddings route type (`llm/v1/embeddings` needs 3.11), so each route has one model, and embeddings use `preserve` (UNCONFIRMED; fallback: a plain Kong service with `request-transformer` that adds the key)". The behaviour was read from Kong source at 3.9.1 and never run on 3.9.5. This ticket is the model part of spike S-K1. The edge part (browser routes, edge SSE, edge plugins) is a later ticket, E7-T2, which adds to the same note.
 
 No product code. No OpenAI key is needed: a stub plays OpenAI. Image: `kong:3.9.5`, DB-less, no licence. If that tag cannot be pulled, stop and report.
 
 Create:
 - `backend/scripts/spikes/s_k1/stub_openai.py` (new): stdlib HTTP server. Serves `/v1/chat/completions` (SSE with a 500 ms gap between chunks; a last chunk with `usage`) and `/v1/embeddings`; returns `x-ratelimit-limit-requests` and `x-ratelimit-remaining-requests` headers; records each request's path, headers and body for the checks.
-- `backend/scripts/spikes/s_k1/kong.yml` (new): DB-less config with one chat route, one Ollama-style route and one embeddings route.
+- `backend/scripts/spikes/s_k1/kong.yml` (new): DB-less config with one chat route and one embeddings route.
 - `backend/scripts/spikes/s_k1/plugins/kong/plugins/s-k1-hello/handler.lua` and `schema.lua` (new): a hello-world plugin that reads the `usage` object in `body_filter` and writes the token counts to the Kong log.
 - `backend/scripts/spikes/s_k1/run.sh` (new): starts Kong and the stub with docker, runs one check per row below, prints PASS or FAIL per row, removes the containers on exit.
 - `docs/spikes/S-K1.md` (new): the note. One section `## Model egress`.
@@ -38,10 +38,9 @@ Each question must have a row in the note: `| question | command or check | resu
 | `store: false` passes through | same | TBD (report to the boss) |
 | `route_type: preserve` with `upstream_path: /v1/embeddings` works | stub gets the embeddings body unchanged, with the key added by Kong | plain Kong service + `request-transformer` that adds the key |
 | `ai-proxy` body size default | POST growing bodies (up to over 1 MB) with no setting, then with `max_request_body_size` 1 MB and a 1 MB body buffer; record the default | set 1 MB (arch ASSUMPTION); if 1 MB still fails, TBD |
-| Ollama through `upstream_url` (`provider: openai`, no auth block) | request reaches the stub at the given URL with no `Authorization` header | TBD (report to the boss) |
 | The custom plugin loads (`KONG_PLUGINS=bundled,s-k1-hello`) and reads `usage` from a stream in `body_filter` | Kong log holds the stub's token counts | TBD (report to the boss) |
 | `x-ratelimit-*` response headers come back to the caller | client sees both stub headers | the gateway throttles on 429 only |
-| `upstream_url` also redirects the `openai` provider, chat and `preserve` (test stubs depend on it) | stub receives both | TBD (report to the boss) |
+| `upstream_url` (the `OPENAI_UPSTREAM_URL` test stub) redirects the `openai` provider, chat and `preserve` | stub receives both | TBD (report to the boss) |
 | The provider auth header can come from an env vault reference (`{vault://env/...}` holding `Bearer <key>`) | stub sees the header; the rendered file holds no key | TBD (report to the boss) |
 | What `ai-proxy` does when the body's `model` is absent or differs, per route type | record status and body | record only |
 
@@ -50,7 +49,7 @@ The note ends with `## ADR-054 addendum` holding the text to paste into the deci
 Out of scope: `kong/` product files (E2-T10), the Langfuse plugin (E2-T8), trace export, edge routes (E7).
 
 ## Acceptance criteria
-- [ ] Given docker and no OpenAI key, when `env -u OPENAI_API_KEY bash backend/scripts/spikes/s_k1/run.sh` runs, then it prints one PASS or FAIL per table row (13 rows), leaves no container, and exits non-zero only if a check could not run.
-- [ ] Given the note, then `## Model egress` has all 13 rows with a result (PASS, FAIL or a recorded value) and a fallback cell, and `## ADR-054 addendum` exists (`backend/tests/spikes/test_spike_result_files.py::test_s_k1_has_every_row`, added by this ticket).
+- [ ] Given docker and no OpenAI key, when `env -u OPENAI_API_KEY bash backend/scripts/spikes/s_k1/run.sh` runs, then it prints one PASS or FAIL per table row (12 rows), leaves no container, and exits non-zero only if a check could not run.
+- [ ] Given the note, then `## Model egress` has all 12 rows with a result (PASS, FAIL or a recorded value) and a fallback cell, and `## ADR-054 addendum` exists (`backend/tests/spikes/test_spike_result_files.py::test_s_k1_has_every_row`, added by this ticket).
 - [ ] Given a FAIL row, then its fallback is the one above and the addendum names it (same test).
 - [ ] `cd backend && poetry run ruff check . && poetry run pytest tests/spikes` passes.

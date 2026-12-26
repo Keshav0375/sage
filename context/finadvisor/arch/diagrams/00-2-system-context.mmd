@@ -1,0 +1,28 @@
+flowchart LR
+    advisor["Advisor browser"]
+    subgraph sys["FinAdvisor"]
+        next["Next.js frontend"]
+        api["FastAPI backend"]
+        pg[("Postgres + pgvector")]
+        kong["Kong gateway"]
+        litellm["LiteLLM proxy"]
+        lf["Langfuse v2"]
+        lfdb[("Langfuse Postgres")]
+        redis[("Redis (unused)")]
+    end
+    anth["Anthropic API"]
+    oai["OpenAI API"]
+    gem["Gemini API"]
+    voy["Voyage AI embeddings"]
+    advisor -->|"HTTP, X-User-Id header"| next
+    next -->|"rewrite /api/* to localhost:8000, SSE"| api
+    api -->|"asyncpg, SET ROLE + RLS"| pg
+    api -->|"Anthropic SDK, /v1/messages"| kong
+    kong -->|"HTTP reverse proxy"| litellm
+    litellm -->|"shuffle across 3"| anth
+    litellm -->|"shuffle across 3"| oai
+    litellm -->|"shuffle across 3"| gem
+    api -.->|"LLM_BASE_URL bypass"| anth
+    api -->|"HTTPS embed (sync SDK in thread)"| voy
+    api -.->|"Langfuse SDK, only if keys set"| lf
+    lf --> lfdb

@@ -20,7 +20,7 @@ Why (14.4): "`app`: ONE service `app` (one Fargate ARM task, 1 vCPU / 2 GB: kong
 
 Build `terraform/app/` (state `envs/<env_id>/app.tfstate`, reads `core` outputs by remote state):
 1. Task definition `app`, `ARM64`, 1 vCPU / 2 GB, containers `kong` (image `fa-kong:<sha>` by digest, listener 8000, status 8100), `api` (127.0.0.1:API_PORT) and `worker` (api image, worker command), on localhost; env and `secrets` from SSM; ECS circuit breaker on with rollback.
-   - `kong` `secrets`: `OPENAI_API_KEY`, `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`. Environment: `LANGFUSE_HOST`, `KONG_OFFLINE_ROUTE_ENABLED=false`, `OLLAMA_ENABLED=false`.
+   - `kong` `secrets`: `OPENAI_API_KEY`, `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`. Environment: `LANGFUSE_HOST`, `KONG_OFFLINE_ROUTE_ENABLED=false`.
    - `api` and `worker` `secrets`: `KONG_LLM_API_KEY` (same SSM parameter), the Langfuse keys, the DB password. Environment: `KONG_LLM_BASE_URL=http://localhost:8000/llm`. No `OPENAI_API_KEY`: they call Kong on localhost and no code calls a provider.
    - `api` has an ECS container health check on `/readyz` (`http://127.0.0.1:API_PORT/readyz`), so an unready api makes the task unhealthy.
 2. ECS service `app`, `desired_count=1`, public subnets, public IPv4, task SG ingress from the ALB SG only on 8000.
@@ -32,7 +32,7 @@ Out of scope: CloudFront (E7-T7), CloudWatch alarms and dashboards (E8), image b
 ## Acceptance criteria
 - [ ] Given the plan JSON, then exactly one `aws_ecs_service`, one task definition with 3 containers, `cpu=1024`, `memory=2048`, `runtime_platform.cpu_architecture=ARM64` and `idle_timeout=300` on the ALB (`tests/infra/test_app_plan.py::test_one_service_three_containers`, `::test_alb_idle_300`).
 - [ ] Given the SG rules, then the ALB SG ingress source is only the CloudFront prefix list and the task SG ingress source is only the ALB SG (`test_app_plan.py::test_sg_chain`).
-- [ ] Given the plan JSON, then only `kong` has `OPENAI_API_KEY`; `api` and `worker` have `KONG_LLM_API_KEY` and no `OPENAI_API_KEY`; `kong` has `KONG_OFFLINE_ROUTE_ENABLED=false` and `OLLAMA_ENABLED=false`; `api` has a health check that calls `/readyz` (`test_app_plan.py::test_secret_split`, `::test_api_readyz_healthcheck`).
+- [ ] Given the plan JSON, then only `kong` has `OPENAI_API_KEY`; `api` and `worker` have `KONG_LLM_API_KEY` and no `OPENAI_API_KEY`; `kong` has `KONG_OFFLINE_ROUTE_ENABLED=false`; `api` has a health check that calls `/readyz` (`test_app_plan.py::test_secret_split`, `::test_api_readyz_healthcheck`).
 - [ ] Given the plan JSON, then the listener default action is a fixed 403, every forward rule requires `X-Origin-Verify` and matches only `/v1/*`, `/healthz` or `/readyz`, no rule forwards `/llm/*`, and the ALB SG source is only the CloudFront prefix list (`test_app_plan.py::test_llm_never_forwarded`).
 - [ ] Given a built env, then `aws elbv2 describe-target-health` reports the target `healthy` and `aws ecs describe-tasks` reports the `api` container `healthStatus=HEALTHY` (commands and output in the PR).
 - [ ] Given a task image that fails its health check, then the ECS circuit breaker rolls the service back to the previous task definition (documented test in the PR using a deliberately bad digest).

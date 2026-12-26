@@ -39,7 +39,7 @@ Add to `kong/kong.yml.tmpl`:
 Out of scope: the image, the template rendering and the `/llm/*` routes (E2-T10), `langfuse-tracer` (E2-T8), ECS task wiring and ALB (E7-T6), JWT verification (api).
 
 ## Acceptance criteria
-- [ ] Given every rendered variant of `kong.yml` (offline and local flags on and off), then the existing CI job `kong-config` runs `kong config parse` on each and passes.
+- [ ] Given every rendered variant of `kong.yml` (offline flag on and off), then the existing CI job `kong-config` runs `kong config parse` on each and passes.
 - [ ] Given a request to a `/v1/*` route with `X-Tenant-Id: evil`, `X-User-Id: evil`, `X-Role: evil`, `X-Forwarded-User: evil`, `X-FA-Tenant-Hash: evil` and `X-FA-Anything: evil`, when it reaches an echo upstream, then none of them is present and the response carries `X-Correlation-Id` (`tests/kong/test_edge.py::test_strips_identity_headers_and_adds_corr_id`).
 - [ ] Given a 17 KB body to `POST /v1/chat`, then Kong returns 413; given 7 requests in one minute from one client, then the 7th returns 429 (`tests/kong/test_edge.py::test_size_limit`, `::test_rate_limit`).
 - [ ] Given a body over 16 KB to a `/llm/*` route with a valid key, then Kong does not return 413 (`tests/kong/test_edge.py::test_llm_body_over_16kb_not_413`).

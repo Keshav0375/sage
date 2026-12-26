@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    participant B as Browser (useChat)
+    participant N as Next.js rewrite
+    participant A as FastAPI /api/chat/stream
+    participant D as Postgres (finadvisor_app role)
+    participant L as Anthropic SDK -> Kong -> LiteLLM
+    participant V as Voyage AI
+    B->>N: POST /api/chat/stream, X-User-Id, {message}
+    N->>A: proxy to localhost:8000
+    A->>A: get_current_user: header lookup in MOCK_USERS (401 if unknown)
+    A->>D: autobegin, SET ROLE finadvisor_app, SET app.user_tier, SET app.user_jurisdictions
+    A->>A: build ToolRegistry(session) + FinAdvisorAgent
+    A-->>B: 200 text/event-stream opened
+    loop iteration 0..4 (max_iterations=5)
+        A->>L: messages.create(model, max_tokens 4096, system, messages, 4 tools), non-streaming
+        L-->>A: full response
+        alt stop_reason == tool_use
+            A-->>B: event: tool {tool, input, tool_use_id}
+            A->>V: embed_query (search_firm_kb only)
+            A->>D: SELECT ... (RLS applies to chunks)
+            A-->>B: event: tool_result {content} (raw JSON, not redacted)
+        else final answer
+            A->>A: RegexRedactor.redact(text)
+            A-->>B: event: message {"type":"text","content":redacted}
+        end
+    end
+    A-->>B: event: error {message} (only if 5 iterations used up)
+    A-->>B: event: done {}
+    A->>D: session closes -> rollback (reverts SET ROLE and app.* settings)

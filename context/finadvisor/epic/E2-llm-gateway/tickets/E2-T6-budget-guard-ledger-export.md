@@ -21,8 +21,8 @@ Arch (09 9.5): "Hard stop: month-to-date ledger >= USD 25 makes `llm_gateway` re
 **Budget guard** (new `backend/src/llm_gateway/budget.py`; change `transport.py`, `gateway.py`)
 - `BudgetGuard(limit_usd, spent)`: `check()` raises `BudgetExceeded` when `spent()` >= `limit_usd`. The app's guard uses the month-to-date sum of `llm_ledger` for the current UTC month (the function in `meter.py`, E2-T3; add it there if missing), cached 5 s.
 - `class BudgetExceeded(httpx.HTTPError)`: `EmbedClient` and `LunaRerankClient` already catch `httpx.HTTPError`, so they need no change.
-- `KongTransport.stream` and `post_json` call `check()` before any HTTP for every role except `local` ($0). So at the stop: no embed (full-text only), no rerank (RRF order), no answer call. ASSUMPTION: no paid call at all, embed and rerank included (reading of 12.3 "live calls" and D24).
-- `LLMGateway.stream` calls `check()` first, before the concurrency slot and the breaker (12.2 stage 9), except for role `local`, and turns `BudgetExceeded` into `degraded(reason="retrieval_only")`, `done(stop_reason="retrieval_only")`; no `delta`, no retry, no breaker count. E2-T4 sends the passages.
+- `KongTransport.stream` and `post_json` call `check()` before any HTTP for every role. So at the stop: no embed (full-text only), no rerank (RRF order), no answer call. ASSUMPTION: no paid call at all, embed and rerank included (reading of 12.3 "live calls" and D24).
+- `LLMGateway.stream` calls `check()` first, before the concurrency slot and the breaker (12.2 stage 9) and turns `BudgetExceeded` into `degraded(reason="retrieval_only")`, `done(stop_reason="retrieval_only")`; no `delta`, no retry, no breaker count. E2-T4 sends the passages.
 - If the ledger cannot be read, use the last good value; with none, let the call pass and log `budget_check_failed` (ASSUMPTION: arch 09 9.9 only says the next call still checks the stored total).
 - E5 reuses the class with its own `limit_usd` (`budget_usd`) and `spent` function.
 
@@ -45,7 +45,7 @@ Out of scope: AWS Budgets API and account-age preflight checks (E7), the Langfus
 ## Acceptance criteria
 - [ ] Given ledger rows of 24.99 USD the request is served live; given 25.00 (including one embed and one rerank row) the events are `degraded retrieval_only`, `done`, and a capturing transport saw no HTTP request (`test_budget.py::test_hard_stop_at_25`, `::test_below_stop_is_live`).
 - [ ] With the ledger at 25 USD, `POST /v1/chat` over seeded chunks streams `degraded retrieval_only`, the passages and `done`, with no HTTP request to Kong (`backend/tests/integration/test_ledger_export.py::test_chat_at_hard_stop`).
-- [ ] At the stop, `embed` raises `EmbedUnavailable`, `rerank_passages` returns RRF order degraded, and a `local` call still goes out (`test_budget.py::test_paid_roles_blocked`).
+- [ ] At the stop, `embed` raises `EmbedUnavailable` and `rerank_passages` returns RRF order degraded (`test_budget.py::test_paid_roles_blocked`).
 - [ ] `LLM_MONTHLY_HARD_STOP_USD=5` moves the stop to 5; last month's rows do not count (`test_budget.py::test_threshold_and_month`).
 - [ ] `BudgetGuard(limit_usd=1, spent=lambda: Decimal("1"))` raises `BudgetExceeded` (`test_budget.py::test_custom_limit_aborts`).
 - [ ] Export then import into an empty database (moto S3) gives the same month total and exact row keys; a second import and a second export change nothing (`test_ledger_export.py::test_roundtrip_idempotent`); a bad line imports nothing (`::test_bad_line`).

@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 6. Interfaces and contracts (v3, AWS)
 
-Source: decision-v3 D3, D5, D11, D21, D22, D27, D28 and [decision-v3.1](../../library/research/r5/decision-v3.1.md) D29-D39 (ADR-054 to ADR-057; ruling R4 is reversed); tables in [05](05-data-model-and-storage.md); config keys in [12.10](12-ai-system.md) and [13.8](13-evaluation-and-llmops.md). Route shapes marked "carried from v2" are the v2 HTTP shape with the GCP parts replaced (git history has the full v2 text); anything v2 had that decision-v3 does not mention is TBD (not in decision-v3). The v2 Kafka topic catalogue, Identity Platform tenant discovery, Model Armor, `X-Serverless-Authorization`, Valkey rate limits, deletion-request API, acl-change API, tools catalogue and `cells.json` runtime are superseded (ADR-040 to ADR-049).
+Source: decision-v3 D3, D5, D11, D21, D22, D27, D28 and [decision-v3.1](../../library/research/r5/decision-v3.1.md) D29-D40 (ADR-054 to ADR-057; ruling R4 is reversed); tables in [05](05-data-model-and-storage.md); config keys in [12.10](12-ai-system.md) and [13.8](13-evaluation-and-llmops.md). Route shapes marked "carried from v2" are the v2 HTTP shape with the GCP parts replaced (git history has the full v2 text); anything v2 had that decision-v3 does not mention is TBD (not in decision-v3). The v2 Kafka topic catalogue, Identity Platform tenant discovery, Model Armor, `X-Serverless-Authorization`, Valkey rate limits, deletion-request API, acl-change API, tools catalogue and `cells.json` runtime are superseded (ADR-040 to ADR-049).
 
 ### 6.1 HTTP API v1 (served by `api` behind Kong; same origin as the SPA through CloudFront)
 
@@ -43,7 +43,7 @@ No tool loop on the default path: retrieval is run first by the workflow and its
 
 `{"sufficient": bool, "sentences": [{"text": str, "citations": [{"source": "S1".."S6", "quote": str}]}]}`
 
-`sufficient=false` gives `refusal INSUFFICIENT_CONTEXT`. A sentence reaches the browser only when its object is complete and the verifiers pass ([12.4](12-ai-system.md), 12.5). Requests send `stream_options: {include_usage: true}` and `store: false` (UNCONFIRMED through Kong). Same contract for terra, luna and Ollama (Ollama adherence UNCONFIRMED). Degraded answers use the same quotes and verifiers; `verification: partial` means only that sentences were dropped. Tools exist only in the flagged exploratory `AGENTIC_FOLLOWUP` arm (max 2 extra rounds, default off, D1); their definitions: TBD (not in decision-v3). Tools never accept `tenant_id`, tier or jurisdiction; those come from the principal (RLS, D13).
+`sufficient=false` gives `refusal INSUFFICIENT_CONTEXT`. A sentence reaches the browser only when its object is complete and the verifiers pass ([12.4](12-ai-system.md), 12.5). Requests send `stream_options: {include_usage: true}` and `store: false` (UNCONFIRMED through Kong). Same contract for terra and luna. Degraded answers use the same quotes and verifiers; `verification: partial` means only that sentences were dropped. Tools exist only in the flagged exploratory `AGENTIC_FOLLOWUP` arm (max 2 extra rounds, default off, D1); their definitions: TBD (not in decision-v3). Tools never accept `tenant_id`, tier or jurisdiction; those come from the principal (RLS, D13).
 
 ### 6.4 Outbox event contract (D28; Kafka is a later lane, ADR-046)
 
@@ -73,7 +73,7 @@ One Kong container serves two sets of routes: the user edge (`/v1/*`, `GET /heal
 | `api` | prefix `/v1/` | api | transformer, general rate limit, size limit, corr-id |
 | `health` | `GET /healthz`, `GET /readyz` | api | TBD |
 
-**Model egress** (api, worker or job -> Kong -> OpenAI or Ollama). Plugins on each of the six routes: `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`.
+**Model egress** (api, worker or job -> Kong -> OpenAI). Plugins on each of the five routes: `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`.
 
 | Route | Model | `ai-proxy` | Present |
 |---|---|---|---|
@@ -81,14 +81,13 @@ One Kong container serves two sets of routes: the user edge (`/v1/*`, `GET /heal
 | `/llm/degrade` | `gpt-6-luna` | same | always |
 | `/llm/aux` | `gpt-6-luna` (rerank, summary, contextual prefix) | same | always |
 | `/llm/offline` | `gpt-6.2-sol` | same | local and the GitHub runner in `eval-run` and `golden-gen` only, never inside AWS (`KONG_OFFLINE_ROUTE_ENABLED`) |
-| `/llm/local` | `OLLAMA_MODEL` | same, `model.options.upstream_url`; no provider key | only when `OLLAMA_ENABLED=true` |
 | `/llm/embeddings` | `text-embedding-3-small` | `route_type: preserve`, `upstream_path: /v1/embeddings` | always |
 
 - `ai-proxy` in 3.9 fixes one model per plugin and has no embeddings route type (`llm/v1/embeddings` needs 3.11), so each route has one model, and embeddings use `preserve` (UNCONFIRMED; fallback: a plain Kong service with `request-transformer` that adds the key). Balancing across models needs `ai-proxy-advanced` (licence), so `llm_gateway` picks the route. Evidence: https://developer.konghq.com/plugins/ai-proxy/ and Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`; read, not run on 3.9.5: UNCONFIRMED, S-K1).
 - **Access:** not reachable from the internet. ALB listener rules forward only the public paths; `ip-restriction` allows loopback (and the compose network locally); `key-auth` requires the consumer key (held by api, worker and jobs), with `hide_credentials: true` so it is not sent to OpenAI. The header that carries the key is TBD. Test: `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404.
 - **Body size:** set `ai-proxy` `max_request_body_size` and the Kong body buffer to 1 MB (ASSUMPTION); plugin default UNCONFIRMED (S-K1).
 - **Limits:** Kong retries = 0 on `/llm/*`; retry, breaker, degrade, concurrency and the $25 stop stay in `llm_gateway`. `rate-limiting` counts requests, not tokens; its value on `/llm/*` is TBD, set after S-L1 shows the account's rate tier, and must allow the ingest load.
-- **Keys and config:** the OpenAI key lives only in Kong (Kong `env` vault reference). `kong.yml` is a template in git, built into the arm64 image (D18, 14.1); the entrypoint renders the two optional routes and the consumer key from env. CI runs `kong config parse` on every rendered variant.
+- **Keys and config:** the OpenAI key lives only in Kong (Kong `env` vault reference). `kong.yml` is a template in git, built into the arm64 image (D18, 14.1); the entrypoint renders the optional `/llm/offline` route and the consumer key from env. CI runs `kong config parse` on every rendered variant.
 - **Run-task:** ingest and eval-probe task definitions have two containers, `kong` (sidecar, `essential=false`) and the job (`essential=true`, `dependsOn` kong HEALTHY); the task ends when the job ends. Migrate and drills need no sidecar. The `eval-probe` sidecar serves only retrieval, rerank and answer calls and keeps `KONG_OFFLINE_ROUTE_ENABLED=false`. The `worker` makes no model call for ingest or relay; its only model call is the sampled online judge ([13.5](13-evaluation-and-llmops.md#135-offline-and-online-evaluation)), through localhost Kong.
 
 **`langfuse-tracer` contract** (custom Lua plugin, D34):

@@ -1,0 +1,32 @@
+flowchart LR
+    adv["Advisor (browser)"]
+    tadm["Tenant admin (browser)"]
+    op["Operator (Keshav)"]
+    subgraph sys["FinAdvisor v3 (AWS us-east-1, one cell use1-a)"]
+        fa["Platform: CloudFront, ALB, ECS app (kong, api, worker), RDS, S3"]
+    end
+    cog["Cognito (in account)"]
+    lf["Langfuse Hobby"]
+    gh["GitHub Actions"]
+    subgraph egress["External model processor (reached only through Kong)"]
+        oai["OpenAI API (chat, rerank, embeddings)"]
+    end
+    subgraph srcs["Public sources (read only)"]
+        ecfr["S2 eCFR 17 CFR 275"]
+        sec["S1 SEC 497K sample"]
+        eur["S3 EUR-Lex PRIIPs"]
+        uk["S4 legislation.gov.uk"]
+        obq["S5 ObliQA (eval seeds)"]
+    end
+    adv -->|"HTTPS SPA + /v1 SSE"| fa
+    tadm -->|"HTTPS /v1/admin"| fa
+    op -->|"dispatch workflows"| gh
+    gh -->|"OIDC, terraform, run-task"| fa
+    fa -->|"verify ID tokens (JWKS)"| cog
+    fa -->|"Kong /llm routes"| oai
+    fa -->|"traces, scores, datasets (api); generations (Kong)"| lf
+    fa -->|"HTTPS fetch, throttled"| ecfr
+    fa --> sec
+    fa --> eur
+    fa --> uk
+    fa -.->|"commit questions only"| obq

@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 # finadvisor: tech stack (v3, AWS)
 
-Binding. Source: [decision-v3](../../library/research/r5/decision-v3.md) and [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D1-D39, ADR-040 to ADR-057) and the AWS docs research [r5b synthesis](../../library/research/r5b/synthesis.md). The v2 GCP stack (Cloud Run, Cloud SQL, BigQuery, Identity Platform, GCS, Cloud Armor, Model Armor, Secret Manager, Confluent, Memorystore, Dagster) is history; it is superseded by ADR-040 to ADR-053 and lives in git.
+Binding. Source: [decision-v3](../../library/research/r5/decision-v3.md) and [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D1-D40, ADR-040 to ADR-057) and the AWS docs research [r5b synthesis](../../library/research/r5b/synthesis.md). The v2 GCP stack (Cloud Run, Cloud SQL, BigQuery, Identity Platform, GCS, Cloud Armor, Model Armor, Secret Manager, Confluent, Memorystore, Dagster) is history; it is superseded by ADR-040 to ADR-053 and lives in git.
 
 Conventions. "Pin at implementation" = decision-v3 gives no version; the implementing ticket pins it in the lockfile or image digest and updates this table. No version here is guessed: versions in the column come from decision-v3, the v2 table (carried where the library is unchanged) or r5b. Everything installs from lockfiles; images are referenced by digest. Region us-east-1, AWS free plan, nothing paid beyond it and Langfuse Hobby (R5).
 
@@ -50,7 +50,6 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 | LLM (answer) | OpenAI chat completions through Kong `/llm/answer`, streamed strict JSON schema, `reasoning_effort=none` | `gpt-6.1-terra` | ADR-055, ADR-057 (D31, D37) | https://platform.openai.com/docs/models/gpt-6.1-terra |
 | LLM (degrade tier; rerank, history summary, contextual prefix) | OpenAI through `/llm/degrade` and `/llm/aux`, effort `none` | `gpt-6-luna` | ADR-055 | https://platform.openai.com/docs/models/gpt-6-luna |
 | LLM (offline: golden-set generation, judge calibration) | OpenAI through `/llm/offline`, effort `low`, standard rate (no Batch) | `gpt-6.2-sol`, model id from config | ADR-055 | https://platform.openai.com/docs/models |
-| LLM (local) | Ollama, OpenAI-compatible, through `/llm/local`; local development and an exploratory eval arm; off in AWS | tag from `OLLAMA_MODEL` (example `qwen3:8b`); Ollama pin at implementation | ADR-055 (D32) | https://docs.ollama.com/api/openai-compatibility |
 | Last tier | retrieval-only passages, $0 | n/a | ADR-043 | [12](12-ai-system.md) |
 | LLM client | in-process `llm_gateway`: one `LLMGateway.stream(GatewayRequest)`; OpenAI-compatible HTTP to Kong; route picked from the role; budget guard, concurrency slot, retry, breaker | library: pin at implementation | ADR-054 (D29, D33) | [12.1](12-ai-system.md#121-components-and-interfaces) |
 | Embeddings | OpenAI `text-embedding-3-small`, `dimensions=1024`, through `/llm/embeddings`; embedding cache sha256(chunk)+model+dim | `text-embedding-3-small` (S-E1 confirms latency) | ADR-056 (D35) | https://platform.openai.com/docs/models/text-embedding-3-small , https://platform.openai.com/docs/guides/embeddings |
@@ -99,7 +98,7 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 |---|---|---|
 | Aurora Serverless v2 | Free plan allows express configuration only (IAM-only, 1 GB) | ADR-040 |
 | Redshift Serverless | Unavailable on the free plan | ADR-046 |
-| Anthropic (LLM), Voyage (embeddings, rerank), Bedrock adapter stub | Removed: providers are OpenAI and Ollama | ADR-055, ADR-056 (D30) |
+| Anthropic (LLM), Voyage (embeddings, rerank), Bedrock adapter stub | Removed: the only provider is OpenAI | ADR-055, ADR-056 (D30, D40) |
 | Bedrock live route, Bedrock ApplyGuardrail on the hot path | Superseded in part: Bedrock is removed altogether (D30) | ADR-043, ADR-045, ADR-055 |
 | Kong `ai-proxy-advanced`, `ai-rate-limiting-advanced` | Need a licence; one model per route and request-count `rate-limiting` instead. The old "no Kong on LLM egress" rule is superseded (D29) | ADR-054 |
 | Cross-encoder reranker on the task CPU | Too slow on 1 vCPU: one CPU test, about 10 s for 20 passages with bge-reranker-v2-m3, about 1 s with MiniLM (https://raw.githubusercontent.com/zaidwhy/tiebreak/main/README.md ) | ADR-056 |
