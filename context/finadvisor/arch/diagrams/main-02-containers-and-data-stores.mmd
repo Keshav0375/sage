@@ -19,6 +19,7 @@ flowchart LR
     end
 
     PG[("<b>RDS Postgres 17 + pgvector</b><br/>row-level security on every table")]
+    RED[("<b>Redis</b><br/>answer cache, user limits,<br/>stream resume")]
     LAKE[("<b>S3</b><br/>bronze, silver, quarantine")]
     ATH["<b>Athena + dbt</b><br/>gold tables"]
     OAI["<b>OpenAI</b>"]
@@ -36,6 +37,7 @@ flowchart LR
     KONG -.->|model call traces| LF
     API -.->|"check login keys"| COG
     API ==> PG
+    API ==> RED
     WORKER --> PG
     WORKER -->|events| LAKE
     WORKER -.->|judge scores| LF
@@ -58,5 +60,5 @@ flowchart LR
     class API,WORKER,RUN code
     class KONG,KSC kong
     class OAI ai
-    class PG,LAKE,S3SPA,ATH data
+    class PG,RED,LAKE,S3SPA,ATH data
     class LF,OBS ops

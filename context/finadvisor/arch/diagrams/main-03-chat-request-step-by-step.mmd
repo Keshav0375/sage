@@ -3,6 +3,7 @@ sequenceDiagram
     participant U as User (SPA)
     participant K as Kong
     participant A as api
+    participant R as Redis
     participant P as Postgres
     participant O as OpenAI
     participant L as Langfuse
@@ -10,16 +11,17 @@ sequenceDiagram
     K->>K: remove identity headers, rate limit, size limit
     K->>A: forward on localhost
     A->>A: verify token, find tenant and role
+    A->>R: count the request (limit per user)
     A->>P: save the turn (a repeated request gets the stored result)
     A->>A: input guard: personal data, prompt injection, as-of date
     par cache lookup
-        A->>P: answer cache (exact key)
+        A->>R: answer cache (exact key)
     and embed the question
         A->>K: /llm/embeddings
         K->>O: text-embedding-3-small
         O-->>A: vector, through Kong
     end
-    Note over A,P: Cache hit: verify the stored answer again, send it, stop here
+    Note over A,P: Cache hit: read the cited passages again, verify, send, stop here
     A->>P: hybrid search under row-level security, best 30
     A->>K: /llm/aux: score 30 passages
     K->>O: gpt-6-luna
@@ -34,9 +36,11 @@ sequenceDiagram
         loop each complete sentence
             O-->>A: sentence with source and quote, through Kong
             A->>A: verify source, quote, numbers, personal data
+            A->>R: keep the sentence (to resume a cut stream)
             A-->>U: SSE delta, then citation
         end
         A-->>U: SSE done
     end
-    A->>P: save the message, the event and the cache entry
+    A->>P: save the message and the event
+    A->>R: save the answer in the cache
     K-)L: one generation for each /llm call (does not delay the call)

@@ -13,7 +13,7 @@
   "policy_version": 7,
   "session": "05a1c252-fd77-4036-b761-7b97db3c661b",
   "created": "2026-12-26T04:43:06.541Z",
-  "updated": "2026-12-26T04:50:29.196Z",
+  "updated": "2026-12-26T05:05:47.130Z",
   "steps": [
     {
       "id": "analyse",
@@ -21,7 +21,8 @@
       "owner": "boss:designer",
       "status": "running",
       "artifacts": [],
-      "updated": "2026-12-26T04:43:35.023Z"
+      "reason": "boss:designer reached its $3 budget before it wrote decision-v3.2.md; evidence and both proposals exist. Retry with a small write-only brief; the skeptic runs under a separate scope.",
+      "updated": "2026-12-26T05:05:38.733Z"
     },
     {
       "id": "arch",
@@ -57,9 +58,11 @@
       "attempt": 1,
       "started": 1798260215069,
       "deadline": 1798271015069,
-      "status": "running",
-      "usd": 1.6089449999999998,
-      "tokens": 917328
+      "status": "completed",
+      "usd": 5.8929272,
+      "tokens": 6596341,
+      "ended": 1798261523757,
+      "verdict": "claim"
     },
     "a96f17ccca8d98142": {
       "id": "a96f17ccca8d98142",
@@ -109,9 +112,11 @@
       "attempt": 1,
       "started": 1798260575886,
       "deadline": 1798265975886,
-      "status": "running",
-      "usd": 0.27807620000000005,
-      "tokens": 367359
+      "status": "completed",
+      "usd": 0.5419323,
+      "tokens": 892375,
+      "ended": 1798260965739,
+      "verdict": "claim"
     },
     "a3744e1d2f24202ad": {
       "id": "a3744e1d2f24202ad",
@@ -125,9 +130,11 @@
       "attempt": 1,
       "started": 1798260629186,
       "deadline": 1798261829186,
-      "status": "running",
-      "usd": 0.37957729999999995,
-      "tokens": 676729
+      "status": "completed",
+      "usd": 0.5128328,
+      "tokens": 1280928,
+      "ended": 1798260724052,
+      "verdict": "done"
     },
     "a5b4ef4fd4eff0396": {
       "id": "a5b4ef4fd4eff0396",
@@ -141,12 +148,29 @@
       "attempt": 1,
       "started": 1798260629196,
       "deadline": 1798262429196,
+      "status": "completed",
+      "usd": 0.8573562999999998,
+      "tokens": 784110,
+      "ended": 1798260888196,
+      "verdict": "done"
+    },
+    "af4ef9141a91341e2": {
+      "id": "af4ef9141a91341e2",
+      "type": "boss:designer",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "analyse",
+      "attempt": 2,
+      "started": 1798261547130,
+      "deadline": 1798272347130,
       "status": "running",
-      "usd": 0.3341579,
-      "tokens": 311229
+      "usd": 0.45358799999999994,
+      "tokens": 176520
     }
   },
-  "usd": 5.4970431,
+  "usd": 12.886299200000003,
   "approvals": [],
-  "next": "step analyse: brief boss:designer"
+  "next": "attempt 2: write decision-v3.2.md, then a separate skeptic"
 }

@@ -29,9 +29,10 @@
 <text x="160" y="335" font-size="16" font-weight="700" fill="#334155">api (FastAPI) <tspan font-weight="400" fill="#475569">one fixed sequence for each question, no agent loop</tspan></text>
 <path d="M1055,220 L1055,284 L136,284 L136,357" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
 <rect x="40" y="375" width="192" height="125" rx="9" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
-<text x="136.0" y="425.0" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Check the user</text>
-<text x="136.0" y="445.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">login token,</text>
-<text x="136.0" y="463.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">tenant, role</text>
+<text x="136.0" y="416.0" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Check the user</text>
+<text x="136.0" y="436.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">login token,</text>
+<text x="136.0" y="454.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">tenant, role,</text>
+<text x="136.0" y="472.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">request limit</text>
 <circle cx="136.0" cy="375" r="15" fill="#15803d"/>
 <text x="136.0" y="380.5" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">1</text>
 <rect x="258" y="375" width="192" height="125" rx="9" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
@@ -111,12 +112,23 @@
 <path d="M490,691 a170.0,11 0 0 1 340,0" fill="#fef9c3" stroke="#a16207" stroke-width="2"/>
 <text x="660.0" y="739.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Postgres 17 + pgvector</text>
 <text x="660.0" y="759.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">passages, vectors, full text</text>
-<text x="660.0" y="777.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">answer cache, chats, events</text>
+<text x="660.0" y="777.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">chats, events</text>
 <text x="660.0" y="795.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">cost of each model call (llm_ledger)</text>
 <text x="660.0" y="813.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">row-level security for each tenant</text>
-<path d="M542.0,503 L542.0,677" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)" marker-start="url(#g)"/>
-<rect x="519.75" y="608" width="44.5" height="19" fill="#ffffff"/>
-<text x="542.0" y="622" font-size="13.5" font-weight="600" fill="#0f172a" text-anchor="middle">cache</text>
+<path d="M262,691 v148 a100.0,11 0 0 0 200,0 v-148 a100.0,11 0 0 0 -200,0 a100.0,11 0 0 0 200,0" fill="#fef9c3" stroke="#a16207" stroke-width="2"/>
+<path d="M262,691 a100.0,11 0 0 1 200,0" fill="#fef9c3" stroke="#a16207" stroke-width="2"/>
+<text x="362.0" y="730.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Redis</text>
+<text x="362.0" y="750.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">answer cache</text>
+<text x="362.0" y="768.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">requests per user</text>
+<text x="362.0" y="786.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">resume a cut stream</text>
+<text x="362.0" y="804.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">(fast, shared by all</text>
+<text x="362.0" y="822.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">copies of the api)</text>
+<path d="M200,503 L200,540 L310,540 L310,677" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)" marker-start="url(#g)"/>
+<rect x="269.5" y="608" width="81.0" height="19" fill="#ffffff"/>
+<text x="310" y="622" font-size="13.5" font-weight="600" fill="#0f172a" text-anchor="middle">user limit</text>
+<path d="M522.0,503 L522.0,540 L410,540 L410,677" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)" marker-start="url(#g)"/>
+<rect x="387.75" y="608" width="44.5" height="19" fill="#ffffff"/>
+<text x="410" y="622" font-size="13.5" font-weight="600" fill="#0f172a" text-anchor="middle">cache</text>
 <path d="M790.0,503 L790.0,677" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)" marker-start="url(#g)"/>
 <rect x="764.1" y="608" width="51.8" height="19" fill="#ffffff"/>
 <text x="790.0" y="622" font-size="13.5" font-weight="600" fill="#0f172a" text-anchor="middle">search</text>
