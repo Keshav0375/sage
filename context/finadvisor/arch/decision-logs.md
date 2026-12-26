@@ -12,7 +12,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Options.** (1) Free text with citation markers parsed from the text. (2) A streamed JSON object under a strict schema, checked by our own verifiers (chosen).
 
-**Decision.** The answer is a streamed JSON object that matches a strict schema: `{"sufficient": bool, "sentences": [{"text": str, "citations": [{"source": "S1".."S6", "quote": str}]}]}`, `sufficient` first. `llm_gateway` parses the stream step by step and releases a sentence only when its object is complete and the verifiers pass: the source is one of this request's passages, the quote is a normalized substring of the chunk re-read under RLS, numbers appear in the quote. `sufficient=false` replaces the `<<INSUFFICIENT_CONTEXT>>` sentinel and gives `refusal INSUFFICIENT_CONTEXT`. The model sees short labels S1..S6; the api maps them to `chunk_id@doc_version`. `max_tokens` 600 becomes `max_completion_tokens=1200` because quotes are output tokens; answer text stays <= 180 words; at the limit the last incomplete sentence is dropped. The 8 browser SSE events do not change. The same contract holds for terra, luna and Ollama (Ollama schema adherence UNCONFIRMED). No `cache_control` markers: OpenAI caches prompt prefixes, so the static policy stays first and volatile text last (minimum prefix length and hit rate UNCONFIRMED). Requests send `store: false` where the endpoint supports it (UNCONFIRMED through Kong).
+**Decision.** The answer is a streamed JSON object that matches a strict schema: `{"sufficient": bool, "sentences": [{"text": str, "citations": [{"source": "S1".."S6", "quote": str}]}]}`, `sufficient` first. `llm_gateway` parses the stream step by step and releases a sentence only when its object is complete and the verifiers pass: the source is one of this request's passages, the quote is a normalized substring of the chunk re-read under RLS, numbers appear in the quote. `sufficient=false` replaces the `<<INSUFFICIENT_CONTEXT>>` sentinel and gives `refusal INSUFFICIENT_CONTEXT`. The model sees short labels S1..S6; the api maps them to `chunk_id@doc_version`. `max_tokens` 600 becomes `max_completion_tokens=1200` because quotes are output tokens; answer text stays <= 180 words; at the limit the last incomplete sentence is dropped. The 8 browser SSE events do not change. The same contract holds for terra and luna. No `cache_control` markers: OpenAI caches prompt prefixes, so the static policy stays first and volatile text last (minimum prefix length and hit rate UNCONFIRMED). Requests send `store: false` where the endpoint supports it (UNCONFIRMED through Kong).
 
 **Spike.** S-L1 (was S-C1): terra and luna TTFT and token rate, strict-schema streaming, quote accuracy, cached-prefix behaviour, rate tier, all through Kong. Fallback: for TTFT or rate, shorter quotes or a new target by Keshav; for schema, TBD.
 
@@ -23,6 +23,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 **Trigger to revisit.** S-L1 shows strict-schema streaming or quote accuracy is not good enough, or the full-answer target cannot be met.
 
 **Status of earlier decisions.** Supersedes in part ADR-044 (native Citations, free text, sentinel, `max_tokens` 600) and ADR-043 (`cache_control` breakpoints).
+
+**Amended 2026-12-25 (D40).** The local model is removed from the contract (ADR-055).
 
 ## ADR-056: Embeddings `text-embedding-3-small`, rerank by `gpt-6-luna`
 
@@ -48,7 +50,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Status.** Accepted 2026-12-24 (v3.1). decided-by: providers (OpenAI and a local LLM, no Voyage): Keshav 2026-12-24; model ids, removal of Anthropic (boss reading of "OpenAI, free LLMs like ollama"), Ollama local only: boss. Source: `library/research/r5/decision-v3.1.md` D30-D32; https://platform.openai.com/docs/pricing , https://platform.openai.com/docs/models , https://docs.ollama.com/api/openai-compatibility (read 2026-12-24).
 
-**Context.** ADR-043 set Anthropic models and Voyage retrieval. Keshav named OpenAI and a free local LLM.
+**Context.** ADR-043 set Anthropic models and Voyage retrieval. Keshav named OpenAI.
 
 **Options.** For answers: (1) `gpt-6.2-sol` (effort starts at `low`, so reasoning tokens come before the first visible token). (2) `gpt-6.1-terra` with `reasoning_effort=none` (chosen; TTFT target p50 < 2.0 s; terra latency UNCONFIRMED).
 
@@ -61,9 +63,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 | rerank, history summary, contextual prefix (arm A3) | `gpt-6-luna` | `reasoning_effort=none` | same |
 | offline (golden set, judge calibration) | `gpt-6.2-sol` | no Batch route in v3.1 (ADR-054) | 2.00 / 0.10 / 10.00 |
 | embeddings | `text-embedding-3-small` | `dimensions=1024` | 0.02 |
-| local | Ollama, tag from `OLLAMA_MODEL` (example `qwen3:8b`) | `/v1/chat/completions` | 0 |
 
-Ollama is for local development and an exploratory eval arm: it runs on the developer's Mac and compose Kong reaches it at `host.docker.internal:11434`. `OLLAMA_ENABLED=false` in AWS (the 1 vCPU / 2 GB task cannot host a useful model and the free plan has no GPU path). It is not a production fallback. The last tier stays retrieval-only passages ($0). The Bedrock stub is removed. The OpenAI free tier does not include terra or luna, so a prepaid balance is needed. The $25/month hard stop stays.
+The last tier stays retrieval-only passages ($0). The Bedrock stub is removed. The OpenAI free tier does not include terra or luna, so a prepaid balance is needed. The $25/month hard stop stays.
 
 **Dissent.** One vendor now serves answer, degrade, rerank and embeddings. Before, an Anthropic outage left Voyage retrieval intact. With OpenAI down the system falls to FTS only, RRF order and retrieval-only passages ($0).
 
@@ -71,9 +72,11 @@ Ollama is for local development and an exploratory eval arm: it runs on the deve
 
 **Spike.** S-L1 (ADR-057) also checks terra and luna latency and the account's rate tier.
 
-**Trigger to revisit.** OpenAI rate tier too low (S-L1); terra TTFT or token rate misses the targets; a paid plan with a GPU path.
+**Trigger to revisit.** OpenAI rate tier too low (S-L1); terra TTFT or token rate misses the targets.
 
 **Status of earlier decisions.** Supersedes in part ADR-043 (providers, models, Bedrock stub). Amends ADR-038.
+
+**Amended 2026-12-25 (D40).** OpenAI is the only model provider. Removed: Ollama, route `/llm/local`, gateway role `local`, `OLLAMA_ENABLED`, `OLLAMA_MODEL`, `OLLAMA_UPSTREAM_URL`, error `LOCAL_DISABLED`, the `ollama` ledger provider and price row, and the Ollama eval arm. Reason: no resources to host a local LLM. decided-by: Keshav 2026-12-25. D40 supersedes D32 and the Ollama parts of D29, D30 and D33. A second provider or local model needs a new ADR.
 
 ## ADR-054: Model egress through Kong, custom `langfuse-tracer` plugin
 
@@ -91,7 +94,6 @@ Ollama is for local development and an exploratory eval arm: it runs on the deve
 | `/llm/degrade` | luna chat |
 | `/llm/aux` | luna: rerank, summary, contextual prefix |
 | `/llm/offline` | sol chat; local and the GitHub runner only, never inside AWS |
-| `/llm/local` | Ollama; only when `OLLAMA_ENABLED=true`; no provider key |
 | `/llm/embeddings` | OpenAI embeddings; `ai-proxy` with `route_type: preserve`, `upstream_path: /v1/embeddings` |
 
 Each route has `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, `langfuse-tracer`. Each route has one model (`ai-proxy` 3.9 fixes one model per plugin), so `llm_gateway` picks the route from the role. `/llm/*` is not reachable from the internet: ALB forwards only public paths, `ip-restriction` allows loopback (and the compose network locally), `key-auth` needs the consumer key (held by api, worker and jobs); a test sends `/llm/answer` through the ALB and expects 403/404. The OpenAI key lives only in Kong (SSM SecureString, Kong `env` vault reference). `rate-limiting` counts requests, not tokens. Kong retries = 0 on `/llm/*`; retry, breaker, degrade, concurrency and the $25 stop stay in `llm_gateway`. The ingest and eval-probe `ecs run-task` definitions get a Kong sidecar. OpenAI Batch and Files endpoints are not used. `ai-prompt-guard` can now load but is not adopted: injection checks stay in-app.
@@ -102,7 +104,7 @@ Custom Lua plugin `langfuse-tracer` (`kong/plugins/langfuse-tracer/` in the FinA
 
 Privacy: OpenAI replaces Anthropic and Voyage as the only external model processor. Prompt, passage, rerank and embedding text leaves AWS to OpenAI. Presidio still runs first. Provider retention terms: UNCONFIRMED.
 
-**Spike.** S-K1 (grown): on Kong 3.9.5 without a licence, edge SSE no-buffer; `ai-proxy` chat SSE not buffered; pass-through of `response_format`, `reasoning_effort`, `stream_options`, `store`; body size; `preserve` for embeddings; Ollama through `upstream_url`; custom plugin loading and trace export. Route behaviour was read from source at 3.9.1, not run on 3.9.5: UNCONFIRMED. Fallback: embeddings use a plain Kong service with `request-transformer` that adds the key; other parts TBD.
+**Spike.** S-K1 (grown): on Kong 3.9.5 without a licence, edge SSE no-buffer; `ai-proxy` chat SSE not buffered; pass-through of `response_format`, `reasoning_effort`, `stream_options`, `store`; body size; `preserve` for embeddings; custom plugin loading and trace export. Route behaviour was read from source at 3.9.1, not run on 3.9.5: UNCONFIRMED. Fallback: embeddings use a plain Kong service with `request-transformer` that adds the key; other parts TBD.
 
 **Dissent.** Kong becomes part of every model call: a Kong plugin bug affects answers and ingest, not only the edge.
 
@@ -111,6 +113,8 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 **Trigger to revisit.** S-K1 fails; a Kong licence; Kong OSS stops at 3.9.x.
 
 **Status of earlier decisions.** Supersedes in part ADR-041 (LLM egress direct) and ADR-043 (egress). Amends ADR-038.
+
+**Amended 2026-12-25 (D40).** The local route is removed; Kong has five `/llm/*` routes (ADR-055).
 
 ## ADR-053: Build order: walking skeleton and lanes
 
@@ -190,7 +194,9 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 
 **Status of earlier decisions.** Supersedes ADR-037, and the gate part of ADR-017.
 
-**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-056 and ADR-055: A2 is A1 + `gpt-6-luna` rerank, A3 is A2 + contextual prefix by luna. Exploratory arms: rerank off / 15 / 30 candidates, Ollama as answer model, `AGENTIC_FOLLOWUP`, and the ADR-037 arms that do not need Voyage; the Voyage arms are removed. Golden-gen: sol generates, terra closed-book x3, luna entailment filter. Judge: sol for calibration; luna as sampled online judge only if it clears 0.8 / 0.8, else terra; the judge differs from the answer model where possible. The cross-vendor audit needs a non-OpenAI judge. Its vendor is OPEN, not decided (see [deep-dive/10-open-questions.md](deep-dive/10-open-questions.md)). The audit stays informational and is skipped if no judge is usable. The committed `gate_thresholds.json` is invalid for the luna reranker and must be fitted again.
+**Amended 2026-12-24 (v3.1).** Superseded in part by ADR-056 and ADR-055: A2 is A1 + `gpt-6-luna` rerank, A3 is A2 + contextual prefix by luna. Exploratory arms: rerank off / 15 / 30 candidates, `AGENTIC_FOLLOWUP`, and the ADR-037 arms that do not need Voyage; the Voyage arms are removed. Golden-gen: sol generates, terra closed-book x3, luna entailment filter. Judge: sol for calibration; luna as sampled online judge only if it clears 0.8 / 0.8, else terra; the judge differs from the answer model where possible. The cross-vendor audit needs a non-OpenAI judge. Its vendor is OPEN, not decided (see [deep-dive/10-open-questions.md](deep-dive/10-open-questions.md)). The audit stays informational and is skipped if no judge is usable. The committed `gate_thresholds.json` is invalid for the luna reranker and must be fitted again.
+
+**Amended 2026-12-25 (D40).** The local-model exploratory arm is removed (ADR-055).
 
 ## ADR-049: Tenancy, one cell, cell-ready keys
 

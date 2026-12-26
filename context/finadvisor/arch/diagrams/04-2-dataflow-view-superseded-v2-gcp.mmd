@@ -1,0 +1,17 @@
+flowchart LR
+    SRC["Source publishers"] --> CONN["Source connectors (etl, etl-public)"]
+    CONN -->|"append"| OBS[("source_observations")]
+    CONN -->|"bytes by sha256"| BRONZE[("GCS bronze")]
+    BRONZE --> SCAN["Ingest scan and contract checks"]
+    SCAN -->|"fail"| QUAR[("GCS quarantine")]
+    SCAN -->|"pass"| SILVER["silver worker: Presidio, chunking, Pandera, Parquet"]
+    SILVER --> LINEAGE["reconcile_lineage"]
+    LINEAGE --> IDX["indexer: atomic publish"]
+    IDX --> CHUNKS[("chunks and index (Cloud SQL)")]
+    CHUNKS --> RETR["retrieval (as_of)"]
+    CONN -.->|"tenant path events"| TOPICS["Kafka topics"]
+    SILVER -.-> TOPICS
+    IDX -.-> TOPICS
+    TOPICS --> BQSINK["bq-sink"]
+    BQSINK --> BQ[("BigQuery")]
+    FCAN["fca_api: PUBLIC tenant only, in-process, no Kafka, no BigQuery content"] -.-> CONN

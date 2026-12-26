@@ -1,0 +1,28 @@
+flowchart TB
+    Q(["<b>Question</b>"]) ==> G{{"Input guard passes?"}}
+    G -->|no| R1["Refusal <b>POLICY</b>"]
+    G ==>|yes| C{{"In the answer cache?"}}
+    C -->|yes| CV["Verify the stored answer again"] --> OK
+    C ==>|no| E{{"Question embedded in 350 ms?"}}
+    E ==>|yes| H["<b>Hybrid search</b><br/>vector + full text, merged with RRF,<br/>only documents this user can see,<br/>valid on the as-of date"]
+    E -->|no| FT["<b>Full text search only</b><br/>marked retrieval_degraded"]
+    H ==> RR{{"Rerank answers in 700 ms?"}}
+    FT --> RR
+    RR ==>|"yes: best 6 by gpt-6-luna score"| CG{{"Evidence strong enough?"}}
+    RR -->|"no: best 6 in RRF order"| CG
+    CG -->|no| R2["Refusal <b>NO_FIRM_DOCUMENTATION</b>"]
+    CG ==>|yes| LLM["<b>gpt-6.1-terra</b><br/>JSON: sufficient, sentences,<br/>source and quote for each claim"]
+    LLM ==> SU{{"Model says sources are sufficient?"}}
+    SU -->|no| R3["Refusal <b>INSUFFICIENT_CONTEXT</b>"]
+    SU ==>|yes| V{{"More than half of the sentences fail the checks?"}}
+    V -->|yes| R4["Refusal <b>UNVERIFIED</b>"]
+    V ==>|"no: drop only the failed sentences"| OK(["<b>Cited answer</b>"])
+
+    classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
+    classDef bad fill:#fee2e2,stroke:#b91c1c,color:#0f172a
+    class Q,OK user
+    class G,C,CV,E,H,FT,RR,CG,SU,V code
+    class LLM ai
+    class R1,R2,R3,R4 bad

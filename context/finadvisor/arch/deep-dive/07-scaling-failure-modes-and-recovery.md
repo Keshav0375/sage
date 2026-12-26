@@ -1,5 +1,5 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
-> **v3 status (AWS, ADR-040..057; D29-D39 of [decision-v3.1](../../library/research/r5/decision-v3.1.md)):** section 7.0 below is the current design; 7.1-7.6 are v2 (GCP) history kept for rationale, each with a v3 note under its heading.
+> **v3 status (AWS, ADR-040..057; D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md)):** section 7.0 below is the current design; 7.1-7.6 are v2 (GCP) history kept for rationale, each with a v3 note under its heading.
 ## 7. Scaling, failure modes and recovery
 
 ### 7.0 v3 (AWS): failure modes, scale and recovery
@@ -34,7 +34,7 @@ Scale triggers (each is a new decision, not a default):
 |---|---|
 | burst > 10 QPS or p95 miss from CPU | raise task size or `desired_count` (needs the pool budget re-checked against `db.t4g.micro` connections) |
 | chunks approach 100k | measure HNSW build memory (1 GB RAM), then bigger RDS class, LIST partitions (deferred, D12) |
-| need a second hosted provider | today one vendor (OpenAI) serves answer, degrade, rerank and embeddings; Ollama is local only, not a production fallback (D32). A second provider is a new ADR |
+| need a second hosted provider | today one vendor (OpenAI) serves answer, degrade, rerank and embeddings; a second provider is a new ADR |
 | need durable events | Kafka relay lane using the D28 outbox contract |
 | real client data | new ADR: compliance, egress, retention; out of scope here |
 | second region | cells runtime, tenant move (deferred, D27) |
@@ -49,7 +49,7 @@ Recovery: no backups (`backup_retention_period=0`) and no PITR; the environment 
 
 Principle: chat depends on Cloud SQL, Voyage, Anthropic, Model Armor and Identity Platform; it never depends on Kafka, BigQuery, Langfuse or Valkey-backed features other than Kong rate limiting. `chat-api` has no Kafka client. Deletes and ACL changes depend on Postgres, not Kafka (R4-D6, R4-D7).
 
-*v2 / superseded table: Anthropic, Claude, Sonnet and Voyage rows are history (v3.1 uses OpenAI and Ollama, 7.0).*
+*v2 / superseded table: Anthropic, Claude, Sonnet and Voyage rows are history (v3.1 uses OpenAI, 7.0).*
 
 | Failure | Detection | Behaviour | Recovery |
 |---|---|---|---|

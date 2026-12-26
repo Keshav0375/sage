@@ -1,0 +1,40 @@
+erDiagram
+    tenants ||--o{ users : "tenant_id"
+    tenants ||--o{ documents : "tenant_id"
+    documents ||--o{ document_versions : "(tenant_id, doc_id)"
+    document_versions ||--o{ chunks : "(tenant_id, version_first_id)"
+    embedding_generations ||--o{ chunks : "embed_gen"
+    users ||--o{ conversations : "(tenant_id, user_id)"
+    conversations ||--o{ messages : "(tenant_id, conversation_id)"
+    messages ||--o{ turn_events : "turn_id"
+    tenants ||--o{ answer_cache : "tenant_id"
+    tenants ||--o{ ingest_jobs : "tenant_id"
+    tenants ||--o{ outbox : "tenant_id"
+    tenants ||--o{ erasure_ledger : "tenant_id"
+    erasure_ledger ||--o| erasure_proof : "request_id"
+    documents ||--o{ quarantine_items : "(tenant_id, document_id)"
+    tenants {
+        uuid id PK
+        text slug UK
+        text kind "firm, public or eval"
+        text home_cell "use1-a"
+        bigint corpus_epoch
+        bigint acl_version
+        smallint active_embed_gen
+        boolean llm_egress_ack
+    }
+    chunks {
+        uuid tenant_id PK
+        uuid id PK
+        uuid document_id FK
+        text kind "child or parent"
+        text section_path
+        text content
+        daterange valid_range
+        tstzrange system_range
+        halfvec1024 embedding
+        tsvector tsv
+        smallint tier_required
+        text jurisdiction
+        smallint embed_gen
+    }

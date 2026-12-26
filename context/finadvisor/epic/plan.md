@@ -1,10 +1,10 @@
 # finadvisor: implementation plan (v3.1, AWS)
 
-re-planned 2026-12-20 for the pruned master (Fin-E0T16); v3.1 on 2026-12-25 (OpenAI and local Ollama, every model call through Kong, decisions D29-D39, ADR-054..057)
+re-planned 2026-12-20 for the pruned master (Fin-E0T16); v3.1 on 2026-12-25 (OpenAI only, every model call through Kong, decisions D29-D40, ADR-054..057)
 
 Binding plan for the v3 architecture. It replaces the v2 / round-4 plan (14 epics E0-E13, 315 tickets); ADR-053 retires that plan (supersedes ADR-025). The build stays paused until Keshav releases it.
 
-Sources: [decision-v3](../library/research/r5/decision-v3.md) (D1-D28, ADR-040..053), [decision-v3.1](../library/research/r5/decision-v3.1.md) (D29-D39, ADR-054..057), [architecture.md](../arch/architecture.md), the v3 deep-dives `arch/deep-dive/05`, `05-1`, `08`, `09`, `11`, `12`, `13`, `14`, and the review of the old plan [r5 synthesis](../library/research/r5/synthesis.md). Draft: `memory/workflows/wf-20261213-1421-3a8e/plan-v3-draft.md`.
+Sources: [decision-v3](../library/research/r5/decision-v3.md) (D1-D28, ADR-040..053), [decision-v3.1](../library/research/r5/decision-v3.1.md) (D29-D40, ADR-054..057), [architecture.md](../arch/architecture.md), the v3 deep-dives `arch/deep-dive/05`, `05-1`, `08`, `09`, `11`, `12`, `13`, `14`, and the review of the old plan [r5 synthesis](../library/research/r5/synthesis.md). Draft: `memory/workflows/wf-20261213-1421-3a8e/plan-v3-draft.md`.
 
 Rules: free option wins every tie (R5); nothing paid beyond the AWS free plan (us-east-1), Langfuse Hobby and prepaid OpenAI credit under the $25/month hard stop; no GCP. Out of scope: Kafka runtime, cells runtime, tenant move, multi-login, Kong Enterprise and AI-licence plugins; Anthropic, Voyage and Bedrock are removed as providers (section 8).
 
@@ -16,7 +16,7 @@ Nine epics. `E0` (carried foundation) and `E1` are done. `E2`-`E8` are built str
 |---|---|---|---|---|
 | E0 | L-FOUND | `E0-foundation` | carried v2 foundation: 12 done, CI rewrite, scanners, Langfuse wrapper | 14.3, 09.1, ADR-051, ADR-052 |
 | E1 | L-RAG | `E1-rag-core` | schema + RLS + bitemporal, roles, JWT + principal, embeddings, hybrid SQL, rerank, gate, answer cache, cell-ready keys | 05, 05-1, 12.11, 08.2, ADR-042, 048, 049 |
-| E2 | L-GATEWAY | `E2-llm-gateway` | Kong model egress `/llm/*`, `langfuse-tracer` plugin, `llm_gateway`, OpenAI embeddings and luna rerank, local Ollama route, answer workflow, retry/breaker/degrade, budget guard, cassettes, SSE mapper | 06.5, 12.2-12.4, 12.6, 12.8-12.10, ADR-054..057 |
+| E2 | L-GATEWAY | `E2-llm-gateway` | Kong model egress `/llm/*`, `langfuse-tracer` plugin, `llm_gateway`, OpenAI embeddings and luna rerank, answer workflow, retry/breaker/degrade, budget guard, cassettes, SSE mapper | 06.5, 12.2-12.4, 12.6, 12.8-12.10, ADR-054..057 |
 | E3 | L-UI | `E3-spa` | Cognito PKCE login, SSE client, cited answer, degraded/refusal UI, Playwright | 12.8, 08.2, 08.8 |
 | E4 | L-DATA | `E4-data-platform` | connectors S1-S4, ingest run-task, outbox relay, bronze/silver/quarantine, dbt-athena, erasure | 05.5-05.7, 05-1 5.15, ADR-046, 047 |
 | E5 | L-EVAL | `E5-evaluation-llmops` | replay harness, golden-gen, labelling, judge, stats, ladder, release gate, online eval, prompt mirror | 13, ADR-050 |
@@ -35,7 +35,7 @@ Phases group outcomes; the build order is the epic order (E2 to E8).
 | 0 Spikes | S-K1 (model and edge parts), S-L1, S-E1, S-A1, S-O1, S-D1, Lambda free-plan check; S-C2 done, S-V1 closed as obsolete | each result is an ADR addendum; a failed spike selects its recorded fallback | E2-T9, E2-T1, E7-T1, E7-T2, E7-T3, E4-T1, E8-T1 (done: E1-T1, E1-T12) |
 | 1 Walking skeleton (first slice) | env-up, env-down + sweep, JWT, RLS on all tables, S2 ingested, hybrid retrieval, Kong model egress `/llm/*`, `llm_gateway` v0, OpenAI embeddings and luna rerank, cited answer + source and quote verifier, SSE, Langfuse trace, Kong 3.9.5 edge, CloudFront + ALB, SPA login, 10-item eval smoke | E7-T11 smoke green on a built env, then destroyed with sweep = 0 | section 3; E2-T10, T11, T12 and the E7-T11 dependencies |
 | 2 Quality core | S3/S4/S1 ingest, rerank, gate, numeric gate, guards, injection/PII sets, golden-gen, span-verify batch, stats | >= 80 clusters; golden validator green | E1-T7, T8; E4-T3..T6, T8, T11; E5-T3..T5, T8; E6-T3..T6 |
-| 3 LLMOps loop | judge labels + calibration, ladder A0-A3, prompt mirror, online judge, alarms, budget guard, `eval-run`, release gate | release gate (13.6) passes on a built env | E5-T6, T7, T9..T13; E2-T5, T6, T7; E6-T7; E8-T2..T7; E3-T4, T5; E7-T12, T14 |
+| 3 LLMOps loop | judge labels + calibration, ladder A0-A3, prompt mirror, online judge, alarms, budget guard, `eval-run`, release gate | release gate (13.6) passes on a built env | E5-T6, T7, T9..T13; E2-T5, T6; E6-T7; E8-T2..T7; E3-T4, T5; E7-T12, T14 |
 | 4 Data platform | outbox relay, dbt/Athena gold, erasure ledger + proof + drill, `reindex-drill`, cell-ready keys + 421 | erasure probe: 0 rows, no S3 key holds the id | E4-T7, T9, T10; E7-T13; E1-T9, T10, T11 |
 | 5 Later lanes | Kafka relay (D28), agentic arm, WAF tuning, ADR-037 exploratory arms | optional; no tickets in v3 | none |
 
@@ -88,7 +88,6 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E2-T4 | Build the answer workflow and SSE mapper with the eight events | M | E2-T2, E2-T12 | yes |
 | E2-T5 | Circuit breaker, terra to luna to retrieval-only, concurrency slot | M | E2-T2, E2-T4 | yes |
 | E2-T6 | Stop paid model calls at $25 a month and export the ledger | S | E2-T3, E2-T4, E2-T11, E2-T12 | yes |
-| E2-T7 | Replace Bedrock stub: Ollama /llm/local, OLLAMA_ENABLED=false | S | E2-T2 | yes |
 | E2-T8 | Add the langfuse-tracer Kong plugin for one generation per model call | M | E2-T10, E2-T3 | yes |
 | E2-T9 | Spike S-K1: Kong 3.9.5 model egress without a licence | S | - | yes |
 | E2-T10 | Add Kong model egress routes /llm/* to the compose stack | M | E2-T9 | yes |
@@ -179,7 +178,7 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E8-T7 | readyz v3 checks: RLS, pgvector, keys, verifier, JWKS | S | E1-T3, E1-T4, E1-T5 |  |
 | E8-T8 | Structured JSON logging with redaction processor | M | - |  |
 
-**First slice:** the whole of E2, first and complete, runnable in docker compose. Build order: E2-T9, T10, T1, T2, T3, T11, T12, T8, T7, T4, T5, T6. Then epics run strictly one at a time: E3, E4, E5, E6, E7, E8.
+**First slice:** the whole of E2, first and complete, runnable in docker compose. Build order: E2-T9, T10, T1, T2, T3, T11, T12, T8, T4, T5, T6. Then epics run strictly one at a time: E3, E4, E5, E6, E7, E8.
 
 ## 4. Dependencies
 
@@ -244,4 +243,4 @@ Recomputed by script from the ticket frontmatter on 2026-12-25, with the same we
 
 Kafka runtime, cells runtime, tenant move, multi-login, Kong Enterprise and AI-licence plugins (`ai-proxy-advanced`, `ai-rate-limiting-advanced`), `ai-prompt-guard`, OpenAI Batch and Files endpoints, S3 upload connector, Model Armor, ElastiCache/Valkey, Secrets Manager, NAT, Aurora, Redshift, Dagster, RDS Proxy, LIST partitions, semantic cache, signed deletion receipts and canary drill, reconciliation job, quarantine UI, private publisher items, any real client data.
 
-Removed in v3.1: Anthropic and Voyage as providers, and the Bedrock stub and route (ADR-054..057). The cross-vendor judge stays an open question, not a task.
+Removed in v3.1: Anthropic and Voyage as providers, and the Bedrock stub and route (ADR-054..057). The cross-vendor judge stays an open question, not a task. E2-T7 (local Ollama route) removed 2026-12-25 (D40).

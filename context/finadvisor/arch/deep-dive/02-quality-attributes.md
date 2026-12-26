@@ -51,7 +51,7 @@ Citation accuracy >= 0.95, faithfulness >= 0.90, cross-tenant/tier/jurisdiction 
 | Per answered request | target <= $0.03 mean (~0.010 ESTIMATE). Gate refusal ~0.002 (rerank call); `INSUFFICIENT_CONTEXT` refusal ~0.0064; policy refusal in `guard_in` $0; answer-cache hit: query embed only | D9, D36 |
 | Budgets | 2 AWS Budgets: USD 30 (80%, 100%) and USD 22 actual (preflight line) | D24, 09 |
 
-Unit prices, $ per 1M tokens in / cached / out (D31): `gpt-6.1-terra` 1.00 / 0.05 / 5.00; `gpt-6-luna` 0.10 / 0.01 / 0.50; `gpt-6.2-sol` 2.00 / 0.10 / 10.00; `text-embedding-3-small` 0.02 (input). Ollama $0. The OpenAI Batch API (50% off) is not used in v3.1 (D33).
+Unit prices, $ per 1M tokens in / cached / out (D31): `gpt-6.1-terra` 1.00 / 0.05 / 5.00; `gpt-6-luna` 0.10 / 0.01 / 0.50; `gpt-6.2-sol` 2.00 / 0.10 / 10.00; `text-embedding-3-small` 0.02 (input). The OpenAI Batch API (50% off) is not used in v3.1 (D33).
 
 ### 2.6 Other attributes
 
@@ -77,7 +77,7 @@ Reconciliation job and quarantine UI are out of v3 (decision-v3 section 2: ADR-0
 | Set | Size | Notes |
 |---|---|---|
 | Golden set | 400 items in >= 80 clusters, <= 5 items per cluster; 150 human-verified spans; 150 judge labels; ~10-11 h human labelling | the frame wins over ADR-037's ~250; ADR-037's 40-cluster floor (200 items) is superseded |
-| Confirmatory arms | A0 dense, A1 +hybrid/RRF, A2 = A1 + luna rerank, A3 = A2 + contextual prefix by luna; Holm m=3 | primary metric deterministic evidence-span recall@10; exploratory: rerank off / 15 / 30, Ollama as answer model, `AGENTIC_FOLLOWUP`, and the ADR-037 arms that do not need Voyage (the Voyage arms are removed) |
+| Confirmatory arms | A0 dense, A1 +hybrid/RRF, A2 = A1 + luna rerank, A3 = A2 + contextual prefix by luna; Holm m=3 | primary metric deterministic evidence-span recall@10; exploratory: rerank off / 15 / 30, `AGENTIC_FOLLOWUP`, and the ADR-037 arms that do not need Voyage (the Voyage arms are removed) |
 | Judge audit | cross-vendor on public + synthetic items; informational on ~50 items. The vendor of the cross-vendor audit is open ([10](10-open-questions.md)). | R3 |
 | PR smoke | 40 fixtures, 0 live calls, <= 5 min | D17 |
 | PII and injection sets | guard sets per release in [13.5](13-evaluation-and-llmops.md#135-offline-and-online-evaluation); set sizes TBD (not in decision-v3) | injection ASR and PII sets measured by the harness (12.7) |

@@ -1,0 +1,7 @@
+flowchart LR
+  PR["PR CI (hosted runner)"] --> M["merge to main"]
+  M --> UP["env-up (dispatch)"]
+  UP --> EV["evals job"] --> RP["report"]
+  RP --> DN["env-down"] --> SW["sweep"]
+  TTL["TTL reaper (cron + Lambda)"] --> DN
+  UP -. "failure" .-> DN

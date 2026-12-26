@@ -1,23 +1,23 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 12. AI system (v3, AWS)
 
-Records D1-D9 of `library/research/r5/decision-v3.md` as amended by D29-D39 of [decision-v3.1](../../library/research/r5/decision-v3.1.md), and ADR-043, ADR-044, ADR-045, ADR-048, ADR-054 to ADR-057 (text in [decision-logs](../decision-logs.md)). Numbers are budgets from the design frame and proposal B section 3; "ESTIMATE" = arithmetic on cited rates, "to measure" = no figure in the inputs. Related: [data and indexing](05-data-model-and-storage.md), [interfaces](06-interfaces-and-contracts.md), [evaluation](13-evaluation-and-llmops.md), [observability](09-observability.md), [security](08-security-and-privacy.md).
+Records D1-D9 of `library/research/r5/decision-v3.md` as amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md), and ADR-043, ADR-044, ADR-045, ADR-048, ADR-054 to ADR-057 (text in [decision-logs](../decision-logs.md)). Numbers are budgets from the design frame and proposal B section 3; "ESTIMATE" = arithmetic on cited rates, "to measure" = no figure in the inputs. Related: [data and indexing](05-data-model-and-storage.md), [interfaces](06-interfaces-and-contracts.md), [evaluation](13-evaluation-and-llmops.md), [observability](09-observability.md), [security](08-security-and-privacy.md).
 
 ### 12.1 Components and interfaces
 
-Every model call (chat, rerank, embeddings, evals, ingest) goes from the api, the worker (sampled online judge only) or a job through Kong to the provider; no code calls a provider directly (D29, ADR-054; ruling R4 is reversed). Providers: OpenAI, and Ollama for local use (D30, D32). Compose: api -> `kong` service -> OpenAI or Ollama at `host.docker.internal:11434`. In AWS: api -> Kong on localhost (`/llm/<route>`) -> OpenAI. Routes and the tracer plugin: [6.5](06-interfaces-and-contracts.md).
+Every model call (chat, rerank, embeddings, evals, ingest) goes from the api, the worker (sampled online judge only) or a job through Kong to the provider; no code calls a provider directly (D29, ADR-054; ruling R4 is reversed). Provider: OpenAI only (D30, D40). Compose: api -> `kong` service -> OpenAI. In AWS: api -> Kong on localhost (`/llm/<route>`) -> OpenAI. Routes and the tracer plugin: [6.5](06-interfaces-and-contracts.md).
 
 | Component | Where | Interface (contract a planner builds to) |
 |---|---|---|
 | `chat_pipeline` | `api` container, async functions | `answer(principal, question, idempotency_key) -> AsyncIterator[SseEvent]`; one function per stage, each with its own timeout (12.2) |
 | `guard_in` / `guard_out` | in-app (12.7) | `check_input(text) -> GuardResult`, `verify_sentence(sentence, citations, retrieved) -> VerifyResult` |
 | `Retriever` | `api`, SQL in [05-1](05-1-rls-indexes-versioning-and-deletion.md) | `retrieve(principal, query, as_of) -> RetrievalResult` (passages: list[Passage], degraded); `Passage`: chunk_id, doc_version, section_path, text, rrf, rerank_score, parent_id, retrieval_degraded |
-| `llm_gateway` | `api`, `worker` and run-tasks, in-process | `LLMGateway.stream(GatewayRequest) -> AsyncIterator[GatewayEvent]`; one OpenAI-compatible adapter through Kong (OpenAI and Ollama); picks the Kong route from the role (answer, degrade, aux, offline, local, embeddings); owns retry, breaker, degrade, concurrency, the $25 stop and the `llm_ledger` write from `usage`, embed and rerank calls included |
+| `llm_gateway` | `api`, `worker` and run-tasks, in-process | `LLMGateway.stream(GatewayRequest) -> AsyncIterator[GatewayEvent]`; one OpenAI-compatible adapter through Kong; picks the Kong route from the role (answer, degrade, aux, offline, embeddings); owns retry, breaker, degrade, concurrency, the $25 stop and the `llm_ledger` write from `usage`, embed and rerank calls included |
 | `answer_cache` | Postgres table | `get(session, key) -> CachedAnswer \| None`, `put(session, key, answer, citations, source_document_ids, status, *, ttl_s)` (writes only when status is `complete`); hit re-verifies (12.6) |
 | Embed and rerank clients | `api`, ingest and eval tasks | `embed(texts)` through `/llm/embeddings` (no `input_type`: documents and queries are embedded the same way, D35); `rerank(query, docs)` through `/llm/aux`; both send through the `llm_gateway` transport, so `llm_gateway` writes their spend to `llm_ledger` (D34) |
 
 Frozen gateway fields (D26, fields changed by D31-D37; every field not named there is ASSUMPTION):
-- `GatewayRequest`: `request_id`, `tenant_id`, `role` (answer, degrade, aux, offline, local, embeddings; picks the route), `model`, `system` (STATIC_POLICY, first), `messages` (history), `passages` (up to 6; label `S1`..`S6` mapped to `chunk_id@doc_version`; replaces `search_results`), `question`, `as_of`, `max_completion_tokens` (1200), `response_schema`, `stream=true`, `prompt_version`. ASSUMPTION: `request_id`, `tenant_id`, `prompt_version` are carried for the ledger and traces.
+- `GatewayRequest`: `request_id`, `tenant_id`, `role` (answer, degrade, aux, offline, embeddings; picks the route), `model`, `system` (STATIC_POLICY, first), `messages` (history), `passages` (up to 6; label `S1`..`S6` mapped to `chunk_id@doc_version`; replaces `search_results`), `question`, `as_of`, `max_completion_tokens` (1200), `response_schema`, `stream=true`, `prompt_version`. ASSUMPTION: `request_id`, `tenant_id`, `prompt_version` are carried for the ledger and traces.
 - `GatewayEvent` (union): `delta`, `citation` (source label resolved to `chunk_id@doc_version`, `quote`), `refusal` (reason), `degraded` (reason), `usage` (tokens in, cached in, out; ASSUMPTION, feeds `llm_ledger`), `error` (code), `done` (stop reason). ASSUMPTION: `usage` is a separate event so the ledger append needs no text.
 - To Kong the gateway sends `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash` and `traceparent`; `langfuse-tracer` removes them before the call goes upstream, so OpenAI never gets them. Kong strips `X-FA-*` from inbound edge (`/v1/*`) traffic, so a browser cannot forge them.
 
@@ -67,11 +67,9 @@ All model ids come from config (12.10). Each Kong route has one model: `ai-proxy
 | aux | `gpt-6-luna`, `none` | `/llm/aux` | rerank; history summary (async, after turn); contextual prefix (ingest); sampled online judge only if it clears 0.8 / 0.8 ([13.3](13-evaluation-and-llmops.md#133-judge-gate-r2)), else terra | rerank: RRF order; others: skip the step | same as degrade |
 | offline | `gpt-6.2-sol`, effort `low` (no `none`) | `/llm/offline` (local and the GitHub runner only, never inside AWS) | golden-set generation, judge calibration | none; never on the request path | 2.00 / 0.10 / 10.00 |
 | embeddings | `text-embedding-3-small`, `dimensions=1024` | `/llm/embeddings` | stage 5 and ingest | FTS-only | 0.02 |
-| local | Ollama, tag from `OLLAMA_MODEL` (example `qwen3:8b`) | `/llm/local` (only when `OLLAMA_ENABLED=true`) | local development and an exploratory eval arm | none; not a production fallback | 0 |
 
 - Why terra for answers and not sol: the models page lists effort `none` for terra and luna, sol starts at `low`; `none` avoids reasoning tokens before the first visible token. Terra latency is UNCONFIRMED. Sources: https://platform.openai.com/docs/pricing , https://platform.openai.com/docs/models , https://platform.openai.com/docs/models/gpt-6.1-terra , https://platform.openai.com/docs/models/gpt-6-luna .
 - Embeddings: max input 8,192 tokens; a model change is a new embedding generation ([05-1](05-1-rls-indexes-versioning-and-deletion.md) section 5.14) and vectors of two models never mix. German and French quality on our corpus is unmeasured (https://platform.openai.com/docs/models/text-embedding-3-small , https://platform.openai.com/docs/guides/embeddings ).
-- Ollama: OpenAI-compatible `/v1/chat/completions`, on the developer's Mac. `OLLAMA_ENABLED=false` in AWS: the 1 vCPU / 2 GB task cannot host a useful model and the free plan has no GPU path (https://docs.ollama.com/api/openai-compatibility ).
 - The OpenAI free tier does not include terra or luna, so a prepaid balance is needed.
 - Anthropic, Voyage and the Bedrock stub are removed (D30). Offline work runs at the standard rate: OpenAI Batch is not used in v3.1.
 - Golden-gen: sol generates, terra answers closed-book x3, luna is the entailment filter. Judge: sol for calibration; it differs from the answer model where possible.
@@ -82,7 +80,7 @@ All model ids come from config (12.10). Each Kong route has one model: `ai-proxy
 <a id="124-answer-call-citations-and-structured-output-d3-adr-044"></a>
 ### 12.4 Answer call, citations and structured output (D3, D37, ADR-044, ADR-057)
 
-Answer call: model `gpt-6.1-terra`, streamed, no tools, `max_completion_tokens=1200` (quotes are output tokens), prompt asks <= 180 words of answer text (D3, deviation 12). The model returns JSON that matches a strict schema; native citations are replaced by quotes that our verifiers check. The same contract serves terra, luna and Ollama (Ollama schema adherence UNCONFIRMED). Request (`name`, and the `required` / `additionalProperties` form of strict mode, are ASSUMPTION; confirm in S-L1):
+Answer call: model `gpt-6.1-terra`, streamed, no tools, `max_completion_tokens=1200` (quotes are output tokens), prompt asks <= 180 words of answer text (D3, deviation 12). The model returns JSON that matches a strict schema; native citations are replaced by quotes that our verifiers check. The same contract serves terra and luna. Request (`name`, and the `required` / `additionalProperties` form of strict mode, are ASSUMPTION; confirm in S-L1):
 
 ```json
 {
@@ -185,14 +183,14 @@ These are the target. The merged E1 code still has the old keys ([10](10-open-qu
 
 **api container**
 - Kong: `KONG_LLM_BASE_URL=http://localhost:8000/llm` (compose: `http://kong:8000/llm`; port ASSUMPTION = the Kong proxy port), `KONG_LLM_API_KEY` (secret, the Kong consumer key).
-- Models: `ANSWER_MODEL=gpt-6.1-terra`, `DEGRADE_MODEL=gpt-6-luna`, `AUX_MODEL=gpt-6-luna`, `OFFLINE_MODEL=gpt-6.2-sol`, `LLM_REASONING_EFFORT=none` (answer, degrade, aux), `OFFLINE_REASONING_EFFORT=low`, `ANSWER_MAX_COMPLETION_TOKENS=1200` (replaces `ANSWER_MAX_TOKENS=600`), `OLLAMA_ENABLED=false`, `OLLAMA_MODEL` (unset; example `qwen3:8b`).
+- Models: `ANSWER_MODEL=gpt-6.1-terra`, `DEGRADE_MODEL=gpt-6-luna`, `AUX_MODEL=gpt-6-luna`, `OFFLINE_MODEL=gpt-6.2-sol`, `LLM_REASONING_EFFORT=none` (answer, degrade, aux), `OFFLINE_REASONING_EFFORT=low`, `ANSWER_MAX_COMPLETION_TOKENS=1200` (replaces `ANSWER_MAX_TOKENS=600`).
 - Embed and rerank: `EMBED_MODEL=text-embedding-3-small`, `EMBED_DIM=1024`, `EMBED_MAX_ATTEMPTS=3`, `EMBED_BACKOFF_MS=100`, `EMBED_BATCH_SIZE=64`, `EMBED_QUERY_TIMEOUT_MS=350`, `EMBED_DOCUMENT_TIMEOUT_S=30`, `RERANK_MODEL=gpt-6-luna` (must equal `AUX_MODEL`, boot check: one route serves one model; its own key because the gate check compares it), `RERANK_TOP_N=6`, `RERANK_TIMEOUT_MS=700`.
 - Unchanged: `ANSWER_CACHE_TTL_S=86400`, `AGENTIC_FOLLOWUP=false`, `WAF_ENABLED=true`, `LLM_MONTHLY_HARD_STOP_USD=25`, `LLM_MAX_INFLIGHT=8`, `LLM_QUEUE_WAIT_MS=2000`, `BREAKER_FAILS=5`, `BREAKER_WINDOW_S=30`, `SSE_PING_S=15`, `RRF_K=60`, `HNSW_EF_SEARCH=40`, `RETRIEVAL_TIMEOUT_MS=400` (SQL), `RETRIEVAL_LEG_LIMIT=30`, `RETRIEVAL_CANDIDATE_LIMIT=30`, `PERSIST_BUCKET` (unset), `S3_TIMEOUT_S=5`, `S3_MAX_ATTEMPTS=2`, `HOME_CELL=use1-a`, `GATE_SCORE_MIN` and `GATE_GAP_MIN` (fitted on the golden set, 12.11; unset keeps the committed file).
 - Removed: `VOYAGE_API_KEY`, `VOYAGE_BASE_URL`, `VOYAGE_MAX_ATTEMPTS`, `VOYAGE_BACKOFF_MS` (replaced by `EMBED_*`), `BEDROCK_ENABLED`, the Anthropic key.
 
 **worker container** (sampled online judge only, [13.5](13-evaluation-and-llmops.md#135-offline-and-online-evaluation)): `KONG_LLM_BASE_URL`, `KONG_LLM_API_KEY` (same values as the api's), never a provider key.
 
-**kong container**: `OPENAI_API_KEY` (secret), `KONG_LLM_API_KEY` (secret, same value as the api's), `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `KONG_PLUGINS=bundled,langfuse-tracer`, `KONG_OFFLINE_ROUTE_ENABLED=false` (`true` only locally and in the GitHub runner's Kong), `OLLAMA_ENABLED=false`, `OLLAMA_MODEL`, `OLLAMA_UPSTREAM_URL=http://host.docker.internal:11434/v1/chat/completions`.
+**kong container**: `OPENAI_API_KEY` (secret), `KONG_LLM_API_KEY` (secret, same value as the api's), `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `KONG_PLUGINS=bundled,langfuse-tracer`, `KONG_OFFLINE_ROUTE_ENABLED=false` (`true` only locally and in the GitHub runner's Kong).
 
 The api and the worker hold no provider key. `/readyz` checks: DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded. It has no provider key check and makes no live model call.
 
@@ -236,6 +234,6 @@ As built (E1): reason `LOW_CONFIDENCE` maps to `refusal NO_FIRM_DOCUMENTATION` i
 
 - S-L1 (was S-C1): terra and luna TTFT and token rate, strict-schema streaming, quote accuracy, cached-prefix behaviour, rate tier, all through Kong.
 - S-E1 (replaces S-V1, closed as obsolete): `text-embedding-3-small` query latency; luna rerank latency and score stability.
-- S-K1 (grown): on Kong 3.9.5 without a licence, `ai-proxy` chat SSE not buffered; pass-through of `response_format`, `reasoning_effort`, `stream_options`, `store`; body size; `preserve` for embeddings; Ollama through `upstream_url`; custom plugin loading and trace export.
-- Also open: Ollama schema adherence and judge quality; German and French embedding quality; OpenAI retention terms; `rate-limiting` value on `/llm/*` (TBD); full answer p95; CloudFront SSE and read timeout; handling of malformed answer JSON (TBD).
+- S-K1 (grown): on Kong 3.9.5 without a licence, `ai-proxy` chat SSE not buffered; pass-through of `response_format`, `reasoning_effort`, `stream_options`, `store`; body size; `preserve` for embeddings; custom plugin loading and trace export.
+- Also open: German and French embedding quality; OpenAI retention terms; `rate-limiting` value on `/llm/*` (TBD); full answer p95; CloudFront SSE and read timeout; handling of malformed answer JSON (TBD).
 - The vendor of the cross-vendor audit is open ([10](10-open-questions.md)). The audit stays informational.

@@ -1,0 +1,50 @@
+flowchart LR
+    ALB["<b>ALB</b><br/>user traffic"]
+    CALL["<b>api, worker, jobs</b><br/>llm_gateway picks the route by role"]
+    subgraph KONG["Kong 3.9.5: open source, no database, config in kong.yml"]
+        direction TB
+        subgraph V1["User routes /v1"]
+            P1["rate-limiting<br/>request-size-limiting<br/>correlation-id<br/>request-transformer"]
+        end
+        subgraph LLM["Model routes /llm: never open to the internet"]
+            direction LR
+            P2["<b>Built-in plugins</b><br/>key-auth<br/>ip-restriction<br/>rate-limiting<br/>ai-proxy"]
+            P3["<b>Our plugin</b><br/>langfuse-tracer"]
+            R1["/llm/answer"]
+            R2["/llm/degrade"]
+            R3["/llm/aux"]
+            R4["/llm/embeddings"]
+            R5["/llm/offline<br/>(not in AWS)"]
+            P2 --- P3
+            P3 --> R1 & R2 & R3 & R4 & R5
+        end
+    end
+    API["<b>api</b>"]
+    subgraph OAI["OpenAI"]
+        direction TB
+        M1["<b>gpt-6.1-terra</b><br/>answers"]
+        M2["<b>gpt-6-luna</b><br/>fallback, rerank, summaries"]
+        M3["<b>text-embedding-3-small</b><br/>1024 dimensions"]
+        M4["<b>gpt-6.2-sol</b><br/>golden set, judge calibration"]
+    end
+    LF["<b>Langfuse</b>"]
+
+    ALB ==> P1 ==> API
+    CALL ==> P2
+    R1 ==> M1
+    R2 --> M2
+    R3 --> M2
+    R4 --> M3
+    R5 --> M4
+    P3 -.->|"model, tokens, cost, time;<br/>never the text"| LF
+
+    classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
+    classDef kong fill:#ffedd5,stroke:#c2410c,color:#0f172a
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
+    classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
+    class ALB user
+    class CALL,API code
+    class P1,P2,P3,R1,R2,R3,R4,R5 kong
+    class M1,M2,M3,M4 ai
+    class LF ops

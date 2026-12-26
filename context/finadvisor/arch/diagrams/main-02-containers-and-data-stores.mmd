@@ -1,0 +1,62 @@
+flowchart LR
+    SPA["<b>Browser SPA</b><br/>React"]
+    COG["<b>Cognito</b><br/>login"]
+    CF["<b>CloudFront + WAF</b>"]
+    S3SPA[("<b>S3</b><br/>SPA files")]
+    ALB["<b>ALB</b>"]
+
+    subgraph TASK["ECS service app: one Fargate task, 1 vCPU / 2 GB"]
+        direction TB
+        KONG["<b>kong</b> 3.9.5, no database<br/>/v1 user routes and /llm model routes"]
+        API["<b>api</b> (FastAPI)<br/>chat pipeline, llm_gateway"]
+        WORKER["<b>worker</b><br/>outbox relay, sampled online judge"]
+    end
+
+    subgraph JOB["ecs run-task: ingest, eval-probe"]
+        direction TB
+        RUN["<b>job</b><br/>same image as the api"]
+        KSC["<b>kong sidecar</b><br/>/llm routes"]
+    end
+
+    PG[("<b>RDS Postgres 17 + pgvector</b><br/>row-level security on every table")]
+    LAKE[("<b>S3</b><br/>bronze, silver, quarantine")]
+    ATH["<b>Athena + dbt</b><br/>gold tables"]
+    OAI["<b>OpenAI</b>"]
+    LF["<b>Langfuse</b>"]
+    OBS["<b>X-Ray, CloudWatch</b>"]
+
+    SPA -.->|login| COG
+    SPA ==> CF
+    CF --> S3SPA
+    CF ==> ALB ==> KONG
+    KONG ==>|"/v1"| API
+    API ==>|"/llm"| KONG
+    WORKER -->|"/llm, judge only"| KONG
+    KONG ==> OAI
+    KONG -.->|model call traces| LF
+    API -.->|"check login keys"| COG
+    API ==> PG
+    WORKER --> PG
+    WORKER -->|events| LAKE
+    WORKER -.->|judge scores| LF
+    API -.->|pipeline traces, scores| LF
+    API -.-> OBS
+    RUN --> PG
+    RUN --> LAKE
+    RUN -->|"/llm"| KSC
+    KSC --> OAI
+    KSC -.-> LF
+    LAKE --> ATH
+
+    classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
+    classDef kong fill:#ffedd5,stroke:#c2410c,color:#0f172a
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
+    classDef data fill:#fef9c3,stroke:#a16207,color:#0f172a
+    classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
+    class SPA,CF,ALB,COG user
+    class API,WORKER,RUN code
+    class KONG,KSC kong
+    class OAI ai
+    class PG,LAKE,S3SPA,ATH data
+    class LF,OBS ops

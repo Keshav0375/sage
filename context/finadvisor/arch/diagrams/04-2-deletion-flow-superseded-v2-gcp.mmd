@@ -1,0 +1,18 @@
+flowchart TB
+    REQ["Request: admin API, operator command, source withdrawal (erase class), source_purges pull (each tenant's erasure-worker)"] --> QUEUE[("deletion_requests (Postgres queue)")]
+    QUEUE -->|"poll, FOR UPDATE SKIP LOCKED"| EW["erasure-worker"]
+    EW -->|"advisory lock, then tombstone first"| LEDGER[("erasure_ledger (tenant_id, doc_key, sha256)")]
+    EW --> PG["Postgres: cache, chunks, versions, subject rows, VACUUM"]
+    EW --> OBJ["GCS: bronze, silver, quarantine"]
+    EW --> BQD["BigQuery: batched DML, refs older than 30 min"]
+    EW --> LFD["Langfuse: batch delete by trace id"]
+    EW --> KW["Kafka: no delete, wait out 7 d retention + segment.ms"]
+    PG --> STEPS[("erasure_steps and receipt phase 1")]
+    OBJ --> STEPS
+    BQD --> STEPS
+    LFD --> STEPS
+    KW --> STEPS
+    STEPS --> RESWEEP["End-of-window re-sweeps per store (erasure-verify)"]
+    RESWEEP --> RCPT2[("receipt phase 2, signed")]
+    SINKS["Sink write guards: uncached ledger read"] -.-> LEDGER
+    RESTORE["Restore: erasure-replay before traffic"] -.-> LEDGER

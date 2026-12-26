@@ -1,0 +1,22 @@
+flowchart TB
+    IN(["<b>Answer call</b>"]) ==> B{{"Spend this month below $25?"}}
+    B -->|no| RO
+    B ==>|yes| SL{{"Free slot in 2 s? (8 at a time)"}}
+    SL -->|no| BUSY["Error <b>BUSY</b><br/>try again later"]
+    SL ==>|yes| BR{{"Circuit breaker closed?"}}
+    BR ==>|yes| T["<b>gpt-6.1-terra</b><br/>/llm/answer"]
+    T ==>|works| ANS(["<b>Cited answer</b>"])
+    T -->|"429 or 5xx before the first token:<br/>one retry, then"| L
+    T -->|"stops after the first token"| INT["Error <b>UPSTREAM_INTERRUPTED</b><br/>no automatic retry"]
+    BR -->|"no: 5 failures in 30 s,<br/>open for 30 s"| L["<b>gpt-6-luna</b><br/>/llm/degrade"]
+    L -->|works| AD(["<b>Cited answer</b><br/>marked degraded"])
+    L -->|fails| RO["<b>Retrieval only</b><br/>show the source passages,<br/>no model text, $0"]
+
+    classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
+    classDef bad fill:#fee2e2,stroke:#b91c1c,color:#0f172a
+    class IN,ANS,AD user
+    class B,SL,BR,RO code
+    class T,L ai
+    class BUSY,INT bad

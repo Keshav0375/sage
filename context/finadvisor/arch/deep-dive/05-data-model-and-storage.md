@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 5. Data model and storage (v3, AWS)
 
-Rewrite of the v2 (GCP) data model for ADR-040, 046, 047, 048, 049 (decisions D10-D14, D19, D27, D28), amended by D29-D39 of [decision-v3.1](../../library/research/r5/decision-v3.1.md) (ADR-054 to ADR-057). v2 text is in git history and in `decision-logs.md`; GCP services appear here only as superseded history. Policies, vector index, versioning and erasure are in [05-1](05-1-rls-indexes-versioning-and-deletion.md). Related: [AI system](12-ai-system.md), [evaluation](13-evaluation-and-llmops.md), [observability](09-observability.md).
+Rewrite of the v2 (GCP) data model for ADR-040, 046, 047, 048, 049 (decisions D10-D14, D19, D27, D28), amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md) (ADR-054 to ADR-057). v2 text is in git history and in `decision-logs.md`; GCP services appear here only as superseded history. Policies, vector index, versioning and erasure are in [05-1](05-1-rls-indexes-versioning-and-deletion.md). Related: [AI system](12-ai-system.md), [evaluation](13-evaluation-and-llmops.md), [observability](09-observability.md).
 
 ### 5.1 Stores
 
@@ -18,48 +18,9 @@ No ElastiCache/Valkey, no DynamoDB, no Redshift, no Aurora (express only on the 
 
 ### 5.2 Entity-relationship diagram
 
-```mermaid
-erDiagram
-    tenants ||--o{ users : "tenant_id"
-    tenants ||--o{ documents : "tenant_id"
-    documents ||--o{ document_versions : "(tenant_id, doc_id)"
-    document_versions ||--o{ chunks : "(tenant_id, version_first_id)"
-    embedding_generations ||--o{ chunks : "embed_gen"
-    users ||--o{ conversations : "(tenant_id, user_id)"
-    conversations ||--o{ messages : "(tenant_id, conversation_id)"
-    messages ||--o{ turn_events : "turn_id"
-    tenants ||--o{ answer_cache : "tenant_id"
-    tenants ||--o{ ingest_jobs : "tenant_id"
-    tenants ||--o{ outbox : "tenant_id"
-    tenants ||--o{ erasure_ledger : "tenant_id"
-    erasure_ledger ||--o| erasure_proof : "request_id"
-    documents ||--o{ quarantine_items : "(tenant_id, document_id)"
-    tenants {
-        uuid id PK
-        text slug UK
-        text kind "firm, public or eval"
-        text home_cell "use1-a"
-        bigint corpus_epoch
-        bigint acl_version
-        smallint active_embed_gen
-        boolean llm_egress_ack
-    }
-    chunks {
-        uuid tenant_id PK
-        uuid id PK
-        uuid document_id FK
-        text kind "child or parent"
-        text section_path
-        text content
-        daterange valid_range
-        tstzrange system_range
-        halfvec1024 embedding
-        tsvector tsv
-        smallint tier_required
-        text jurisdiction
-        smallint embed_gen
-    }
-```
+![5.2 Entity-relationship diagram](../diagrams/05-52-entityrelationship-diagram.png)
+
+[Diagram source](../diagrams/05-52-entityrelationship-diagram.mmd)
 
 ### 5.3 Tables
 

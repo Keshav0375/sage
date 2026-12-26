@@ -1,209 +1,106 @@
-# finadvisor: architecture diagram
+# finadvisor: architecture diagrams
 
 > Part of [architecture](architecture.md) · deep-dive index: [deep-dive/README.md](deep-dive/README.md)
 
-FinAdvisor v3 on AWS (D1-D39, ADR-040 to ADR-057; [decision-v3.1](../library/research/r5/decision-v3.1.md)). Every node ends with the deep-dive file number that holds its detail. Six diagrams: context, containers, chat flow, ingest flow, deployment, delivery workflows. The v2 GCP diagrams are superseded (history in git).
+FinAdvisor on AWS, v3.1 (D1-D40, ADR-040 to ADR-057; [decision-v3.1](../library/research/r5/decision-v3.1.md)). Start with diagram 1: it shows the full path from the user to the response. Each later diagram opens one part of it.
 
-## 1. System context
+| # | Diagram | It answers | Detail |
+|---|---|---|---|
+| 1 | [Big picture](#1-big-picture-from-the-user-to-the-response) | How does a question become an answer? | [12](deep-dive/12-ai-system.md) |
+| 2 | [Containers and data stores](#2-containers-and-data-stores) | What runs, and what does it talk to? | [04](deep-dive/04-components-and-responsibilities.md) |
+| 3 | [Chat request, step by step](#3-chat-request-step-by-step) | In what order do the calls happen? | [04-1](deep-dive/04-1-key-flows.md) |
+| 4 | [Document pipeline](#4-document-pipeline-from-the-source-to-the-index) | How does a document get into the index? | [05](deep-dive/05-data-model-and-storage.md) |
+| 5 | [AWS deployment](#5-aws-deployment) | Where does each part run? | [14](deep-dive/14-delivery-workflows.md) |
+| 6 | [Retrieval and answer decisions](#6-retrieval-and-answer-decisions) | When does the user get an answer, and when a refusal? | [12](deep-dive/12-ai-system.md) |
+| 7 | [Inside Kong](#7-inside-kong) | Which routes, plugins and models exist? | [06](deep-dive/06-interfaces-and-contracts.md) |
+| 8 | [When OpenAI fails or the budget ends](#8-when-openai-fails-or-the-budget-ends) | What does the user get then? | [12](deep-dive/12-ai-system.md) |
+| 9 | [Traces, metrics and cost](#9-traces-metrics-and-cost) | Where do I see what happened? | [09](deep-dive/09-observability.md) |
+| 10 | [Delivery workflows](#10-delivery-workflows) | How is it built, tested and destroyed? | [14](deep-dive/14-delivery-workflows.md) |
 
-```mermaid
-flowchart LR
-    ADV["Advisor and tenant admin<br/>(browser SPA)<br/>01"]
-    SYS["FinAdvisor (AWS us-east-1, one cell use1-a)<br/>04"]
-    OAI["OpenAI API<br/>(chat, embeddings)<br/>03"]
-    OLL["Ollama<br/>(local development only)<br/>12"]
-    LF["Langfuse Hobby<br/>09"]
-    SRC["Public sources<br/>(eCFR, SEC, EUR-Lex, legislation.gov.uk)<br/>03"]
-    GH["GitHub Actions<br/>(dispatch workflows)<br/>14"]
-    COG0["Amazon Cognito<br/>(login, JWKS)<br/>08"]
-    ADV -->|HTTPS SSE + REST| SYS
-    SYS -->|"HTTPS, only via Kong"| OAI
-    SYS -.->|"local only, via Kong"| OLL
-    ADV -.->|PKCE login| COG0
-    SYS -.->|JWKS verify| COG0
-    SYS -->|HTTPS traces and scores| LF
-    SYS -->|HTTPS read-only| SRC
-    GH -->|OIDC, terraform, run-task| SYS
-```
+Colours: blue = user and edge, green = our code, orange = Kong, purple = OpenAI, yellow = data, grey = operations, red = refusal or failure. A thick arrow is the main path. A dotted arrow is a side path.
+
+## 1. Big picture: from the user to the response
+
+![FinAdvisor big picture: user, edge, api steps 1 to 8, Postgres, Kong, OpenAI, Langfuse and the document pipeline](diagrams/big-picture.svg)
+
+How to read it:
+1. The question goes through CloudFront, the ALB and Kong to the api.
+2. The api does steps 1 to 8 in order. There is no agent loop. If the answer is in the cache, the api goes from step 3 to step 8.
+3. Each model call goes through Kong. Our code never calls OpenAI directly, and only Kong has the OpenAI key.
+4. The user gets a sentence only after step 8 verifies it. If the evidence is weak, the user gets a refusal, not a guess. The picture shows only the refusal of step 6. Steps 2, 7 and 8 can also refuse ([diagram 6](#6-retrieval-and-answer-decisions)).
+5. Kong appears two times on the question path because it does two jobs. In AWS it is one container. The document pipeline runs its own Kong next to the job.
+6. The document pipeline fills Postgres before the questions come. The api only reads that index.
+
+To change a diagram, edit its source file (this picture: [big-picture.py](diagrams/big-picture.py), the others: the `.mmd` file below each image). Then run [render.py](diagrams/render.py).
 
 ## 2. Containers and data stores
 
-```mermaid
-flowchart TB
-    ADV["Browser SPA (React)<br/>11"]
-    subgraph edge["Edge"]
-        CF["CloudFront + WAF flag<br/>04"]
-        SPA[("S3 SPA bucket (OAC)<br/>04")]
-        ALB["ALB (prefix list + secret header)<br/>04"]
-    end
-    COG["Cognito one pool<br/>08"]
-    subgraph task["ECS service app: one Fargate ARM task (1 vCPU / 2 GB)"]
-        KONG["kong 3.9.5 DB-less<br/>(edge and /llm routes, langfuse-tracer)<br/>04"]
-        API["api (FastAPI): auth, principal, guards, retrieval, llm_gateway<br/>12"]
-        WORKER["worker (outbox relay, online judge)<br/>04-1"]
-    end
-    subgraph rt["ecs run-task (ingest, eval-probe)"]
-        RUNTASK["job: api image<br/>(migrate and drills run without a sidecar)<br/>14"]
-        KSC["kong sidecar<br/>04"]
-    end
-    OAI["OpenAI API<br/>03"]
-    OLL["Ollama (docker compose only)<br/>12"]
-    LF["Langfuse Hobby<br/>09"]
-    subgraph vpc["VPC private subnets"]
-        PG[("RDS PG17 + pgvector 0.8.1 (RLS FORCE)<br/>chunks, answer_cache, outbox, ledgers<br/>05")]
-    end
-    subgraph s3["S3"]
-        BRZ[("bronze / silver / quarantine<br/>05")]
-        BOOT[("bootstrap bucket: state, evals, spend ledger, caches<br/>14")]
-    end
-    ATH["Athena + Glue + dbt-athena (gold)<br/>05"]
-    SSM["SSM SecureString<br/>08"]
-    OBS["X-Ray, CloudWatch<br/>09"]
-    ADV --> CF
-    CF -->|static| SPA
-    CF -->|HTTP| ALB
-    ALB -->|HTTP| KONG
-    KONG -->|localhost| API
-    ADV -.->|PKCE login| COG
-    API -.->|JWKS verify| COG
-    API -->|asyncpg| PG
-    WORKER -->|SKIP LOCKED| PG
-    WORKER -->|"HTTP localhost /llm, online judge"| KONG
-    RUNTASK --> BRZ
-    RUNTASK --> PG
-    WORKER --> BRZ
-    BRZ --> ATH
-    API -.-> SSM
-    API -->|"OTLP SigV4"| OBS
-    API -->|"SDK spans, scores"| LF
-    API -->|"HTTP localhost /llm, key-auth"| KONG
-    KONG -->|"HTTPS"| OAI
-    KONG -.->|"HTTP, local only"| OLL
-    KONG -->|"OTLP HTTP/JSON"| LF
-    RUNTASK -->|"HTTP localhost /llm"| KSC
-    KSC -->|"HTTPS"| OAI
-    KSC -->|"OTLP HTTP/JSON"| LF
-```
+![2. Containers and data stores](diagrams/main-02-containers-and-data-stores.png)
 
-## 3. Key flow: chat request (retrieve-first RAG)
+[Diagram source](diagrams/main-02-containers-and-data-stores.mmd)
 
-```mermaid
-sequenceDiagram
-    participant U as Advisor (SPA)
-    participant K as kong (edge and /llm, 04)
-    participant A as api (12)
-    participant P as Postgres (05)
-    participant G as llm_gateway (12)
-    participant O as OpenAI
-    participant L as Langfuse (09)
-    U->>K: POST /v1/chat (Bearer Cognito token)
-    K->>A: strip ids, rate limit, size limit, corr-id
-    A->>A: JWT verify (cached JWKS), principal, 421 on cell mismatch
-    A->>A: guard_in (Presidio, injection heuristics, as_of)
-    par cache and embed
-        A->>P: answer_cache lookup (exact key)
-        A->>K: embed query (/llm/embeddings)
-        K->>O: text-embedding-3-small
-    end
-    A->>P: hybrid SQL under RLS (HNSW + FTS, RRF k=60, top 30)
-    A->>K: rerank 30 candidates (/llm/aux)
-    K->>O: gpt-6-luna scores
-    O-->>K: scores
-    K-->>A: scores, keep top 6 (700 ms, else RRF order)
-    A->>A: confidence gate (fail: refusal NO_FIRM_DOCUMENTATION, no answer call)
-    A->>G: GatewayRequest (budget guard, slot, breaker)
-    G->>K: /llm/answer stream, strict JSON schema
-    K->>O: gpt-6.1-terra
-    O-->>K: JSON deltas and usage
-    K-->>G: stream
-    K-)L: langfuse-tracer generation per /llm call (log phase)
-    G-->>A: events (complete sentences)
-    A->>A: sentence verifiers (citation, quote, numeric, PII-out)
-    A-->>U: SSE meta, status, delta, citation, done (: ping every 15 s)
-    A->>P: turn event + outbox rows (same transaction)
-```
+The containers in one task talk on localhost. The secrets come from SSM Parameter Store. The migrate job and the drill jobs run without a Kong sidecar, because they call no model.
 
-## 4. Key flow: ingest (document to index)
+## 3. Chat request, step by step
 
-```mermaid
-sequenceDiagram
-    participant R as ecs run-task ingest (api image, 14)
-    participant S as Public source (eCFR, SEC, EUR-Lex)
-    participant B as S3 bronze / quarantine / silver (05)
-    participant P as Postgres (05)
-    participant W as worker (outbox relay, 04)
-    participant K as kong sidecar (04)
-    participant O as OpenAI
-    participant L as Langfuse (09)
-    participant A as Athena + dbt-athena (05)
-    R->>S: list, diff, fetch (Connector Protocol)
-    R->>B: put bronze/ by sha256 (immutable)
-    R->>R: ingest scan (injection, PII), failures to quarantine/
-    R->>R: Presidio, chunk <= 512 tokens with section path
-    R->>B: Parquet to silver/
-    R->>K: context line per chunk, arm A3 (/llm/aux)
-    K->>O: gpt-6-luna
-    R->>K: embed misses only, embedding cache (/llm/embeddings)
-    K->>O: text-embedding-3-small
-    K-)L: langfuse-tracer generation per call
-    R->>P: insert chunks under embedding_generations, flip active pointer, ingest_jobs + outbox rows (one transaction)
-    W->>P: SKIP LOCKED relay of outbox rows (no embedding, no indexing)
-    A->>B: dbt gold: corpus_stats, eval_results, llm_usage
-```
+![3. Chat request, step by step](diagrams/main-03-chat-request-step-by-step.png)
 
-## 5. Deployment (one environment, built and destroyed on dispatch)
+[Diagram source](diagrams/main-03-chat-request-step-by-step.mmd)
 
-```mermaid
-flowchart TB
-    GH["GitHub Actions: bootstrap, infra, ingest+index, backend, frontend, evals, report, env-down, sweep<br/>14"]
-    subgraph boot["Bootstrap stack (persists, < $1/month)"]
-        BS3[("S3: tf state + lockfile, evals, ledger, caches<br/>14")]
-        ECR["ECR (arm64 images: api, Kong with langfuse-tracer)<br/>14"]
-        OIDC["GitHub OIDC roles<br/>14"]
-        BUD["Budgets x2 + alarm topic<br/>09"]
-        LAM["TTL reaper Lambda (conditional on spike)<br/>14"]
-    end
-    subgraph env["Env stack (us-east-1, no NAT, TTL default 10 h)"]
-        CFD["CloudFront + WAF<br/>04"]
-        ALB2["ALB<br/>04"]
-        subgraph pub["Public subnets x2"]
-            ECS["ECS cluster, service app (kong, api, worker)<br/>04"]
-        end
-        subgraph priv["Private subnets x2"]
-            RDS[("RDS PG17 db.t4g.micro single-AZ<br/>05")]
-        end
-        S3E[("env S3 buckets + S3 gateway endpoint<br/>05")]
-        RT2["ecs run-task ingest, eval-probe<br/>(job + kong sidecar)<br/>14"]
-        COG2["Cognito pool<br/>08"]
-        GL["Glue + Athena workgroup<br/>05"]
-    end
-    GH -->|OIDC| OIDC
-    GH -->|"build and push images"| ECR
-    GH -->|terraform apply / destroy| env
-    ECR --> ECS
-    CFD --> ALB2 --> ECS --> RDS
-    ECS --> S3E
-    ECS -->|"HTTPS via kong"| OAI2["OpenAI API<br/>03"]
-    RT2 -->|"HTTPS via kong sidecar"| OAI2
-    RT2 --> RDS
-    LAM -.->|delete ECS, ALB, RDS at TTL+2h| env
-    BS3 -.->|ledger export at env-down| GH
-```
+The time budgets for each step are in [12.2](deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9).
 
-## 6. Delivery workflows (manual dispatch, in order)
+## 4. Document pipeline: from the source to the index
 
-```mermaid
-flowchart LR
-    BOOT["bootstrap<br/>14"] --> INFRA["infra (terraform apply)<br/>14"]
-    INFRA --> ING["ingest + index<br/>14"]
-    ING --> BE["backend (deploy app)<br/>14"]
-    BE --> FE["frontend (SPA to S3)<br/>14"]
-    FE --> EV["evals (target env)<br/>13"]
-    EV --> REP["report<br/>13"]
-    REP --> DOWN["env-down (terraform destroy)<br/>14"]
-    DOWN --> SW["sweep (tagging, Resource Explorer, aws-nuke dry-run)<br/>14"]
-    INFRA -.->|failure and not keep_on_fail| DOWN
-    ING -.->|failure| DOWN
-    BE -.->|failure| DOWN
-    TTL["TTL reaper: GitHub cron, then Lambda at TTL+2h<br/>14"] -.-> DOWN
-```
+![4. Document pipeline: from the source to the index](diagrams/main-04-document-pipeline-from-the-source-to.png)
+
+[Diagram source](diagrams/main-04-document-pipeline-from-the-source-to.mmd)
+
+A publish changes all data for a document in one transaction, so a search sees the old version or the new version, never a mix. Eval arm A3 also adds a context line to each chunk before step 4 (`gpt-6-luna` through `/llm/aux`).
+
+## 5. AWS deployment
+
+![5. AWS deployment](diagrams/main-05-aws-deployment.png)
+
+[Diagram source](diagrams/main-05-aws-deployment.mmd)
+
+You apply the bootstrap stack one time from your computer. A scheduled GitHub workflow runs env-down when the time limit is reached. The Reaper Lambda is the second safety layer, and it depends on a spike.
+
+## 6. Retrieval and answer decisions
+
+![6. Retrieval and answer decisions](diagrams/main-06-retrieval-and-answer-decisions.png)
+
+[Diagram source](diagrams/main-06-retrieval-and-answer-decisions.mmd)
+
+The checks run on each sentence during the stream, so good sentences reach the user before the answer is complete.
+
+## 7. Inside Kong
+
+![7. Inside Kong](diagrams/main-07-inside-kong.png)
+
+[Diagram source](diagrams/main-07-inside-kong.mmd)
+
+Kong sends each call one time only. `llm_gateway` in the api owns retry, fallback and the budget stop. Spike S-K1 must still prove this Kong design on version 3.9.5 without a licence.
+
+## 8. When OpenAI fails or the budget ends
+
+![8. When OpenAI fails or the budget ends](diagrams/main-08-when-openai-fails-or-the-budget.png)
+
+[Diagram source](diagrams/main-08-when-openai-fails-or-the-budget.mmd)
+
+OpenAI is the only provider. If all of OpenAI is down, search uses full text only and the user gets the source passages.
+
+## 9. Traces, metrics and cost
+
+![9. Traces, metrics and cost](diagrams/main-09-traces-metrics-and-cost.png)
+
+[Diagram source](diagrams/main-09-traces-metrics-and-cost.mmd)
+
+One trace id connects all of them. If Langfuse or X-Ray is down, the user request continues.
+
+## 10. Delivery workflows
+
+![10. Delivery workflows](diagrams/main-10-delivery-workflows.png)
+
+[Diagram source](diagrams/main-10-delivery-workflows.mmd)
+
+You start `env-up`, `eval-run`, `report` and `env-down` by hand in GitHub Actions. `env-down` also runs `sweep`. `keep_on_fail` stops the automatic env-down after a failure.

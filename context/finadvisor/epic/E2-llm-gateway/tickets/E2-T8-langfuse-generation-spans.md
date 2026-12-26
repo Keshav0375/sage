@@ -34,7 +34,7 @@ Arch (ADR-054): "one Langfuse generation per `/llm/*` call ... never prompt, pas
 
 **Image and config** (from E2-T10)
 - `kong/Dockerfile`: copy the plugin into the Lua plugin path; `KONG_PLUGINS=bundled,langfuse-tracer`; image stays `USER kong`.
-- `kong/kong.yml.tmpl`: enable it on all six `/llm/*` routes (also the optional ones); `tests/kong/test_render.py` now expects five plugins per route. Prices $/1M in / cached / out (12.3): terra 1.00 / 0.05 / 5.00; luna 0.10 / 0.01 / 0.50; sol 2.00 / 0.10 / 10.00; embeddings 0.02 in; local 0. They duplicate the ledger price table; the ledger wins.
+- `kong/kong.yml.tmpl`: enable it on all five `/llm/*` routes (also the optional one); `tests/kong/test_render.py` now expects five plugins per route. Prices $/1M in / cached / out (12.3): terra 1.00 / 0.05 / 5.00; luna 0.10 / 0.01 / 0.50; sol 2.00 / 0.10 / 10.00; embeddings 0.02 in. They duplicate the ledger price table; the ledger wins.
 - `kong/entrypoint.sh`: a `LANGFUSE_HOST` that is missing, a placeholder or invalid (not a URL, has userinfo, or non-https) disables the export with one log line naming `LANGFUSE_HOST`, never its value; Kong still starts. Non-https is allowed only for the test stub, that is when `OPENAI_UPSTREAM_URL` is set (never in AWS). `tests/compose/check_compose.sh` stays green.
 - `docker-compose.yml` `kong` service: pass `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`; keep `tests/test_settings.py`'s kong-key set and `.env.example` in step.
 

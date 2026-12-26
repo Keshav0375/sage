@@ -1,0 +1,41 @@
+flowchart TB
+    subgraph frontend["frontend (Next.js 14.2.35)"]
+        ui["ChatWindow, useChat, api.ts"]
+    end
+    subgraph backend["backend (FastAPI, one process)"]
+        api["api: /api/health, /api/me, /api/chat/stream"]
+        auth["auth: X-User-Id lookup"]
+        agent["agent: FinAdvisorAgent ReAct loop"]
+        tools["tools: ToolRegistry, 4 tools"]
+        retrieval["retrieval: VoyageEmbeddings, VectorStore"]
+        pii["pii: RegexRedactor / PIIRedactor"]
+        observability["observability: structlog, Langfuse tracing"]
+        dbm["db: session pool, set_rls_context"]
+    end
+    subgraph gateway["gateway"]
+        kong["Kong 3.9 DB-less"]
+        litellm["LiteLLM main-latest"]
+    end
+    subgraph data["data"]
+        pg[("Postgres 16 + pgvector")]
+        redis[("Redis 7 unused")]
+    end
+    subgraph obs["observability"]
+        lf["Langfuse 2"]
+        lfdb[("Langfuse Postgres 16")]
+    end
+    ui -->|"POST /api/chat/stream, SSE"| api
+    api --> auth
+    api --> agent
+    api --> pii
+    auth --> dbm
+    dbm -->|"asyncpg"| pg
+    agent --> tools
+    agent -->|"HTTP /v1/messages"| kong
+    kong -->|"HTTP"| litellm
+    tools --> retrieval
+    tools --> dbm
+    retrieval -->|"HTTPS Voyage"| ext["Voyage AI"]
+    agent --> observability
+    observability -.->|"HTTP, keys required"| lf
+    lf --> lfdb

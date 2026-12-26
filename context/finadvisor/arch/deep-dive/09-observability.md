@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 9. Observability (v3, AWS)
 
-Rewrite for D24 and ADR-051 (supersedes the GCP parts of ADR-018), amended by D29-D39 of [decision-v3.1](../../library/research/r5/decision-v3.1.md) and ADR-054. Intent: learn how production LLM observability fits inside free tiers. Related: [AI system](12-ai-system.md) (what is traced), [evaluation](13-evaluation-and-llmops.md) (scores), [data](05-data-model-and-storage.md) (`llm_ledger`, gold `llm_usage`). Evidence: r5b-A7 (https://langfuse.com/pricing , https://aws-otel.github.io/docs/getting-started/x-ray , https://aws.amazon.com/cloudwatch/pricing/ ) read 2026-12-13; Terraform and workflow facts r5b-A8.
+Rewrite for D24 and ADR-051 (supersedes the GCP parts of ADR-018), amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md) and ADR-054. Intent: learn how production LLM observability fits inside free tiers. Related: [AI system](12-ai-system.md) (what is traced), [evaluation](13-evaluation-and-llmops.md) (scores), [data](05-data-model-and-storage.md) (`llm_ledger`, gold `llm_usage`). Evidence: r5b-A7 (https://langfuse.com/pricing , https://aws-otel.github.io/docs/getting-started/x-ray , https://aws.amazon.com/cloudwatch/pricing/ ) read 2026-12-13; Terraform and workflow facts r5b-A8.
 
 ### 9.1 Tracing
 
@@ -67,7 +67,7 @@ One CloudWatch dashboard per env (chat latency, degrade and refusal, cost, outbo
 
 ### 9.5 Spend control
 
-- Ledger: Postgres table `llm_ledger` in the env, the spend truth, written by `llm_gateway` from the `usage` object of each model response, embed and rerank calls included because their clients send through its transport (OpenAI tokens and cost from the price table; Ollama is $0). The plugin holds per-route prices too, so the price table exists twice; the ledger wins. No DynamoDB.
+- Ledger: Postgres table `llm_ledger` in the env, the spend truth, written by `llm_gateway` from the `usage` object of each model response, embed and rerank calls included because their clients send through its transport (OpenAI tokens and cost from the price table). The plugin holds per-route prices too, so the price table exists twice; the ledger wins. No DynamoDB.
 - Hard stop: month-to-date ledger >= USD 25 makes `llm_gateway` return retrieval-only (stage 9 of [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9)); `eval-run` takes `budget_usd` and aborts at it.
 - Export: env-down step 1 writes the ledger rows (and the Langfuse unit counter) to the bootstrap S3 bucket; env-up preflight reads that S3 object, so month-to-date spans environments. Preflight fails when ledger MTD >= USD 20, AWS month-to-date actual > USD 22 (Budgets API), or the account is within 14 days of its 6-month end.
 - OpenAI spend is outside AWS billing (prepaid balance); AWS Budgets only covers AWS spend.

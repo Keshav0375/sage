@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 8. Security and privacy (v3, AWS)
 
-Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049, amended by D29-D39 of [decision-v3.1](../../library/research/r5/decision-v3.1.md) (ADR-054 to ADR-057). The v2 text (GCP: Identity Platform, Cloud Armor, Model Armor, Cloud DLP, Secret Manager, BigQuery, Kafka ACLs) is superseded and kept only as history in section 8.10. Intent: personal learning project, public corpus, 3 synthetic firms, no real clients, not an authorised firm (frame). Evidence: OWASP LLM Top 10 2025 https://genai.owasp.org/llm-top-10/ ; r5b-A3 (Presidio, Kong plugins); https://developer.konghq.com/plugins/ai-proxy/ (Kong `ai-proxy`); r5b-A1 (network, IAM, SSM).
+Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049, amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md) (ADR-054 to ADR-057). The v2 text (GCP: Identity Platform, Cloud Armor, Model Armor, Cloud DLP, Secret Manager, BigQuery, Kafka ACLs) is superseded and kept only as history in section 8.10. Intent: personal learning project, public corpus, 3 synthetic firms, no real clients, not an authorised firm (frame). Evidence: OWASP LLM Top 10 2025 https://genai.owasp.org/llm-top-10/ ; r5b-A3 (Presidio, Kong plugins); https://developer.konghq.com/plugins/ai-proxy/ (Kong `ai-proxy`); r5b-A1 (network, IAM, SSM).
 
 ### 8.1 OWASP LLM Top 10 (2025) mapping
 
@@ -37,8 +37,8 @@ Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049, 
 | Kong | one DB-less container: inbound edge (`/v1/*`) and model egress (`/llm/*`, D29, D33); no admin API, status listener on localhost |
 | RDS | private subnets (the only users of them), SG ingress from the task SG only, no public access, TLS enforced (`rds.force_ssl=1`, UNCONFIRMED on the free plan, falls back to `sslmode=require` in the client), pgvector 0.8.1, async pool 5 |
 | S3 | gateway endpoint; Block Public Access on; bucket policies deny non-TLS; bootstrap bucket versioned |
-| LLM egress | api, worker (online judge) or job -> Kong (localhost) -> OpenAI over 443; no code calls a provider directly (D29, ADR-054); Ollama is local development only (`OLLAMA_ENABLED=false` in AWS) |
-| `/llm/*` routes (`answer`, `degrade`, `aux`, `offline`, `local`, `embeddings`) | not reachable from the internet: ALB listener rules forward only the public paths; `ip-restriction` allows loopback (and the compose network locally); `key-auth` with `hide_credentials: true`, so the consumer key is not sent to OpenAI. Test: `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404 |
+| LLM egress | api, worker (online judge) or job -> Kong (localhost) -> OpenAI over 443; no code calls a provider directly (D29, ADR-054) |
+| `/llm/*` routes (`answer`, `degrade`, `aux`, `offline`, `embeddings`) | not reachable from the internet: ALB listener rules forward only the public paths; `ip-restriction` allows loopback (and the compose network locally); `key-auth` with `hide_credentials: true`, so the consumer key is not sent to OpenAI. Test: `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404 |
 | CI to AWS | GitHub OIDC, three roles: plan-ro, env-admin, eval-rw; trust policy pins repo and branch/environment; no long-lived keys |
 
 IAM roles (least privilege, one per process):

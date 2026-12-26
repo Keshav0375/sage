@@ -1,5 +1,5 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
-> **v3 status (AWS, D1-D39, ADR-040..057; see [decision-v3.1](../../library/research/r5/decision-v3.1.md)):** sections marked "Superseded v2, GCP" are history; the v3 replacement is the note under each heading. v3 data and indexing: [05](05-data-model-and-storage.md), [05-1](05-1-rls-indexes-versioning-and-deletion.md); AI system: [12](12-ai-system.md).
+> **v3 status (AWS, D1-D40, ADR-040..057; see [decision-v3.1](../../library/research/r5/decision-v3.1.md)):** sections marked "Superseded v2, GCP" are history; the v3 replacement is the note under each heading. v3 data and indexing: [05](05-data-model-and-storage.md), [05-1](05-1-rls-indexes-versioning-and-deletion.md); AI system: [12](12-ai-system.md).
 ### 4.15 Source connector framework (R4-D1, R4-D2; ADR-026) (Superseded v2, GCP)
 
 > **v3 (AWS):** Connector Protocol with 2 implementations only: HTTP fetch (declared User-Agent, <= 10 req/s) and committed-file. Skeleton S2 (eCFR Part 275, committed); phase 2 S3 (EUR-Lex, committed), S4 (legislation.gov.uk, script), S1 (SEC 497K, 50-fund sample, script); S5 eval seed only. `fca_api`, `publisher` and `etl-public` are dropped. See [05 section 5.6](05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28) (D10, D11, ADR-046).
@@ -37,25 +37,9 @@ Change capture rules (every source):
 
 > Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
-```mermaid
-flowchart LR
-    SRC["Source publishers"] --> CONN["Source connectors (etl, etl-public)"]
-    CONN -->|"append"| OBS[("source_observations")]
-    CONN -->|"bytes by sha256"| BRONZE[("GCS bronze")]
-    BRONZE --> SCAN["Ingest scan and contract checks"]
-    SCAN -->|"fail"| QUAR[("GCS quarantine")]
-    SCAN -->|"pass"| SILVER["silver worker: Presidio, chunking, Pandera, Parquet"]
-    SILVER --> LINEAGE["reconcile_lineage"]
-    LINEAGE --> IDX["indexer: atomic publish"]
-    IDX --> CHUNKS[("chunks and index (Cloud SQL)")]
-    CHUNKS --> RETR["retrieval (as_of)"]
-    CONN -.->|"tenant path events"| TOPICS["Kafka topics"]
-    SILVER -.-> TOPICS
-    IDX -.-> TOPICS
-    TOPICS --> BQSINK["bq-sink"]
-    BQSINK --> BQ[("BigQuery")]
-    FCAN["fca_api: PUBLIC tenant only, in-process, no Kafka, no BigQuery content"] -.-> CONN
-```
+![Data-flow view (Superseded v2, GCP)](../diagrams/04-2-dataflow-view-superseded-v2-gcp.png)
+
+[Diagram source](../diagrams/04-2-dataflow-view-superseded-v2-gcp.mmd)
 
 The solid path is the same for tenant and PUBLIC ingest; for tenants the stages are connected by Kafka topics (§4.7), for PUBLIC they run in-process in `etl-public` (ADR-014). The dotted path is analytics only: events carry ids and redacted metadata, never raw text, and the FCA source never feeds it with content. `retrieval` reads `chunks` as `fa_app` under RLS (§5.4); the as-of predicate is part of the retrieval SQL (§5.6).
 
@@ -99,26 +83,9 @@ Role `erasure-worker` in `fa-worker` (role `fa_worker` plus DELETE on the extra 
 
 > Text below is v2 (GCP) history, kept for rationale; do not build from it.
 
-```mermaid
-flowchart TB
-    REQ["Request: admin API, operator command, source withdrawal (erase class), source_purges pull (each tenant's erasure-worker)"] --> QUEUE[("deletion_requests (Postgres queue)")]
-    QUEUE -->|"poll, FOR UPDATE SKIP LOCKED"| EW["erasure-worker"]
-    EW -->|"advisory lock, then tombstone first"| LEDGER[("erasure_ledger (tenant_id, doc_key, sha256)")]
-    EW --> PG["Postgres: cache, chunks, versions, subject rows, VACUUM"]
-    EW --> OBJ["GCS: bronze, silver, quarantine"]
-    EW --> BQD["BigQuery: batched DML, refs older than 30 min"]
-    EW --> LFD["Langfuse: batch delete by trace id"]
-    EW --> KW["Kafka: no delete, wait out 7 d retention + segment.ms"]
-    PG --> STEPS[("erasure_steps and receipt phase 1")]
-    OBJ --> STEPS
-    BQD --> STEPS
-    LFD --> STEPS
-    KW --> STEPS
-    STEPS --> RESWEEP["End-of-window re-sweeps per store (erasure-verify)"]
-    RESWEEP --> RCPT2[("receipt phase 2, signed")]
-    SINKS["Sink write guards: uncached ledger read"] -.-> LEDGER
-    RESTORE["Restore: erasure-replay before traffic"] -.-> LEDGER
-```
+![Deletion flow (Superseded v2, GCP)](../diagrams/04-2-deletion-flow-superseded-v2-gcp.png)
+
+[Diagram source](../diagrams/04-2-deletion-flow-superseded-v2-gcp.mmd)
 
 - **Queue:** Postgres `deletion_requests` (scopes `document`, `source`, `advisor`, `tenant`), polled with `FOR UPDATE SKIP LOCKED`. A Kafka outage cannot delay a delete: Postgres steps still run, the other stores stay pending and drain on recovery.
 - **Tombstone ledger:** keyed on `(tenant_id, doc_key, sha256)`, written before any delete under the document's advisory lock; an explicit operator `release` action (`released_at`) is the only way a legitimate re-ingest (a firm re-uploading a document, a withdrawn then reinstated FCA module) passes the guard (S-skeptic-3 #3). Tombstones are tenant-scoped, so erasing Firm A's copy never blocks Firm B.
