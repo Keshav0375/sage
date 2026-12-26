@@ -18,7 +18,7 @@ All `/v1` routes require `Authorization: Bearer <Cognito ID token>` (D21). The a
 | `GET /readyz` | none | none | readiness checks of [9.6](09-observability.md#96-health) |
 
 Admin, escalation and quarantine routes: TBD (not in decision-v3). Tenant discovery by URL slug is not needed: Cognito has one pool and the tenant comes from the token claim (D21).
-Error codes (from 12.2 and 12.12): `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `INPUT_TOO_LONG` 413, `RATE_LIMITED` 429 with `Retry-After` (api per user or tenant; Kong fuse, 6.5), `BUSY` 429 (queue full), `GUARD_ERROR` (Presidio failed, fail closed), `UNAVAILABLE` 503, `WRONG_CELL` 421 (D27), SSE `error UPSTREAM_INTERRUPTED`, retryable (the model provider or Kong fails after the first token, 12.4; or a resume cannot be completed, 6.2); the client retries with a new `Idempotency-Key`. A tenant over its budget gets passages only, not an error ([9.5](09-observability.md#95-spend-control)).
+Error codes (from 12.2 and 12.12): `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `INPUT_TOO_LONG` 413, `RATE_LIMITED` 429 with `Retry-After` (api per user or tenant; Kong fuse, 6.5), `BUSY` 429 (queue full), `GUARD_ERROR` (Presidio failed, fail closed), `UNAVAILABLE` 503, `WRONG_CELL` 421 (D27), SSE `error UPSTREAM_INTERRUPTED`, retryable (the model provider or Kong fails after the first token, 12.4; or a resume cannot be completed, 6.2); the client retries with a new `Idempotency-Key`. A tenant over its budget gets the cached answer if there is one, else passages only, not an error ([9.5](09-observability.md#95-spend-control)).
 
 ### 6.2 SSE event contract (D5)
 

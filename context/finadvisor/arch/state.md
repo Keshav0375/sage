@@ -10,10 +10,10 @@
 - v3.2 decided 2026-12-26: `library/research/r5/decision-v3.2.md` (D41-D50, ADR-058 to ADR-067). Two profiles (demo, prod), Valkey, per-tenant budgets, token control, no rerank score = passages only, recovery and prod delivery. Where older text differs, v3.2 rules. The decision passed its skeptic check.
 
 ## Stage reached
-- Evidence (r5, r5b) done. Design (decision-v3.md) done. Arch written: architecture.md, architecture-diagram.md, deep-dive 00-14, decision-logs ADR-040 to ADR-057.
+- Evidence (r5, r5b) done. Design (decision-v3.md) done. Arch written: architecture.md, architecture-diagram.md, deep-dive 00-14, decision-logs ADR-040 to ADR-067.
 - Skeptic checks of the v3 arch done; residuals closed in design-finish. The v3.1 edit passed its skeptic check on 2026-12-25 (0 blocking, 2 minor, both fixed after the check): `memory/workflows/wf-20261224-1741-5c7e/arch-check.md`.
 - v3.2: arch text is being updated (not checked yet). Nothing is measured; no load test has run.
-- Next step: ticket changes from decision-v3.2 section 6 (34 changed, 12 new), then the cycle check. Merged E1 code still uses the removed providers and must be replaced.
+- Next step: ticket changes from decision-v3.2 section 6 (35 changed, 12 new), then the cycle check. Merged E1 code still uses the removed providers and must be replaced.
 - Build is paused until Keshav says go.
 
 ## Open questions for Keshav (work continues with the recommendation; detail: [section 10](deep-dive/10-open-questions.md))

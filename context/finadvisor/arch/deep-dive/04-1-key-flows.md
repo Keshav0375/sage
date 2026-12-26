@@ -15,7 +15,7 @@ Notes:
 3. Failure at any step produces one SSE `error` with a code ([06](06-interfaces-and-contracts.md) 6.1), never exception text. Retry only before the first token (D5).
 4. Langfuse and OTel spans are emitted asynchronously and never block the stream (D24, [09](09-observability.md)).
 5. The `worker` relays outbox rows later; chat does not wait for it (D11, D28).
-6. A failed or interrupted turn is not cached (12.6). Tier degrade to `gpt-6-luna` (`/llm/degrade`) emits `degraded`. A tenant over its monthly budget gets retrieval-only passages; other tenants are not affected ([09.5](09-observability.md#95-spend-control)). No rerank score also returns passages only ([12.11](12-ai-system.md#1211-confidence-gate-d7)).
+6. A failed or interrupted turn is not cached (12.6). Tier degrade to `gpt-6-luna` (`/llm/degrade`) emits `degraded`. A tenant over its monthly budget gets the cached answer if there is one, else passages only; other tenants are not affected ([09.5](09-observability.md#95-spend-control)). No rerank score also returns passages only ([12.11](12-ai-system.md#1211-confidence-gate-d7)).
 
 #### Flow 2: ingest
 

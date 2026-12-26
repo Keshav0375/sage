@@ -6,15 +6,15 @@ phase_name: "Walking skeleton"
 repo: "FinAdvisor"
 status: "todo"
 depends_on: ["E0", "E1"]
-arch_refs: ["deep-dive/12-ai-system.md#121-components-and-interfaces", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-adr-044", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-edge-only-d22-r4", "deep-dive/09-observability.md#95-spend-control", "decision-logs.md#adr-043-llm-gateway-models-and-fallback", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-048-answer-cache-in-postgres", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "decision-logs.md#adr-055-models-openai-with-ollama-for-local-use", "decision-logs.md#adr-056-embeddings-text-embedding-3-small-rerank-by-gpt-6-luna", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers"]
+arch_refs: ["deep-dive/12-ai-system.md#121-components-and-interfaces", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-adr-044", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-edge-only-d22-r4", "deep-dive/09-observability.md#95-spend-control", "decision-logs.md#adr-043-llm-gateway-models-and-fallback", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "decision-logs.md#adr-055-models-openai-with-ollama-for-local-use", "decision-logs.md#adr-056-embeddings-text-embedding-3-small-rerank-by-gpt-6-luna", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers", "deep-dive/12-ai-system.md#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060", "decision-logs.md#adr-060-control-openai-tokens-not-slots", "decision-logs.md#adr-061-no-rerank-score-means-passages-only", "decision-logs.md#adr-062-budget-per-tenant-with-reservations", "decision-logs.md#adr-063-stream-resume-from-valkey-and-safe-drain", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":355,"id":7043430672,"node_id":"I_kwDOSfd6OM8AAAABo9I5EA","url":"https://github.com/Keshav0375/FinAdvisor/issues/355"}
-updated: "2026-12-25"
+updated: "2026-12-26"
 ---
 ## Goal
-Lane L-GATEWAY: every model call goes api -> Kong `/llm/*` -> OpenAI. One in-process `llm_gateway` (`LLMGateway.stream(GatewayRequest)`) returns a cited answer from a strict JSON contract, with a breaker, a `gpt-6.1-terra` to `gpt-6-luna` to retrieval-only ladder, a USD 25 monthly hard stop and a spend ledger. `POST /v1/chat` streams it over the SSE contract the SPA builds to. Only the Kong container holds the OpenAI key.
+Lane L-GATEWAY: every model call goes api -> Kong `/llm/*` -> OpenAI. One in-process `llm_gateway` (`LLMGateway.stream(GatewayRequest)`) returns a cited answer from a strict JSON contract, with a breaker, a `gpt-6.1-terra` to `gpt-6-luna` to retrieval-only ladder, a token shed ladder, a monthly budget per tenant and a spend ledger. Valkey holds the answer cache, the request limits and the SSE resume stream. `POST /v1/chat` streams it over the SSE contract the SPA builds to. Only the Kong container holds the OpenAI key.
 
 ## Scope
-Eleven tickets, in build order. `master` stays green after each one.
+Thirteen tickets, in build order. `master` stays green after each one.
 - E2-T9: spike S-K1, model part: prove on `kong:3.9.5` with a stub that Kong can carry every model call.
 - E2-T10: the `kong/` service with five protected `/llm/*` routes, in compose and CI.
 - E2-T1: spikes S-L1 and S-E1 through Kong (answer, embedding and rerank latency and quality; rate limit).
@@ -23,9 +23,11 @@ Eleven tickets, in build order. `master` stays green after each one.
 - E2-T11: `text-embedding-3-small` embeddings through Kong, new embedding generation.
 - E2-T12: `gpt-6-luna` rerank through Kong, demo gate refit; removes the last Voyage code.
 - E2-T8: custom Kong plugin `langfuse-tracer`, one generation per call with no text.
-- E2-T4: answer workflow and SSE mapper (SSE contract freeze).
-- E2-T5: breaker, tier degrade, concurrency slot, rate throttle.
-- E2-T6: USD 25 budget stop and ledger export/import.
+- E2-T13: Valkey in compose and CI, and the answer cache moved to it (drops `answer_cache`).
+- E2-T4: answer workflow and SSE mapper (SSE contract freeze), Valkey resume stream, no-score gate.
+- E2-T5: breaker, tier degrade, concurrency slot, token shed ladder.
+- E2-T6: per-tenant monthly budgets and ledger export/import.
+- E2-T14: request limits per user and tenant in the api after the token check.
 
 Out of scope:
 - E3: SSE client and UI.
@@ -34,16 +36,22 @@ Out of scope:
 - E6: full verifiers and guards (E2 has the hooks only).
 - E7: edge routes `/v1/*`, `X-FA-*` stripping of edge traffic, edge spike, AWS deployment.
 - E8: api traces, metrics, `/readyz`, Langfuse unit cap.
+- Prod profile (ElastiCache, Multi-AZ, alarms, load test): E4, E7 and E8.
 
 ## ADRs
-- ADR-043: the in-process gateway, retrieval-only last tier and USD 25 stop.
+- ADR-043: the in-process gateway and the retrieval-only last tier (amended by ADR-060).
 - ADR-044: retrieve-first workflow, SSE events and sentence-gated release.
-- ADR-048: the answer cache key and re-verification on a hit (consumed from E1).
-- ADR-051: the `llm_ledger` is the spend truth, with a hard stop.
+- ADR-051: the `llm_ledger` is the spend truth; its global stop is superseded by ADR-062.
 - ADR-054: all model egress through Kong, with the custom `langfuse-tracer` plugin.
-- ADR-055: OpenAI models, replacing the Anthropic and Voyage providers.
+- ADR-055: OpenAI models, replacing the Anthropic and Voyage providers (amended by ADR-062).
 - ADR-056: `text-embedding-3-small` embeddings and `gpt-6-luna` rerank.
 - ADR-057: JSON citation contract with own verifiers.
+- ADR-058: Valkey for the answer cache, request limits and stream resume. It supersedes ADR-048; the cache key fields stay.
+- ADR-060: control OpenAI tokens, not slots.
+- ADR-061: no rerank score means passages only.
+- ADR-062: budget per tenant and month with reservations.
+- ADR-063: stream resume from Valkey.
+- ADR-064: request limits (the api part, per user and tenant).
 
 ## Exit criteria
 All run locally in docker compose, with a stub upstream or cassettes and no OpenAI key. Paths are in the FinAdvisor repo; `pytest` runs from `backend/`.
@@ -54,9 +62,11 @@ All run locally in docker compose, with a stub upstream or cassettes and no Open
 - [ ] `pytest tests/llm_gateway/test_transport_ledger.py tests/llm_gateway/test_cassettes.py tests/integration/test_llm_ledger.py` passes: chat, embedding and rerank calls are each ledgered; cassettes replay offline (T3).
 - [ ] `pytest tests/unit/test_embed.py tests/unit/test_rerank.py tests/integration/test_v3_schema.py` passes, with the FTS-only and RRF fallbacks (T11, T12).
 - [ ] `python scripts/fit_gate.py --check` and `python scripts/check_gate_committed.py` exit 0; the gate set is still labelled demo (T12).
-- [ ] `pytest tests/chat_pipeline tests/integration/test_chat.py` passes: SSE event order, refusal and `sufficient=false` paths, idempotent replay, no leak of question text (T4). The 40-fixture smoke belongs to E5.
-- [ ] `pytest tests/llm_gateway/test_breaker.py tests/llm_gateway/test_degrade.py tests/llm_gateway/test_concurrency.py tests/chat_pipeline/test_busy.py` passes (T5).
-- [ ] `pytest tests/llm_gateway/test_budget.py tests/integration/test_ledger_export.py` passes: at USD 25 no paid call is made and the answer is retrieval-only (T6).
+- [ ] `pytest tests/chat_pipeline tests/integration/test_chat.py` passes: SSE event order, refusal and `sufficient=false` paths, idempotent replay, resume, a turn with Valkey stopped, passages only with no rerank score, no leak of question text (T4). The 40-fixture smoke belongs to E5.
+- [ ] `pytest tests/llm_gateway/test_breaker.py tests/llm_gateway/test_degrade.py tests/llm_gateway/test_concurrency.py tests/llm_gateway/test_shed.py tests/chat_pipeline/test_busy.py` passes (T5).
+- [ ] `pytest tests/integration/test_budget.py tests/integration/test_ledger_export.py` passes: a tenant at its budget makes no paid call and gets passages only, others are not affected; parallel reserves never pass the limit; export and import keep each tenant's total (T6).
+- [ ] Every acceptance criterion of E2-T13 passes: the answer cache is in Valkey, a stopped Valkey is a miss, and `answer_cache` is dropped (T13).
+- [ ] Every acceptance criterion of E2-T14 passes: 429 with `Retry-After` over the user or tenant limit, fail open when Valkey is down (T14).
 - [ ] `bash backend/scripts/spikes/s_k1/run.sh` and `pytest tests/spikes` pass; `docs/spikes/S-K1.md`, `S-L1.md` and `S-E1.md` are committed with their ADR addendum text. Without an OpenAI key every live number is marked `UNVERIFIED` (T9, T1).
 
 Measured later, not E2 exit criteria (arch 12.13, `env` target): first-token p50 < 2.0 s and p95 < 3.5 s after warm-up, full answer p95 < 8 s. Owner: E7 (the environment), with the smoke set from E5.

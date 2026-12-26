@@ -9,7 +9,7 @@ Records D15-D17 and rulings R1-R3 of `library/research/r5/decision-v3.md`, amend
 |---|---|---|
 | Eval harness | Python package, targets `local` and `env` | `eval run --suite {smoke,ladder,full,judge-calib} --target {local,env} --arms ... --budget-usd N` writes the report (13.7) |
 | `local` target | GitHub-hosted runner + pgvector service container | PR smoke, retrieval ladder, golden filters; no AWS needed. Live model calls go through Kong (D29); ASSUMPTION: this target starts the Kong container for them |
-| `env` target | live API URL of an `env-up` environment | e2e quality run in the `evals` job; needs the ingested corpus. Judge calls go through the runner's Kong; the `eval-probe` sidecar serves only retrieval, rerank and answer calls (ASSUMPTION) |
+| `env` target | live API URL of an `env-up` environment | e2e quality run in the `evals` job; needs the ingested corpus. It logs in as a user of the `eval` tenant, so it spends that budget and not a firm budget (leak tests use firm users). Judge calls go through the runner's Kong; the `eval-probe` sidecar serves only retrieval, rerank and answer calls (ASSUMPTION) |
 | Replay store | committed cassettes + fixed vectors for 40 fixture items | `llm_mode=replay` in `llm_gateway`: 0 live calls, no Kong needed; `record` is a manual dispatch input |
 | `golden-gen` workflow | env-less, standard rate (no Batch in v3.1); calls `/llm/offline` through the Kong container that the runner starts, with `KONG_OFFLINE_ROUTE_ENABLED=true` (ASSUMPTION) | `n_candidates` (600); output `golden-candidates.jsonl` artifact |
 | Labelling tools | CLI for span verification; Langfuse annotation queue (1 on Hobby) for the 150 judge labels | writes `labels/*.jsonl` (git) |
@@ -61,7 +61,7 @@ Confirmatory arms (R1, the four-arm ladder):
 | Retrieval ladder | on retrieval or index change, `local` target | rerank part ~$0.8 (ESTIMATE); A3 prefix: to recompute (v3.1 rates) | recall@10 per arm, paired stats |
 | Full quality run | before release, `env` target, `eval-run --suite full` | ~$3.75 for 400 answers (ESTIMATE) plus the judge, to recompute (v3.1 rates); no Batch | 400 answers + judge: citation accuracy, faithfulness, leaks, refusal precision, TTFT |
 | Judge calibration | once per judge or rubric change | `gpt-6.2-sol`, standard rate | 150 labels, TPR/TNR |
-| Online sampling | live traffic | judge tokens, bounded by budget | sampled completed turns: outbox `eval.sample` row (ids, hashes, flags, no text); worker reads the redacted turn under RLS, scores with the calibrated judge (luna on `/llm/aux`, else terra on `/llm/answer`; `llm_gateway` code over localhost Kong), writes Langfuse scores and `eval_scores` |
+| Online sampling | live traffic | judge tokens, bounded by budget | sampled completed turns: outbox `eval.sample` row (ids, hashes, flags, no text); worker reads the redacted turn under RLS, reserves on that tenant's budget ([09 9.5](09-observability.md#95-spend-control)), scores with the calibrated judge (luna on `/llm/aux`, else terra on `/llm/answer`; `llm_gateway` code over localhost Kong), writes Langfuse scores and `eval_scores` |
 | Guard sets | each release | $0-low | injection ASR (direct and indirect), PII set per language; precision, recall, p95 per guard |
 | Offline NLI / AutoAIS | report metric only | low | citation support; never on the hot path (r5-Q3) |
 

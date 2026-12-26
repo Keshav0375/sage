@@ -102,7 +102,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Options.** (1) Keep the global stop. (2) A budget row per tenant in Postgres with reserve and settle (chosen). (3) Budgets in Valkey (rejected: money must survive a Valkey failover; necessary when one tenant alone passes about 50 QPS, ESTIMATE, to be measured).
 
-**Decision.** Each tenant has a monthly budget. Reserve before the first paid call and settle after the turn, with one row per open turn, all under one row lock in Postgres. A dead turn is over-counted, never lost. No reset job. The demo tenant rows still add up to $25. So the demo spend alarm `fa-llm-spend` moves from 25 to 20 USD: 25 is reached only when every tenant is at its limit. The transaction rules are in [deep-dive/05-1](deep-dive/05-1-rls-indexes-versioning-and-deletion.md) and [12](deep-dive/12-ai-system.md).
+**Decision.** Each tenant has a monthly budget. Reserve before the first paid call and settle after the turn, with one row per open turn, all under one row lock in Postgres. A dead turn is over-counted, never lost. No reset job. The demo tenant rows still add up to $25. So the demo spend alarm `fa-llm-spend` moves from 25 to 20 USD: 25 is reached only when every tenant is at its limit. The transaction rules are in [deep-dive/09 9.5](deep-dive/09-observability.md#95-spend-control).
 
 **Dissent.** Proposal A wants budgets in Valkey: it is faster. Not chosen, for the reason above.
 

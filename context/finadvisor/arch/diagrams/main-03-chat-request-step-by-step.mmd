@@ -14,7 +14,7 @@ sequenceDiagram
     A->>R: count the request (limits per user and tenant)
     A->>P: save the turn (a repeated request gets the stored result)
     A->>A: input guard: personal data, prompt injection, as-of date
-    A->>P: reserve money from the tenant budget (none left: show passages only)
+    A->>P: reserve money from the tenant budget (none left: cache only, no embed, passages only)
     par cache lookup
         A->>R: answer cache (exact key)
     and embed the question
@@ -22,7 +22,7 @@ sequenceDiagram
         K->>O: text-embedding-3-small
         O-->>A: vector, through Kong
     end
-    Note over A,P: Cache hit: read the cited passages again, verify, send, settle the budget, stop here
+    Note over A,P: Cache hit: read the cited passages again, verify, send, save the message, settle the budget, stop here
     A->>P: hybrid search under row-level security, best 30
     A->>K: /llm/aux: score the first 15 passages
     K->>O: gpt-6-luna

@@ -227,7 +227,7 @@ This replaces the as-built E1 rule that answers with reason `DEGRADED` and no sc
 | Kong `/llm/*` down | every model call fails and there is no direct path (D29): same result as OpenAI down. If the whole Kong container is down, the `/v1/*` edge is down too |
 | `langfuse-tracer` or Langfuse export fails, or over unit cap | request unaffected (tracing never blocks); queue full: drop + counter |
 | Presidio error | fail closed, `GUARD_ERROR` |
-| Tenant budget used up | passages only, for that tenant ([09 9.5](09-observability.md#95-spend-control)) |
+| Tenant budget used up | the cached answer if there is one, else passages only, for that tenant ([09 9.5](09-observability.md#95-spend-control)) |
 | Valkey down | the turn goes on ([04 4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058)) |
 | Postgres down | 503 `UNAVAILABLE`; nothing else runs |
 

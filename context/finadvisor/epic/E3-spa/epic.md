@@ -6,12 +6,12 @@ phase_name: "Walking skeleton"
 repo: "FinAdvisor"
 status: "todo"
 depends_on: ["E0"]
-arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "deep-dive/08-security-and-privacy.md#88-role-policy-and-licence-footers", "decision-logs.md#adr-042-identity-cognito-one-pool-with-tenant-claim", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers"]
+arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "deep-dive/08-security-and-privacy.md#88-role-policy-and-licence-footers", "decision-logs.md#adr-042-identity-cognito-one-pool-with-tenant-claim", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-063-stream-resume-from-valkey-and-safe-drain", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":361,"id":7043433452,"node_id":"I_kwDOSfd6OM8AAAABo9JD7A","url":"https://github.com/Keshav0375/FinAdvisor/issues/361"}
-updated: "2026-12-25"
+updated: "2026-12-26"
 ---
 ## Goal
-Lane L-UI: the Vite + React 19 + TypeScript SPA (scaffolded from scratch in E3-T6) that signs a user in through Cognito managed login (Authorization-code + PKCE, tokens in memory), streams `POST /v1/chat` with a fetch-based SSE client, renders sentence-gated answers with citation panels from sanitized markdown only, shows `degraded` and `refusal` states with the disclaimer and licence footers, and is covered by Playwright specs.
+Lane L-UI: the Vite + React 19 + TypeScript SPA (scaffolded from scratch in E3-T6) that signs a user in through Cognito managed login (Authorization-code + PKCE, tokens in memory), streams `POST /v1/chat` with a fetch-based SSE client (resume by `Last-Event-ID`, a new `Idempotency-Key` after a retryable error), renders sentence-gated answers with citation panels from sanitized markdown only, shows `degraded`, `refusal`, budget-used-up, busy and too-many-requests states with the disclaimer and licence footers, and is covered by Playwright specs.
 
 ## Scope
 Tickets (see plan.md section 3):

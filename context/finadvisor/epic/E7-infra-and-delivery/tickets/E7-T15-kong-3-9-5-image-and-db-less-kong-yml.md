@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E7-T2", "E2-T10"]
-arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/04-components-and-responsibilities.md#43-kong-container-kong-d22-r4-d29-d33-d34", "deep-dive/08-security-and-privacy.md#86-kong-at-the-edge-ingest-scan-and-the-numeric-gate", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "decision-logs.md#adr-041-edge-cloudfront-alb-kong-oss-at-the-edge", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin"]
+arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/04-components-and-responsibilities.md#43-kong-container-kong-d22-r4-d29-d33-d34", "deep-dive/08-security-and-privacy.md#86-kong-at-the-edge-ingest-scan-and-the-numeric-gate", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "decision-logs.md#adr-041-edge-cloudfront-alb-kong-oss-at-the-edge", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":43,"id":6155622006,"node_id":"I_kwDOSfd6OM8AAAABbudWdg","url":"https://github.com/Keshav0375/FinAdvisor/issues/43"}
 branch: null
 pr: null
-updated: "2026-12-25"
+updated: "2026-12-26"
 ---
 ## Summary
 Add the user edge to the existing `kong/` config: routes to the api that strip identity and `X-FA-*` headers, rate limit, limit request size, add a correlation id and never buffer SSE.
@@ -29,7 +29,7 @@ Add to `kong/kong.yml.tmpl`:
 2. Plugins, on the edge routes only, never global:
    - Strip client-supplied `X-Tenant-Id`, `X-User-Id`, `X-Role`, `X-Forwarded-User` and every inbound `X-FA-*` header, with `request-transformer` or `pre-function` as E7-T2 recorded. `/v1/*` routes only.
    - `request-size-limiting` 16 KB, `/v1/*` routes only.
-   - `rate-limiting`, local policy: 6 req/min/user on `chat` and `chat-resume`, a looser general limit on `api` (number TBD; set here as a template value marked ASSUMPTION). The limit key without Valkey is TBD (ASSUMPTION: per client IP or header as E7-T2 allows; counters are local to the single task).
+   - `rate-limiting`, `policy: local`, `limit_by: service`, a fuse for each task (ADR-064): `chat` 600/min, `chat-resume` 600/min, all other `/v1/` routes together (route `api`) 1,200/min (ESTIMATE; E7-T22 checks them). No per-user limit in Kong: the api limits per user and tenant after the token check (E2-T14).
    - `correlation-id`: header `X-Correlation-Id`, echoed on the response.
    - `request_buffering=false` and `response_buffering=false` on `chat` and `chat-resume`.
 3. Client address: `ip-restriction` on `/llm/*` must see the real peer. Do not set `trusted_ips` or `real_ip_header` in any way that lets a forged `X-Forwarded-For` be trusted.
@@ -41,7 +41,8 @@ Out of scope: the image, the template rendering and the `/llm/*` routes (E2-T10)
 ## Acceptance criteria
 - [ ] Given every rendered variant of `kong.yml` (offline flag on and off), then the existing CI job `kong-config` runs `kong config parse` on each and passes.
 - [ ] Given a request to a `/v1/*` route with `X-Tenant-Id: evil`, `X-User-Id: evil`, `X-Role: evil`, `X-Forwarded-User: evil`, `X-FA-Tenant-Hash: evil` and `X-FA-Anything: evil`, when it reaches an echo upstream, then none of them is present and the response carries `X-Correlation-Id` (`tests/kong/test_edge.py::test_strips_identity_headers_and_adds_corr_id`).
-- [ ] Given a 17 KB body to `POST /v1/chat`, then Kong returns 413; given 7 requests in one minute from one client, then the 7th returns 429 (`tests/kong/test_edge.py::test_size_limit`, `::test_rate_limit`).
+- [ ] Given a 17 KB body to `POST /v1/chat`, then Kong returns 413; then each rendered variant has `rate-limiting` with `policy: local`, `limit_by: service` and `minute` 600 on `chat`, 600 on `chat-resume`, 1200 on `api` and no other per-user limit (`tests/kong/test_edge.py::test_size_limit`, `::test_rate_limit_values`).
+- [ ] Given 20 requests in one minute from one client, then none returns 429; given 1,201 requests to `POST /v1/chat` within one minute, some return 429 and `GET /v1/me` still answers (`tests/kong/test_edge.py::test_fuse_per_route`).
 - [ ] Given a body over 16 KB to a `/llm/*` route with a valid key, then Kong does not return 413 (`tests/kong/test_edge.py::test_llm_body_over_16kb_not_413`).
 - [ ] Given each rendered variant, then no header-stripping or size-limit plugin is global or attached to a `/llm/*` route, so `X-FA-*` sent to `/llm/*` is not stripped by the edge (the `/llm/embeddings` fallback transformer that only adds the key is allowed) (`tests/kong/test_edge.py::test_edge_plugins_scoped_to_v1`).
 - [ ] Given a caller outside the `/llm/*` allow list with a valid key that sends `X-Forwarded-For: 127.0.0.1`, then Kong still returns 403 (`tests/kong/test_edge.py::test_forged_xff_still_403`).

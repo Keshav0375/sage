@@ -240,7 +240,7 @@ E0 and E1 are done. Do not reopen E1-T9 (Postgres cache); E2-T13 replaces its st
 | E8-T9 | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling | M | E8-T4, E8-T5, E7-T18 | prod |
 
 Order inside E2: T9, T10, T1, T2, T3, T11, T12, T13, T4, T5, T6, T14, T8. T13 has no dependency and can start at any time. No E2 ticket depends on a later epic.
-The phase 1 gate E7-T11 gets no prod dependency, so prod work cannot block the demo. E2-T7 is not reused. Count: 34 changed (E8-T4 by ruling 14), 12 new. The planner must run the cycle check after editing. E7 and E8 now mix (E7-T20 needs E8-T4; E8-T9 needs E7-T18), so plan.md needs a prod lane after the phase 1 gate.
+The phase 1 gate E7-T11 gets no prod dependency, so prod work cannot block the demo. E2-T7 is not reused. Count: 35 changed (E8-T4 by ruling 14, E4-T11 by ruling 21), 12 new. The planner must run the cycle check after editing. E7 and E8 now mix (E7-T20 needs E8-T4; E8-T9 needs E7-T18), so plan.md needs a prod lane after the phase 1 gate.
 
 ## 7. Open questions for Keshav (work continues with the recommendation)
 1. **A second model provider?** Recommend no. Revisit if full answers miss 99.5% in 2 months of 3, or a contract asks for it. We found no uptime promise from OpenAI for this plan [K75].
@@ -282,3 +282,8 @@ The phase 1 gate E7-T11 gets no prod dependency, so prod work cannot block the d
 18. **Clean-up before a reserve.** Each stale reservation is settled in its own transaction that locks the row of its own month. This replaces step 3 of Reserve in section 3. One transaction never holds two budget rows.
 19. **Message not saved.** One retry, then a log line. The turn stays `running`; the worker marks it `interrupted` after 5 min.
 20. **Search and rerank.** Search returns 30; the first 15 in RRF order go to the rerank. After a demo rebuild, `env-up` step 1d runs `ledger_export import` (a change in the env-up ticket, E7-T8).
+21. **Fixed tenant ids.** The three firms get fixed ids in the seed (E4-T11), the same in every rebuild, as `public` and `eval` have. Without them an imported ledger does not find its tenant.
+22. **Top-up.** A top-up locks the month row of the existing reservation, checks the limit, and adds to `amount_usd` and to `used_usd` of that month. If refused, the extra call is skipped.
+23. **`llm_ledger.month`**, copied from the reservation (runner rows: month of `ts`), is a fourth new column and also in the export row (E2-T3, E2-T6, E5-T3, E5-T10, E5-T11). The import sums by this column.
+24. **Runner calls** in GitHub have no database: `budget_usd` limits them and the import counts them. The e2e quality run logs in as a user of the `eval` tenant; leak tests use firm users.
+25. Because of rulings 21 and 20, E4-T11 also changes: 35 existing tickets change in total.
