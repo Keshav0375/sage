@@ -5,7 +5,7 @@ flowchart TB
     RK -->|no| RO
     RK ==>|yes| SL{{"Free slot in 2 s?<br/>(100 for each process)"}}
     SL -->|no| BUSY["Error <b>BUSY</b><br/>try again later"]
-    SL ==>|yes| TK{{"terra tokens above 20%<br/>of the OpenAI limit?"}}
+    SL ==>|yes| TK{{"More than 20% of the<br/>terra tokens left?"}}
     TK -->|no| L
     TK ==>|yes| BR{{"Circuit breaker closed?"}}
     BR ==>|yes| T["<b>gpt-6.1-terra</b><br/>/llm/answer"]
@@ -14,7 +14,7 @@ flowchart TB
     T -->|"stops after the first token"| INT["Error <b>UPSTREAM_INTERRUPTED</b><br/>no automatic retry"]
     BR -->|"no: 5 failures in 30 s,<br/>open for 30 s"| L["<b>gpt-6-luna</b><br/>/llm/degrade"]
     L -->|works| AD(["<b>Cited answer</b><br/>marked degraded"])
-    L -->|fails| RO["<b>Retrieval only</b><br/>show the source passages,<br/>no model text, $0"]
+    L -->|fails| RO["<b>Retrieval only</b><br/>show the source passages,<br/>no model text"]
 
     classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
     classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a

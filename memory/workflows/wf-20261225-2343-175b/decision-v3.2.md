@@ -1,5 +1,5 @@
 # Decision v3.2: production profile, Redis, bottlenecks (2026-12-26)
-Status: skeptic round 1 = FAIL (3 blocking, 13 minor, skeptic-v3.2.md); the boss corrected D43, D44, D45 and the minors on 2026-12-26; recheck pending. Inputs: frame.md, proposals A and B, evidence/*.md.
+Status: CHECKED 2026-12-26. Skeptic round 1 found 3 blocking and 13 minor items; all corrected; recheck 3 = PASS (skeptic-v3.2.md). Nothing is measured yet. Inputs: frame.md, proposals A and B, evidence/*.md.
 
 Labels: `[Dn]` `[Cn]` `[Kn]` `[Gn]` = SOURCED, line n of evidence/aws-data.md, aws-compute-edge.md, kong-openai-langfuse.md, gaps.md.
 `[arch x]` = arch section. **Every other number is ESTIMATE** (arithmetic beside it, or a chosen setting). MEASURED: none; no load test has run.
@@ -129,10 +129,10 @@ demo: 1 task [ kong | api | worker | valkey ], RDS micro in one zone, destroyed 
 - **Settle**, one transaction at the end of the turn, also after an error or a client disconnect: lock the budget row, delete the reservation and read its amount; no row = already settled, stop. Then `used_usd = used_usd + actual - amount`, where actual = SUM of the ledger rows of this `turn_id`. If a ledger append failed or `usage` is missing, first add an `estimated` ledger row for the missing part, up to the amount. If E2-T3 already wrote its own upper bound for an interrupted stream, that row counts, also when it is above the amount: real or bounded spend always wins over the reservation.
 - **Dead turn** (process died, or settle failed): same steps, but always add an `estimated` ledger row for amount - ledger sum when that is above 0. Money is over-counted, never lost. A settle that comes later finds no reservation and does nothing.
 - A turn belongs to the month of its reservation. `used_usd` is never recomputed in normal work. Only `ledger_export import` sets it. The import runs after a demo rebuild and also in a live environment at the end of each eval run (E5-T11). For each (tenant, month) in the file, in its own transaction with that tenant set for RLS and under the same row lock: `used_usd` = SUM(ledger rows whose `turn_id` has no open reservation) + SUM(open reservations). So a running turn is counted once.
-- `llm_ledger` keeps today's policy (any runtime role with the grant reads and inserts all rows; it holds ids and costs, no text), so the export as `fa_app` is complete. The tenant policy is on the two budget tables only; `fa_app`, `fa_worker` and `fa_eval` also get SELECT on them. `fa_worker` gets SELECT and INSERT on `llm_ledger` (migration 0003 gives it none).
-- The export row gets `tenant_id`, `turn_id` and `estimated`. The export also writes one `estimated` row for each open reservation (id made from the `turn_id`, so a second import adds nothing). Runner files (E5-T3, E5-T10, E5-T11) use the same row with the `eval` tenant.
+- `llm_ledger` keeps today's policy (any runtime role with the grant reads and inserts all rows; it holds ids and costs, no text), so the export as `fa_app` is complete. The tenant policy is on the two budget tables only; `fa_app`, `fa_worker` and `fa_eval` also get SELECT on them. The policies in migration 0003 name roles, so `fa_worker` and `fa_eval` each need a new `llm_ledger` policy as well as the grant (`fa_worker`: SELECT, INSERT; `fa_eval`: INSERT, SELECT).
+- The export row gets `tenant_id`, `turn_id` and `estimated`. The export also writes one `estimated` row for each open reservation, for amount minus the ledger rows of that turn (id made from the `turn_id`, so a second import adds nothing). Runner files (E5-T3, E5-T10, E5-T11) use the same row with the `eval` tenant.
 - Ingest spends on the row of the tenant it loads (`public` for public documents), evals on the existing `eval` tenant. Same code, one reservation per batch with its own uuid as `turn_id`; the 5-min rule does not fit batches, so a batch is at most 2 min. `fa_worker` and `fa_eval` get the same budget grants, and read `tenants.monthly_budget_usd`; `fa_worker` also gets INSERT on `outbox` for `cache.purge` (E4-T2 already has that open grant question).
-- Demo limits: 3 firms x $4 + `public` $5 + `eval` $8 = $25. One full eval run needs about $3.75 for 400 answers, plus judge calls; `budget_usd` still caps each run. Prod: limits per contract. The OpenAI project hard limit is the last stop; it is not instant [K69].
+- Demo limits: 3 firms x $4 + `public` $5 + `eval` $8 = $25. One full eval run needs about $3.75 for 400 answers, plus judge calls; `budget_usd` still caps each run. So $8 pays for one full run a month; raise `eval` for more. The env-up preflight keeps its stop at $20 of total ledger spend on purpose: do not build a new environment with less than $5 left. Prod: limits per contract. The OpenAI project hard limit is the last stop; it is not instant [K69].
 - Tests in E2-T6: first turn of a new month; 20 parallel reserves near the limit never pass it; process death after reserve; settle twice; export and import keep each tenant's total; an import while a turn is open does not count it twice.
 
 **OpenAI token limits (D43)**
@@ -208,7 +208,7 @@ E0 and E1 are done. Do not reopen E1-T9 (Postgres cache); E2-T13 replaces its st
 | E2-T3 | Ledger columns `tenant_id`, `turn_id`, `estimated`; price of cache writes |
 | E2-T4 | Events go to the Redis stream, `turn_events` seq 0 only; heartbeat, dead-producer and gap rules; turn deadline 60 s; no connection during a stream; the gate: no score = passages only unless `SIMILARITY_FLOOR` is set; the text "cache format, no migration" is replaced by the Valkey store. **depends_on adds E2-T13** |
 | E2-T5 | 100 slots per process; shed ladder; 429 does not open the breaker |
-| E2-T6 | New title "Per-tenant monthly budgets and ledger export": `tenants.monthly_budget_usd`, `tenant_budget`, `budget_reservation`; reserve, settle, dead-turn rule, new-month test; export row gets the 3 new ledger columns. Size S to M |
+| E2-T6 | New title "Per-tenant monthly budgets and ledger export": `tenants.monthly_budget_usd`, `tenant_budget`, `budget_reservation`; reserve, settle, dead-turn rule, new-month test. The criteria for the global $25 stop (`test_hard_stop_at_25` and others) are replaced, and `LLM_MONTHLY_HARD_STOP_USD` is removed; export row gets the 3 new ledger columns. Size S to M |
 | E2-T8, E2-T10 | T8: plugin follows the sample flag header. T10: `/llm/*` limit stays `local`, set high as a loop guard |
 | E2-T11, E2-T12 | T11: OR-word search when the embedding is missing. T12: `RERANK_CANDIDATES=15`, `RERANK_TIMEOUT_MS=1500`, no cache writes, returns "no score" to the gate |
 | E3-T2, E3-T4 | T2: resume by `Last-Event-ID`; retryable error = new `Idempotency-Key`; 429 with `Retry-After`. T4: messages for budget used up, busy, too many requests |
@@ -240,7 +240,7 @@ E0 and E1 are done. Do not reopen E1-T9 (Postgres cache); E2-T13 replaces its st
 | E8-T9 | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling | M | E8-T4, E8-T5, E7-T18 | prod |
 
 Order inside E2: T9, T10, T1, T2, T3, T11, T12, T13, T4, T5, T6, T14, T8. T13 has no dependency and can start at any time. No E2 ticket depends on a later epic.
-The phase 1 gate E7-T11 gets no prod dependency, so prod work cannot block the demo. E2-T7 is not reused. Count: 33 changed, 12 new. The planner must run the cycle check after editing. E7 and E8 now mix (E7-T20 needs E8-T4; E8-T9 needs E7-T18), so plan.md needs a prod lane after the phase 1 gate.
+The phase 1 gate E7-T11 gets no prod dependency, so prod work cannot block the demo. E2-T7 is not reused. Count: 34 changed (E8-T4 by ruling 14), 12 new. The planner must run the cycle check after editing. E7 and E8 now mix (E7-T20 needs E8-T4; E8-T9 needs E7-T18), so plan.md needs a prod lane after the phase 1 gate.
 
 ## 7. Open questions for Keshav (work continues with the recommendation)
 1. **A second model provider?** Recommend no. Revisit if full answers miss 99.5% in 2 months of 3, or a contract asks for it. We found no uptime promise from OpenAI for this plan [K75].
@@ -260,3 +260,25 @@ The phase 1 gate E7-T11 gets no prod dependency, so prod work cannot block the d
 - **VPC origin with a private ALB:** free [C53] and safer, but a second network shape. Prefix list and secret header hold for now; decide at the first security review.
 - **Table partitions:** needed near L3, when batch deletes fall behind (30M ledger rows a month).
 - **Not built, with trigger:** semantic cache (exact hits < 10% and an eval shows < 1% wrong hits); read replica (DB CPU > 60% at peak); Savings Plans (3 stable months); Kafka, Kubernetes, microservices (no number justifies them).
+
+## 9. Rulings on gaps found while writing (boss, 2026-12-26)
+1. **Retries.** "One retry" is for `/llm/answer` and `/llm/degrade`. The embedding client keeps its 3 calls; for a question all of them fit in the 350 ms limit. Rerank: no retry.
+2. **Erasure proof and Valkey.** The worker does the check: after its second delete it scans again and sets `published_at` only when no key is left. The proof job only waits for `published_at`; it never connects to Valkey.
+3. **Types.** Money is `numeric(12,6)`. `month` is a `date`, the first day of the UTC month.
+4. **`fa_worker` grants**, each in the migration of the ticket that needs it: SELECT and UPDATE on `turn_events` (E4-T7); SELECT on `erasure_ledger` (E4-T12); DELETE on `messages`, `turn_events` and published `outbox` rows (E4-T13).
+5. **Dead turn.** `turn_events` seq 0 is older than 5 min, and its `data.status` is still `running`. The api sets `done` or `failed` when it saves the message; the worker sets `interrupted`.
+6. **Jobs.** Retention runs once a day in the worker, under the same kind of advisory lock as the relay. Erasure replay is a run-task that the operator starts after a restore.
+7. **Tombstones** go to `erasure/tombstones/` in the persist bucket of the same account (versioned; it stays when an environment is destroyed). They hold hashes and ids only.
+8. **`SIMILARITY_FLOOR`** is compared with the cosine similarity of the best vector hit. With no query vector there is no similarity: passages only. The reason code for passages only is the existing `retrieval_only`.
+9. **Prompt cache fields** (evidence G4-G7): request `prompt_cache_options: {"mode": "explicit"}` and `prompt_cache_breakpoint` on the last content part of the static policy; rerank and aux send explicit mode with no breakpoint. Read `usage.prompt_tokens_details.cache_write_tokens`. E2-T9 must prove that Kong passes them.
+10. **Kong fuses per task:** `/v1/chat` 600/min, `chat-resume` 600/min, all other `/v1/` routes together 1,200/min (ESTIMATE; E7-T22 checks them).
+11. **Metrics.** `llm_spend_mtd_usd` = SUM(`tenant_budget.used_usd`), so it reads one row per tenant, not the ledger. It includes open reservations. Prod has 14 custom metrics, not 15; the cost table keeps 15 (30 cents more, safe side).
+12. **Names.** Sample flag from the api to Kong on `/llm/*`: `X-FA-Trace-Sample: 1|0` (absent = 1). `VALKEY_URL` is one SSM SecureString with user and password; `rediss://` in prod, `redis://localhost` in demo.
+13. **Worker and RLS.** The worker handles one tenant at a time: it lists the tenant ids, then opens one short transaction per tenant with `app.tenant_id` set. So `llm_spend_mtd_usd` is a sum over that loop, with no policy that sees all tenants. For `fa_worker`, the policies on `messages` and `turn_events` match the tenant only, not `app.user_id`, for SELECT, UPDATE and DELETE.
+14. **Demo spend alarm.** The worker emits `llm_spend_mtd_usd` every 60 s. The alarm `fa-llm-spend` moves from 25 to 20 USD: with a limit per tenant, 25 is reached only when every tenant is at its limit. So E8-T4 also changes (34 existing tickets change in total).
+15. **Kept values and names.** The wait for a model slot stays 2 s, then `BUSY`. The database pool is 10 per process in prod and stays 5 in the demo. Settings: `RATE_LIMIT_USER_PER_MIN=6`, `RATE_LIMIT_TENANT_PER_MIN=120`. ADR-055 also gets "Amended by ADR-062" (the $25 stop).
+16. **Budget used up.** No paid call. The api still looks in the answer cache; on a miss: full text search without an embedding, passages only.
+17. **No paid call without a reservation.** The history summary (after the turn) and the sampled online judge make their own reservation on the same tenant, with their own uuid as `turn_id`; if refused, the step is skipped.
+18. **Clean-up before a reserve.** Each stale reservation is settled in its own transaction that locks the row of its own month. This replaces step 3 of Reserve in section 3. One transaction never holds two budget rows.
+19. **Message not saved.** One retry, then a log line. The turn stays `running`; the worker marks it `interrupted` after 5 min.
+20. **Search and rerank.** Search returns 30; the first 15 in RRF order go to the rerank. After a demo rebuild, `env-up` step 1d runs `ledger_export import` (a change in the env-up ticket, E7-T8).

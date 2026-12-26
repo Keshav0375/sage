@@ -1,8 +1,188 @@
 # finadvisor: decisions (ADRs)
 
-v2 ADRs (001-039) describe the GCP design; where marked superseded, ADR-040..057 rule.
+v2 ADRs (001-039) describe the GCP design; where marked superseded, ADR-040..067 rule.
 
 Newest first. Each entry: status (date, decided-by), context, options with costs, evidence (docs, papers, council), decision, dissent, what it makes harder later, trigger to revisit.
+
+## ADR-067: Separate OpenAI projects for ingest and evals
+
+**Status.** Accepted 2026-12-26 (v3.2, wf-20261225-2343-175b). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D50.
+
+**Context.** Ingest and evals share OpenAI limits with chat. A large ingest can use the whole embedding limit for a long time (100k chunks is about 51 minutes of the Build limit, ESTIMATE).
+
+**Options.** (1) One OpenAI project and key for everything (rejected: background work starves chat). (2) Own OpenAI projects with project limits; the queue stays in Postgres (chosen). (3) SQS for the work queue (rejected: `ingest_jobs` with `SKIP LOCKED` is already a queue).
+
+**Decision.** Ingest and evals use their own OpenAI projects and keys, each with a project limit, and run off-hours. The queue stays in Postgres. A job gets a lease and a retry limit. See [deep-dive/05](deep-dive/05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28), [12](deep-dive/12-ai-system.md).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** More OpenAI keys to hold and rotate. Each project limit needs tuning.
+
+**Trigger to revisit.** A project limit blocks an ingest or an eval run that must finish.
+
+**Status of earlier decisions.** Amends ADR-046 and ADR-054.
+
+## ADR-066: Production delivery, alarms and load tests
+
+**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D49.
+
+**Context.** v3 has only the demo delivery path, 4 alarms and Langfuse Hobby. At 1 question per second the Hobby units last about 69 minutes (ESTIMATE).
+
+**Options.** (1) Blue/green deploy (rejected: not needed). (2) Rolling deploy with approval and alarm rollback, stub load tests, 12 alarms, Langfuse Core with sampling (chosen).
+
+**Decision.** For prod. Deploy the image that passed the demo release gate, after manual approval, with an expand-only migration, an ECS rolling update, circuit breaker and alarm rollback. Before each load step, run a load test with a stub OpenAI at 1.5x the peak, with one task killed and one Valkey failover, then a short live run. Keep 12 alarms. Use Langfuse Core; the SDK and the Kong plugin sample by the same hash of the trace id. One person is on call. See [deep-dive/14](deep-dive/14-delivery-workflows.md), [09](deep-dive/09-observability.md), [07 section 7.0](deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** Every migration must be expand-only. The stub OpenAI is code to keep correct. Sampled traces do not show every turn.
+
+**Trigger to revisit.** A customer asks for SOC 2 (Langfuse Pro).
+
+**Status of earlier decisions.** Amends ADR-051 and ADR-052.
+
+## ADR-065: Recovery, backups and erasure replay
+
+**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D48.
+
+**Context.** The demo database has no backup, one zone and no restore test. A restore would also bring back data that was erased.
+
+**Options.** (1) Keep no backups (stays for the demo only). (2) Multi-AZ, point-in-time recovery, restore drill and erasure replay (chosen). (3) Backup copies in a second region (not now; necessary when a contract asks).
+
+**Decision.** For prod. RDS Multi-AZ, 14 days of point-in-time recovery, deletion protection, a final snapshot, and a restore drill before launch and then every 3 months. Before erasing, write an erasure tombstone (hashes and ids only) to `erasure/tombstones/` in the versioned persist bucket of the same account; it stays when an environment is destroyed. After a restore, replay the newer tombstones; `/readyz` stays red until the replay is done. A retention job deletes old rows; the message part stays off until the retention period is decided. Targets (ASSUMPTION): RPO 5 minutes, RTO 2 minutes for a lost zone and 2 hours for a restore. See [deep-dive/07 section 7.0](deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery), [05-1](deep-dive/05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** Erased data can live in backups for up to 14 days, and customers must be told. A lost region is not covered.
+
+**Trigger to revisit.** A contract asks for a second region. A lawyer sets a different retention period.
+
+**Status of earlier decisions.** Amends ADR-047 ("no ledger replay").
+
+## ADR-064: Request limits at three levels and HTTPS to the origin
+
+**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D47.
+
+**Context.** Kong cannot verify the token, so a limit by header lets the client pick its bucket, and a limit by IP makes one office share it. CloudFront to ALB is HTTP, so tokens cross that hop unencrypted.
+
+**Options.** (1) Per-user limits in Kong (rejected for the reason above). (2) WAF per IP, Kong as a fuse, api limits per user and tenant (chosen).
+
+**Decision.** Three levels: WAF per IP; Kong `local` `limit_by: service` fuses for each task on the `/v1/` routes; the api limits per user and per tenant after the token check, counted in Valkey (ADR-058). In prod, own domain and certificate, and HTTPS only from CloudFront to the ALB. Values are in [deep-dive/07 section 7.0](deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery). See also [deep-dive/04](deep-dive/04-components-and-responsibilities.md#43-kong-container-kong-d22-r4-d29-d33-d34).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** The user and tenant limits fail open when Valkey is down. One-minute windows allow up to 2x at a window edge. Prod needs a domain.
+
+**Trigger to revisit.** The first security review (a private ALB with a CloudFront VPC origin).
+
+**Status of earlier decisions.** Amends ADR-041.
+
+## ADR-063: Stream resume from Valkey and safe drain
+
+**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D46.
+
+**Context.** Resume events in Postgres become a write load at L3. Every deploy or scale-in can cut streams. A database connection held across a model stream would limit each process.
+
+**Options.** (1) Keep all resume events in Postgres. (2) A Valkey stream, with an ownership check in Postgres (chosen). (3) Save each released sentence in Postgres (not now; necessary when a lawyer says that partial text shown before a crash is a record).
+
+**Decision.** A resume first reads the turn row in Postgres under RLS, then reads the Valkey stream. The message is saved at the end of the turn. No transaction is open during a model stream. The drain time and the stop timeout are 120 s. Stream rules are in [deep-dive/04](deep-dive/04-components-and-responsibilities.md) and [05](deep-dive/05-data-model-and-storage.md).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** When Valkey is down, a resume replays the saved message or returns a retryable error. Text shown before a crash is not saved.
+
+**Trigger to revisit.** Legal calls partial text a record. Live streams get evicted (memory over 100% of usable, about 60 QPS, ESTIMATE); the first step is a larger node.
+
+**Status of earlier decisions.** Amends ADR-044.
+
+## ADR-062: Budget per tenant with reservations
+
+**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D45.
+
+**Context.** One monthly stop covers all tenants, so one tenant can stop all of them. The api checks first and spends later, so two checks can pass at the same time. The spend is a SUM over the ledger that grows with load.
+
+**Options.** (1) Keep the global stop. (2) A budget row per tenant in Postgres with reserve and settle (chosen). (3) Budgets in Valkey (rejected: money must survive a Valkey failover; necessary when one tenant alone passes about 50 QPS, ESTIMATE, to be measured).
+
+**Decision.** Each tenant has a monthly budget. Reserve before the first paid call and settle after the turn, with one row per open turn, all under one row lock in Postgres. A dead turn is over-counted, never lost. No reset job. The demo tenant rows still add up to $25. So the demo spend alarm `fa-llm-spend` moves from 25 to 20 USD: 25 is reached only when every tenant is at its limit. The transaction rules are in [deep-dive/05-1](deep-dive/05-1-rls-indexes-versioning-and-deletion.md) and [12](deep-dive/12-ai-system.md).
+
+**Dissent.** Proposal A wants budgets in Valkey: it is faster. Not chosen, for the reason above.
+
+**What it makes harder later.** Each question takes 2 locked transactions on one row per tenant. The OpenAI project hard limit is the last stop, and it is not instant.
+
+**Trigger to revisit.** One tenant alone passes about 50 QPS.
+
+**Status of earlier decisions.** Supersedes the $25 global stop of ADR-051.
+
+## ADR-061: No rerank score means passages only
+
+**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D44.
+
+**Context.** The confidence gate is off when the rerank score is missing. A luna 429 or a timeout then lets unconfident answers reach users, exactly under overload.
+
+**Options.** (1) RRF order and an answer without a score check (rejected: an unchecked answer about money is worse than passages). (2) Passages only (chosen).
+
+**Decision.** With no rerank score the user gets passages only. When `SIMILARITY_FLOOR` is set (value from E5-T10), it is compared with the cosine similarity of the best vector hit: below it refuse, above it answer marked degraded. With no query vector there is no similarity: passages only. The reason code for passages only is the existing `retrieval_only`. Rerank is one call with no retry: target p95 < 700 ms, hard timeout `RERANK_TIMEOUT_MS=1500`. Pass rule in E2-T1 and E5-T10: timeouts plus errors <= 0.3% of at least 1,000 calls. If it fails, send a second equal call at 700 ms and use the first valid reply. If that also fails, tell Keshav the full-answer rate we can reach; do not switch the gate off. See [deep-dive/12](deep-dive/12-ai-system.md#1211-confidence-gate-d7).
+
+**Dissent.** Each rerank timeout costs one full answer. The 1,500 ms timeout and the 0.3% rule keep the loss inside the target; both are unmeasured until E2-T1.
+
+**What it makes harder later.** The full-answer target depends on the luna failure rate. The similarity floor needs the golden set.
+
+**Trigger to revisit.** luna fails the 0.3% rule even with a second call (then look at a reranker that is not OpenAI).
+
+**Status of earlier decisions.** Amends ADR-056 and the "no score check" rule of architecture 12.11.
+
+## ADR-060: Control OpenAI tokens, not slots
+
+**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D43.
+
+**Context.** OpenAI is most of the bill and the real capacity limit (tokens per minute and the monthly tier cap). A small fixed number of model slots per process caps throughput far below that. Default prompt caching bills fresh input at 1.25x.
+
+**Options.** (1) Limit by slots only. (2) Control tokens: fewer rerank candidates, explicit caching and a shed ladder (chosen). (3) A token bucket in Valkey (rejected: OpenAI's own remaining-token headers are shared by nature; necessary when 429s stay over 1% of calls for 15 minutes although shedding works).
+
+**Decision.** `RERANK_CANDIDATES=15`, released only if recall@6 and refusal precision stay within 2 points of 30 candidates; else 30 candidates cut to 300 tokens each. Explicit prompt cache mode. A shed ladder per model, with a recovery rule from the OpenAI headers. 100 slots per process as a memory guard only; the breaker stays per process. An OpenAI tier for each load step. See [deep-dive/12](deep-dive/12-ai-system.md).
+
+**Dissent.** Proposal A wants a token bucket in Valkey, so that overload stops before OpenAI refuses. Not chosen: OpenAI already reports the shared count.
+
+**What it makes harder later.** The ladder depends on headers that Kong must pass through (spike). OpenAI limits the ramp above 1M input tokens per minute.
+
+**Trigger to revisit.** 429s stay over 1% of calls for 15 minutes although shedding works (expected near L3).
+
+**Status of earlier decisions.** Amends ADR-043 and ADR-056.
+
+## ADR-059: Two profiles, demo and prod
+
+**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D42.
+
+**Context.** The v3 design is one demo task that is destroyed after use. It is not safe for real money: any crash or deploy is an outage, and a TTL reaper or a destroy tool could reach live data.
+
+**Options.** (1) Demo only. (2) Two profiles from one codebase (chosen). (3) Separate Kong, worker or api services (rejected for now; necessary when Kong or the worker uses more than 30% of a task's CPU).
+
+**Decision.** The demo profile stays. The prod profile is always on: 2 zones, N equal tasks, Multi-AZ RDS, and a separate AWS account without destroy tools. Topology and load steps are in [deep-dive/07 section 7.0](deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery); monthly cost is in [deep-dive/02 section 2.5](deep-dive/02-quality-attributes.md#25-cost-monthly-us-east-1).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** Two profiles to test and keep in step. Prod costs money every hour.
+
+**Trigger to revisit.** DB CPU over 60% at peak (read replica); 3 stable months (Savings Plans).
+
+**Status of earlier decisions.** Amends ADR-040 and ADR-049. Limits ADR-052 to the demo.
+
+## ADR-058: Valkey for answer cache, request limits and stream resume
+
+**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D41.
+
+**Context.** More than one task needs shared request limits, which is the trigger of ADR-048. At L3 the answer cache and the resume events are a heavy write load on Postgres.
+
+**Options.** (1) Stay on Postgres only. (2) Valkey for three uses (chosen). (3) ElastiCache Serverless (rejected: no choice of eviction). (4) Cluster groups per use (rejected: losing any key is harmless; necessary when live streams get evicted).
+
+**Decision.** Valkey holds the answer cache, the request limits and the SSE resume stream, and nothing else. It is a container in the demo and an ElastiCache primary plus replica in prod. It is never the only copy of data that must not be lost. "Redis" in the arch means this Valkey. Keys, TTLs and failure behaviour are in [deep-dive/04](deep-dive/04-components-and-responsibilities.md) and [05](deep-dive/05-data-model-and-storage.md).
+
+**Dissent.** None recorded for Valkey itself. For budgets in Valkey see ADR-062.
+
+**What it makes harder later.** One more component to run. Erasure must also purge Valkey keys: the worker deletes them and checks that none is left; the proof job never connects to Valkey. Kong does not use it.
+
+**Trigger to revisit.** Semantic cache: exact hits under 10% and an eval shows under 1% wrong hits.
+
+**Status of earlier decisions.** Supersedes ADR-048 (Postgres store, "No Valkey"). Its key fields stay.
 
 ## ADR-057: JSON citation contract with own verifiers
 
@@ -28,7 +208,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 ## ADR-056: Embeddings `text-embedding-3-small`, rerank by `gpt-6-luna`
 
-**Status.** Accepted 2026-12-24 (v3.1). decided-by: "OpenAI embeddings, no Voyage": Keshav 2026-12-24 (D30); model, dimension and rerank design: boss. Source: `library/research/r5/decision-v3.1.md` D35, D36; https://platform.openai.com/docs/models/text-embedding-3-small , https://platform.openai.com/docs/guides/embeddings .
+**Status.** Accepted 2026-12-24 (v3.1). Amended by ADR-060 and ADR-061 (2026-12-26). decided-by: "OpenAI embeddings, no Voyage": Keshav 2026-12-24 (D30); model, dimension and rerank design: boss. Source: `library/research/r5/decision-v3.1.md` D35, D36; https://platform.openai.com/docs/models/text-embedding-3-small , https://platform.openai.com/docs/guides/embeddings .
 
 **Context.** Voyage is removed (ADR-055), so both embedding and rerank need a new source. OpenAI has no rerank endpoint.
 
@@ -48,7 +228,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 ## ADR-055: Models: OpenAI, with Ollama for local use
 
-**Status.** Accepted 2026-12-24 (v3.1). decided-by: providers (OpenAI and a local LLM, no Voyage): Keshav 2026-12-24; model ids, removal of Anthropic (boss reading of "OpenAI, free LLMs like ollama"), Ollama local only: boss. Source: `library/research/r5/decision-v3.1.md` D30-D32; https://platform.openai.com/docs/pricing , https://platform.openai.com/docs/models , https://docs.ollama.com/api/openai-compatibility (read 2026-12-24).
+**Status.** Accepted 2026-12-24 (v3.1). Amended by ADR-062 (2026-12-26). decided-by: providers (OpenAI and a local LLM, no Voyage): Keshav 2026-12-24; model ids, removal of Anthropic (boss reading of "OpenAI, free LLMs like ollama"), Ollama local only: boss. Source: `library/research/r5/decision-v3.1.md` D30-D32; https://platform.openai.com/docs/pricing , https://platform.openai.com/docs/models , https://docs.ollama.com/api/openai-compatibility (read 2026-12-24).
 
 **Context.** ADR-043 set Anthropic models and Voyage retrieval. Keshav named OpenAI.
 
@@ -80,7 +260,7 @@ The last tier stays retrieval-only passages ($0). The Bedrock stub is removed. T
 
 ## ADR-054: Model egress through Kong, custom `langfuse-tracer` plugin
 
-**Status.** Accepted 2026-12-24 (v3.1). decided-by: every model call through Kong (D29) and "a custom plugin for Langfuse": Keshav 2026-12-24; route layout, plugin design, privacy wording: boss. Source: `library/research/r5/decision-v3.1.md` D29, D33, D34, D38; https://developer.konghq.com/plugins/ai-proxy/ ; Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`, `normalize-sse-chunk.lua`); https://langfuse.com/integrations/native/opentelemetry .
+**Status.** Accepted 2026-12-24 (v3.1). Amended by ADR-067 (2026-12-26). decided-by: every model call through Kong (D29) and "a custom plugin for Langfuse": Keshav 2026-12-24; route layout, plugin design, privacy wording: boss. Source: `library/research/r5/decision-v3.1.md` D29, D33, D34, D38; https://developer.konghq.com/plugins/ai-proxy/ ; Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`, `normalize-sse-chunk.lua`); https://langfuse.com/integrations/native/opentelemetry .
 
 **Context.** ADR-041 sent LLM egress direct because Kong `ai-*` plugins drop citations and `cache_control`. v3.1 uses neither (ADR-057), and Keshav wants every model call behind the gateway.
 
@@ -138,7 +318,7 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 
 ## ADR-052: Delivery: dispatch workflows, TTL, destroy and sweep
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D25, D17, D19; proposal B section 5; `library/research/r5b/synthesis.md` r5b-A8.
+**Status.** Accepted 2026-12-13 (v3). Limited to the demo profile by ADR-059; amended by ADR-066 (2026-12-26). decided-by: boss. Source: decision-v3 D25, D17, D19; proposal B section 5; `library/research/r5b/synthesis.md` r5b-A8.
 
 **Context.** There is no always-on environment on the AWS free plan. Money leaks through forgotten resources, so build, destroy and proof of destroy must be one tested path. GitHub or Lambda can fail, so the TTL has two layers.
 
@@ -158,7 +338,7 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 
 ## ADR-051: Observability and spend control on AWS
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D24; proposal B D24; r5b-A8.
+**Status.** Accepted 2026-12-13 (v3). The $25 global stop is superseded by ADR-062; amended by ADR-066 (2026-12-26). decided-by: boss. Source: decision-v3 D24; proposal B D24; r5b-A8.
 
 **Context.** The v2 stack used Cloud Logging, BigQuery sinks and Cloud Monitoring. v3 has $0 extra and one cell.
 
@@ -200,7 +380,7 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 
 ## ADR-049: Tenancy, one cell, cell-ready keys
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D12, D13, D27; r5-Q5; r5-Q7.
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-059 (2026-12-26). decided-by: boss. Source: decision-v3 D12, D13, D27; r5-Q5; r5-Q7.
 
 **Context.** v2 planned LIST partitions, regional cells with a signed directory, a tenant move protocol and per-firm logins. The demo has one region and 3 synthetic firms.
 
@@ -218,7 +398,7 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 
 ## ADR-048: Answer cache in Postgres
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D8; r5-Q2 (semantic caches ~30% judge mismatch, arXiv 2411.13820).
+**Status.** Accepted 2026-12-13 (v3). Superseded by ADR-058 (2026-12-26); the key fields stay. decided-by: boss. Source: decision-v3 D8; r5-Q2 (semantic caches ~30% judge mismatch, arXiv 2411.13820).
 
 **Context.** ElastiCache adds an always-billed node for about 2 QPS.
 
@@ -240,7 +420,7 @@ Addendum (2026-12-24, E1-T9 as built): the key holds two corpus epochs, the own 
 
 ## ADR-047: Erasure, lighter variant
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D13, D14; r5-Q5; r5b (no Iceberg).
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-065 (2026-12-26). decided-by: boss. Source: decision-v3 D13, D14; r5-Q5; r5b (no Iceberg).
 
 **Context.** ADR-029 and ADR-030 specify signed receipts, a canary drill, ledger replay and BigQuery time-travel probes. BigQuery is gone and the data is public plus synthetic.
 
@@ -258,7 +438,7 @@ Addendum (2026-12-24, E1-T9 as built): the key holds two corpus epochs, the own 
 
 ## ADR-046: Data platform: outbox, S3 layers, Athena, dbt
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D11, D12, D14, D28; r5-Q5; r5b-A1.
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-067 (2026-12-26). decided-by: boss. Source: decision-v3 D11, D12, D14, D28; r5-Q5; r5b-A1.
 
 **Context.** v2 used Kafka on Confluent, Dagster and BigQuery. None is free-plan friendly.
 
@@ -300,7 +480,7 @@ Addendum S-V1 (2026-12-23): FAIL, latency unmeasured (threshold not demonstrated
 
 ## ADR-044: Answer contract, streaming and verifiers
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D1, D3, D5, D7; r5-Q1; https://www.anthropic.com/engineering/building-effective-agents .
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-063 (2026-12-26). decided-by: boss. Source: decision-v3 D1, D3, D5, D7; r5-Q1; https://www.anthropic.com/engineering/building-effective-agents .
 
 **Context.** v2 had a tool-loop orchestration and a score-only gate. Native Citations give cited ranges and fix verifier binding.
 
@@ -320,7 +500,7 @@ Addendum S-V1 (2026-12-23): FAIL, latency unmeasured (threshold not demonstrated
 
 ## ADR-043: LLM gateway, models and fallback
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D2, D4, D9, D24; r5b-A1, A4.
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-060 (2026-12-26). decided-by: boss. Source: decision-v3 D2, D4, D9, D24; r5b-A1, A4.
 
 **Context.** ADR-005 and ADR-006 assumed Priority Tier and an optional Vertex route. v3 is on the free plan with one vendor.
 
@@ -362,7 +542,7 @@ Addendum (2026-12-24, E1-T4 as built): the role is read from `users`, so `custom
 
 ## ADR-041: Edge: CloudFront, ALB, Kong OSS at the edge
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D22, R4; r5b-A4; spike S-A1 pending.
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-064 (2026-12-26). decided-by: boss. Source: decision-v3 D22, R4; r5b-A4; spike S-A1 pending.
 
 **Context.** Cloud Armor and the Cloud Run gateway are GCP. Kong ai-* plugins strip citations and cache_control, so Kong cannot sit on the LLM path.
 
@@ -382,7 +562,7 @@ Addendum (2026-12-24, E1-T4 as built): the role is read from `users`, so `custom
 
 ## ADR-040: AWS target platform on the free plan
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss on Keshav's intent (personal learning project, $0 extra). Source: decision-v3 D18-D20, D23; `library/research/r5b/synthesis.md` r5b-A1.
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-059 (2026-12-26). decided-by: boss on Keshav's intent (personal learning project, $0 extra). Source: decision-v3 D18-D20, D23; `library/research/r5b/synthesis.md` r5b-A1.
 
 **Context.** The v2 target was GCP (Cloud Run, Cloud SQL, GCS, Secret Manager, Direct VPC egress). Keshav moved to AWS on the free plan in us-east-1, Langfuse Hobby, public corpus, no real clients. Free-plan limits rule out Aurora Serverless v2 and Redshift Serverless.
 

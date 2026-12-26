@@ -22,8 +22,8 @@ sequenceDiagram
         A->>G: /llm/embeddings, query (text-embedding-3-small, dimensions 1024)
         G->>O: embeddings
     end
-    A->>D: hybrid SQL under RLS (HNSW + FTS, RRF k=60, valid_range @> as_of), top 15
-    A->>G: /llm/aux, gpt-6-luna scores 15 candidates, keep 6 (timeout 1,500 ms, no scores: passages only)
+    A->>D: hybrid SQL under RLS (HNSW + FTS, RRF k=60, valid_range @> as_of), top 30
+    A->>G: /llm/aux, gpt-6-luna scores the first 15 candidates, keep 6 (timeout 1,500 ms, no scores: passages only)
     G->>O: chat, structured output
     A-->>B: SSE meta, status
     A->>A: confidence gate (top score + top1-top6 gap, D7)
@@ -41,4 +41,4 @@ sequenceDiagram
     end
     A-->>B: SSE done
     A->>D: short tx: persist message, outbox rows, settle the reservation
-    A->>V: write the answer cache (TTL 24 h)
+    A->>V: write the answer cache (complete answers only, TTL 24 h)

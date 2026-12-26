@@ -1,9 +1,9 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 # finadvisor: tech stack (v3, AWS)
 
-Binding. Source: [decision-v3](../../library/research/r5/decision-v3.md) and [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D1-D40, ADR-040 to ADR-057) and the AWS docs research [r5b synthesis](../../library/research/r5b/synthesis.md). The v2 GCP stack (Cloud Run, Cloud SQL, BigQuery, Identity Platform, GCS, Cloud Armor, Model Armor, Secret Manager, Confluent, Memorystore, Dagster) is history; it is superseded by ADR-040 to ADR-053 and lives in git.
+Binding. Source: [decision-v3](../../library/research/r5/decision-v3.md), [decision-v3.1](../../library/research/r5/decision-v3.1.md) and [decision-v3.2](../../library/research/r5/decision-v3.2.md) (D1-D50, with D41-D50 = ADR-058 to ADR-067; ADR-040 to ADR-067) and the AWS docs research [r5b synthesis](../../library/research/r5b/synthesis.md). The v2 GCP stack (Cloud Run, Cloud SQL, BigQuery, Identity Platform, GCS, Cloud Armor, Model Armor, Secret Manager, Confluent, Memorystore, Dagster) is history; it is superseded by ADR-040 to ADR-053 and lives in git.
 
-Conventions. "Pin at implementation" = decision-v3 gives no version; the implementing ticket pins it in the lockfile or image digest and updates this table. No version here is guessed: versions in the column come from decision-v3, the v2 table (carried where the library is unchanged) or r5b. Everything installs from lockfiles; images are referenced by digest. Region us-east-1, AWS free plan, nothing paid beyond it and Langfuse Hobby (R5).
+Conventions. "Pin at implementation" = decision-v3 gives no version; the implementing ticket pins it in the lockfile or image digest and updates this table. No version here is guessed: versions in the column come from decision-v3, the v2 table (carried where the library is unchanged) or r5b. Everything installs from lockfiles; images are referenced by digest. Region us-east-1. Two profiles ([ADR-059](../decision-logs.md#adr-059-two-profiles-demo-and-prod)): **demo** on the AWS free plan and Langfuse Hobby, nothing paid beyond them (R5); **prod** on a paid, separate AWS account (cost: [2.5](02-quality-attributes.md#25-cost-monthly-us-east-1)). A row without a profile holds for both.
 
 ## 11.1 Runtime and application
 
@@ -11,10 +11,10 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 |---|---|---|---|---|
 | Language (backend) | Python | 3.12 (as built); image by digest | ADR-040 | https://docs.python.org/3.12/ |
 | Backend framework | FastAPI | 0.162 | ADR-040 | https://fastapi.tiangolo.com/ |
-| SSE | `fastapi.sse` `EventSourceResponse`; 8 event types, `: ping` 15 s | with FastAPI 0.162 (alt: sse-starlette 3.6) | ADR-044 | https://fastapi.tiangolo.com/ |
-| ASGI server | uvicorn, one process per container | pin at implementation | ADR-040 | https://www.uvicorn.org/ |
+| SSE | `fastapi.sse` `EventSourceResponse`; 8 event types, `: ping` 15 s | with FastAPI 0.162 (alt: sse-starlette 3.6) | ADR-044, ADR-063 (resume from a Valkey stream) | https://fastapi.tiangolo.com/ |
+| ASGI server | uvicorn; demo: one process per container; prod: one api process per vCPU | pin at implementation | ADR-040 | https://www.uvicorn.org/ |
 | Settings / schemas | pydantic, pydantic-settings | pin at implementation | ADR-040 | https://docs.pydantic.dev/latest/ |
-| ORM / DB access | SQLAlchemy (asyncio), pool 5 | 2.1 | ADR-049 | https://docs.sqlalchemy.org/ |
+| ORM / DB access | SQLAlchemy (asyncio), pool per process: demo 5, prod 10 | 2.1 | ADR-049 | https://docs.sqlalchemy.org/ |
 | DB driver | asyncpg | 0.32 | ADR-049 | https://magicstack.github.io/asyncpg/current/ |
 | Migrations | Alembic, run as `ecs run-task` of the api image (`migrate`) | 1.20 | ADR-040 | https://alembic.sqlalchemy.org/ |
 | Logging | structured JSON logs with trace id, redacted | structlog (as built); pin at implementation | ADR-051 | https://www.structlog.org/ |
@@ -29,12 +29,13 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 
 | Layer | Technology | Version / tag | Why (ADR) | Official docs |
 |---|---|---|---|---|
-| Database | Amazon RDS for PostgreSQL `db.t4g.micro`, single-AZ, private subnets, 20 GB gp3, `backup_retention_period=0`, no log exports, no enhanced monitoring, no RDS Proxy | PG17 | ADR-040 (D19) | https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html |
+| Database | Amazon RDS for PostgreSQL, private subnets, no RDS Proxy. demo: `db.t4g.micro`, single-AZ, 20 GB gp3, `backup_retention_period=0`, no log exports, no enhanced monitoring. prod: Multi-AZ, `db.t4g.medium` / `db.m7g.large` / `db.m7g.xlarge` (L1 / L2 / L3), 14 days PITR, deletion protection | PG17 | ADR-040 (D19), ADR-065 | https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html |
 | Vector search | pgvector, HNSW m=16, ef_construction=64, ef_search=40; dim 1024 | 0.8.1 | ADR-040, ADR-046 (D12) | https://github.com/pgvector/pgvector |
 | Full-text search | tsvector + GIN, RRF k=60 with HNSW | PG17 built-in | ADR-044 | https://www.postgresql.org/docs/17/textsearch.html |
 | Tenancy | RLS ENABLE + FORCE on every table; roles `fa_owner`, `fa_app`, `fa_worker`, `fa_eval`; no partitions (deferred) | PG17 | ADR-049 | https://www.postgresql.org/docs/17/ddl-rowsecurity.html |
 | Versioning | bitemporal `valid_range` + `system_range` (D13 `recorded_at`), `as_of` hard filter; `embedding_generations` + active pointer | PG17 range types | ADR-049 | [05](05-data-model-and-storage.md) |
-| Answer cache | Postgres table, exact sha256 key, TTL 24 h; no Valkey / ElastiCache | n/a | ADR-048 | [05-1](05-1-rls-indexes-versioning-and-deletion.md) |
+| Valkey ("Redis" in this arch) | exactly three uses: answer cache, request limits, SSE resume stream. demo: container in compose and in the ECS task, no disk, `maxmemory 128mb`. prod: ElastiCache for Valkey, node-based, cluster mode off, primary + replica in 2 zones, `cache.t4g.micro` / `small` / `medium`, TLS, RBAC. Both: `volatile-lru`; client library pinned at implementation. `VALKEY_URL`: `rediss://` in prod, `redis://localhost` in demo | Valkey 8 | ADR-058 | https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/ |
+| Answer cache | Valkey, exact sha256 key, TTL 24 h | n/a | ADR-058 (ADR-048 key fields stay) | [12.6](12-ai-system.md#126-caching-d4-d8-adr-048) |
 | Outbox / jobs | `ingest_jobs`, `outbox`, `SKIP LOCKED`, relay in `worker`; D28 contract for a later Kafka lane | n/a | ADR-046 | [05](05-data-model-and-storage.md) |
 | Object storage | Amazon S3: `bronze/` (immutable, sha256), `silver/`, `quarantine/`; bootstrap bucket (tf state + lockfile, evals, spend ledger, embedding + bronze caches); S3 gateway endpoint | managed | ADR-046 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/ |
 | Warehouse | Amazon Athena + AWS Glue catalog; gold `corpus_stats`, `eval_results`, `llm_usage`; plain Parquet (Iceberg deferred) | managed | ADR-046, ADR-047 | https://docs.aws.amazon.com/athena/ |
@@ -51,9 +52,9 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 | LLM (degrade tier; rerank, history summary, contextual prefix) | OpenAI through `/llm/degrade` and `/llm/aux`, effort `none` | `gpt-6-luna` | ADR-055 | https://platform.openai.com/docs/models/gpt-6-luna |
 | LLM (offline: golden-set generation, judge calibration) | OpenAI through `/llm/offline`, effort `low`, standard rate (no Batch) | `gpt-6.2-sol`, model id from config | ADR-055 | https://platform.openai.com/docs/models |
 | Last tier | retrieval-only passages, $0 | n/a | ADR-043 | [12](12-ai-system.md) |
-| LLM client | in-process `llm_gateway`: one `LLMGateway.stream(GatewayRequest)`; OpenAI-compatible HTTP to Kong; route picked from the role; budget guard, concurrency slot, retry, breaker | library: pin at implementation | ADR-054 (D29, D33) | [12.1](12-ai-system.md#121-components-and-interfaces) |
-| Embeddings | OpenAI `text-embedding-3-small`, `dimensions=1024`, through `/llm/embeddings`; embedding cache sha256(chunk)+model+dim | `text-embedding-3-small` (S-E1 confirms latency) | ADR-056 (D35) | https://platform.openai.com/docs/models/text-embedding-3-small , https://platform.openai.com/docs/guides/embeddings |
-| Reranker | `gpt-6-luna` scores 30 candidates in one structured-output call, keep 6, through `/llm/aux` | `gpt-6-luna` (S-E1: latency inside 700 ms UNCONFIRMED) | ADR-056 (D36) | [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9) |
+| LLM client | in-process `llm_gateway`: one `LLMGateway.stream(GatewayRequest)`; OpenAI-compatible HTTP to Kong; route picked from the role; per-tenant budget reserve, 100 slots per process with a 2 s wait (memory guard), shed ladder, one retry on `/llm/answer` and `/llm/degrade` only (SDK and Kong retries off), breaker per process; prompt cache: request `prompt_cache_options: {"mode": "explicit"}` with `prompt_cache_breakpoint` on the last content part of the static policy (rerank and aux: explicit mode, no breakpoint), read `usage.prompt_tokens_details.cache_write_tokens` (Kong pass-through: E2-T9 must prove it) | library: pin at implementation | ADR-054 (D29, D33), ADR-060, ADR-062 | [12.1](12-ai-system.md#121-components-and-interfaces) |
+| Embeddings | OpenAI `text-embedding-3-small`, `dimensions=1024`, through `/llm/embeddings`; embedding cache sha256(chunk)+model+dim; the client keeps its 3 calls (for a question, all fit in the 350 ms limit) | `text-embedding-3-small` (S-E1 confirms latency) | ADR-056 (D35) | https://platform.openai.com/docs/models/text-embedding-3-small , https://platform.openai.com/docs/guides/embeddings |
+| Reranker | `gpt-6-luna` scores 15 candidates (`RERANK_CANDIDATES`; kept only if the eval holds against 30, else 30 cut to 300 tokens each) in one structured-output call, keep 6, through `/llm/aux`; p95 target < 700 ms, hard timeout 1,500 ms, no retry | `gpt-6-luna` (S-E1: latency and failure rate UNCONFIRMED) | ADR-056 (D36), ADR-060, ADR-061 | [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9) |
 | PII | Microsoft Presidio in-process, spaCy `en_core_web_sm` (English only; DE/FR recall measured before any claim) | presidio-analyzer 2.2.366 (PyPI 2026-10-27, carried from v2, not rechecked) | ADR-045 | https://microsoft.github.io/presidio/ |
 | Guards | injection heuristics, spotlighted results, ingest scan + quarantine, output verifiers (citation, numeric), PII-out scan; no Model Armor, no Cloud DLP, no hot-path ApplyGuardrail | in-app code | ADR-045 | [12.7](12-ai-system.md#127-guardrails-d6-adr-045) |
 | Evaluation | Ragas (collections API), promptfoo (red team), own harness targets `local` and `env`; four-arm ladder A0-A3; replay-mode PR smoke (40 fixtures, 0 live calls) | pin at implementation | ADR-050 | https://docs.ragas.io/ , https://www.promptfoo.dev/ |
@@ -62,10 +63,10 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 
 | Layer | Technology | Version / tag | Why (ADR) | Official docs |
 |---|---|---|---|---|
-| CDN / TLS | Amazon CloudFront (HTTPS on `*.cloudfront.net`, OAC to the SPA bucket); fallback ALB HTTPS with imported self-signed cert if blocked (S-A1) | managed | ADR-041 (D22) | https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/ |
-| WAF | AWS WAF on CloudFront, 1 ACL, 2 rules, flag default on | managed | ADR-041 | https://docs.aws.amazon.com/waf/ |
-| Load balancer | ALB, HTTP from CloudFront prefix list + secret header, idle timeout 300 s | managed | ADR-041 | https://docs.aws.amazon.com/elasticloadbalancing/latest/application/ |
-| API gateway | Kong Gateway OSS, DB-less, one container for two route sets: user edge `/v1/*` (strip identity headers, rate limit, size limit, correlation id, no-buffer SSE) and model egress `/llm/*` (`key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, custom Lua `langfuse-tracer`); no Enterprise plugins; does not verify JWTs | `kong:3.9.5` (bump from 3.9.4 in E7-T15; S-K1 confirms SSE no-buffer, `ai-proxy` and plugin loading) | ADR-041, ADR-054 (D29, D33) | https://developer.konghq.com/gateway/ , https://developer.konghq.com/plugins/ai-proxy/ |
+| CDN / TLS | Amazon CloudFront (OAC to the SPA bucket). demo: HTTPS on `*.cloudfront.net`; fallback ALB HTTPS with imported self-signed cert if blocked (S-A1). prod: own domain and ACM certificate | managed | ADR-041 (D22) | https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/ |
+| WAF | AWS WAF on CloudFront, 1 ACL, flag default on. demo: 2 rules. prod: 3 rules, with a rate rule of 2,000 per 5 min per IP | managed | ADR-041, ADR-064 | https://docs.aws.amazon.com/waf/ |
+| Load balancer | ALB from the CloudFront prefix list + secret header, idle timeout 300 s. demo: HTTP. prod: HTTPS only, 2 zones | managed | ADR-041, ADR-064 | https://docs.aws.amazon.com/elasticloadbalancing/latest/application/ |
+| API gateway | Kong Gateway OSS, DB-less, one container for two route sets: user edge `/v1/*` (strip identity headers, rate limit, size limit, correlation id, no-buffer SSE) and model egress `/llm/*` (the api sends `X-FA-Trace-Sample: 1` or `0`, absent = 1; `key-auth`, `ip-restriction`, `rate-limiting`, `ai-proxy`, custom Lua `langfuse-tracer`); no Enterprise plugins; does not verify JWTs | `kong:3.9.5` (bump from 3.9.4 in E7-T15; S-K1 confirms SSE no-buffer, `ai-proxy` and plugin loading) | ADR-041, ADR-054 (D29, D33) | https://developer.konghq.com/gateway/ , https://developer.konghq.com/plugins/ai-proxy/ |
 | Identity | Amazon Cognito one user pool, admin-created users, immutable `custom:tenant_id` + `custom:role`, managed login, Authorization-code + PKCE | managed | ADR-042 (D21) | https://docs.aws.amazon.com/cognito/latest/developerguide/ |
 | JWT verify | in api: iss, aud, token_use, exp against cached JWKS | PyJWT with the `crypto` extra, 2.15.1 | ADR-042 | https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html |
 | Secrets | SSM Parameter Store SecureString, injected by ECS `secrets`, written at env-up, destroyed with env; no Secrets Manager | managed | ADR-040 (D23) | https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html |
@@ -74,23 +75,23 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 
 | Layer | Technology | Version / tag | Why (ADR) | Official docs |
 |---|---|---|---|---|
-| Compute | ECS on Fargate, ARM64: ONE service `app`, one task 1 vCPU / 2 GB, containers `kong`, `api`, `worker` on localhost; ingest, migrate, eval-probe, drills = `ecs run-task` of the api image; ingest and eval-probe add a `kong` sidecar | Fargate platform latest; images by digest | ADR-040 (D18) | https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ |
+| Compute | ECS on Fargate, ARM64: ONE service `app`, containers `kong`, `api`, `worker` on localhost. demo: one task 1 vCPU / 2 GB, plus a `valkey` container. prod: N equal tasks in 2 zones, autoscaled ([07](07-scaling-failure-modes-and-recovery.md#tasks-per-load-step-and-scaling-signal)). Ingest, migrate, eval-probe, drills = `ecs run-task` of the api image; ingest and eval-probe add a `kong` sidecar | Fargate platform latest; images by digest | ADR-040 (D18), ADR-059 | https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ |
 | Registry | Amazon ECR (arm64 images), in the bootstrap stack | managed | ADR-052 | https://docs.aws.amazon.com/AmazonECR/latest/userguide/ |
-| Network | VPC: 2 public + 2 private (RDS only) subnets, no NAT, S3 gateway endpoint, task SG inbound from ALB only, egress 443 plus 5432 to the RDS SG, RDS SG from task SG only | managed | ADR-040 (D20) | https://docs.aws.amazon.com/vpc/latest/userguide/ |
+| Network | VPC: 2 public + 2 private subnets (RDS; in prod also Valkey), no NAT, S3 gateway endpoint, task SG inbound from ALB only, egress 443 plus 5432 to the RDS SG, RDS SG from task SG only; prod: Valkey in private subnets too ([08](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)) | managed | ADR-040 (D20) | https://docs.aws.amazon.com/vpc/latest/userguide/ |
 | IaC | Terraform with S3 native lockfile (`use_lockfile`); bootstrap stack persists, env stack created and destroyed | Terraform >= 1.11 (S3 locking GA 2025-02-27); AWS provider pin at implementation | ADR-052 (D25) | https://developer.hashicorp.com/terraform/language/backend/s3 |
 | IaC checks | terraform fmt/validate, tflint, checkov | pin at implementation | ADR-052 (D17) | https://www.checkov.io/ |
-| CI / CD | GitHub Actions, GitHub-hosted runners, OIDC to AWS roles; manual-dispatch order bootstrap -> infra -> ingest+index -> backend -> frontend -> evals -> report, then env-down + sweep | pin actions by SHA | ADR-052 (D25) | https://docs.github.com/actions |
-| TTL reaper | GitHub cron (layer 1) + bootstrap Lambda with EventBridge at TTL+2h (layer 2, conditional on the free-plan spike) | managed | ADR-052 | https://docs.aws.amazon.com/lambda/ |
+| CI / CD | GitHub Actions, GitHub-hosted runners, OIDC to AWS roles; manual-dispatch order bootstrap -> infra -> ingest+index -> backend -> frontend -> evals -> report, then env-down + sweep (demo). prod: `deploy-prod` with approval, rolling update and alarm rollback; load test with a stub OpenAI before each load step | pin actions by SHA | ADR-052 (D25), ADR-066 | https://docs.github.com/actions |
+| TTL reaper (demo only; refuses the prod account) | GitHub cron (layer 1) + bootstrap Lambda with EventBridge at TTL+2h (layer 2, conditional on the free-plan spike) | managed | ADR-052 | https://docs.aws.amazon.com/lambda/ |
 | Post-destroy sweep | Resource Groups Tagging API, Resource Explorer, direct API checks, aws-nuke dry-run, next-day Cost Explorer | aws-nuke pin at implementation | ADR-052 | https://github.com/ekristen/aws-nuke |
 
 ## 11.6 Observability and spend
 
 | Layer | Technology | Version / tag | Why (ADR) | Official docs |
 |---|---|---|---|---|
-| LLM observability | Langfuse Cloud Hobby; Python SDK 5.x behind a wrapper (E0-T8) for pipeline spans and scores; generations from the Kong `langfuse-tracer` plugin over OTLP HTTP/JSON; client-side unit counter; prompts Git-canonical, mirrored best-effort | langfuse 5.x (5.1.0 seen in v2 evidence); pin at implementation | ADR-051 (D24), ADR-054 (D34) | https://langfuse.com/docs , https://langfuse.com/integrations/native/opentelemetry |
+| LLM observability | Langfuse Cloud: demo Hobby; prod Core, sampled 10 / 10 / 2% by the same hash of the trace id in SDK and plugin. Python SDK 5.x behind a wrapper (E0-T8) for pipeline spans and scores; generations from the Kong `langfuse-tracer` plugin over OTLP HTTP/JSON; client-side unit counter; prompts Git-canonical, mirrored best-effort | langfuse 5.x (5.1.0 seen in v2 evidence); pin at implementation | ADR-051 (D24), ADR-054 (D34) | https://langfuse.com/docs , https://langfuse.com/integrations/native/opentelemetry |
 | Traces | OpenTelemetry SDK, OTLP with SigV4 to X-Ray; fallback ADOT sidecar, then logs-only (S-O1) | pin at implementation | ADR-051 | https://opentelemetry.io/docs/ , https://docs.aws.amazon.com/xray/ |
-| Metrics / logs | CloudWatch EMF (<= 10 metrics), JSON logs with trace id, 4 alarms | managed | ADR-051 | https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ |
-| Spend | 2 AWS Budgets (free); spend ledger = Postgres table, exported to the bootstrap bucket at env-down; hard stop of live LLM calls at $25/month | managed | ADR-051 | https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html |
+| Metrics / logs | CloudWatch EMF (demo: <= 10 metrics), JSON logs with trace id. demo: 4 alarms. prod: logs 30 days, 14 custom metrics, 12 alarms | managed | ADR-051, ADR-066 | https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ |
+| Spend | 2 AWS Budgets (free); spend ledger = Postgres table, exported to the bootstrap bucket at env-down; monthly budget per tenant in Postgres, reserve before and settle after (demo limits add up to $25); separate OpenAI projects for chat, ingest and evals | managed | ADR-051, ADR-062, ADR-067 | https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html |
 
 ## 11.7 Rejected or retired (history, not current)
 
@@ -104,7 +105,7 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 | Cross-encoder reranker on the task CPU | Too slow on 1 vCPU: one CPU test, about 10 s for 20 passages with bge-reranker-v2-m3, about 1 s with MiniLM (https://raw.githubusercontent.com/zaidwhy/tiebreak/main/README.md ) | ADR-056 |
 | OpenAI Batch and Files endpoints | Not used in v3.1: they would need `preserve` routes; offline cost is at the standard rate | ADR-054 |
 | Cohere Rerank 4 Fast | New data processor (ADR-038); rerank is by `gpt-6-luna`, which replaced the earlier default | ADR-050, ADR-056 |
-| Valkey / ElastiCache, DynamoDB | Answer cache and spend ledger live in Postgres | ADR-048, ADR-051 |
+| DynamoDB | The spend ledger and budgets live in Postgres | ADR-051, ADR-062 |
 | Dagster, Kafka runtime, Iceberg | Dropped or deferred; D28 outbox contract keeps the Kafka lane open | ADR-046, ADR-047 |
 | Secrets Manager, RDS Proxy, NAT gateway | Cost on the free plan | ADR-040 |
 

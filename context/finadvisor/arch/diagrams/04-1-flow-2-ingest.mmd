@@ -21,6 +21,7 @@ sequenceDiagram
         R->>G: /llm/embeddings, cache misses only (sha256(chunk)+model+dim)
         G->>O: embeddings
         G-->>L: generation (langfuse-tracer)
+        R->>D: ledger row, settle the reservation of the batch
         R->>D: publish tx: versions, chunks, HNSW, corpus_epoch bumped last, outbox IngestPublished
     end
     R->>R: dbt run (Athena gold: corpus_stats, eval_results, llm_usage)

@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 13. Evaluation and LLMOps (v3, AWS)
 
-Records D15-D17 and rulings R1-R3 of `library/research/r5/decision-v3.md`, amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md); ADR-050 (supersedes ADR-037 and the ADR-017 gate), ADR-052 (delivery), ADR-054 to ADR-056. Sample-size arithmetic is proposal B section 4 (Connor paired formula; reproduces the r5b table n=666 at delta 0.05, pd 0.15, alpha 0.0125, m=4) and a second assertion for the Holm ladder m=3 (alpha 0.0167, z=2.394). Related: [AI system](12-ai-system.md), [observability](09-observability.md), [data](05-data-model-and-storage.md).
+Records D15-D17 and rulings R1-R3 of `library/research/r5/decision-v3.md`, amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md); ADR-050 (supersedes ADR-037 and the ADR-017 gate), ADR-052 (delivery), ADR-054 to ADR-056, D43-D45 and D50 of [decision-v3.2](../../library/research/r5/decision-v3.2.md). Sample-size arithmetic is proposal B section 4 (Connor paired formula; reproduces the r5b table n=666 at delta 0.05, pd 0.15, alpha 0.0125, m=4) and a second assertion for the Holm ladder m=3 (alpha 0.0167, z=2.394). Related: [AI system](12-ai-system.md), [observability](09-observability.md), [data](05-data-model-and-storage.md).
 
 ### 13.1 Components
 
@@ -50,16 +50,16 @@ Confirmatory arms (R1, the four-arm ladder):
 - Three adjacent paired contrasts, Holm m=3 (worst-case alpha 0.05/3 = 0.0167, z=2.394), power 0.8. Primary metric: deterministic evidence-span recall@10 per item (no judge, no answer call; costs are re-embedding and luna rerank). Secondary, descriptive: MRR, gold-version-in-top-5; citation accuracy and faithfulness only on the final pipeline via the calibrated judge.
 - Sample size (pd 0.15, unmeasured): delta 0.08 needs n = 243 independent items; delta 0.10 needs 154. Clustering (design effect 1.5-2x SE, i.e. 2.25-4x variance) leaves effective n 100-178 for 400 items: MDE ~10 points (deff 2.25) to ~13 (deff 4); unclustered MDE ~7. A 5-point confirmatory claim is not reachable at 400 items. Rule: inconclusive means the component is off by default. Analysis: per-cluster aggregation, exact McNemar and sign-flip permutation, Holm; paired SE (arXiv 2411.00640).
 - Cluster floor >= 80 at <= 5 per cluster; ADR-037's 40-cluster floor (200 items) is superseded.
-- Exploratory arms in the same harness, never promoted alone: rerank off / 15 / 30 candidates; the ADR-037 arms that stay (contextual vs prefix, structured lookup vs table chunks); `AGENTIC_FOLLOWUP`. The Voyage arms are removed. Cohere Rerank 4 Fast rejected (new data processor). Each exploratory arm declares its own metric before running.
-- Cost (ESTIMATE, v3.1 rates): re-embed only cache misses, the whole corpus is ~$0.03 per generation; rerank in A2 and A3, 400 items x 2 arms x $0.002 = ~$1.6; the A3 prefix cost: to recompute.
+- Exploratory arms in the same harness, never promoted alone: rerank off / 15 / 30 candidates (the release check of 15 against 30 is 13.12); the ADR-037 arms that stay (contextual vs prefix, structured lookup vs table chunks); `AGENTIC_FOLLOWUP`. The Voyage arms are removed. Cohere Rerank 4 Fast rejected (new data processor). Each exploratory arm declares its own metric before running.
+- Cost (ESTIMATE, v3.1 rates): re-embed only cache misses, the whole corpus is ~$0.03 per generation; rerank in A2 and A3, 400 items x 2 arms x $0.000975 (15 candidates) = ~$0.8; the A3 prefix cost: to recompute.
 
 ### 13.5 Offline and online evaluation
 
 | Layer | When | Cost | Content |
 |---|---|---|---|
 | Deterministic PR smoke | every PR, <= 5 min | $0 LLM | 40 fixtures in replay mode: SSE order, verifier behaviour, refusal and `sufficient=false` paths, retrieval filters, leak probes on the pgvector service container, plus a `fa_worker` cross-tenant leak case (the worker role, run as a firm tenant, must read and write zero rows of another firm) |
-| Retrieval ladder | on retrieval or index change, `local` target | rerank part ~$1.6 (ESTIMATE); A3 prefix: to recompute (v3.1 rates) | recall@10 per arm, paired stats |
-| Full quality run | before release, `env` target, `eval-run --suite full` | ~$4.2 for 400 answers (ESTIMATE) plus the judge, to recompute (v3.1 rates); no Batch | 400 answers + judge: citation accuracy, faithfulness, leaks, refusal precision, TTFT |
+| Retrieval ladder | on retrieval or index change, `local` target | rerank part ~$0.8 (ESTIMATE); A3 prefix: to recompute (v3.1 rates) | recall@10 per arm, paired stats |
+| Full quality run | before release, `env` target, `eval-run --suite full` | ~$3.75 for 400 answers (ESTIMATE) plus the judge, to recompute (v3.1 rates); no Batch | 400 answers + judge: citation accuracy, faithfulness, leaks, refusal precision, TTFT |
 | Judge calibration | once per judge or rubric change | `gpt-6.2-sol`, standard rate | 150 labels, TPR/TNR |
 | Online sampling | live traffic | judge tokens, bounded by budget | sampled completed turns: outbox `eval.sample` row (ids, hashes, flags, no text); worker reads the redacted turn under RLS, scores with the calibrated judge (luna on `/llm/aux`, else terra on `/llm/answer`; `llm_gateway` code over localhost Kong), writes Langfuse scores and `eval_scores` |
 | Guard sets | each release | $0-low | injection ASR (direct and indirect), PII set per language; precision, recall, p95 per guard |
@@ -80,9 +80,10 @@ A release (merge of prompt, model, retrieval or index change to `main`, or a dem
 | Judge | TPR and TNR >= 0.8 on the 150 labels (only when a judge-based metric gates) | R2 |
 | PR smoke | green, 0 live calls | D17 |
 | Gate thresholds committed | gate score / gap values refit and committed after any rerank-model change | D7, D36 |
-| Spend | `eval-run` stays within `budget_usd`; hard stop $25/month | D24 |
+| Spend | `eval-run` stays within `budget_usd` and the `eval` tenant budget (13.13) | D24, D45 |
+| Rerank | 15 candidates within 2 points of 30; failures <= 0.3% (13.12) | D43, D44 |
 
-The committed `gate_thresholds.json` is invalid for the luna reranker and must be fitted again. Before the judge passes, only the deterministic rows gate. A failed gate blocks the release; "inconclusive" for an ablation means the component stays off.
+The committed `gate_thresholds.json` is invalid for the luna reranker and must be fitted again (13.12). Before the judge passes, only the deterministic rows gate. A failed gate blocks the release; "inconclusive" for an ablation means the component stays off.
 
 ### 13.7 Prompt and model versioning, report format (D17)
 
@@ -102,7 +103,7 @@ The committed `gate_thresholds.json` is invalid for the luna reranker and must b
 |---|---|
 | Cassettes stale after prompt change | PR smoke fails on cassette hash mismatch; re-record by manual dispatch |
 | Judge below 0.8 / 0.8 | stay deterministic; revise rubric; re-label only the disagreeing items; do not lower the bar |
-| Spend near $25 | `eval-run` aborts at `budget_usd`; gateway retrieval-only |
+| Spend reaches `budget_usd` or the `eval` tenant budget | `eval-run` aborts; it does not go on with passages only |
 | Labelling late | critical path stalls; ladder and retrieval metrics (no judge) still run |
 | Underpowered contrast | report "inconclusive"; component off by default |
 | Langfuse unit cap hit | sampler drops online scoring first; reports still land in git/S3 |
@@ -120,3 +121,20 @@ The committed `gate_thresholds.json` is invalid for the luna reranker and must b
 ### 13.11 Open
 
 Discordant-pair rate pd (30-item pilot); vendor of the cross-vendor audit ([10](10-open-questions.md)); Langfuse Hobby prompt API access; DeepEval and DataMorgana availability unread (r5b open gaps); `EVAL_SAMPLE_RATE` value.
+
+### 13.12 Rerank and gate checks (D43, D44)
+
+Run in E5-T10 and E5-T11 on the golden set; nothing is measured yet.
+
+1. **15 against 30 candidates.** E5-T10 compares them. 15 is released only if recall@6 and refusal precision each stay within 2 points of 30; E5-T11 fails the run if 15 loses more. Else: 30 candidates cut to 300 tokens each.
+2. **Gate refit for luna.** Fit `GATE_SCORE_MIN` and `GATE_GAP_MIN` again ([12.11](12-ai-system.md#1211-confidence-gate-d7)). Needed in any case.
+3. **`SIMILARITY_FLOOR`.** E5-T10 fits and sets it. Until then a turn with no rerank score gets passages only.
+4. **Failure rate.** Repeat the check of E2-T1: timeouts plus errors <= 0.3% over at least 1,000 calls ([12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9) has the rule and what happens if it fails).
+
+### 13.13 Eval spend: project, budget, role and spend file (D45, D50)
+
+- Evals use their own OpenAI project and key, with a project limit (ADR-067).
+- Eval spend goes to the existing `eval` tenant: demo budget $8 a month, which pays for one full run; `budget_usd` still caps each run. At the `eval` budget the run aborts. Reserve and settle: [09 9.5](09-observability.md#95-spend-control).
+- The `fa_eval` role writes only `llm_ledger`, `tenant_budget` and `budget_reservation`; grants and policies: [05](05-data-model-and-storage.md).
+- Each spend-file row (E5-T3, E5-T10, E5-T11) carries the `eval` `tenant_id`, a `turn_id` and `estimated`.
+- The spend file is imported at the end of each eval run (E5-T11), also in a live environment; the import updates `used_usd` ([09 9.5](09-observability.md#95-spend-control)).

@@ -3,6 +3,6 @@ flowchart LR
   M --> UP["env-up (dispatch)"]
   UP --> EV["evals job"] --> RP["report"]
   RP --> DN["env-down"] --> SW["sweep"]
-  UP --> AP{"approval"} --> PD["deploy-prod (separate account)"]
+  EV -- "gate passed" --> AP{"approval"} --> PD["deploy-prod (separate account)"]
   TTL["TTL reaper (cron + Lambda)"] --> DN
   UP -. "failure" .-> DN
