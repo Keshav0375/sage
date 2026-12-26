@@ -8,7 +8,7 @@ flowchart TB
         BUD["<b>Budgets</b><br/>and alarm topic"]
         REAP["<b>Reaper Lambda</b><br/>deletes ECS service, ALB<br/>and RDS after the time limit"]
     end
-    subgraph ENV["Environment stack: us-east-1, built and destroyed on demand"]
+    subgraph ENV["Demo environment: us-east-1, built and destroyed on demand"]
         CF["<b>CloudFront + WAF</b>"]
         COG["<b>Cognito</b>"]
         S3E[("<b>S3</b><br/>SPA and document buckets")]
@@ -16,7 +16,7 @@ flowchart TB
         subgraph VPC["VPC, no NAT gateway"]
             subgraph PUB["Public subnets x2"]
                 ALB["<b>ALB</b><br/>accepts CloudFront only"]
-                ECS["<b>ECS Fargate: service app</b><br/>kong, api, worker"]
+                ECS["<b>ECS Fargate: service app</b><br/>kong, api, worker,<br/><b>Redis</b> (Valkey container)"]
                 JOB["<b>ECS run-task</b><br/>job + kong sidecar"]
             end
             subgraph PRIV["Private subnets x2"]

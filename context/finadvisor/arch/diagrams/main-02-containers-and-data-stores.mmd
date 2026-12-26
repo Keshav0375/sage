@@ -5,11 +5,11 @@ flowchart LR
     S3SPA[("<b>S3</b><br/>SPA files")]
     ALB["<b>ALB</b>"]
 
-    subgraph TASK["ECS service app: one Fargate task, 1 vCPU / 2 GB"]
+    subgraph TASK["ECS service app: equal Fargate tasks (demo 1, production 2 or more)"]
         direction TB
         KONG["<b>kong</b> 3.9.5, no database<br/>/v1 user routes and /llm model routes"]
         API["<b>api</b> (FastAPI)<br/>chat pipeline, llm_gateway"]
-        WORKER["<b>worker</b><br/>outbox relay, sampled online judge"]
+        WORKER["<b>worker</b><br/>outbox relay, cache purge,<br/>sampled online judge"]
     end
 
     subgraph JOB["ecs run-task: ingest, eval-probe"]
@@ -19,7 +19,7 @@ flowchart LR
     end
 
     PG[("<b>RDS Postgres 17 + pgvector</b><br/>row-level security on every table")]
-    RED[("<b>Redis</b><br/>answer cache, user limits,<br/>stream resume")]
+    RED[("<b>Redis</b> (Valkey)<br/>answer cache, request limits,<br/>stream resume")]
     LAKE[("<b>S3</b><br/>bronze, silver, quarantine")]
     ATH["<b>Athena + dbt</b><br/>gold tables"]
     OAI["<b>OpenAI</b>"]
@@ -39,6 +39,7 @@ flowchart LR
     API ==> PG
     API ==> RED
     WORKER --> PG
+    WORKER -->|purge| RED
     WORKER -->|events| LAKE
     WORKER -.->|judge scores| LF
     API -.->|pipeline traces, scores| LF

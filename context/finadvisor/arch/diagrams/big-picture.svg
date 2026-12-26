@@ -53,12 +53,12 @@
 <text x="790.0" y="416.0" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Hybrid search</text>
 <text x="790.0" y="436.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">vector + full text,</text>
 <text x="790.0" y="454.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">only permitted documents,</text>
-<text x="790.0" y="472.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">best 30 passages</text>
+<text x="790.0" y="472.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">best 15 passages</text>
 <circle cx="790.0" cy="375" r="15" fill="#15803d"/>
 <text x="790.0" y="380.5" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">4</text>
 <rect x="912" y="375" width="192" height="125" rx="9" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
 <text x="1008.0" y="425.0" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Rerank</text>
-<text x="1008.0" y="445.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">score the 30 passages,</text>
+<text x="1008.0" y="445.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">score the 15 passages,</text>
 <text x="1008.0" y="463.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">keep the best 6</text>
 <circle cx="1008.0" cy="375" r="15" fill="#15803d"/>
 <text x="1008.0" y="380.5" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">5</text>
@@ -71,7 +71,7 @@
 <text x="1226.0" y="380.5" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">6</text>
 <rect x="1348" y="375" width="192" height="125" rx="9" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
 <text x="1444.0" y="416.0" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Write the answer</text>
-<text x="1444.0" y="436.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">llm_gateway: budget,</text>
+<text x="1444.0" y="436.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">llm_gateway: tenant budget,</text>
 <text x="1444.0" y="454.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">retry, fallback;</text>
 <text x="1444.0" y="472.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">each claim has a quote</text>
 <circle cx="1444.0" cy="375" r="15" fill="#15803d"/>

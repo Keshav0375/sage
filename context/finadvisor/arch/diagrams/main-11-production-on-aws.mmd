@@ -1,0 +1,48 @@
+flowchart TB
+    U(["<b>User</b>"])
+    CF["<b>CloudFront + WAF</b><br/>limit per IP address"]
+    subgraph PROD["Production: separate AWS account, always on, no destroy tools"]
+        ALB["<b>ALB</b> in 2 zones<br/>own domain, HTTPS only"]
+        subgraph Z1["Zone A"]
+            direction TB
+            T1["<b>ECS task</b><br/>kong, api, worker"]
+            PG1[("<b>Postgres</b><br/>primary")]
+            R1[("<b>Redis</b> (Valkey)<br/>primary")]
+        end
+        subgraph Z2["Zone B"]
+            direction TB
+            T2["<b>ECS task</b><br/>kong, api, worker"]
+            PG2[("<b>Postgres</b><br/>standby")]
+            R2[("<b>Redis</b> (Valkey)<br/>replica")]
+        end
+        JOB["<b>Ingest job</b><br/>with its own Kong"]
+        BK[("<b>Backups</b><br/>restore to any time<br/>in the last 14 days")]
+        S3T[("<b>S3</b><br/>documents, list of<br/>erased data")]
+    end
+    O1["<b>OpenAI</b><br/>chat project"]
+    O2["<b>OpenAI</b><br/>ingest project"]
+
+    U ==> CF ==>|HTTPS| ALB
+    ALB ==> T1
+    ALB ==> T2
+    T1 ==> PG1
+    T1 ==> R1
+    T2 ==> PG1
+    T2 ==> R1
+    PG1 -.->|"copy, automatic failover"| PG2
+    R1 -.->|"copy, automatic failover"| R2
+    PG1 -.-> BK
+    T1 ==>|through Kong| O1
+    T2 ==>|through Kong| O1
+    JOB --> PG1
+    JOB --> S3T
+    JOB -->|through Kong| O2
+
+    classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
+    classDef data fill:#fef9c3,stroke:#a16207,color:#0f172a
+    class U,CF,ALB user
+    class T1,T2,JOB code
+    class O1,O2 ai
+    class PG1,PG2,R1,R2,BK,S3T data

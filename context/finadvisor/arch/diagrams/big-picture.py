@@ -43,7 +43,7 @@ lab(280,141,'question',B,700);
 # api
 band(20,310,1760,260,'api (FastAPI)','one fixed sequence for each question, no agent loop',140)
 X=[40+218*i for i in range(8)]; w=192; y=375;h=125
-S=[('Check the user',['login token,','tenant, role,','request limit']),('Check the question',['hide personal data,','find prompt injection,','find the as-of date']),('Cache and embed',['same question before?','also turn the question','into a vector']),('Hybrid search',['vector + full text,','only permitted documents,','best 30 passages']),('Rerank',['score the 30 passages,','keep the best 6']),('Evidence gate',['are the passages','strong enough','to answer?']),('Write the answer',['llm_gateway: budget,','retry, fallback;','each claim has a quote']),('Verify each sentence',['source, quote, numbers,','personal data;','drop what fails'])]
+S=[('Check the user',['login token,','tenant, role,','request limit']),('Check the question',['hide personal data,','find prompt injection,','find the as-of date']),('Cache and embed',['same question before?','also turn the question','into a vector']),('Hybrid search',['vector + full text,','only permitted documents,','best 15 passages']),('Rerank',['score the 15 passages,','keep the best 6']),('Evidence gate',['are the passages','strong enough','to answer?']),('Write the answer',['llm_gateway: tenant budget,','retry, fallback;','each claim has a quote']),('Verify each sentence',['source, quote, numbers,','personal data;','drop what fails'])]
 line([(1055,220),(1055,284),(136,284),(136,357)],B,4)
 for i,(t,l) in enumerate(S): box(X[i],y,w,h,'code',t,l,i+1)
 for i in range(7): line([(X[i]+w,437),(X[i+1]-3,437)],B,4)
