@@ -28,7 +28,7 @@ How to read it:
 2. The api does steps 1 to 8 in order. There is no agent loop. If the answer is in the cache, the api goes from step 3 to step 8.
 3. Each model call goes through Kong. Our code never calls OpenAI directly, and only Kong has the OpenAI key.
 4. The user gets a sentence only after step 8 verifies it. If the evidence is weak, the user gets a refusal, not a guess. The picture shows only the refusal of step 6. Steps 2, 7 and 8 can also refuse ([diagram 6](#6-retrieval-and-answer-decisions)).
-5. Kong appears two times on the question path because it does two jobs. In AWS it is one container. The document pipeline runs its own Kong next to the job.
+5. Kong is the API gateway. It appears two times on the question path because it does two jobs: API gateway for users, and AI gateway for model calls. In AWS it is one container. CloudFront and the ALB come first because they are the public HTTPS entry and the load balancer. The document pipeline runs its own Kong next to the job.
 6. The document pipeline fills Postgres before the questions come. The api only reads that index.
 
 To change a diagram, edit its source file (this picture: [big-picture.py](diagrams/big-picture.py), the others: the `.mmd` file below each image). Then run [render.py](diagrams/render.py).

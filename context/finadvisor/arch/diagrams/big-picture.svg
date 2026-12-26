@@ -14,9 +14,9 @@
 <text x="710.0" y="166.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">ALB</text>
 <text x="710.0" y="186.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">load balancer</text>
 <rect x="890" y="120" width="330" height="100" rx="9" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
-<text x="1055.0" y="157.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Kong: user routes /v1</text>
-<text x="1055.0" y="177.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">rate limit, size limit,</text>
-<text x="1055.0" y="195.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">remove identity headers</text>
+<text x="1055.0" y="157.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">API gateway (Kong)</text>
+<text x="1055.0" y="177.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">user routes /v1: rate limit,</text>
+<text x="1055.0" y="195.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">size limit, clean headers</text>
 <path d="M230,150 L327,150" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
 <path d="M330,192 L233,192" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
 <path d="M530,150 L617,150" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
@@ -121,7 +121,7 @@
 <rect x="764.1" y="608" width="51.8" height="19" fill="#ffffff"/>
 <text x="790.0" y="622" font-size="13.5" font-weight="600" fill="#0f172a" text-anchor="middle">search</text>
 <rect x="930" y="680" width="630" height="95" rx="9" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
-<text x="1245.0" y="715.0" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Kong: model routes /llm</text>
+<text x="1245.0" y="715.0" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">AI gateway (Kong): model routes /llm</text>
 <text x="1245.0" y="735.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">plugins: key-auth, ip-restriction, rate-limiting, ai-proxy, langfuse-tracer</text>
 <text x="1245.0" y="753.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">the only place with the OpenAI key</text>
 <path d="M617.0,500 L617.0,540 L960,540 L960,677" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)"/>
