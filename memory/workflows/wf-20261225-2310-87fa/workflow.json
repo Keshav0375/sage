@@ -9,11 +9,11 @@
     "Changed GitHub issues equal the files; issue #377 is closed as not planned with board Status Closed",
     "No other board item changed status and nothing in the FinAdvisor git repo changed"
   ],
-  "status": "active",
+  "status": "done",
   "policy_version": 7,
   "session": "05a1c252-fd77-4036-b761-7b97db3c661b",
   "created": "2026-12-26T04:10:13.786Z",
-  "updated": "2026-12-26T04:21:15.775Z",
+  "updated": "2026-12-26T04:22:15.926Z",
   "steps": [
     {
       "id": "arch",
@@ -43,9 +43,13 @@
       "id": "publish",
       "title": "Sync issues and board #7",
       "owner": "boss:planner",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-26T04:17:15.225Z"
+      "status": "done",
+      "artifacts": [
+        "https://github.com/users/Keshav0375/projects/7",
+        "memory/workflows/wf-20261225-2310-87fa/publish-log.jsonl"
+      ],
+      "verified_by": "a09ab9690619ad4cf",
+      "updated": "2026-12-26T04:22:13.162Z"
     },
     {
       "id": "diagrams",
@@ -232,9 +236,11 @@
       "attempt": 1,
       "started": 1798258645804,
       "deadline": 1798269445804,
-      "status": "running",
-      "usd": 0.339158,
-      "tokens": 141161
+      "status": "completed",
+      "usd": 0.3783474,
+      "tokens": 202332,
+      "ended": 1798258930916,
+      "verdict": "claim"
     },
     "a9feefa9e9e6d327f": {
       "id": "a9feefa9e9e6d327f",
@@ -284,12 +290,13 @@
       "attempt": 1,
       "started": 1798258875775,
       "deadline": 1798260075775,
-      "status": "running",
-      "usd": 0.1377311,
-      "tokens": 137789
+      "status": "completed",
+      "usd": 0.2263293,
+      "tokens": 266915,
+      "ended": 1798258925547,
+      "verdict": "claim"
     }
   },
-  "usd": 9.118936599999998,
-  "approvals": [],
-  "next": "step publish: brief boss:planner"
+  "usd": 9.327133599999998,
+  "approvals": []
 }
