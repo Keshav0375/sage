@@ -5,7 +5,7 @@ sequenceDiagram
     participant S as Source
     participant S3 as S3
     participant G as Kong sidecar (same task)
-    participant O as OpenAI
+    participant O as OpenAI (ingest project, own limit)
     participant L as Langfuse
     participant D as RDS Postgres
     participant W as worker
@@ -17,6 +17,7 @@ sequenceDiagram
         R->>S3: quarantine/ and insert quarantine_items
     else clean
         R->>R: Presidio, chunk <= 512 tokens with section path
+        R->>D: reserve from the tenant budget for each batch
         R->>G: /llm/embeddings, cache misses only (sha256(chunk)+model+dim)
         G->>O: embeddings
         G-->>L: generation (langfuse-tracer)

@@ -4,7 +4,7 @@ flowchart LR
     subgraph KONG["Kong 3.9.5: open source, no database, config in kong.yml"]
         direction TB
         subgraph V1["User routes /v1"]
-            P1["rate-limiting<br/>request-size-limiting<br/>correlation-id<br/>request-transformer"]
+            P1["rate-limiting: a high limit for each task<br/>(limits per user are in the api, with Redis)<br/>request-size-limiting<br/>correlation-id<br/>request-transformer"]
         end
         subgraph LLM["Model routes /llm: never open to the internet"]
             direction LR
@@ -23,7 +23,7 @@ flowchart LR
     subgraph OAI["OpenAI"]
         direction TB
         M1["<b>gpt-6.1-terra</b><br/>answers"]
-        M2["<b>gpt-6-luna</b><br/>fallback, rerank, summaries"]
+        M2["<b>gpt-6-luna</b><br/>lower-cost answers, rerank, summaries"]
         M3["<b>text-embedding-3-small</b><br/>1024 dimensions"]
         M4["<b>gpt-6.2-sol</b><br/>golden set, judge calibration"]
     end

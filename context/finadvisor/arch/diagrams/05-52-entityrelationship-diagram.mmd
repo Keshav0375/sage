@@ -7,7 +7,9 @@ erDiagram
     users ||--o{ conversations : "(tenant_id, user_id)"
     conversations ||--o{ messages : "(tenant_id, conversation_id)"
     messages ||--o{ turn_events : "turn_id"
-    tenants ||--o{ answer_cache : "tenant_id"
+    tenants ||--o{ tenant_budget : "tenant_id"
+    tenants ||--o{ budget_reservation : "tenant_id"
+    tenants ||--o{ llm_ledger : "tenant_id"
     tenants ||--o{ ingest_jobs : "tenant_id"
     tenants ||--o{ outbox : "tenant_id"
     tenants ||--o{ erasure_ledger : "tenant_id"
@@ -22,6 +24,27 @@ erDiagram
         bigint acl_version
         smallint active_embed_gen
         boolean llm_egress_ack
+        numeric monthly_budget_usd
+    }
+    tenant_budget {
+        uuid tenant_id PK
+        date month PK
+        numeric used_usd "settled + reserved"
+    }
+    budget_reservation {
+        uuid turn_id PK
+        uuid tenant_id FK
+        date month
+        numeric amount_usd
+        timestamptz created_at
+    }
+    llm_ledger {
+        uuid id PK
+        uuid tenant_id FK
+        uuid turn_id
+        text model
+        numeric cost_usd
+        boolean estimated
     }
     chunks {
         uuid tenant_id PK

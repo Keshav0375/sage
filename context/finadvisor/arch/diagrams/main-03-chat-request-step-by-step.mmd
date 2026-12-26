@@ -11,9 +11,10 @@ sequenceDiagram
     K->>K: remove identity headers, rate limit, size limit
     K->>A: forward on localhost
     A->>A: verify token, find tenant and role
-    A->>R: count the request (limit per user)
+    A->>R: count the request (limits per user and tenant)
     A->>P: save the turn (a repeated request gets the stored result)
     A->>A: input guard: personal data, prompt injection, as-of date
+    A->>P: reserve money from the tenant budget (none left: show passages only)
     par cache lookup
         A->>R: answer cache (exact key)
     and embed the question
@@ -22,11 +23,11 @@ sequenceDiagram
         O-->>A: vector, through Kong
     end
     Note over A,P: Cache hit: read the cited passages again, verify, send, stop here
-    A->>P: hybrid search under row-level security, best 30
-    A->>K: /llm/aux: score 30 passages
+    A->>P: hybrid search under row-level security, best 15
+    A->>K: /llm/aux: score 15 passages
     K->>O: gpt-6-luna
-    O-->>A: scores, through Kong (keep 6, limit 700 ms)
-    A->>A: confidence gate
+    O-->>A: scores, through Kong (keep 6, limit 1.5 s)
+    A->>A: confidence gate (no scores: show passages only)
     alt evidence is weak
         A-->>U: refusal NO_FIRM_DOCUMENTATION (no answer call)
     else evidence is good
@@ -41,6 +42,6 @@ sequenceDiagram
         end
         A-->>U: SSE done
     end
-    A->>P: save the message and the event
+    A->>P: save the message, replace the reservation with the real cost
     A->>R: save the answer in the cache
     K-)L: one generation for each /llm call (does not delay the call)

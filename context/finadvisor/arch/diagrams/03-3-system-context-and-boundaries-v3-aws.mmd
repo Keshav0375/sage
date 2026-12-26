@@ -3,10 +3,10 @@ flowchart LR
     tadm["Tenant admin (browser)"]
     op["Operator (Keshav)"]
     subgraph sys["FinAdvisor v3 (AWS us-east-1, one cell use1-a)"]
-        fa["Platform: CloudFront, ALB, ECS app (kong, api, worker), RDS, S3"]
+        fa["Platform: CloudFront, ALB, ECS app (kong, api, worker), RDS, Redis (Valkey), S3"]
     end
     cog["Cognito (in account)"]
-    lf["Langfuse Hobby"]
+    lf["Langfuse (demo Hobby, production Core)"]
     gh["GitHub Actions"]
     subgraph egress["External model processor (reached only through Kong)"]
         oai["OpenAI API (chat, rerank, embeddings)"]

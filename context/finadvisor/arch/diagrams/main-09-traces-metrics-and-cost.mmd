@@ -4,12 +4,12 @@ flowchart LR
     KONG["<b>Kong</b><br/>langfuse-tracer"]
     subgraph SEE["Where you look"]
         direction TB
-        LF["<b>Langfuse</b><br/>one trace per question,<br/>one entry per model call, scores"]
+        LF["<b>Langfuse</b><br/>one trace per question<br/>(a 10% or 2% sample in production),<br/>one entry per model call, scores"]
         XR["<b>X-Ray</b><br/>time of each step"]
-        CW["<b>CloudWatch</b><br/>logs, 10 metrics, 4 alarms"]
+        CW["<b>CloudWatch</b><br/>logs and metrics;<br/>alarms: 4 in demo, 12 in production"]
     end
     LED[("<b>llm_ledger</b> in Postgres<br/>cost of each model call,<br/>the correct value for spend")]
-    STOP["<b>Stop at $25 a month</b><br/>retrieval only"]
+    STOP[("<b>tenant_budget</b> in Postgres<br/>one budget for each tenant;<br/>none left: passages only")]
     BS3[("<b>S3 bootstrap</b><br/>keeps the ledger after<br/>the environment is destroyed")]
 
     API -->|"search results, gate, checks"| LF
@@ -22,16 +22,15 @@ flowchart LR
     WORKER -->|judge calls| LED
     KONG -->|access log| CW
     API ==>|"after each model call"| LED
-    LED ==>|"checked before each answer"| STOP
+    API ==>|"reserve before each question"| STOP
+    LED ==>|"real cost after each question"| STOP
     LED -->|"at env-down"| BS3
 
     classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
     classDef kong fill:#ffedd5,stroke:#c2410c,color:#0f172a
     classDef data fill:#fef9c3,stroke:#a16207,color:#0f172a
     classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
-    classDef bad fill:#fee2e2,stroke:#b91c1c,color:#0f172a
     class API,WORKER code
     class KONG kong
-    class LED,BS3 data
+    class LED,BS3,STOP data
     class LF,XR,CW ops
-    class STOP bad
