@@ -1,0 +1,152 @@
+{
+  "id": "wf-20261225-2343-175b",
+  "project": "finadvisor",
+  "goal": "FinAdvisor arch v3.2 is ready for production with real money: Redis is included, the bottlenecks are found with numbers, and each one has a decided fix.",
+  "done_when": [
+    "A bottleneck report ranks each limit with the load at which it breaks, the arithmetic or source, and the fix",
+    "Redis has decided uses, keys, TTLs, tenant isolation, failure behaviour and cost",
+    "Arch defines a production profile next to the current demo profile, with a monthly cost estimate and the trigger for each step",
+    "Arch text, ADRs and all affected diagrams agree, and diagrams render with a white background",
+    "No ticket, GitHub issue, AWS resource or FinAdvisor code changed"
+  ],
+  "status": "active",
+  "policy_version": 7,
+  "session": "05a1c252-fd77-4036-b761-7b97db3c661b",
+  "created": "2026-12-26T04:43:06.541Z",
+  "updated": "2026-12-26T04:50:29.196Z",
+  "steps": [
+    {
+      "id": "analyse",
+      "title": "Find bottlenecks and decide the production design",
+      "owner": "boss:designer",
+      "status": "running",
+      "artifacts": [],
+      "updated": "2026-12-26T04:43:35.023Z"
+    },
+    {
+      "id": "arch",
+      "title": "Write arch v3.2 and diagrams",
+      "owner": "boss:designer",
+      "status": "pending",
+      "artifacts": []
+    },
+    {
+      "id": "tickets",
+      "title": "Update epics and tickets to arch v3.2",
+      "owner": "boss:planner",
+      "status": "pending",
+      "artifacts": []
+    },
+    {
+      "id": "publish",
+      "title": "Sync GitHub issues and board #7",
+      "owner": "boss:planner",
+      "status": "pending",
+      "artifacts": []
+    }
+  ],
+  "agents": {
+    "a6450b079a3009a23": {
+      "id": "a6450b079a3009a23",
+      "type": "boss:designer",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "high",
+      "step": "analyse",
+      "attempt": 1,
+      "started": 1798260215069,
+      "deadline": 1798271015069,
+      "status": "running",
+      "usd": 1.6089449999999998,
+      "tokens": 917328
+    },
+    "a96f17ccca8d98142": {
+      "id": "a96f17ccca8d98142",
+      "type": "boss:coordinator",
+      "role": "coordinator",
+      "parent": "a6450b079a3009a23",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "analyse",
+      "attempt": 1,
+      "started": 1798260349628,
+      "deadline": 1798265749628,
+      "status": "completed",
+      "usd": 0.25771150000000004,
+      "tokens": 258676,
+      "ended": 1798260539610,
+      "verdict": "claim"
+    },
+    "a49e5cff2dbf5ea90": {
+      "id": "a49e5cff2dbf5ea90",
+      "type": "researcher:docs-reader",
+      "role": "worker",
+      "parent": "a96f17ccca8d98142",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "analyse",
+      "attempt": 1,
+      "started": 1798260376204,
+      "deadline": 1798261576204,
+      "status": "completed",
+      "usd": 0.5840441,
+      "tokens": 1193367,
+      "ended": 1798260521535,
+      "verdict": "done"
+    },
+    "a94a2c4f73f51097e": {
+      "id": "a94a2c4f73f51097e",
+      "type": "boss:coordinator",
+      "role": "coordinator",
+      "parent": "a6450b079a3009a23",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "high",
+      "step": "analyse",
+      "attempt": 1,
+      "started": 1798260575886,
+      "deadline": 1798265975886,
+      "status": "running",
+      "usd": 0.27807620000000005,
+      "tokens": 367359
+    },
+    "a3744e1d2f24202ad": {
+      "id": "a3744e1d2f24202ad",
+      "type": "researcher:docs-reader",
+      "role": "worker",
+      "parent": "a94a2c4f73f51097e",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "analyse",
+      "attempt": 1,
+      "started": 1798260629186,
+      "deadline": 1798261829186,
+      "status": "running",
+      "usd": 0.37957729999999995,
+      "tokens": 676729
+    },
+    "a5b4ef4fd4eff0396": {
+      "id": "a5b4ef4fd4eff0396",
+      "type": "researcher:solution-architect",
+      "role": "worker",
+      "parent": "a94a2c4f73f51097e",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "high",
+      "step": "analyse",
+      "attempt": 1,
+      "started": 1798260629196,
+      "deadline": 1798262429196,
+      "status": "running",
+      "usd": 0.3341579,
+      "tokens": 311229
+    }
+  },
+  "usd": 5.4970431,
+  "approvals": [],
+  "next": "step analyse: brief boss:designer"
+}
