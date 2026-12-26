@@ -43,7 +43,7 @@ lab(280,141,'question',B,700);
 # api
 band(20,310,1760,260,'api (FastAPI)','one fixed sequence for each question, no agent loop',140)
 X=[40+218*i for i in range(8)]; w=192; y=375;h=125
-S=[('Check the user',['login token,','tenant, role']),('Check the question',['hide personal data,','find prompt injection,','find the as-of date']),('Cache and embed',['same question before?','also turn the question','into a vector']),('Hybrid search',['vector + full text,','only permitted documents,','best 30 passages']),('Rerank',['score the 30 passages,','keep the best 6']),('Evidence gate',['are the passages','strong enough','to answer?']),('Write the answer',['llm_gateway: budget,','retry, fallback;','each claim has a quote']),('Verify each sentence',['source, quote, numbers,','personal data;','drop what fails'])]
+S=[('Check the user',['login token,','tenant, role,','request limit']),('Check the question',['hide personal data,','find prompt injection,','find the as-of date']),('Cache and embed',['same question before?','also turn the question','into a vector']),('Hybrid search',['vector + full text,','only permitted documents,','best 30 passages']),('Rerank',['score the 30 passages,','keep the best 6']),('Evidence gate',['are the passages','strong enough','to answer?']),('Write the answer',['llm_gateway: budget,','retry, fallback;','each claim has a quote']),('Verify each sentence',['source, quote, numbers,','personal data;','drop what fails'])]
 line([(1055,220),(1055,284),(136,284),(136,357)],B,4)
 for i,(t,l) in enumerate(S): box(X[i],y,w,h,'code',t,l,i+1)
 for i in range(7): line([(X[i]+w,437),(X[i+1]-3,437)],B,4)
@@ -58,8 +58,10 @@ lab(280,212,'response',B,700)
 box(40,680,192,100,'user','Cognito',['login and','login keys'])
 line([(136,500),(136,677)],dash=True); lab(136,622,'verify token',bg='#ffffff')
 line([(40,195),(10,195),(10,730),(37,730)],dash=True)
-box(490,680,340,170,'data','Postgres 17 + pgvector',['passages, vectors, full text','answer cache, chats, events','cost of each model call (llm_ledger)','row-level security for each tenant'],db=True)
-line([(c[2]-30,503),(c[2]-30,677)],both=True); lab(c[2]-30,622,'cache',bg='#ffffff')
+box(490,680,340,170,'data','Postgres 17 + pgvector',['passages, vectors, full text','chats, events','cost of each model call (llm_ledger)','row-level security for each tenant'],db=True)
+box(262,680,200,170,'data','Redis',['answer cache','requests per user','resume a cut stream','(fast, shared by all','copies of the api)'],db=True)
+line([(200,503),(200,540),(310,540),(310,677)],both=True); lab(310,622,'user limit',bg='#ffffff')
+line([(c[2]-50,503),(c[2]-50,540),(410,540),(410,677)],both=True); lab(410,622,'cache',bg='#ffffff')
 line([(c[3],503),(c[3],677)],both=True); lab(c[3],622,'search',bg='#ffffff')
 box(930,680,630,95,'kong','AI gateway (Kong): model routes /llm',['plugins: key-auth, ip-restriction, rate-limiting, ai-proxy, langfuse-tracer','the only place with the OpenAI key'])
 line([(c[2]+45,500),(c[2]+45,540),(960,540),(960,677)]); lab(960,622,'embed',bg='#ffffff')

@@ -17,6 +17,8 @@ FinAdvisor on AWS, v3.1 (D1-D40, ADR-040 to ADR-057; [decision-v3.1](../library/
 | 9 | [Traces, metrics and cost](#9-traces-metrics-and-cost) | Where do I see what happened? | [09](deep-dive/09-observability.md) |
 | 10 | [Delivery workflows](#10-delivery-workflows) | How is it built, tested and destroyed? | [14](deep-dive/14-delivery-workflows.md) |
 
+Redis (Keshav, 2026-12-25) is in diagrams 1, 2 and 3. The deep-dive text and ADRs still describe the answer cache in Postgres until arch v3.2 is written.
+
 Colours: blue = user and edge, green = our code, orange = Kong, purple = OpenAI, yellow = data, grey = operations, red = refusal or failure. A thick arrow is the main path. A dotted arrow is a side path.
 
 ## 1. Big picture: from the user to the response
