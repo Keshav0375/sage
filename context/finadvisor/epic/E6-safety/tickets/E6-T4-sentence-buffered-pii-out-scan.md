@@ -31,3 +31,4 @@ Out of scope: input-side pseudonymization (T2), measuring recall (T6).
 - [ ] Given a sentence naming "European Securities and Markets Authority", then it passes (`test_pii_out.py::test_org_names_pass`).
 - [ ] Given the Presidio engine raises, then the sentence is not released (`test_pii_out.py::test_fail_closed_drops`).
 - [ ] Given the shared engine, then `guard_in` and `guard_out` use one instance (`test_pii_out.py::test_shared_engine`).
+- [ ] Given a verified sentence with an email, then `verify_sentence` returns `pii_out` (`backend/tests/guard_out/test_pii_out.py::test_verify_sentence_drops`).

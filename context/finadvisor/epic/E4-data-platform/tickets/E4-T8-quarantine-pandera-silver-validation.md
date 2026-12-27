@@ -16,11 +16,11 @@ updated: "2026-12-27"
 Silver Parquet is validated against a Pandera contract before indexing, and any failing version moves to `quarantine/` with one `quarantine_items` row and is never indexed.
 
 ## Description
-Why: "a hit moves the version to `quarantine/` and inserts `quarantine_items`" (05 5.6 step 3); "dbt tests are the data contracts ... a failing contract writes a `quarantine_items` row, not a silent drop" (05 5.5); "Ingest scan hit: version to `quarantine/`, never indexed" (05 5.9). `quarantine_items`: `document_id`, `bronze_sha256`, `stage` (`scan`,`contract`), `rule`, `detail` (redacted); one table, no UI.
+Why: "a hit moves the version to `quarantine/` and inserts `quarantine_items`" (05 5.6 step 3); "dbt tests are the data contracts ... a failing contract writes a `quarantine_items` row, not a silent drop" (05 5.5); "Ingest scan hit: version to `quarantine/`, never indexed" (05 5.9). `quarantine_items`: `document_id`, `bronze_sha256`, `stage` (`scan`,`contract`), `rule`, `detail` (redacted); one table, no UI. A new migration adds `decision` (`release` or `reject`, checked), `decided_by` (text) and `decided_at` (timestamptz); all three are empty until an operator decides.
 
 Build `backend/src/ingest/quarantine.py`: (1) `silver_contract` Pandera schema (section path non-empty, text non-empty and <= bound, hashes 64 hex, no duplicate section path per version); (2) `quarantine(version, stage, rule, detail)` copies the bronze reference to `quarantine/`, sets `document_versions.status` `quarantined`, inserts the `quarantine_items` row (detail redacted), and the publish transaction is skipped for that version; (3) the hook the ingest pipeline calls after silver and before chunking, with the scan interface (`scan(sections) -> list[Finding]`) a stub returning none until E6-T5 supplies the rules; stage `scan` rows are written by that hook.
 
-Out of scope: injection and PII rules (E6-T5), quarantine UI, release from quarantine.
+Out of scope: injection and PII rules (E6-T5), quarantine UI, the operator release and reject action (E6-T5).
 
 Grant: migration 0003 gives `fa_worker` only SELECT and UPDATE on `quarantine_items`. A new migration in this ticket grants INSERT, with a policy if one is missing ("each grant is in the migration of its ticket", 05 5.4). Update the expected grants in `backend/tests/integration/test_rls_roles.py`.
 
@@ -31,3 +31,4 @@ Grant: migration 0003 gives `fa_worker` only SELECT and UPDATE on `quarantine_it
 - [ ] Given a quarantined version, then `detail` contains no raw matched text (`test_quarantine.py::test_detail_redacted`).
 - [ ] Given `fa_app`, then it has no grant to write `quarantine_items` (`backend/tests/integration/test_roles_quarantine.py::test_app_cannot_write`).
 - [ ] Given a migrated DB and a connection as `fa_worker` with `app.tenant_id` set, then an insert of a `quarantine_items` row for that tenant succeeds and one for another firm is refused (`backend/tests/integration/test_roles_quarantine.py::test_worker_inserts_own_tenant`).
+- [ ] Given a new quarantine row, then `decision`, `decided_by` and `decided_at` are NULL, and a `decision` other than `release` or `reject` is refused (`backend/tests/integration/test_quarantine.py::test_decision_columns`).

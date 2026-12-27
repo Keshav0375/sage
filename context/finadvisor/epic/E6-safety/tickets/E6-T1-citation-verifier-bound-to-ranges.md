@@ -5,7 +5,7 @@ epic: "E6"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E2-T4"]
+depends_on: ["E2-T4", "E2-T9"]
 arch_refs: ["deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/12-ai-system.md#121-components-and-interfaces", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-076-rag-recall-check-per-tenant-and-unsupported-quote-class", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers", "deep-dive/10-open-questions.md#103-open-after-e1", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":419,"id":7043497473,"node_id":"I_kwDOSfd6OM8AAAABo9M-AQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/419"}
 branch: null
@@ -28,6 +28,8 @@ Build in `backend/src/guard_out/verifier.py`:
    - `refetch_cited_chunks` and `fetch_chunk` key rows by `(tenant_id, id)`, not by id alone. If one id is visible from two tenants (own and public), fail closed: `ambiguous_chunk` in the verifier, a cache miss (`None`) in `refetch_cited_chunks` (ASSUMPTION: decided here; 10.3 leaves it open).
    - `refetch_cited_chunks` moves with the answer cache module: E2-T8 moves the cache from Postgres to Valkey ("Every hit re-reads the cited passages under RLS and re-runs the verifiers", 04 4.13). It is in `backend/src/cache/answer_cache.py` today; change it in the module where E2-T8 leaves it. The re-read stays a Postgres query under RLS.
 
+Replace the E2-T9 default hook with this `verify_sentence` in `chat_pipeline`.
+
 Out of scope: numeric gate (T3), PII-out (T4), footers (T7), NLI/AutoAIS (offline, E5). A real quote under a sentence that it does not support passes this verifier: "the quote is real but the sentence is not supported" is an offline, report-only failure class (13.5, ADR-076; E5-T2 report). Add no runtime support check.
 
 ## Acceptance criteria
@@ -40,3 +42,4 @@ Out of scope: numeric gate (T3), PII-out (T4), footers (T7), NLI/AutoAIS (offlin
 - [ ] Given planted chunk reads without the predicates written as a comma join, a built string, a quoted table name, a file outside `src/retrieval`, and SQL whose predicate is only in a comment, then the static guard flags each one, and it passes on the real source tree (`backend/tests/unit/test_retrieval_static.py::test_guard_catches_misses`, `::test_every_sql_has_valid_range`).
 - [ ] Given the same chunk UUID in the own and the public tenant, then `verify_sentence` returns `ambiguous_chunk` and `refetch_cited_chunks` returns `None` (ASSUMPTION: decided here; 10.3 leaves it open) (`backend/tests/integration/test_verifier_rls.py::test_same_id_own_and_public_fails_closed`).
 - [ ] Given the cache module after the move to Valkey, then a hit whose cited chunk is hidden by RLS is a miss (`backend/tests/integration/test_verifier_rls.py::test_cache_hit_rereads_under_rls`; this test lands with whichever of E6-T1 and E2-T8 merges second).
+- [ ] Given `POST /v1/chat` whose model quote is not in the chunk, then that text is in no `delta` (`backend/tests/integration/test_chat_verify.py::test_bad_quote_dropped`).

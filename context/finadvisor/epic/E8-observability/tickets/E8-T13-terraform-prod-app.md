@@ -30,11 +30,12 @@ Build the `prod` values of `terraform/app/` (E7-T9 builds the demo). Variable `l
 1. Three services and task definitions in the private app subnets, no public IP. Task roles, execution roles, security groups, target groups and log groups are `core` outputs (E8-T11, E8-T12). `api` registers in the public ALB target group, `kong` in the internal ALB target group.
 2. Each service: rolling 100% / 200%, circuit breaker with rollback, `stopTimeout=120`. Deregistration (api 120 s, Kong 90 s) is set on the target groups in `core`.
 3. One image variable each for `kong`, `api`, `worker` (`repo@sha256`). `skip_destroy = true` on every task definition. No `ignore_changes`.
-4. `api` and `worker` (image `fa-api`): `KONG_LLM_BASE_URL=https://<internal ALB name>/llm`, `DB_POOL_SIZE=10` (per process), secrets `KONG_LLM_API_KEY`, Langfuse keys, the DB password of the role, `VALKEY_URL`. No `OPENAI_API_KEY`. No `valkey` container. Other settings as the demo.
+4. `api` and `worker` (image `fa-api`): `KONG_LLM_BASE_URL=https://<kong_internal_name (E8-T10 output)>/llm`, `DB_POOL_SIZE=10` (per process), secrets `KONG_LLM_API_KEY`, Langfuse keys, the DB password of the role, `VALKEY_URL`. No `OPENAI_API_KEY`. No `valkey` container. Other settings as the demo.
 5. `api` also: `API_WORKERS` = vCPU count, `RATE_LIMIT_FUSE_CHAT_PER_MIN=600`, `RATE_LIMIT_FUSE_RESUME_PER_MIN=600`, `RATE_LIMIT_FUSE_OTHER_PER_MIN=1200`, `PERSIST_BUCKET` (the E8-T9 bucket), `ERASURE_REPLAY_SINCE` from variable `erasure_replay_since`, default empty (no check; the operator sets it on a restored environment before traffic is switched).
 6. `kong` (image `fa-kong`): secrets `OPENAI_API_KEY`, `KONG_LLM_API_KEY`, Langfuse keys, and `KONG_LLM_API_KEY_NEXT` only when its parameter variable is set (rotation). `KONG_STATUS_LISTEN=0.0.0.0:8100`, `KONG_OFFLINE_ROUTE_ENABLED=false`, `KONG_LLM_RATE_LIMIT_PER_MINUTE=6000`, `KONG_NGINX_HTTP_KEEPALIVE_TIMEOUT=125s`, `LANGFUSE_HOST`.
 7. Autoscaling. `api`: target tracking on `open_streams` (namespace `FinAdvisor`, dimension `env_id`, statistic Average, target 30 per process: 60 per 2 vCPU task and 30 per 1 vCPU task, divided by `API_WORKERS`; ESTIMATE, E8-T22 sets the final value) and target tracking on CPU 50%. A scheduled action sets the floor Monday to Friday 07:00 to 19:00 and lowers it to 2 after (times and `business_timezone=America/New_York` are variables, ASSUMPTION). `kong`: CPU 50% (ESTIMATE). No scale-in protection. No policy on ALB request count.
 8. FinAdvisor code: setting `API_WORKERS` (default 1) in `backend/src/config.py` and `.env.example` (add it if E2-T14 did not), used by `src/entrypoint.py::run_api` (today `workers=1` is fixed). The fuse of each process is the per-task value / `API_WORKERS`. The demo keeps 1.
+9. An apply makes no `desired_count` change, with no `ignore_changes`; the build states the method in the PR.
 
 Failure: a task that does not become healthy is rolled back by the circuit breaker. With one zone lost, the other tasks serve until new tasks start.
 
@@ -42,10 +43,11 @@ Out of scope: ALBs, certificates, roles (`core`), alarms (E8-T14), alarm rollbac
 
 ## Acceptance criteria
 - [ ] Given the prod plan JSON, then there are services `api`, `kong`, `worker` with one container each (plus a sidecar only if E8-T2 adds one), no `valkey`, subnets in 2 zones, `assign_public_ip=false`, 100/200, circuit breaker rollback and `stopTimeout=120`; the demo plan tests of E7-T9 still pass (`tests/infra/test_app_prod_plan.py::test_three_services`).
-- [ ] Given the prod plan JSON, then only `kong` has `OPENAI_API_KEY`, `api` and `worker` have `DB_POOL_SIZE=10` and `KONG_LLM_BASE_URL` with `https://` and `/llm`, the items 5 and 6 values are set and `ERASURE_REPLAY_SINCE` is empty (`test_app_prod_plan.py::test_env_and_secrets`).
+- [ ] Given the prod plan JSON, then only `kong` has `OPENAI_API_KEY`, `api` and `worker` have `DB_POOL_SIZE=10` and `KONG_LLM_BASE_URL` with `https://` and `/llm` whose host equals `kong_internal_name`, the items 5 and 6 values are set and `ERASURE_REPLAY_SINCE` is empty (`test_app_prod_plan.py::test_env_and_secrets`).
 - [ ] Given `load_step` L1, L2, L3, then sizes, `API_WORKERS`, minimum, maximum and floor match the table (`test_app_prod_plan.py::test_load_steps`).
 - [ ] Given the prod plan JSON, then `api` has two target tracking policies (`open_streams` Average 30, CPU 50) and two scheduled actions with the timezone, `kong` has one CPU policy, `worker` none, and there is no scale-in protection (`test_app_prod_plan.py::test_autoscaling`).
 - [ ] Given `API_WORKERS=2`, then `run_api` starts uvicorn with 2 workers and each process has a chat fuse of 300; unset gives 1 worker and 600 (`backend/tests/unit/test_entrypoint.py::test_api_workers`).
 - [ ] Given the plan files, then each task definition has `skip_destroy = true` and the stack has no `ignore_changes` (`test_app_prod_plan.py::test_digest_ownership`).
-- [ ] Given the first real deploy (E8-T18), then each service has healthy tasks, `api` and `kong` in 2 zones; a second apply with no code change shows no change and keeps the running task counts (run link in the PR).
-- [ ] Given the running prod `api`, then the per-minute `SampleCount` of `open_streams` equals the number of `api` processes (command output in the PR).
+- [ ] Given a running count higher than the minimum, when a second apply is planned, then the plan does not lower it (ESTIMATE, not tested; `test_app_prod_plan.py::test_apply_keeps_count`).
+
+The real checks run in E8-T18.

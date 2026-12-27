@@ -37,3 +37,5 @@ Out of scope: the `cutover` input, the `app.<domain>` alias and record and the C
 - [ ] Given the demo profile, then the plan tests of E7-T9 and E7-T10 still pass.
 - [ ] Given the first real run, then it pauses for approval and ends green (run link in the PR), and `aws acm describe-certificate` shows `ISSUED` for the three certificates (output in the PR).
 - [ ] Given a second run with no change, then every stack shows 0 changes (run link in the PR).
+- [ ] Given the applied stack, then `terraform show -json` of the state holds no secret value except the header, and `terraform plan` with `plan-ro` and no secret variables shows 0 changes (both checks in the PR).
+- [ ] Given the real apply, then `aws rds describe-db-instances` shows `MultiAZ: true` and `aws elasticache describe-replication-groups` shows automatic failover `enabled` (outputs in the PR).

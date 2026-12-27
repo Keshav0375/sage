@@ -68,7 +68,7 @@ Confirmatory arms (R1, the four-arm ladder):
 | Per-tenant recall check (E5-T10) | on retrieval or index change | about $0 a month (ESTIMATE) | HNSW + RLS results against an exact scan for each firm (smallest tenant, strictest tier, past `as_of`), on a build with about 30% superseded rows |
 | Unsupported-quote class (E5-T2, E5-T10) | offline, report only | about $0.18 per 400 answers with `gpt-6-luna` (ESTIMATE) | "the quote is real but the sentence is not supported" is its own failure class; no release threshold |
 
-A recall or p95 miss for any tenant is the partition trigger, next to the chunk count. Fix order: iterative scan (set), partial index on current rows, exact scan for small tenants, LIST partitions.
+A recall or p95 miss for any tenant is the partition trigger, next to the chunk count. A miss = recall@6 against the exact scan below 0.95, or retrieval p95 above its latency budget (both ASSUMPTION). Fix order: iterative scan (set), partial index on current rows, exact scan for small tenants, LIST partitions.
 
 `EVAL_SAMPLE_RATE=0.05` (ASSUMPTION default; value not set in the decision, v2 used 5-10%); bounded by the Langfuse unit counter ([09](09-observability.md#93-langfuse-hobby-and-unit-budget)). Thumbs feedback is stored and sent as score.
 

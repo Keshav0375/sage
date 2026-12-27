@@ -13,10 +13,10 @@ pr: null
 updated: "2026-12-27"
 ---
 ## Summary
-Create the base of the per-env `core` stack: network, RDS PG17, buckets, Cognito pool, SSM parameters, ECS cluster, Glue, Athena, and every IAM role, security group and log group of the env.
+Create the base of the per-env `core` stack: network, RDS PG17, buckets, Cognito pool, SSM parameters, ECS cluster and every IAM role, security group and log group of the env.
 
 ## Description
-Why ([14.4](../../../arch/deep-dive/14-delivery-workflows.md#144-environments-and-iac)): `core` holds the VPC, RDS, the env S3 buckets (with the CloudFront log bucket), the Cognito pool (no app client), the SSM parameters, the ECS cluster, Glue and Athena, and "every task and execution role (a deploy role needs only `iam:PassRole`), security group and log group. No task definition".
+Why ([14.4](../../../arch/deep-dive/14-delivery-workflows.md#144-environments-and-iac)): `core` holds the VPC, RDS, the env S3 buckets (with the CloudFront log bucket), the Cognito pool (no app client), the SSM parameters, the ECS cluster, Glue and Athena (`warehouse.tf`, E4-T9), and "every task and execution role (a deploy role needs only `iam:PassRole`), security group and log group. No task definition".
 
 Build in `terraform/core/` (state key `envs/<env_id>/core.tfstate`, `default_tags` `project=finadvisor, env=<env_id>, stack=env`):
 
@@ -43,8 +43,8 @@ Variable `profile` (`demo` | `prod`, default `demo`; another value fails validat
    - random in Terraform: one password per DB role, the RDS master password, and the smoke user password `SMOKE_USER_PASSWORD` (name ASSUMPTION);
    - `VALKEY_URL` = `redis://localhost` in the demo.
    Each rotatable parameter name ends in a version (`.../openai/v1`); a variable lists the live versions, so `v2` can be added beside `v1` ([08 8.4](../../../arch/deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23)). The secret header value belongs to E7-T9.
-7. ECS cluster, Glue database, Athena workgroup.
-8. IAM roles, named `fa-<env_id>-<family>-task` and `-exec` (ASSUMPTION), one task role and one execution role for `kong` and for each job family: `migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger export, ledger import, `smoke-ledger-check`, reindex drill, erasure drill. The demo `api` and `worker` share one task role (the union) and one execution role.
+7. ECS cluster. The Glue database and the Athena workgroup are in `terraform/core/warehouse.tf` (E4-T9). Keep that file, do not define them again, and add only the providers, variables and outputs around it.
+8. IAM roles, named `fa-<env_id>-<family>-task` and `-exec` (ASSUMPTION), one task role and one execution role for `kong` and for each job family: `migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger export, ledger import, `smoke-ledger-check`, reindex drill, erasure drill, `index-flip`. The demo `api` and `worker` share one task role (the union) and one execution role.
    - execution role: ECR pull, log write to `/fa/<env_id>/*`, read of the SSM parameters named in that task definition's `secrets`;
    - `kong`: no AWS API grant;
    - api part: S3 read on `silver/`, `xray:PutTraceSegments`, no S3 write;
@@ -52,7 +52,7 @@ Variable `profile` (`demo` | `prod`, default `demo`; another value fails validat
    - erasure drill: the worker grants plus `s3:DeleteObjectVersion` on the env buckets;
    - `seed`: `cognito-idp:AdminCreateUser`, `AdminSetUserPassword` and `AdminGetUser` (a rerun reads the `sub`) on the env pool;
    - only `migrate` and `seed` may read the `fa_owner` password; `migrate` also reads the RDS master password, because the first migrate runs as the RDS admin ([05 5.4](../../../arch/deep-dive/05-data-model-and-storage.md#54-roles-d13), ASSUMPTION).
-9. CloudWatch log groups `/fa/<env_id>/<family>` for every service and job family.
+9. CloudWatch log groups `/fa/<env_id>/<family>` for every service and job family (also `index-flip`), with `retention_in_days=3` in the demo.
 10. Outputs (`core-outputs.json`): subnets, security groups, role ARNs, log groups, bucket names, pool id, parameter ARNs (built from names, so they are known in the plan JSON), cluster, RDS address.
 
 Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T9, also in `terraform/core/`); task definitions (`jobs` E7-T8, `app` E7-T9 and E7-T20); CloudFront and the app client (E7-T10); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8).
@@ -68,3 +68,4 @@ Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T9
 - [ ] Given the plan with `profile` unset and with `profile=demo`, then the two are equal; `profile=qa` and `profile=prod` fail (`test_core_plan.py::test_demo_profile_unchanged`).
 - [ ] Given a real apply in a scratch env, then `psql -c "CREATE EXTENSION vector; SELECT extversion FROM pg_extension WHERE extname='vector'"` returns 0.8.1 or higher (value in the PR).
 - [ ] Given `terraform destroy` of the scratch env, then the tagging API returns no resource with that `env` (output pasted).
+- [ ] Given the demo plan JSON, then every log group has `retention_in_days=3`, and `index-flip` has a task role, an execution role and a log group (`tests/infra/test_core_plan.py::test_log_retention_and_index_flip`).

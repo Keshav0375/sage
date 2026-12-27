@@ -20,15 +20,15 @@ Why (14.4): "`jobs` | job task definitions only: `migrate`, `seed`, ingest, `eva
 
 Build `terraform/jobs/` (state key `envs/<env_id>/jobs.tfstate`, default tags `project=finadvisor, env=<env_id>, stack=env`).
 
-1. Variables: `api_image`, `kong_image`, `schema_image`, each `repo@sha256:...` (any other form fails validation), and `profile` (`demo` | `prod`). `migrate` and `schema-check` use `schema_image`; all other job containers use `api_image` (16.3).
+1. Variables: `api_image`, `kong_image`, `schema_image`, each `repo@sha256:...` (any other form fails validation), `profile` (`demo` | `prod`), and `cognito_app_client_id` (output of `edge`, E7-T10; `40-migrate-seed` passes it). `migrate` and `schema-check` use `schema_image`; all other job containers use `api_image` (16.3).
 2. Every definition: Fargate, `ARM64`, 1 vCPU / 2 GB (ASSUMPTION), `skip_destroy = true`, `awslogs` to the `core` log group, family `fa-<env_id>-<name>` (ASSUMPTION; `env-down` deregisters by family name).
 3. The definitions:
 
 | Name | DB user | Profile | Note |
 |---|---|---|---|
 | `migrate` | `fa_owner`; the first run needs the RDS admin, the login that E7-T6 chose | both | `command` `["jobs","migrate"]` |
-| `seed` | `fa_owner` | demo | `command` `["jobs","seed"]` (ASSUMPTION; code: E4-T10); Cognito grants are on its role; gets the pool id and `SMOKE_USER_PASSWORD` (item 5) |
-| `ingest` | `fa_worker` | both | with sidecar; `command` `["jobs","ingest"]` (ASSUMPTION; code: E4) |
+| `seed` | `fa_owner` | demo | `command` `["jobs","seed"]` (E7-T11 adds `jobs seed`: the E4-T10 seed, then the Cognito users); Cognito grants are on its role; gets the Cognito values and `SMOKE_USER_PASSWORD` (item 5) |
+| `ingest` | `fa_worker` | both | with sidecar; `entryPoint` `["python","-m","src.ingest"]` (E4-T2; the image has `WORKDIR /app` and the code in `/app/src`); E7-T11 passes `run --source <id>` as the command override |
 | `eval-probe` | `fa_eval` | demo (ASSUMPTION) | with sidecar; `entryPoint` `["python","-m"]`, the caller passes the module |
 | `schema-check` | `fa_app` (ASSUMPTION: it reads only the catalogs) | both | `command` `["jobs","schema-check"]` (E7-T12) |
 | `ledger-import` | `fa_app` | both | export and import; `entryPoint` `["python","-m"]`, the caller passes `src.llm_gateway.ledger_export <subcommand>` |
@@ -38,10 +38,18 @@ Build `terraform/jobs/` (state key `envs/<env_id>/jobs.tfstate`, default tags `p
 4. `ingest` and `eval-probe` have two containers (06 6.5): `kong` (`kong_image`, `essential=false`, health check `kong health`) and the job, named after the task (`essential=true`, `dependsOn` `kong` `HEALTHY`). No other definition has a sidecar.
 5. Secrets and environment (06 6.6, parameter ARNs built from names, so the plan JSON shows them):
    - `kong`: `OPENAI_API_KEY` (ingest project parameter in `ingest`, eval project parameter in `eval-probe`), `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`; `LANGFUSE_HOST`, `KONG_OFFLINE_ROUTE_ENABLED=false`, `KONG_LLM_RATE_LIMIT_PER_MINUTE=600`.
-   - `ingest` and `eval-probe` job: `KONG_LLM_API_KEY`, Langfuse keys, DB password; `KONG_LLM_BASE_URL=http://localhost:8000/llm`.
-   - Every api-image container: `KONG_LLM_API_KEY` (a required `Settings` field), its DB password, `DB_POOL_SIZE=5`, and `VALKEY_URL` if E2-T8 made it required (ASSUMPTION). Never `OPENAI_API_KEY`.
-   - `seed` also gets the env variable `COGNITO_USER_POOL_ID` (from the `core` outputs) and the secret `SMOKE_USER_PASSWORD` (from SSM).
-   - `ledger-import` and `smoke-ledger-check` also get `PERSIST_BUCKET` and the same `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_STATEMENT_TIMEOUT_MS` as `migrate`.
+   - `ingest` and `eval-probe` job: `KONG_LLM_BASE_URL=http://localhost:8000/llm`.
+   - Every api-image container gets exactly this list, plus its additions. These are the required settings of `backend/src/config.py`. A job container never gets `OPENAI_API_KEY`.
+
+     | Containers | Environment | Secrets (SSM) |
+     |---|---|---|
+     | every api-image job | `ENV_PROFILE=demo` (the value of `profile`), `ENV_ID`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` (table of item 3), `DB_POOL_SIZE=5`, `DB_STATEMENT_TIMEOUT_MS=30000` (ASSUMPTION) | `DB_PASSWORD` (of that user), `KONG_LLM_API_KEY`, `VALKEY_URL` if E2-T8 made it required (ASSUMPTION) |
+     | `migrate` adds | none | `FA_OWNER_PASSWORD`, `FA_APP_PASSWORD`, `FA_WORKER_PASSWORD`, `FA_EVAL_PASSWORD` |
+     | `seed` adds | `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `COGNITO_REGION` (all three or boot fails) | `SMOKE_USER_PASSWORD` |
+     | `ingest` adds | `BRONZE_BUCKET`, `PERSIST_BUCKET`, `ATHENA_WORKGROUP`, `LANGFUSE_ENABLED=true`, `LANGFUSE_HOST` | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` |
+     | `eval-probe` adds | `PERSIST_BUCKET`, `LANGFUSE_ENABLED=true`, `LANGFUSE_HOST` | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` |
+     | `ledger-import`, `smoke-ledger-check` add | `PERSIST_BUCKET` | none |
+
 6. Outputs: family name and ARN per definition (the workflows run them).
 
 Out of scope: the job commands (the tickets named above, E1, E4, E5), the workflows that run the jobs (E7-T11), drill task definitions (in `app`, E7-T20), the `index-flip` definition (E7-T20 adds it to this stack), the daily prod schedule of `schema-check` (E8), `restore` (E8-T20).
@@ -51,7 +59,9 @@ Out of scope: the job commands (the tickets named above, E1, E4, E5), the workfl
 - [ ] Given the demo plan JSON, then the stack holds only `aws_ecs_task_definition` resources, exactly `migrate`, `seed`, `ingest`, `eval-probe`, `schema-check`, `ledger-import`, `smoke-ledger-check`, each `ARM64` with `skip_destroy=true`; with `profile=prod` also `tenant-create`, `user-create`, and no `seed` or `eval-probe` (`tests/infra/test_jobs_plan.py::test_job_set`).
 - [ ] Given the plan JSON, then `ingest` and `eval-probe` have two containers (`kong` `essential=false` with health check `kong health`; the job `essential=true` with `dependsOn` `HEALTHY`), and the others have one (`test_jobs_plan.py::test_sidecar_shape`).
 - [ ] Given the plan JSON, then `OPENAI_API_KEY` is only in `kong` containers, from the ingest parameter in `ingest` and the eval parameter in `eval-probe`; each sidecar job has `KONG_LLM_BASE_URL=http://localhost:8000/llm`; every api container has `KONG_LLM_API_KEY` (`test_jobs_plan.py::test_secret_split`).
-- [ ] Given the demo plan JSON, then `seed` has `COGNITO_USER_POOL_ID` and takes `SMOKE_USER_PASSWORD` from SSM (`test_jobs_plan.py::test_seed_cognito_inputs`).
+- [ ] Given the demo plan JSON, then `seed` has the three `COGNITO_*` values and takes `SMOKE_USER_PASSWORD` from SSM (`test_jobs_plan.py::test_seed_cognito_inputs`).
 - [ ] Given the plan JSON, then each definition has the DB user of the table; only `migrate`, `seed`, `tenant-create` and `user-create` read the `fa_owner` or admin password (`test_jobs_plan.py::test_db_users`).
 - [ ] Given three different digests, then `migrate` and `schema-check` use `schema_image`, the other jobs `api_image`, the sidecars `kong_image`; a tag instead of a digest fails validation (`test_jobs_plan.py::test_images`).
-- [ ] Given a scratch env with `core` and pushed images, when `aws ecs run-task` starts `ingest` with `command` overridden to `["jobs","--help"]`, then `describe-tasks` shows `kong` reached `HEALTHY` before the job container started (output in the PR).
+- [ ] Given a scratch env with `core` and pushed images, when `aws ecs run-task` starts `ingest` with `command` overridden to `["run","--help"]`, then `describe-tasks` shows `kong` reached `HEALTHY` before the job container started and the job container exits 0 (output in the PR).
+- [ ] Given the demo plan JSON, then the environment and secret names and values of each container equal the list of item 5, `ENV_ID` included; `ingest` has `entryPoint` `["python","-m","src.ingest"]` and `seed` has `command` `["jobs","seed"]` (`tests/infra/test_jobs_plan.py::test_container_env`).
+- [ ] Given the `fa-api` image, then `docker run --rm --entrypoint python <fa-api image> -m src.ingest run --help` exits 0.

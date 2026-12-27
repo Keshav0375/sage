@@ -39,6 +39,7 @@ Out of scope: AWS Budgets (E7 bootstrap), the SNS topic itself, dashboard (E8-T3
 - [ ] Given `terraform test` on the `app` stack in CI, then it passes a run for `profile = demo` with the 4 alarms (`terraform/app/tests/alarms.tftest.hcl`).
 - [ ] Given the plan with `profile = prod`, then it has none of the alarm resources of `alarms.tf` (`tests/infra/test_alarms.py::test_no_demo_alarms_in_prod`).
 - [ ] Given `fa-ttft-p95`, then statistic is p95, threshold 3500, evaluation period totals 15 min (same test).
+- [ ] Given the demo plan, then `fa-outbox-lag` has threshold 300 over 10 min; `fa-api-5xx` alarms on unhealthy hosts > 0 or target 5xx rate > 1% over 5 min (1% ASSUMPTION, as E8-T14) (`tests/infra/test_alarms.py::test_5xx_and_outbox`).
 - [ ] Given `fa-llm-spend`, then its threshold is 20 with `>=` (`tests/infra/test_alarms.py::test_spend_threshold`).
 - [ ] Given two tenants with `used_usd` 3.00 and 4.50 this month and rows of last month, when one gauge tick runs as `fa_worker`, then `llm_spend_mtd_usd` = 7.50; with a fake clock it runs every 60 s (`backend/tests/observability/test_spend_gauge.py::test_sum_and_interval`, Postgres container).
 - [ ] Given a report with TTFT p95 4000 ms, when `scripts/slo_check.py` runs, then exit code 1 and the breached line is printed; given a passing report, exit 0 (`tests/test_slo_check.py::test_breach_and_pass`).

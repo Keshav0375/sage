@@ -126,7 +126,7 @@ Names and defaults are owned by the component files: AI gateway, cache, SSE, ret
  No secret defaults in code: missing config fails boot (carried from v2).
 
 **Model endpoint and runtime keys** (v3.3):
-- `KONG_LLM_BASE_URL` (api, worker, drills): `https://<internal ALB name>/llm` in prod, `http://<internal ALB name>/llm` in the demo. Ingest and eval-probe jobs point at their own sidecar: `http://localhost:8000/llm`. In the demo sidecar fallback ([ADR-075](../decision-logs.md#adr-075-demo-runs-the-real-kong-path)) Kong shares a task with the api, so it listens on 8001 and `KONG_LLM_BASE_URL=http://localhost:8001/llm`; its health command is the same `kong health` (6.5).
+- `KONG_LLM_BASE_URL` (api, worker, drills): `https://<internal ALB name>/llm` in prod, `http://<internal ALB name>/llm` in the demo. The config accepts `http` only for `localhost`, the compose and `kind` service names of Kong, and `internal-*.elb.amazonaws.com`; every other host needs `https`. Ingest and eval-probe jobs point at their own sidecar: `http://localhost:8000/llm`. In the demo sidecar fallback ([ADR-075](../decision-logs.md#adr-075-demo-runs-the-real-kong-path)) Kong shares a task with the api, so it listens on 8001 and `KONG_LLM_BASE_URL=http://localhost:8001/llm`; its health command is the same `kong health` (6.5).
 - `kong` listens on 8000 (proxy; 8001 only in the demo sidecar fallback) and 8100 (status). In compose, host port 8100 maps to container port 8000: local only.
 - `kong`: `KONG_STATUS_LISTEN=0.0.0.0:8100`, `KONG_NGINX_HTTP_KEEPALIVE_TIMEOUT=125s`, `KONG_LLM_RATE_LIMIT_PER_MINUTE=6000` in the `kong` service, 600 in the job sidecars.
 - `api`: `API_WORKERS` = vCPU count (ASSUMPTION used by the scaling and fuse arithmetic).

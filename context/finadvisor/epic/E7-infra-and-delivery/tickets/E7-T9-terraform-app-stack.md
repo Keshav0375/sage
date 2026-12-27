@@ -29,12 +29,19 @@ Security groups, task and execution roles and log groups come from `core` (E7-T6
 6. Outputs: both ALB DNS names, target group ARNs.
 
 ### `terraform/app/` (state key `envs/<env_id>/app.tfstate`)
-7. Image variables `kong_image`, `api_image`, `worker_image`, each `repo@sha256:...` (16.3). Every task definition: `ARM64`, `skip_destroy = true`, every container `stopTimeout` 120.
+7. Image variables `kong_image`, `api_image`, `worker_image`, each `repo@sha256:...` (16.3). Variable `cognito_app_client_id`: the app client id output of `edge` (E7-T10); `60-backend` passes it. Every task definition: `ARM64`, `skip_destroy = true`, every container `stopTimeout` 120.
 8. Task definition and service `api`: 1 vCPU / 2 GB, containers `api`, `worker`, `valkey` on localhost, `desired_count` 1, public subnets with public IP, `api` security group, public target group.
-   - `api` and `worker`: read-only root with a writable `/tmp` (15.1); `KONG_LLM_BASE_URL=http://<internal ALB DNS>/llm`; `DB_POOL_SIZE=5`; `API_WORKERS=1` (ASSUMPTION: one per vCPU); secrets `KONG_LLM_API_KEY`, Langfuse keys, DB password, `VALKEY_URL`. No `OPENAI_API_KEY`.
+   - `api` and `worker`: `readonlyRootFilesystem=true` with a writable `/tmp` volume (15.1). No `OPENAI_API_KEY`. Environment and secrets (the required settings of `backend/src/config.py`), exactly:
+
+     | Containers | Environment | Secrets (SSM) |
+     |---|---|---|
+     | `api` and `worker` | `ENV_PROFILE=demo`, `ENV_ID`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_POOL_SIZE=5`, `DB_STATEMENT_TIMEOUT_MS=5000` (ASSUMPTION), `KONG_LLM_BASE_URL=http://<internal ALB DNS>/llm`, `PERSIST_BUCKET`, `LANGFUSE_ENABLED=true`, `LANGFUSE_HOST` | `DB_PASSWORD`, `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `VALKEY_URL` |
+     | `api` adds | `DB_USER=fa_app`, `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `COGNITO_REGION`, `API_WORKERS=1` (ASSUMPTION: one per vCPU) | none |
+     | `worker` adds | `DB_USER=fa_worker`, `BRONZE_BUCKET`, `ATHENA_WORKGROUP` | none |
+
    - `api` has a container health check on `/readyz`.
    - `valkey`: the image digest of the compose service (E2-T8), `essential=false`, command `valkey-server --bind 127.0.0.1 --maxmemory 128mb --maxmemory-policy volatile-lru --save "" --appendonly no`, no secrets.
-9. Task definition and service `kong`: 0.5 vCPU / 1 GB, `kong_image`, ports 8000 and 8100, writable volumes `/tmp` and `/var/run/kong`, `desired_count` 1, public subnets with public IP, `kong` security group, internal target group.
+9. Task definition and service `kong`: 0.5 vCPU / 1 GB, `kong_image`, ports 8000 and 8100, writable volumes `/tmp` and `/var/run/kong` (15.1), `desired_count` 1, public subnets with public IP, `kong` security group, internal target group.
    - Secrets: `OPENAI_API_KEY` (chat project), `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`.
    - Environment: `LANGFUSE_HOST`, `KONG_OFFLINE_ROUTE_ENABLED=false`, `KONG_STATUS_LISTEN=0.0.0.0:8100`, `KONG_NGINX_HTTP_KEEPALIVE_TIMEOUT=125s`, `KONG_LLM_RATE_LIMIT_PER_MINUTE=6000` (ESTIMATE).
 10. Both services: rolling deploy 100% / 200%, circuit breaker on with rollback.
@@ -51,3 +58,5 @@ Out of scope: CloudFront and WAF (E7-T10), alarms, dashboards, ADOT, autoscaling
 - [ ] Given the `app` plan JSON, then `kong` has `KONG_LLM_RATE_LIMIT_PER_MINUTE=6000`, status listen `0.0.0.0:8100`, keepalive `125s`, offline route `false` (`test_app_plan.py::test_kong_env`); one changed image variable changes only its own container (`::test_image_per_service`).
 - [ ] Given a built env (both tasks run on the free plan, UNCONFIRMED until now), then `aws elbv2 describe-target-health` shows both target groups `healthy`, and `curl http://<public ALB DNS>/v1/me` from a laptop times out or gets no 2xx (security group) (output in the PR).
 - [ ] Given a built env, when a deploy with a bad `api` digest is applied, then the circuit breaker returns the service to the previous task definition; when the `kong` task is stopped, its log shows the stop signal and a clean `kong quit` (output in the PR).
+- [ ] Given the `app` plan JSON, then the environment and secret names and values of `api` and `worker` equal the table of item 8 (plus `RATE_LIMIT_USER_PER_MIN` once E7-T16 adds it), `ENV_ID` and the `cognito_app_client_id` value included (`tests/infra/test_app_plan.py::test_container_env`).
+- [ ] Given the `app` plan JSON, then `api` and `worker` have `readonlyRootFilesystem=true` and a writable `/tmp`, and `kong` has writable volumes at `/tmp` and `/var/run/kong` (`test_app_plan.py::test_filesystems`).

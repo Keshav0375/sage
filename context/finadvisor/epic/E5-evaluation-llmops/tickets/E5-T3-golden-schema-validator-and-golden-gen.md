@@ -5,7 +5,7 @@ epic: "E5"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E4-T4", "E4-T5", "E4-T6", "E5-T2"]
+depends_on: ["E4-T4", "E4-T5", "E4-T6", "E4-T10", "E5-T2"]
 arch_refs: ["deep-dive/13-evaluation-and-llmops.md#132-golden-set-d15-d16", "deep-dive/13-evaluation-and-llmops.md#1310-done-checks", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/12-ai-system.md#123-model-routing-d2-d31-adr-043-adr-055", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "decision-logs.md#adr-055-models-openai-with-ollama-for-local-use", "deep-dive/13-evaluation-and-llmops.md#1313-eval-spend-project-budget-role-and-spend-file-d45-d50", "deep-dive/09-observability.md#95-spend-control", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":408,"id":7043486833,"node_id":"I_kwDOSfd6OM8AAAABo9MUcQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/408"}
 branch: null
@@ -28,6 +28,8 @@ Validator `eval golden validate [path]` (`GOLDEN_PATH=eval/golden/`): >= 80 clus
 
 Spend file (the runner has no database): `backend/src/llm_gateway/ledger_file.py` (name proposed), a ledger sink selected by `LLM_LEDGER_FILE` (name proposed). It writes one JSON line per model call in the row format of the E2-T11 export (reuse that serialiser; each row has a unique id). Each row also carries the four new ledger columns: `tenant_id` = the fixed id of the `eval` tenant (from the seed), a `turn_id` (a new uuid for each call), `month` (first day of the UTC month of `ts`, as a date) and `estimated`. 13.13: "Each spend-file row (E5-T3, E5-T10, E7-T16) carries the `eval` `tenant_id`, a `turn_id` and `estimated`." With this sink the gateway needs no database, so no tenant budget is reserved here; `budget_usd` limits the run, and the import counts the rows on the `eval` tenant (09 9.5). The workflow's `if: always()` step uploads the file to `s3://$PERSIST_BUCKET/ledger/runner/<YYYY-MM>/<run_id>.jsonl`, also when the run aborts or fails. Upload only, no import (E8-T6 imports these files at env-up). The bucket and the OIDC role come from E7; while `PERSIST_BUCKET` is unset, the step keeps the file as a workflow artifact and logs a warning. That run's spend is not in the `eval` tenant's `used_usd` until the artifact is uploaded by hand and imported, from `ledger/runner/<YYYY-MM>/<run_id>.jsonl`. A set `PERSIST_BUCKET` with a failed upload fails the job.
 
+CI: the `eval-smoke` job (E5-T1) also runs `eval golden validate eval/golden/` (16.2). While `eval/golden/` holds no `*.jsonl` file yet, the command says so and exits 0 (ASSUMPTION).
+
 Generation is a pure function of an injected LLM client so tests run with a stub.
 
 Out of scope: human verification (E5-T4/T5), the committed 400-item set itself (produced when the workflow is run and the verified PR merges).
@@ -47,3 +49,4 @@ From E1: the gate fit on the real golden set is a criterion of E5-T10, not of th
 - [ ] Given a private-publisher item in the candidates, when filtered, then it is absent from the output (`test_golden_gen.py::test_private_items_dropped`).
 - [ ] Given `golden-gen.yml`, then an unset `PERSIST_BUCKET` selects the artifact upload with a `::warning::`, and a set one has no `continue-on-error` on the S3 upload (`backend/tests/eval/test_workflow_contract.py::test_golden_gen_bucket_fallback`).
 - [ ] Given `eval/golden/schema.json`, then it is committed and every fixture item of the validator tests passes it, and an item without `cluster_id` fails (`backend/tests/eval/test_golden_validator.py::test_schema_file`).
+- [ ] Given `.github/workflows/ci.yml`, then job `eval-smoke` runs `eval golden validate eval/golden/`; with no item file it exits 0, and with a set that breaks a rule it exits non-zero (`tests/ci/test_ci_workflow.py::test_eval_smoke_runs_golden_validator`, `backend/tests/eval/test_golden_validator.py::test_empty_dir_passes`).

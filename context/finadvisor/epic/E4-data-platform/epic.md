@@ -11,7 +11,7 @@ issue: {"repo":"Keshav0375/FinAdvisor","number":357,"id":7043431616,"node_id":"I
 updated: "2026-12-27"
 ---
 ## Goal
-Lane L-DATA: the public-corpus ingest pipeline and its warehouse. Connectors S2 (eCFR Part 275, committed file), S3 (EUR-Lex), S4 (legislation.gov.uk) and S1 (SEC 497K sample) feed S3 `bronze/` (sha256, immutable), `silver/` Parquet and `quarantine/`; an `ingest` run-task (embeddings through its Kong sidecar with its own OpenAI project key; job lease, 3 attempts) writes chunks, an `ingest_jobs` row and an `outbox` row in one transaction; the `worker` relay (one at a time, `FOR UPDATE SKIP LOCKED`) publishes the D28 contract to `events/`, purges Valkey for `cache.purge` rows and marks dead turns interrupted; Athena + Glue + dbt-athena build the gold models; `erase_subject()` with a tombstone in S3 and an `erasure_proof` row prove deletion; for prod, erasures are replayed after a restore and old rows are deleted; three synthetic firms overlay the public documents.
+Lane L-DATA: the public-corpus ingest pipeline and its warehouse. Connectors S2 (eCFR Part 275, committed file), S3 (EUR-Lex), S4 (legislation.gov.uk) and S1 (SEC 497K sample) feed S3 `bronze/` (sha256, immutable), `silver/` Parquet and `quarantine/`; an `ingest` run-task (embeddings through its Kong sidecar with its own OpenAI project key; job lease, 3 attempts) writes chunks, an `ingest_jobs` row and an `outbox` row in one transaction; the `worker` relay (one at a time, `FOR UPDATE SKIP LOCKED`) publishes the D28 contract to `events/`, purges Valkey for `cache.purge` rows and marks dead turns interrupted; Athena + Glue + dbt-athena build the gold models; for prod, old rows are deleted; three synthetic firms overlay the public documents.
 
 ## Scope
 Tickets (see plan.md section 3):
@@ -27,7 +27,7 @@ Tickets (see plan.md section 3):
 - E4-T10 three synthetic firms overlay
 - E4-T11 delete old messages and published outbox rows in batches (prod)
 
-Out of scope: schema, RLS and migrations (E1-T2, T3); embed client and cache (E1-T5, E2-T6); embedding generations (E1-T10); ingest scan rules (E6-T5); Kafka runtime, reconciliation job, quarantine UI, signed receipts, Iceberg (plan.md section 8); Terraform for buckets (E7). The Glue database and the Athena workgroup are in E4-T9.
+Out of scope: schema, RLS and migrations (E1-T2, T3); embed client and cache (E1-T5, E2-T6); embedding generations (E1-T10); ingest scan rules (E6-T5); Kafka runtime, reconciliation job, quarantine UI, signed receipts, Iceberg (plan.md section 8); Terraform for buckets (E7); erasure, tombstone, `erasure_proof` and the erasure drill (E7-T19). The Glue database and the Athena workgroup are in E4-T9.
 
 ## ADRs
 ADR-046 (data platform: outbox, S3 layers, Athena, dbt), ADR-047 (erasure, lighter variant). D10, D11, D14, D28 in decision-v3. ADR-058 (Valkey), ADR-065 (recovery and erasure replay), ADR-067 (OpenAI project for ingest) from v3.2.
@@ -35,9 +35,6 @@ ADR-046 (data platform: outbox, S3 layers, Athena, dbt), ADR-047 (erasure, light
 ## Exit criteria
 - Phase 1: S2 ingest yields chunks <= 512 tokens, embeddings in the active generation (`text-embedding-3-small`), 0 quarantine on clean input; identical bytes twice write no new rows and embed nothing (05 5.10).
 - Phase 2: S3, S4, S1 ingest; target about 2,000-2,600 chunks for S1-S4 together, sizes recorded; injected fixture gives 1 quarantine row.
-- Phase 4: outbox relay test (at-least-once, order per aggregate, an open transaction delays but never reorders); gold models build under the 1 GB Athena scan cap; erasure probe: 0 rows in every store and no S3 key (current or version, bootstrap caches included) holds the id; the tombstone is written before erasing and the `cache.purge` row is published with no Valkey key left.
+- Phase 4: outbox relay test (at-least-once, order per aggregate, an open transaction delays but never reorders); gold models build under the 1 GB Athena scan cap.
 - Prod (not needed for the demo): E8-T8 and E4-T11 tests pass.
 - Spike S-D1 result and ADR-046 addendum committed.
-
-## Re-plan 2026-12-20 (pruned master)
-- E4-T1: text only; spike script, `docs/spikes/` and `backend/tests/spikes/` are new directories (deleted by E0-T16). No deps or size change. No ticket grew; all other E4 tickets are unchanged (they already build new modules).

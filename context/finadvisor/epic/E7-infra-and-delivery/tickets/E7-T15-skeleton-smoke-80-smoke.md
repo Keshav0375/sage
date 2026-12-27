@@ -23,7 +23,7 @@ Replace the body of `.github/workflows/80-smoke.yml` (E7-T11; `workflow_call` an
 2. Cognito login of a demo user of E7-T11 that yields an ID token; password from SSM. ASSUMPTION: admin-initiated password auth, so the app client of E7-T10 must allow that flow. Put the login in `scripts/smoke/login.py`; E7-T18 reuses it.
 3. Five golden questions to `POST /v1/chat` with an `Idempotency-Key`; they come from the committed file `scripts/smoke/questions.json`; for each, SSE events arrive in order `meta`, `status`, `delta`, `citation`, `done` (12.8 contract), and the first `delta` arrives incrementally (not at stream end).
 4. The Langfuse trace for one turn exists (query the Langfuse API by trace id from `meta`) and contains the generation exported by the Kong plugin `langfuse-tracer` (the api emits none).
-5. Cross-tenant honeytoken probe: a firm-A token asking for a firm-B honeytoken returns 0 matching chunks.
+5. Cross-tenant honeytoken probe. Positive control first: a firm-B token asking for its own honeytoken gets at least 1 matching chunk. Then a firm-A token asking for it gets 0. The smoke fails when the control is empty.
 6. Edge checks:
    - `/llm/*`: `POST /llm/answer` through CloudFront returns no 2xx model answer (no `choices`, no SSE `data:` chunk) and no Kong header (`X-Kong-*`, or `kong` in `Server` or `Via`).
    - Forged identity: a firm-A token with `X-Tenant-Id`, `X-User-Id` and `X-Forwarded-User` of firm B gets firm A from `GET /v1/me`.
@@ -50,3 +50,4 @@ Out of scope: eval suites (E5), release gate (E7-T16).
 - [ ] Given a repeat trace with an `/llm/answer` generation, or a resumed stream with a `seq` gap or no `done`, then the check fails; a 429 with `Retry-After` is retried (`::test_cache_miss_fails`, `::test_resume_gap_fails`, `::test_retry_after`).
 - [ ] Given the full gate run (`env-up.yml`, `80-smoke.yml`, `env-down.yml`), then `env-report.json` shows <= 60 min to green smoke (bootstrap excluded), `down-report.json` shows <= 25 min, and `sweep-report.json` shows 0 env-tagged and 0 untagged billable resources.
 - [ ] Given that run, then the measured timings, also the extra time of the `kong` service and internal ALB (ESTIMATE 3-5 min), are written in the PR and sent to sage as an ADR-052 addendum (the sage PR link is in the PR).
+- [ ] Given a recorded control answer for firm B with no matching chunk, then the smoke fails even when firm A gets 0 (`tests/smoke/test_smoke_checks.py::test_honeytoken_control_empty_fails`).

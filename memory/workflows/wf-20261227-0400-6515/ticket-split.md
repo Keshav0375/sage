@@ -1,0 +1,27 @@
+# Ticket splits (boss decision, 2026-12-27). Applied once, in one pass, after the content step
+A ticket is one pull request. "Before" = key after ticket-map.md. The parts take the next places; everything after moves up.
+
+| Before | Part a | Part b |
+|---|---|---|
+| E5-T10 | ladder A0 to A3 and exploratory arms (keeps #issue) | C1 per-tenant exact-scan check, C3 run, C5 arm (new) |
+| E7-T6 | network, RDS, buckets, Cognito, SSM, cluster (keeps #issue) | all IAM roles, security groups and log groups of `core` (new) |
+| E7-T9 | both ALBs, listeners and rules in `core` (new) | the `app` stack with the services (keeps #issue) |
+| E7-T11 | the env-up workflows (keeps #issue) | Cognito demo users and the release manifest (new) |
+| E7-T18 | `_deploy`, `deploy-demo` and rollback (keeps #issue) | the smoke check step and the live rollback drill (new) |
+| E8-T9 | prod account and roles | destroy guard and drift |
+| E8-T11 | network and data | secrets, roles, jobs and the `schema-check` schedule |
+| E8-T18 | ops jobs and the `ops-prod` workflow | the first prod deploy (runbook and real run) |
+| E8-T22 | load test | rollback drill (launch gate) |
+
+Not split: E7-T10 (only if S-A1 fails), E8-T12.
+Dependencies: each other ticket depends on the part that it needs, not on both by default. Part b depends on part a, except where the content says otherwise.
+Result: 121 + 9 = 130 tickets.
+If the content of a pair fits one PR after the final text, do not split it; say so.
+
+## Small edits in the same pass
+- E7-T3: `eval-rw` reads only `envs/*/env-report.json`, never `*.tfstate`; add a policy test. The ticket that writes `env-report.json` puts the outputs in it that `eval-run` needs, with no secret (arch 08 8.3).
+- E4-T2, E4-T9, E4-T10 and every other ticket: the command in the image is `python -m src.ingest` (same for `src.erasure` and others: use the module path that works with `/app/src`; check `backend/Dockerfile` read only).
+- E8-T4 and E8-T6 cite E7-T18 with its old meaning: correct. E8-T16 must agree with `_deploy` in arch 14.8.
+- E5-T12: add the dependency on E5-T11 (`COPY prompts/`). Use the frontmatter lists of tickets-e2-e6.md, tickets-e7.md, tickets-e8.md, and the frontmatter itself, to regenerate plan.md.
+- E7-T11: use the command names of E7-T8 and E4 (`jobs seed`, `jobs ingest` / `src.ingest`), not `migrate-seed` or `ingest-index` as commands. E7-T7 owns the Kong timeouts, the 6,000 per minute limit and the `/llm` access-log whitelist.
+- E4-T8, E6-T5, and the ingest ticket that needs it: after a `release` the next ingest run indexes the version without the scan; after a `reject` no run does (arch 08 8.6).
