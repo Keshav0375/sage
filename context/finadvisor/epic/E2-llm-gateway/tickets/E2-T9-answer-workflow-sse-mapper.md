@@ -29,6 +29,7 @@ Arch 12.2: "A turn has a hard deadline of 60 s (`TURN_DEADLINE_S`). No DB connec
 - Seq 0 is the only `turn_events` row (`expires_at` = now + `ANSWER_CACHE_TTL_S`, ASSUMPTION). Its `data.status` is `running` at insert. When the api saves the message it sets, in the same transaction, `done` (message `complete` or `refused`) or `failed` (`interrupted` or `failed`; ASSUMPTION for the mapping). The worker alone sets `interrupted` (E4-T7).
 - The turn runs in its own task, so a disconnect does not stop it. Events 1, 2, ... go to the client through an in-process queue (so Valkey is not on the live path) and to the Valkey stream. Use sessions from `app.state.db` with `scope_session`; hold no connection or transaction while a provider streams.
 - The whole turn has a deadline of `TURN_DEADLINE_S=60`. On expiry (ASSUMPTION for the code): `error UPSTREAM_INTERRUPTED`, retryable; message `interrupted` if text was released, else `failed`; no cache write; `settle` still runs.
+- On SIGTERM the lifespan shutdown waits for the running turn tasks, each up to its deadline, before it closes the DB and Valkey clients (arch 12.2 turn rules).
 
 **Turn stream** (`turn_stream.py`; arch 04 4.13, 06 6.2)
 - Key `fa:turn:{tenant_id}:{turn_id}`, `XADD` with entry id `{seq}-0`, fields `event` and `data`, TTL 10 min (`EXPIRE 600`). `seq` is the SSE `id`. An event enters the stream only after it is released.
@@ -109,3 +110,6 @@ Tests use a fake retriever and reranker and the E2-T5 `openai_*.json` cassettes.
 - [ ] A fake budget records `reserve` before the cache lookup and the first Kong request, and `settle` once after a full turn, a gateway error, a disconnect and the deadline; a refused `reserve` gives the cached answer if there is one, else passages only, with no Kong request (`backend/tests/chat_pipeline/test_budget_calls.py`).
 - [ ] With `top_up` returning False, a 500 from `/llm/answer` is sent once, not retried; with True it is retried after one `top_up` call (`backend/tests/llm_gateway/test_retry_top_up.py`).
 - [ ] On a fake clock, a turn longer than `TURN_DEADLINE_S=60` ends with `error UPSTREAM_INTERRUPTED` and `settle` runs; while the fake gateway streams, the DB pool has 0 checked-out connections (`backend/tests/chat_pipeline/test_turn_limits.py`).
+- [ ] A lifespan shutdown during a running turn returns only after the turn has saved its message and called `settle`, and a turn that hangs holds it no longer than `TURN_DEADLINE_S` (`backend/tests/integration/test_chat.py::test_shutdown_waits_for_turns`).
+- [ ] The seq 0 row has `expires_at` = insert time + `ANSWER_CACHE_TTL_S` (`test_chat.py::test_seq0_expires_at`).
+- [ ] A finished turn writes exactly one outbox row `turn.completed` v1 with no question or answer text (`test_chat.py::test_turn_completed_outbox`).

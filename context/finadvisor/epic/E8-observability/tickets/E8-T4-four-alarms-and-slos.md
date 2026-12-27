@@ -32,10 +32,11 @@ Spend gauge (new `backend/src/observability/spend_gauge.py`, started by the `wor
 
 Each alarm action is the SNS topic ARN read by data source from the bootstrap stack (the topic survives destroy, created by bootstrap, 9.7); `treat_missing_data = notBreaching`. Add `scripts/slo_check.py`: reads a latency report (from E5 `eval-run --target env`) and exits 1 if any SLO line is breached. Breaker open, retrieval-only and `degraded_total` spikes stay dashboard-only (no paging).
 
-Out of scope: AWS Budgets (E7 bootstrap), the SNS topic itself, dashboard (E8-T3), the 12 prod alarms (E8-T14).
+Out of scope: AWS Budgets (E7 bootstrap), the SNS topic itself, dashboard (E8-T3), the 14 prod alarms (E8-T14).
 
 ## Acceptance criteria
 - [ ] Given `terraform plan` on the `app` stack, then exactly 4 `aws_cloudwatch_metric_alarm` resources with the names above, each with `alarm_actions` equal to the bootstrap topic ARN (`tests/infra/test_alarms.py` parses `terraform show -json`).
+- [ ] Given `terraform test` on the `app` stack in CI, then it passes a run for `profile = demo` with the 4 alarms (`terraform/app/tests/alarms.tftest.hcl`).
 - [ ] Given the plan with `profile = prod`, then it has none of the alarm resources of `alarms.tf` (`tests/infra/test_alarms.py::test_no_demo_alarms_in_prod`).
 - [ ] Given `fa-ttft-p95`, then statistic is p95, threshold 3500, evaluation period totals 15 min (same test).
 - [ ] Given `fa-llm-spend`, then its threshold is 20 with `>=` (`tests/infra/test_alarms.py::test_spend_threshold`).

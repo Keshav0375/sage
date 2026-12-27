@@ -21,12 +21,15 @@ Why: "CloudFront availability on the free plan is UNCONFIRMED (spike S-A1)" (ADR
 Do (half a day, throwaway Terraform under `terraform/spikes/s-a1/`, destroyed at the end, tags `stack=spike`):
 1. Create a CloudFront distribution (default `*.cloudfront.net` cert, free plan) with an S3 OAC origin and an ALB custom origin carrying a custom origin header; origin read timeout 30 s.
 2. Origin is a tiny FastAPI app emitting `event: delta` lines and a `: ping` comment every 15 s for 90 s.
-3. Measure from a client: first-byte time of each event, whether events arrive incrementally (not buffered to the end), whether the stream survives 90 s, and whether the free plan allows the distribution at all (and a WAF web ACL with 2 managed rules).
+3. Measure from a client: first-byte time of each event, whether events arrive incrementally (not buffered to the end), whether the stream survives 90 s, and whether the free plan allows the distribution at all (and a WAF web ACL with `AWSManagedRulesCommonRuleSet` and one size rule).
 4. Record measured numbers, then destroy everything.
 
-Out of scope: the production `edge` stack (E7-T10), Kong in the path.
+The fallback that E7-T10 builds if the spike fails ([14.4](../../../arch/deep-dive/14-delivery-workflows.md#144-environments-and-iac)): the public ALB gets an HTTPS listener with an imported self-signed certificate, the api serves the SPA, port 443 accepts `demo_allowed_cidrs` (empty by default) and there is no secret-header rule.
+
+Out of scope: the production `edge` stack (E7-T10) and the real api. The model path (Kong) is not part of this spike.
 
 ## Acceptance criteria
-- [ ] Given the spike run, then `docs/spikes/S-A1.md` is committed with: plan-allowed yes/no, per-event arrival timestamps, observed buffering yes/no, stream survival at 90 s, WAF attach yes/no.
-- [ ] Given the note, then ADR-041 has an addendum with the measured numbers and one explicit decision line: `edge_mode = cloudfront` or `edge_mode = alb_https` (the self-signed fallback of 14.4).
+- [ ] Given the spike run, then `grep -cE '^(plan_allowed|buffering_observed|survived_90s|waf_attached): (yes|no)$' docs/spikes/S-A1.md` prints `4`, and the note lists the arrival time of every event and ping.
+- [ ] Given `survived_90s: yes`, then in the recorded timestamps no gap between two received chunks is above 30 s and each `delta` arrives within 2 s of its send time, measured by the command `python terraform/spikes/s-a1/measure.py <url>` (exit 0; output pasted in the note).
+- [ ] Given the note, then `grep -cE '^edge_mode = (cloudfront|alb_https)$' docs/spikes/S-A1.md` prints `1`, and ADR-041 has an addendum with the measured numbers and that line (PR link in the ticket PR).
 - [ ] Given the spike resources, when the run ends, then `aws resourcegroupstaggingapi get-resources --tag-filters Key=stack,Values=spike` returns an empty list (output pasted in the note).

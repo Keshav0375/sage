@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/09-observability.md#95-spend-control", "deep-dive/05-data
 issue: {"repo":"Keshav0375/FinAdvisor","number":383,"id":7043463130,"node_id":"I_kwDOSfd6OM8AAAABo9K32g","url":"https://github.com/Keshav0375/FinAdvisor/issues/383"}
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 Each tenant has a monthly budget that a turn reserves before its first paid call and settles after, and the spend ledger can be exported to and imported from the persist bucket.
@@ -69,3 +69,6 @@ Out of scope: seed values (E4-T10), ingest and eval callers (E4, E5), `llm_spend
 - [ ] As `fa_app`, `fa_worker` and `fa_eval`: a tenant cannot read or write another tenant's budget rows, `fa_eval` writes only for `eval`, no runtime role can update `monthly_budget_usd`, and `fa_worker` and `fa_eval` can insert into `llm_ledger` (`::test_budget_grants_and_rls`).
 - [ ] Export then import into an empty database (moto S3) keeps each tenant's total and the exact row keys; a second import and a second export change nothing (`backend/tests/integration/test_ledger_export.py::test_roundtrip_keeps_tenant_totals`); an import while a turn is open does not count it twice (`::test_import_with_open_turn`); a bad line imports nothing (`::test_bad_line`).
 - [ ] `mtd` exits 3 at 21 USD, 0 at 19.99 and 0 with no object (`::test_mtd_exit_codes`), and `grep -r LLM_MONTHLY_HARD_STOP_USD backend/src .env.example docker-compose.yml` prints nothing (`backend/tests/integration/test_budget.py::test_no_global_stop`).
+- [ ] A call that did not reach the provider, or that got 429, costs 0 and adds no ledger row, and `settle` returns its whole reservation (`::test_unreached_and_429_cost_zero`).
+- [ ] After the migration a tenant with no set budget has `monthly_budget_usd` = 0 and `reserve` returns None (`::test_default_budget_zero`).
+- [ ] With the database failing, `reserve` returns None and no request goes to Kong (`::test_reserve_db_error`).

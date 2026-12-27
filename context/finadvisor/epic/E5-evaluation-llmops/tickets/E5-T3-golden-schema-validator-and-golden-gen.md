@@ -6,7 +6,7 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E4-T4", "E4-T5", "E4-T6", "E5-T2"]
-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#132-golden-set-d15-d16", "deep-dive/13-evaluation-and-llmops.md#1310-done-checks", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "decision-logs.md#adr-055-models-openai-with-ollama-for-local-use", "deep-dive/13-evaluation-and-llmops.md#1313-eval-spend-project-budget-role-and-spend-file-d45-d50", "deep-dive/09-observability.md#95-spend-control", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals"]
+arch_refs: ["deep-dive/13-evaluation-and-llmops.md#132-golden-set-d15-d16", "deep-dive/13-evaluation-and-llmops.md#1310-done-checks", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/12-ai-system.md#123-model-routing-d2-d31-adr-043-adr-055", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "decision-logs.md#adr-055-models-openai-with-ollama-for-local-use", "deep-dive/13-evaluation-and-llmops.md#1313-eval-spend-project-budget-role-and-spend-file-d45-d50", "deep-dive/09-observability.md#95-spend-control", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":408,"id":7043486833,"node_id":"I_kwDOSfd6OM8AAAABo9MUcQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/408"}
 branch: null
 pr: null
@@ -46,3 +46,4 @@ From E1: the gate fit on the real golden set is a criterion of E5-T10, not of th
 - [ ] Given a run with `LLM_LEDGER_FILE` set, then every row has `tenant_id` = the `eval` tenant id, a unique `turn_id`, `month` = the first day of the UTC month of `ts`, and `estimated` (`backend/tests/integration/test_runner_ledger_file.py::test_rows_carry_eval_tenant`).
 - [ ] Given a private-publisher item in the candidates, when filtered, then it is absent from the output (`test_golden_gen.py::test_private_items_dropped`).
 - [ ] Given `golden-gen.yml`, then an unset `PERSIST_BUCKET` selects the artifact upload with a `::warning::`, and a set one has no `continue-on-error` on the S3 upload (`backend/tests/eval/test_workflow_contract.py::test_golden_gen_bucket_fallback`).
+- [ ] Given `eval/golden/schema.json`, then it is committed and every fixture item of the validator tests passes it, and an item without `cluster_id` fails (`backend/tests/eval/test_golden_validator.py::test_schema_file`).

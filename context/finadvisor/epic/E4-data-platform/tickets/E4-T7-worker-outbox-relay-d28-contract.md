@@ -10,13 +10,13 @@ arch_refs: ["deep-dive/06-interfaces-and-contracts.md#64-outbox-event-contract-d
 issue: {"repo":"Keshav0375/FinAdvisor","number":400,"id":7043479385,"node_id":"I_kwDOSfd6OM8AAAABo9L3WQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/400"}
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 The `worker` container relays the `outbox` as ordered, idempotent, schema-valid event batches to S3 `events/dt=<date>/`, purges Valkey for `cache.purge` rows and marks dead turns interrupted.
 
 ## Description
-Why: D28 outbox contract: "UUIDv7 `event_id` (idempotency key); order by `(aggregate_id, aggregate_seq)`; at-least-once; JSON-Schema per event type in `schemas/events/`; no text payloads; partition key `tenant_id:aggregate_id`; the relay reads only rows with `xmin < pg_snapshot_xmin(pg_current_snapshot())` so commit-order gaps cannot reorder (cost: lag up to the longest open tx)" (05 5.6, 06 6.4). "No Kafka runtime, Schema Registry or topic catalogue in v3." And: "a `worker` runs in every task and only one relays at a time (advisory lock)" (05 5.6).
+Why: D28 outbox contract: "UUIDv7 `event_id` (idempotency key); order by `(aggregate_id, aggregate_seq)`; at-least-once; JSON-Schema per event type in `schemas/events/`; no text payloads; partition key `tenant_id:aggregate_id`; the relay reads only rows with `xmin < pg_snapshot_xmin(pg_current_snapshot())` so commit-order gaps cannot reorder (cost: lag up to the longest open tx)" (05 5.6, 06 6.4). "No Kafka runtime, Schema Registry or topic catalogue in v3." And: "the `worker` is its own service in prod (a container in the one task in the demo) and only one worker relays at a time (advisory lock)" (05 5.6). The relay makes no model call.
 
 The worker handles one tenant at a time: it lists the tenant ids, then opens one short transaction per tenant with `app.tenant_id` set. Migration 0003 lets `fa_worker` see only the current and the `public` row of `tenants`, so this ticket's migration adds a SELECT policy on `tenants` for `fa_worker` to list ids (ASSUMPTION; column grants stay as they are).
 

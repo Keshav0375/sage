@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/09-observability.md#95-spend-control", "deep-dive/09-obse
 issue: {"repo":"Keshav0375/FinAdvisor","number":382,"id":7043462203,"node_id":"I_kwDOSfd6OM8AAAABo9K0Ow","url":"https://github.com/Keshav0375/FinAdvisor/issues/382"}
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 Price every model call, append it to `llm_ledger` inside the Kong transport (chat, embeddings, rerank), and commit the OpenAI cassettes that CI replays with no live call.
@@ -56,3 +56,4 @@ Out of scope: budgets, the budget tables and ledger export (E2-T11), embed and r
 - [ ] As `fa_app` on the migrated integration Postgres, a row appended with `tenant_id`, `turn_id` and a given `month` reads back the same; with no `month` it gets the first day of the UTC month of `ts`; with no ids they are NULL and `estimated` is false (`backend/tests/integration/test_llm_ledger.py::test_append_new_columns`). `tenant_id` and `turn_id` bound only in contextvars reach the row of a `post_json` to `embeddings` (`test_transport_ledger.py::test_ids_from_contextvars`).
 - [ ] With a ledger that raises, all answer events still arrive, the log holds the request id and no answer text (`test_transport_ledger.py::test_append_failure_does_not_fail_call`).
 - [ ] All seven cassettes replay under `REPLAY_STRICT=1`, and `grep -il 'authorization\|api-key' backend/tests/fixtures/cassettes` prints nothing (`test_cassettes.py::test_all_replay_offline`).
+- [ ] An unpriced OpenAI model costs what `gpt-6.2-sol` costs for the same tokens and logs an error (`test_prices.py::test_unpriced_model_billed_as_sol`).

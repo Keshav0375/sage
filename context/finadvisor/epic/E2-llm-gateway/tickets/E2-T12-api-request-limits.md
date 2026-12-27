@@ -6,7 +6,7 @@ repo: "FinAdvisor"
 size: "S"
 status: "todo"
 depends_on: ["E2-T9", "E2-T8"]
-arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin"]
+arch_refs: ["deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin"]
 issue: null
 branch: null
 pr: null
@@ -16,7 +16,7 @@ updated: "2026-12-27"
 `POST /v1/chat` refuses a user or a tenant that sends too many requests in one minute, with 429 `RATE_LIMITED` and `Retry-After`, before any stream starts.
 
 ## Description
-Arch 06 6.5: "api, after the token check | 6/min per user (`RATE_LIMIT_USER_PER_MIN`), default 120/min per tenant (`RATE_LIMIT_TENANT_PER_MIN`); one-minute windows (up to 2x at a window edge, accepted); if Valkey is down, allow and alarm | 429 `RATE_LIMITED` with `Retry-After`". Arch 04 4.13: "`fa:rl:{tenant_id}:{user_id}:{minute}`, `fa:rl:{tenant_id}:{minute}`; INCR + EXPIRE | 2 min | Internal uuids from the token". Paths are relative to the FinAdvisor repo.
+Arch 06 6.1: "api, after the token check | 6/min per user (`RATE_LIMIT_USER_PER_MIN`), default 120/min per tenant (`RATE_LIMIT_TENANT_PER_MIN`); one-minute windows (up to 2x at a window edge, accepted); if Valkey is down, allow and alarm | 429 `RATE_LIMITED` with `Retry-After`". Arch 04 4.13: "`fa:rl:{tenant_id}:{user_id}:{minute}`, `fa:rl:{tenant_id}:{minute}`; INCR + EXPIRE | 2 min | Internal uuids from the token". Paths are relative to the FinAdvisor repo.
 
 **Files**
 - New `backend/src/api/rate_limit.py`: `check_rate_limit(client, settings, principal)`, used as a dependency of `POST /v1/chat` in `backend/src/api/chat.py` (E2-T9).
@@ -34,7 +34,7 @@ Arch 06 6.5: "api, after the token check | 6/min per user (`RATE_LIMIT_USER_PER_
 
 **Failure:** any Valkey error or timeout (50 ms) allows the request and logs `rate_limit_unavailable` with the error class only. This log line is what the alarm builds on (E8).
 
-Out of scope: Kong fuses (E7-T7), WAF (prod), `BUSY` (E2-T10), tenant budgets (E2-T11), the UI message (E3-T5), metrics and alarms (E8).
+Out of scope: the api fuse per process before the token check (E2-T14), WAF (prod), `BUSY` (E2-T10), tenant budgets (E2-T11), the UI message (E3-T5), metrics and alarms (E8).
 
 ## Acceptance criteria
 - [ ] Given 6 requests of one user in one minute, then the 7th gets 429 with code `RATE_LIMITED`, `retryable: true`, a JSON body (not `text/event-stream`) and `Retry-After` from 1 to 60; no `turn_events` row and no gateway call come from it; the next minute it passes (`backend/tests/integration/test_rate_limit.py::test_user_limit`, fixed clock).
