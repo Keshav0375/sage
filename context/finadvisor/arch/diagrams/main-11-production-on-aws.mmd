@@ -1,12 +1,13 @@
+%%{init: {"flowchart": {"wrappingWidth": 360}}}%%
 flowchart TB
     U(["<b>User</b>"])
     CF["<b>CloudFront + WAF</b><br/>limit per IP address"]
-    subgraph PROD["Production: separate AWS account, always on, 2 zones (A and B)"]
+    subgraph PROD["Production: own AWS account, 2 zones (A and B)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
         subgraph PUB["Public subnets"]
             ALB["<b>Public ALB</b><br/>own domain, HTTPS only"]
             NAT["<b>NAT gateway</b><br/>one per zone"]
         end
-        subgraph APP["Private app subnets: no public IP"]
+        subgraph APP["&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Private app subnets: no public IP"]
             API["<b>api service</b><br/>tasks in both zones"]
             WK["<b>worker service</b>"]
             IALB["<b>Internal ALB</b><br/>model calls only"]

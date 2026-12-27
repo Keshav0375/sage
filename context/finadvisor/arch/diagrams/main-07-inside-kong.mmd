@@ -1,5 +1,5 @@
 flowchart LR
-    CALL["<b>api, worker, jobs</b><br/>llm_gateway picks the route by role"]
+    CALL["<b>api, worker, drills</b><br/>llm_gateway picks the route by role"]
     IALB["<b>Internal ALB</b><br/>private; job sidecars<br/>do not use it"]
     subgraph KONG["Kong 3.9.5: open source, no database, config in kong.yml"]
         direction TB
@@ -39,7 +39,7 @@ flowchart LR
     classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
     classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
     class IALB user
-    class CALL,API code
+    class CALL code
     class P2,P3,R1,R2,R3,R4,R5 kong
     class M1,M2,M3,M4 ai
     class LF ops

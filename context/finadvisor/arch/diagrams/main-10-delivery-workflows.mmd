@@ -1,3 +1,4 @@
+%%{init: {"flowchart": {"wrappingWidth": 360}}}%%
 flowchart TB
     PR["<b>Pull request CI</b><br/>lint, types, tests,<br/>eval smoke without live calls"] ==>|merge| UP
     UP["<b>env-up</b> (demo): you start it<br/>preflight, build images <b>one time</b>,<br/>infra, ingest, backend, frontend, smoke"] ==> EV{{"<b>eval-run</b> on the live URL:<br/>release gate passed?"}}

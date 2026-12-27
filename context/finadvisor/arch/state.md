@@ -5,15 +5,14 @@
 - ADR-054 to ADR-057 (2026-12-24, v3.1): every model call goes through Kong with a custom `langfuse-tracer` plugin; OpenAI is the only provider (Anthropic and Voyage removed); `text-embedding-3-small` (1024) and `gpt-6-luna` rerank; JSON citation contract with own verifiers. Parts of earlier ADRs are superseded (dated amendments).
 - Decision sources: `library/research/r5/decision-v3.md` (D1-D28, rulings R1-R4), amended by `library/research/r5/decision-v3.1.md` (D29-D40). Evidence: `library/research/r5/synthesis.md`, `library/research/r5b/synthesis.md`.
 - D40 (2026-12-25, Keshav): OpenAI is the only model provider; the local LLM is removed (no resources to host it); supersedes D32; ADR-055 amended.
-- ADR-001 to ADR-039 are v2 history; where marked superseded, ADR-040 to ADR-067 rule (see decision-logs.md line 3).
+- ADR-001 to ADR-039 are v2 history; where marked superseded, ADR-040 to ADR-077 rule (see decision-logs.md line 3).
+- v3.3 decided 2026-12-27: `library/research/r6/decision-v3.3.md` (section 12 wins), ADR-068 to ADR-077. ECS Fargate ARM, the api is the edge, Kong internal only, three services, images promoted by digest, rollback per object, everything as code. Where older text differs, v3.3 rules.
 
 - v3.2 decided 2026-12-26: `library/research/r5/decision-v3.2.md` (D41-D50, ADR-058 to ADR-067). Two profiles (demo, prod), Valkey, per-tenant budgets, token control, no rerank score = passages only, recovery and prod delivery. Where older text differs, v3.2 rules. The decision passed its skeptic check.
 
 ## Stage reached
-- Evidence (r5, r5b) done. Design (decision-v3.md) done. Arch written: architecture.md, architecture-diagram.md, deep-dive 00-14, decision-logs ADR-040 to ADR-067.
-- Skeptic checks of the v3 arch done; residuals closed in design-finish. The v3.1 edit passed its skeptic check on 2026-12-25 (0 blocking, 2 minor, both fixed after the check): `memory/workflows/wf-20261224-1741-5c7e/arch-check.md`.
-- v3.2: arch text is being updated (not checked yet). Nothing is measured; no load test has run.
-- Next step: ticket changes from decision-v3.2 section 6 (35 changed, 12 new), then the cycle check. Merged E1 code still uses the removed providers and must be replaced.
+- Status: **v3.3**. Arch text is updated to decision-v3.3. Nothing is built or measured from it.
+- Next step: the epic and ticket update (decision-v3.3 sections 10c and 10d, [../epic/plan.md](../epic/plan.md)). Merged E1 code still uses the removed providers and must be replaced.
 - Build is paused until Keshav says go.
 
 ## Open questions for Keshav (work continues with the recommendation; detail: [section 10](deep-dive/10-open-questions.md))

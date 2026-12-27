@@ -1,3 +1,4 @@
+%%{init: {"flowchart": {"wrappingWidth": 360}}}%%
 flowchart TB
     U(["<b>User</b>"])
     GH["<b>GitHub Actions</b><br/>login to AWS with OIDC, no stored keys"]
@@ -13,15 +14,15 @@ flowchart TB
         COG["<b>Cognito</b>"]
         S3E[("<b>S3</b><br/>SPA and document buckets")]
         GLUE["<b>Glue + Athena</b>"]
-        subgraph VPC["VPC, no NAT gateway"]
-            subgraph PUB["Public subnets x2"]
+        subgraph VPC["VPC, no NAT gateway&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+            subgraph PUB["Public subnets x2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
                 ALB["<b>Public ALB</b><br/>accepts CloudFront only"]
-                ECS["<b>ECS task</b><br/>api, worker,<br/><b>Redis</b> (Valkey container)"]
+                ECS["<b>ECS task</b><br/>api, worker,<br/><b>Redis</b> (Valkey container)<br/>events go to S3"]
                 IALB["<b>Internal ALB</b><br/>private, HTTP"]
                 KONG["<b>ECS service kong</b>"]
                 JOB["<b>ECS run-task</b><br/>job + kong sidecar"]
             end
-            subgraph PRIV["Private subnets x2"]
+            subgraph PRIV["Private x2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
                 RDS[("<b>RDS Postgres 17</b><br/>db.t4g.micro, one zone")]
             end
         end
@@ -36,7 +37,6 @@ flowchart TB
     JOB -->|HTTPS from Kong sidecar| OAI
     JOB --> RDS
     JOB --> S3E
-    ECS -->|events| S3E
     S3E --> GLUE
     ECR -.->|images| ECS
     ECR -.->|image| KONG
