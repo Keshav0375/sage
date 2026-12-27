@@ -22,7 +22,8 @@ The epic you were given (key, title, summary), `context/<p>/arch/architecture.md
 `boss:layout` skill for the ticket file format.
 
 ## Each ticket
-- `key` `E<n>-T<m>`, in build order.
+- `key` `E<n>-T<m>`, in build order. A ticket added later gets the number of its place, not the next free number: follow
+  "Update epics and tickets" in the boss:layout skill.
 - `title`: an imperative, under 70 characters.
 - `summary`: one sentence, the outcome.
 - `description`: what to build, the interfaces and data shapes from the arch, what is out of

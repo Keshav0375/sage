@@ -79,8 +79,28 @@ What to build and why.
 
 - `status` is one of `todo`, `in_progress`, `review`, `done`, `blocked`.
 - `issue` is `null` until published, then `{"repo":"o/r","number":12,"id":123,"url":"…"}`.
-- Keys never change. Size `L` means split the ticket. A ticket with no `arch_refs` is not ready.
+- A key can change only by the rules in "Update epics and tickets". Size `L` means split the ticket. A ticket with no `arch_refs` is not ready.
 - During a build, change frontmatter only through `mcp__boss__ticket_update`.
+
+## Update epics and tickets
+The ticket number is the build order. The person who builds works T1 first, then T2, and so on.
+
+1. **Number = place in the queue.** A ticket never depends on a higher number in its epic, or on a later epic. A ticket that
+   needs work from a later epic belongs to that later epic. Production-only tickets come last in their epic.
+2. **A new ticket gets the number of its place,** not the next free number. Move the open tickets after it up by one. After you
+   remove a ticket, close the gap.
+3. **Fixed numbers:** a ticket with a branch or a pull request (open or merged), or with status `in_progress`, `review` or
+   `done`, keeps its number. Put new work after it. Change a fixed number only when Keshav asks.
+4. **One change, all places.** Change these together: file name and folder, `key`, `epic`, every `depends_on`, every mention in
+   `epic/`, `arch/` and `state.md` (also short forms such as `T10` and `T4..T6`), `epic.md` lists, `epic/README.md` counts and
+   `plan.md`. Use one old-to-new map in one pass, so that two swapped numbers do not mix. Do not edit old research or `memory/`.
+5. **Record it** in `epic/ticket-renumber.md`: old key, new key, issue, title.
+6. **GitHub in the same run:** issue title, issue body, parent epic, sub-issue order (= number order), and the board fields Task ID
+   and Epic. Save the titles and bodies first. Two issues never have the same key: a removed ticket gets the title
+   `[Removed] ...`.
+7. **One writer.** Before you start, check that no other session or agent edits or checks the same files.
+8. **Check before you report:** no duplicate key, no gap, no dependency on a higher number, no cycle, all links resolve, and the
+   order on GitHub is the same as the order of the files.
 
 ## Epic file
 `epic.md` frontmatter: `key`, `title`, `phase`, `phase_name`, `repo`, `status`, `depends_on`,
