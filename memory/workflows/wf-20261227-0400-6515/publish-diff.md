@@ -41,6 +41,7 @@
 | E4-T10 | 394 | Three synthetic firms overlay: tier, jurisdiction, honeytokens | Three synthetic firms overlay: tier, jurisdiction, honeytokens | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T10-synthetic-firms-overlay.md |
 | E4-T11 | - | - | Delete old messages and published outbox rows in batches | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T11-retention-batch-delete.md |
 | E4-T2 | 395 | S2 eCFR Part 275 committed-file connector and ingest run-task | S2 eCFR Part 275 committed-file connector and ingest run-task | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T2-s2-ecfr-connector-ingest-run-task.md |
+| E4-T3 | 396 | Connector protocol, HTTP fetch base, bronze sha256 and silver layers | Connector protocol, HTTP fetch base, bronze sha256 and silver layers | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T3-connector-protocol-http-base-bronze-silver.md |
 | E4-T4 | 397 | S3 EUR-Lex connector | S3 EUR-Lex connector | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T4-s3-eurlex-connector.md |
 | E4-T5 | 398 | S4 legislation.gov.uk connector | S4 legislation.gov.uk connector | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T5-s4-legislation-gov-uk-connector.md |
 | E4-T6 | 399 | S1 SEC 497K fund prospectus connector, 50-fund sample | S1 SEC 497K fund prospectus connector, 50-fund sample | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T6-s1-sec-497k-connector.md |
@@ -139,10 +140,10 @@
 - E7-T4: Add terraform/github and the scheduled drift workflow (size M, depends on E7-T3; context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T4-terraform-github-and-drift.md)
 - E7-T7: Terraform core: IAM roles, security groups and log groups (size M, depends on E7-T6; context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T7-terraform-core-iam-and-log-groups.md)
 - E7-T9: Terraform jobs: task definitions for run-task jobs (size M, depends on E7-T7, E7-T8; context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T9-terraform-jobs-stack.md)
-- E8-T10: Add the prod destroy guard and drift check (size M, depends on E8-T9, E7-T4; context/finadvisor/epic/E8-observability/tickets/E8-T10-prod-destroy-guard-and-drift.md)
+- E8-T10: Add the prod destroy guard and drift check (size S, depends on E8-T9, E7-T4, E7-T16; context/finadvisor/epic/E8-observability/tickets/E8-T10-prod-destroy-guard-and-drift.md)
 - E8-T11: Terraform dns-prod: zone and certificates (size S, depends on E8-T9; context/finadvisor/epic/E8-observability/tickets/E8-T11-terraform-dns-prod.md)
 - E8-T12: Terraform prod core: network, RDS Multi-AZ and Valkey (size M, depends on E7-T6, E7-T10, E8-T9; context/finadvisor/epic/E8-observability/tickets/E8-T12-terraform-prod-data.md)
-- E8-T13: Terraform prod core: secrets, roles, jobs and the schema-check schedule (size M, depends on E7-T7, E7-T9, E7-T15, E8-T12; context/finadvisor/epic/E8-observability/tickets/E8-T13-terraform-prod-secrets-roles-jobs.md)
+- E8-T13: Terraform prod core: secrets, roles, jobs and the schema-check schedule (size M, depends on E7-T7, E7-T9, E7-T15, E8-T12, E7-T23, E8-T8, E8-T11; context/finadvisor/epic/E8-observability/tickets/E8-T13-terraform-prod-secrets-roles-jobs.md)
 - E8-T14: Add the infra-prod workflow with approval (size M, depends on E7-T12, E8-T10, E8-T11, E8-T13; context/finadvisor/epic/E8-observability/tickets/E8-T14-infra-prod-workflow.md)
 - E8-T15: Terraform prod app: three services in 2 zones with autoscaling (size M, depends on E7-T8, E7-T11, E8-T3, E8-T13, E8-T14; context/finadvisor/epic/E8-observability/tickets/E8-T15-terraform-prod-app.md)
 - E8-T16: Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling (size M, depends on E8-T3, E8-T4, E8-T5, E8-T12, E8-T15; context/finadvisor/epic/E8-observability/tickets/E8-T16-prod-alarms-and-langfuse-sampling.md)
@@ -196,16 +197,16 @@
 - E6-T7: ['E6-T1'] -> ['E6-T1', 'E6-T2', 'E6-T3', 'E6-T4', 'E6-T5']
 - E7 (epic): ['E0', 'E2'] -> ['E0', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6']
 - E7-T11: ['E7-T5', 'E7-T15'] -> ['E7-T8', 'E7-T9', 'E7-T10', 'E2-T14']
-- E7-T12: ['E7-T6', 'E7-T1'] -> ['E7-T1', 'E7-T10']
+- E7-T12: ['E7-T6', 'E7-T1'] -> ['E7-T1', 'E7-T10', 'E7-T11']
 - E7-T13: ['E7-T7'] -> ['E7-T9', 'E7-T11', 'E7-T12', 'E4-T10']
 - E7-T16: ['E7-T8'] -> ['E7-T13', 'E7-T14']
 - E7-T17: [] -> ['E2-T14']
-- E7-T18: ['E7-T8', 'E7-T9', 'E2-T4', 'E1-T4', 'E4-T2', 'E5-T2', 'E6-T1', 'E6-T2', 'E3-T1', 'E3-T3', 'E0-T8', 'E8-T8'] -> ['E7-T13', 'E7-T14', 'E7-T16', 'E2-T9', 'E1-T4', 'E4-T2', 'E5-T2', 'E6-T1', 'E6-T2', 'E3-T2', 'E3-T4', 'E0-T8', 'E7-T17', 'E2-T14', 'E7-T14']
-- E7-T19: ['E5-T10', 'E7-T8'] -> ['E5-T10', 'E7-T13']
+- E7-T18: ['E7-T8', 'E7-T9', 'E2-T4', 'E1-T4', 'E4-T2', 'E5-T2', 'E6-T1', 'E6-T2', 'E3-T1', 'E3-T3', 'E0-T8', 'E8-T8'] -> ['E7-T13', 'E7-T14', 'E7-T16', 'E2-T9', 'E1-T4', 'E4-T2', 'E5-T2', 'E6-T1', 'E6-T2', 'E3-T2', 'E3-T4', 'E0-T8', 'E7-T17', 'E2-T14']
+- E7-T19: ['E5-T10', 'E7-T8'] -> ['E5-T10', 'E7-T13', 'E7-T14']
 - E7-T20: ['E7-T9', 'E7-T3'] -> ['E7-T16', 'E7-T2']
 - E7-T21: ['E7-T8'] -> ['E7-T13', 'E7-T14', 'E7-T15', 'E7-T16', 'E7-T18', 'E7-T19']
-- E7-T23: ['E4-T9', 'E1-T3', 'E7-T5'] -> ['E4-T9', 'E1-T3', 'E7-T7', 'E4-T7']
-- E7-T24: ['E7-T8', 'E1-T10', 'E4-T10'] -> ['E7-T13', 'E1-T10', 'E4-T10', 'E7-T23']
+- E7-T23: ['E4-T9', 'E1-T3', 'E7-T5'] -> ['E4-T9', 'E1-T3', 'E7-T7', 'E4-T7', 'E7-T9']
+- E7-T24: ['E7-T8', 'E1-T10', 'E4-T10'] -> ['E7-T13', 'E1-T10', 'E4-T10', 'E7-T23', 'E7-T15']
 - E7-T5: ['E0-T13', 'E7-T4'] -> ['E0-T13', 'E7-T3']
 - E7-T6: ['E7-T4'] -> ['E7-T3']
 - E7-T8: ['E7-T2', 'E2-T10'] -> ['E2-T2']

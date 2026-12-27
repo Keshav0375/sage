@@ -14,7 +14,7 @@
   "policy_version": 7,
   "session": "9ac5236d-20f6-4deb-9d88-018aaefb561d",
   "created": "2026-12-27T09:00:48.897Z",
-  "updated": "2026-12-27T19:05:57.078Z",
+  "updated": "2026-12-27T19:20:31.428Z",
   "steps": [
     {
       "id": "arch-text",
@@ -55,24 +55,35 @@
       "id": "tickets",
       "title": "Redesign epics and tickets, then renumber in build order",
       "owner": "boss:planner",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-27T09:57:53.165Z"
+      "status": "done",
+      "artifacts": [
+        "context/finadvisor/epic",
+        "memory/workflows/wf-20261227-0400-6515/ticket-map-final.md",
+        "memory/workflows/wf-20261227-0400-6515/ticket-split.md"
+      ],
+      "verified_by": "a4cb68fb43f4da27c",
+      "updated": "2026-12-27T19:20:31.048Z"
     },
     {
       "id": "tickets-check",
       "title": "Independent check of epics and tickets",
       "owner": "boss:reviewer",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-27T18:45:10.850Z"
+      "status": "done",
+      "artifacts": [
+        "memory/workflows/wf-20261227-0400-6515/tickets-fix.md",
+        "memory/workflows/wf-20261227-0400-6515/tickets-recheck.md",
+        "memory/workflows/wf-20261227-0400-6515/tickets-recheck-3.md"
+      ],
+      "verified_by": "a803b1354544cc48d",
+      "updated": "2026-12-27T19:20:27.694Z"
     },
     {
       "id": "publish",
       "title": "Sync GitHub issues and the board",
       "owner": "boss:planner",
-      "status": "pending",
-      "artifacts": []
+      "status": "running",
+      "artifacts": [],
+      "updated": "2026-12-27T19:20:31.428Z"
     },
     {
       "id": "arch-fix",
@@ -2105,9 +2116,11 @@
       "attempt": 1,
       "started": 1798398031946,
       "deadline": 1798408831946,
-      "status": "running",
-      "usd": 0.6442534000000001,
-      "tokens": 337829
+      "status": "completed",
+      "usd": 1.3644082000000002,
+      "tokens": 1623878,
+      "ended": 1798399201687,
+      "verdict": "done"
     },
     "a1260dbde4edfd2bc": {
       "id": "a1260dbde4edfd2bc",
@@ -2158,9 +2171,9 @@
       "started": 1798398092000,
       "deadline": 1798399892000,
       "status": "completed",
-      "usd": 0.6083871000000001,
-      "tokens": 1001749,
-      "ended": 1798398182790,
+      "usd": 0.7660545000000001,
+      "tokens": 1345341,
+      "ended": 1798398416962,
       "verdict": "claim"
     },
     "ad5787b128d65d84b": {
@@ -2193,9 +2206,11 @@
       "attempt": 1,
       "started": 1798398345739,
       "deadline": 1798403745739,
-      "status": "running",
-      "usd": 0.0650659,
-      "tokens": 28058
+      "status": "completed",
+      "usd": 0.21316649999999998,
+      "tokens": 503011,
+      "ended": 1798398885075,
+      "verdict": "done"
     },
     "a620cfb10231dbd9b": {
       "id": "a620cfb10231dbd9b",
@@ -2209,12 +2224,140 @@
       "attempt": 1,
       "started": 1798398357078,
       "deadline": 1798399557078,
-      "status": "running",
-      "usd": 0.4392909,
-      "tokens": 540768
+      "status": "completed",
+      "usd": 1.5697788999999998,
+      "tokens": 4014416,
+      "ended": 1798398878259,
+      "verdict": "done"
+    },
+    "a4183d15e674284cc": {
+      "id": "a4183d15e674284cc",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "afbb7a2228372c660",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets-check",
+      "attempt": 1,
+      "started": 1798398491755,
+      "deadline": 1798399691755,
+      "status": "completed",
+      "usd": 0.9747551999999999,
+      "tokens": 1365127,
+      "ended": 1798398719385,
+      "verdict": "done"
+    },
+    "a50f5a66a4d48e8e9": {
+      "id": "a50f5a66a4d48e8e9",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "afbb7a2228372c660",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets-check",
+      "attempt": 1,
+      "started": 1798398491817,
+      "deadline": 1798399691817,
+      "status": "completed",
+      "usd": 1.1610301,
+      "tokens": 1919421,
+      "ended": 1798398744365,
+      "verdict": "claim"
+    },
+    "a37aa5c3f56b81657": {
+      "id": "a37aa5c3f56b81657",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "afbb7a2228372c660",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets-check",
+      "attempt": 1,
+      "started": 1798398783391,
+      "deadline": 1798399983391,
+      "status": "completed",
+      "usd": 0.5172032999999999,
+      "tokens": 859450,
+      "ended": 1798398972478,
+      "verdict": "done"
+    },
+    "aedc9aa5ff1afe7f6": {
+      "id": "aedc9aa5ff1afe7f6",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "afbb7a2228372c660",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets-check",
+      "attempt": 1,
+      "started": 1798398980216,
+      "deadline": 1798400180216,
+      "status": "completed",
+      "usd": 0.4997612,
+      "tokens": 993893,
+      "ended": 1798399091239,
+      "verdict": "done"
+    },
+    "a4001b8002d2982a3": {
+      "id": "a4001b8002d2982a3",
+      "type": "boss:coordinator",
+      "role": "coordinator",
+      "parent": "afbb7a2228372c660",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "tickets-check",
+      "attempt": 1,
+      "started": 1798399108391,
+      "deadline": 1798404508391,
+      "status": "completed",
+      "usd": 0.1095788,
+      "tokens": 108261,
+      "ended": 1798399191229,
+      "verdict": "done"
+    },
+    "adda0a9dcab994b69": {
+      "id": "adda0a9dcab994b69",
+      "type": "general-purpose",
+      "role": "worker",
+      "parent": "a4001b8002d2982a3",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "tickets-check",
+      "attempt": 1,
+      "started": 1798399113690,
+      "deadline": 1798400313690,
+      "status": "completed",
+      "usd": 0.17510830000000002,
+      "tokens": 220601,
+      "ended": 1798399135748,
+      "verdict": "claim"
+    },
+    "a803b1354544cc48d": {
+      "id": "a803b1354544cc48d",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a4001b8002d2982a3",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets-check",
+      "attempt": 1,
+      "started": 1798399140631,
+      "deadline": 1798400340631,
+      "status": "completed",
+      "usd": 0.24854360000000003,
+      "tokens": 229530,
+      "ended": 1798399187464,
+      "verdict": "done"
     }
   },
-  "usd": 102.95679314499996,
+  "usd": 109.50637524499993,
   "approvals": [],
-  "next": "Reviewer checks all 130 tickets; fix findings; then publish to GitHub."
+  "next": "step publish: brief boss:planner"
 }

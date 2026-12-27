@@ -54,7 +54,7 @@ Date 2026-12-15. Maps every old v2 ticket to its v3 fate (plan.md P9, ADR-053). 
 | E7-T7 | Kong 3.9.5 image and DB-less kong.yml | in_progress | keep | E7-T8 | carried into v3 plan section 3 (E0/E7/E8/E3) |
 | v2-E2-T6 | Spike: private-DNS run.app egress without Cloud NAT | todo | close | - | GCP-only, no AWS equivalent (run.app DNS, serverless auth, Cloud Armor, Logging sink) |
 | v2-E2-T7 | Spike: X-Serverless-Authorization passthrough | todo | close | - | GCP-only, no AWS equivalent (run.app DNS, serverless auth, Cloud Armor, Logging sink) |
-| v2-E2-T8 | Terraform: external ALB, URL map, serverless NEG | todo | merge-into | E7-T11 | external ALB, now ALB in the app stack |
+| v2-E2-T8 | Terraform: external ALB, URL map, serverless NEG | todo | merge-into | E7-T10 | external ALB, now the ALBs in core |
 | v2-E2-T9 | Spike: SSE pass-through ALB to Kong to chat-api | todo | merge-into | E2-T1 | SSE no-buffer spike is S-K1 |
 | v2-E2-T10 | Spike: Cloud Armor cost from the billing catalog | done | close | - | done in v2; spike result is history only (Kong 3.9.4 Valkey / Cloud Armor) |
 | v2-E2-T11 | Compose: Kong 3.9.4, Valkey and the stub | todo | merge-into | E7-T8 | Kong image and DB-less kong.yml (no Valkey, header strip, rate limit) |

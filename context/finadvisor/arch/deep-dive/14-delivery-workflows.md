@@ -35,8 +35,7 @@ One workflow, GitHub-hosted runners, jobs in parallel. A pull request cannot mer
 | integration | pytest with a `pgvector/pgvector` service container on PG17 with pgvector 0.8.1 (same major as RDS, D19); Alembic upgrade; a Valkey service container; the L0 leak matrix of [05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security) | the Kafka service container of the v2 plan is gone (ADR-046) |
 | iac | `terraform fmt -check`, `terraform validate`, tflint, checkov | no AWS credentials needed; `plan` runs only with the plan-ro role on dispatch |
 | supply-chain | lockfile installs, trivy (of `fa-api` and `fa-kong`), pip-audit, gitleaks (carried from E0-T14; OWASP LLM03 in [08](08-security-and-privacy.md)); `model_retirement_days` check: fails if a configured model id is within the retirement window (also run by the evals workflow) | |
-| kong-config | render the `kong.yml` template for both variants (`KONG_OFFLINE_ROUTE_ENABLED`) and run `kong config parse` on each with Kong 3.9.5 | R4, D33 |
-| kong-plugin | build the Kong image (3.9.5 + `langfuse-tracer`); unit tests of the plugin against a stub Langfuse | D34 |
+| kong-config | render the `kong.yml` template for both variants (`KONG_OFFLINE_ROUTE_ENABLED`) and run `kong config parse` on each with Kong 3.9.5; build the Kong image (3.9.5 + `langfuse-tracer`) and run the plugin unit tests against a stub Langfuse | R4, D33, D34 |
 | eval-smoke | `eval run --suite smoke --target local --llm-mode replay`: 40 fixtures, 0 live calls, <= 5 min | cassette hash mismatch fails ([13.9](13-evaluation-and-llmops.md#139-failure-modes)); no Kong needed, cassettes replay in `llm_gateway` |
 
 A `kind` job also runs the kustomize base `deploy/k8s/` (E8-T27). It is the last ticket of E8 and blocks nothing. It gates no merge of product code; if it is red for 30 days, fix it or delete it ([ADR-069](../decision-logs.md)).
@@ -208,7 +207,7 @@ Ticket E8-T25.
 | Bad delete or migration | about 5 min | 2 h | point-in-time restore to a new instance, erasure replay, switch (`ops-prod` `restore`; E8-T23 defines the switch as code: import, apply) |
 | Region lost | not covered | not covered | open question ([10](10-open-questions.md)) |
 
-Prod backups: 14 days, deletion protection, final snapshot. Erasure writes a tombstone to S3 before erasing ([5.15](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047)); after a restore the newer tombstones are replayed and `/readyz` stays red until done (E8-T8). Restore drill (PITR, erasure replay, measured RTO) before launch, then every 3 months (E8-T23).
+Prod backups: 14 days, deletion protection, final snapshot. Erasure writes a tombstone to S3 before erasing ([5.15](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047)); after a restore the newer tombstones are replayed and `/readyz` stays red until done (E8-T8). Restore drill (PITR, erasure replay, measured RTO) before launch, then every 3 months (E8-T23). The launch drill runs `restore_drill.py` with `switch=true` and keeps the instance; later drills run with `switch=false` (ASSUMPTION).
 
 **Jobs.** Retention runs once a day in the `worker`, under the same kind of advisory lock as the outbox relay. Erasure replay is a run-task that the operator starts after a restore. In prod an EventBridge schedule in `jobs`, with its own run role in `core`, runs `jobs schema-check` daily (ASSUMPTION); a failure goes to SNS. It stays on the image of the last migration.
 

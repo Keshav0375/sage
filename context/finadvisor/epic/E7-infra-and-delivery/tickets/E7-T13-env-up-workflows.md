@@ -33,7 +33,7 @@ Build in `.github/workflows/` (each file `workflow_call` and `workflow_dispatch`
 
 Out of scope: demo users and the release manifest (E7-T14), destroy and auto `env-down` (E7-T16), the smoke checks (E7-T18), `eval-run` (E7-T19), `_deploy`, rollback and the schema image file (E7-T21).
 
-Until `env-down` exists (E7-T16), destroy each real env by hand, in the order `app`, `jobs`, `edge`, `core`; then deregister its task definition revisions.
+Until `env-down` exists (E7-T16), destroy each real env by hand, in the order `app`, `jobs`, `edge`, `core`; then deregister its task definition revisions. Before `core`, delete all object versions of the data bucket and the log bucket.
 
 ## Acceptance criteria
 - [ ] Given `actionlint`, then it exits 0 and every `uses:` is pinned by commit SHA (`tests/infra/test_workflows.py::test_actions_pinned`).

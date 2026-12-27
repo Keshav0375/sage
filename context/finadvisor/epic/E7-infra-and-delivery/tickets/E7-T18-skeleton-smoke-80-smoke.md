@@ -34,7 +34,7 @@ Replace the body of `.github/workflows/80-smoke.yml` (E7-T13; `workflow_call` an
 The script waits for `Retry-After` on a 429, because the api limits each user to 6 requests a minute (E2-T12).
 "A turn works with Valkey stopped" is tested in compose (E2-T8), not here on Fargate. No prod work is needed for this gate.
 Write the smoke result into `env-report.json`. `env-up` writes the manifest and sets registry status `up` only when this job is green (E7-T13, E7-T14).
-Plan test `tests/infra/test_smoke_plan.py` over the `core` plan JSON: the public ALB has no Kong target group and its listener default action is a fixed 404.
+Plan test `tests/infra/test_smoke_plan.py` over the `core` plan JSON: the public ALB has no Kong target group and its listener default action is a fixed 404. The `iac` job also runs `pytest tests/smoke`.
 Then perform the gate run: `env-up` (corpus=skeleton) -> `80-smoke` -> `env-down` + `sweep`, with the build and destroy durations recorded. If destroy is over 25 min, apply the fallback of E7-T16 and run the gate again.
 
 Out of scope: eval suites (E5), release gate (E7-T19).

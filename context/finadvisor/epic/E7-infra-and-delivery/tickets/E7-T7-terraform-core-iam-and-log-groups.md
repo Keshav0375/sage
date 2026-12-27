@@ -43,7 +43,8 @@ Declare the variables `edge_mode` (default `cloudfront`, result of E7-T1) and `d
    - worker part and ingest: S3 read and write on `bronze/`, `silver/`, `quarantine/`, `events/`, `gold/`, `athena-results/`, write on `erasure/tombstones/`, Athena and Glue on the env workgroup, read and write on the persist caches; `xray:PutTraceSegments` for the worker part only;
    - ledger import: get and put on `ledger/*` of the persist bucket;
    - reindex drill: get and put on `embeddings/*` of the persist bucket;
-   - erasure drill: the worker grants, plus `s3:DeleteObjectVersion` and `s3:ListBucketVersions` on the data bucket, plus `s3:DeleteObject`, `s3:DeleteObjectVersion` and `s3:ListBucketVersions` on the cache prefixes of the persist bucket (`embeddings/` and the bronze-cache prefix of E4-T3);
+   - `eval-probe`: no S3 grant (it embeds queries only, and query vectors are not cached);
+   - erasure drill: the worker grants, plus `s3:DeleteObjectVersion` and `s3:ListBucketVersions` on the data bucket, plus `s3:DeleteObject`, `s3:DeleteObjectVersion` and `s3:ListBucketVersions` on the cache prefixes of the persist bucket (`embeddings/` and `bronze-cache/`);
    - `seed`: `cognito-idp:AdminCreateUser`, `AdminSetUserPassword` and `AdminGetUser` (a rerun reads the `sub`) on the env pool;
    - only `migrate` and `seed` may read the `fa_owner` password; `migrate` also reads the RDS master password (`DB_ADMIN_PASSWORD`), used only when the role `fa_owner` does not exist, because the first migrate runs as the RDS admin ([05 5.4](../../../arch/deep-dive/05-data-model-and-storage.md#54-roles-d13), ASSUMPTION).
 3. CloudWatch log groups `/fa/<env_id>/<family>` for every service and job family (also `index-flip`), with `retention_in_days=3` in the demo.

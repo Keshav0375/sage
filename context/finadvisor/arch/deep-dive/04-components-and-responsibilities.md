@@ -69,7 +69,7 @@ Workflow-level contracts: [14.5a](14-delivery-workflows.md). v2 jobs (`maintenan
 - Prod (ADR-065): Multi-AZ, pool 10 per process, 14 days of backups with point-in-time restore, deletion protection, final snapshot, storage autoscaling on. Size per load step (ESTIMATE): L1 `db.t4g.medium` 50 GB, L2 `db.m7g.large` 100 GB, L3 `db.m7g.xlarge` 400 GB. Trigger for more connections work: over 60% of the maximum outside a deploy.
 
 ### 4.9 S3 (D11, D12, D24)
-- `bronze/` (immutable, sha256), `silver/`, `quarantine/`, SPA bucket, env buckets; bootstrap bucket holds Terraform state, evals, spend ledger, embedding cache and bronze cache. Versioned, encrypted.
+- `bronze/` (immutable, sha256), `silver/`, `quarantine/` and the other prefixes of the one env data bucket ([05](05-data-model-and-storage.md)), SPA bucket; bootstrap bucket holds Terraform state, evals, spend ledger, embedding cache and bronze cache. Versioned, encrypted.
 
 ### 4.10 Athena, Glue, dbt-athena (D14)
 - Gold `corpus_stats`, `eval_results`, `llm_usage`; scan cap 1 GB per workgroup; dbt tests as contracts (ADR-046). Not a request-path dependency.

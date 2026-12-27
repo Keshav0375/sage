@@ -20,7 +20,7 @@ Why: "Connector Protocol with exactly 2 implementations (HTTP fetch with a decla
 
 Build in `backend/src/ingest/`:
 1. `connector.py`: `Connector` Protocol with `list() -> Iterable[DocRef]` and `fetch(ref) -> FetchResult(bytes, content_type, source_meta)`; `CommittedFileConnector` (S2 refactored onto it) and `HttpConnector` (declared `CONNECTOR_USER_AGENT`, throttle `CONNECTOR_MAX_RPS=10`, gzip accepted, retry with backoff on 429/5xx, job `failed` with `attempts` incremented when blocked). No third implementation, no `source_registry`/`source_observations` tables (05 "Not carried").
-2. `bronze.py`: `put_bronze(tenant_id, data) -> sha256`; key `bronze/{tenant_id}/{sha256}` in `BRONZE_BUCKET`; existing key is a no-op; also writes through to the bronze cache in `PERSIST_BUCKET` so a rebuild does not refetch.
+2. `bronze.py`: `put_bronze(tenant_id, data) -> sha256`; key `bronze/{tenant_id}/{sha256}` in `BRONZE_BUCKET`; existing key is a no-op; also writes through to the bronze cache in `PERSIST_BUCKET`, key `bronze-cache/{tenant_id}/{sha256}` (ASSUMPTION), so a rebuild does not refetch. With `PERSIST_BUCKET` unset, skip the cache (compose, CI).
 3. `silver.py`: write sectioned Parquet (section path, text, hashes) at the partitioned key, one file per version; parsers return `Section` rows.
 
 Out of scope: S3/S4/S1 parsers (T4-T6), validation (T8), relay (T7).
