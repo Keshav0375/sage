@@ -13,14 +13,14 @@ There is no console exception, also not for incidents. Keshav can grant one late
 
 | Item | Repo path | exists or new | Tool | CI check | Apply | Drift check | Rollback | Ticket |
 |---|---|---|---|---|---|---|---|---|
-| `fa-api` Dockerfile and build | `backend/Dockerfile`, `backend/.dockerignore` | exists | Docker buildx | CI `compose`, `trivy`, `pip-audit` | `env-up` build job | deployed digest = manifest | old digest | E7-T13 |
+| `fa-api` Dockerfile and build | `backend/Dockerfile`, `.dockerignore` | exists | Docker buildx | CI `compose`, `trivy`, `pip-audit` | `env-up` build job | deployed digest = manifest | old digest | E4-T9, E7-T13, E7-T14 |
 | `fa-kong` Dockerfile | `kong/Dockerfile`, `kong/entrypoint.sh` | new | Docker buildx | `kong-config`, image build | as above | as above | old digest | E2-T2, E7-T8 |
 | SPA build | `frontend/` | new | Vite | vitest, build | `70-frontend` | sha in the manifest | previous zip | E3-T1, E7-T13 |
 | Image promotion, signing | `.github/workflows/_deploy.yml`, `deploy-prod.yml` | new | crane or ECR copy (UNCONFIRMED), ECR signing | actionlint, gate tests | `deploy-prod` with approval | weekly digest job | previous manifest | E8-T17 |
 | ECR repos, retention, repo policy | `terraform/bootstrap/` | new | TF | fmt, validate, tflint, checkov | from a laptop | plan | revert, apply | E7-T3, E8-T9 |
 | Local compose | `docker-compose.yml`, `docker-compose.override.yml`, `Makefile` | exists | Compose | CI `compose` (`tests/compose/check_compose.sh`) | `docker compose up` | none (local) | git revert | E2-T2, E2-T8 |
 | Kubernetes manifests | `deploy/k8s/` | new | kustomize | kind job | CI only | none (not deployed) | git revert | E8-T27 |
-| Kong config and plugin | `kong/kong.yml.tmpl`, `kong/plugins/langfuse-tracer/` | new | DB-less file in the image | `kong config parse`, `kong-plugin` tests | new digest, rolling deploy | none needed: admin API off, no push | previous task definition | E2-T2, E2-T13, E7-T8 |
+| Kong config and plugin | `kong/kong.yml.tmpl`, `kong/plugins/langfuse-tracer/` | new | DB-less file in the image | `kong config parse`, plugin tests in `kong-config` | new digest, rolling deploy | none needed: admin API off, no push | previous task definition | E2-T2, E2-T13, E7-T8 |
 | Backend code, api edge jobs | `backend/src/` (`main.py`) | exists (middleware new) | Python | CI `backend-static`, `backend-unit`, `backend-integration` | image deploy | manifest | old digest | E2-T14 |
 | Task definitions, services, autoscaling | `terraform/app/` (services, drills), `terraform/jobs/` (job definitions) | new | TF | plan JSON tests in `tests/infra/` | `40-migrate-seed` (`jobs`), `60-backend` (`app`); `_deploy` | plan | manifest of last good release | E7-T9, E7-T11, E8-T15 |
 | Network, security groups, NAT, endpoints, log groups | `terraform/core/` | new | TF | checkov, plan tests | `30-infra` (demo); `infra-prod` (prod) | plan | revert, apply | E7-T6, E7-T7, E8-T12, E8-T13 |
@@ -46,17 +46,17 @@ There is no console exception, also not for incidents. Keshav can grant one late
 | Seed data (embedding generation; demo firms) | `backend/migrations/versions/0002_v3_schema.py`; firms seed under `backend/src/` | exists; firms seed new | Alembic, seed command | integration tests | `40-migrate-seed` | seed report | rebuild the demo; forward fix in prod | E4-T10, E7-T13, E7-T14 |
 | Prompts | `prompts/<name>/<hash>.md` | new | git, loader | hash-name check | image deploy; mirror to Langfuse is best effort | Git is canonical; the mirror is not checked | git revert, new image | E5-T13 |
 | Model ids | `backend/src/config.py`, `.env.example` | exists (OpenAI ids new) | settings | model lifecycle and no-hardcoded-model tests | task definition env | plan | git revert | E2-T4 |
-| Retrieval gate thresholds | `backend/src/retrieval/gate_thresholds.json`, `backend/scripts/check_gate_committed.py` | exists | fit script, git | check script | image deploy | manifest | git revert | E1-T8, E5-T10, E5-T11 |
+| Retrieval gate thresholds | `backend/src/retrieval/gate_thresholds.json`, `backend/scripts/check_gate_committed.py` | exists | fit script, git | check script | image deploy | manifest | git revert | E1-T8, E5-T10 |
 | Eval sets | `eval/golden/`, `eval/replay/`, `eval/guards/` | new | git, validator | `eval-smoke`, golden validator | used by CI and `eval-run` | git is the source | git revert | E5-T1, E5-T3, E6-T6 |
 | Release gate | `backend/src/eval/gate.py` | new | Python | gate tests | `eval-run`, `_deploy` | git is the source | git revert | E7-T19 |
 | Secrets: definitions and access | `terraform/core/`, `.env.example` | exists (`.env.example`), TF new | TF, SSM | `gitleaks`, plan tests | values: see manual steps | plan sees names, not rotated values | previous parameter name (R7; kept 7 days, [08](08-security-and-privacy.md)) | E7-T6, E7-T7, E8-T13, E7-T22 |
 | Warehouse models, Athena workgroup, Glue | `warehouse/dbt/`, `terraform/core/` (ASSUMPTION) | new | dbt, TF | dbt tests (`warehouse/dbt/tests/`), plan tests | dbt run job; TF as `core` | plan; dbt tests | git revert, rerun models | E4-T9 |
 | TTL reaper Lambda and schedule (if ADR-052 enables it) | `scripts/infra/reaper.py`, `terraform/bootstrap/` | new | Python, TF | `tests/infra/test_reaper.py` | from a laptop | plan | revert, apply | E7-T20 |
 | Infra scripts and account lists (`env-down` deregisters task definition revisions; `sweep` ignores INACTIVE ones) | `scripts/infra/`, `infra/accounts.json`, `infra/sweep-allowlist.json` | new | Python, JSON | `tests/infra/` | run by the workflows | git is the source | git revert | E7-T13, E7-T14, E7-T16 |
-| Cognito users | demo seed code under `scripts/` (ASSUMPTION); prod `backend/scripts/ops/cognito_user.py` (in the `fa-api` image) and the `users` row, run by `ops-prod` `user-create` (DB role: [05 5.4](05-data-model-and-storage.md#54-roles-d13)); the email is an input and is never committed | new | seed command, AWS SDK | seed test, script test | `40-migrate-seed` (demo); `ops-prod` (prod) | the script lists users without a tenant claim | disable the user | E7-T14, E8-T20 |
+| Cognito users | demo seed code under `scripts/` (ASSUMPTION); prod `backend/src/ops/cognito_user.py` (in the `fa-api` image) and the `users` row, run by `ops-prod` `user-create` (DB role: [05 5.4](05-data-model-and-storage.md#54-roles-d13)); the email is an input and is never committed | new | seed command, AWS SDK | seed test, script test | `40-migrate-seed` (demo); `ops-prod` (prod) | the script lists users without a tenant claim | disable the user | E7-T14, E8-T20 |
 | Langfuse datasets, score configs, model prices | `observability/langfuse/*.json`, `scripts/ops/langfuse_sync.py` | new | Langfuse public API (confirm each endpoint in E8-T24) | schema test, dry run | workflow after merge | the same script with `--check`, weekly | git revert, sync | E8-T24 |
 | Load test and OpenAI stub | `tests/load/` | new | Python | `tests/load/test_run.py`, `test_stub_openai.py` | run by hand | git is the source | git revert | E8-T25 |
-| Runbooks | `docs/runbooks/` | new | Markdown | none | - | drills | git revert | E7-T21, E8-T18, E8-T21, E8-T23, E8-T26 |
+| Runbooks | `docs/runbooks/` | new | Markdown | none | - | drills | git revert | E7-T21, E8-T18, E8-T21, E8-T23, E8-T25, E8-T26 |
 
 ### 16.3 Who owns the image digest
 

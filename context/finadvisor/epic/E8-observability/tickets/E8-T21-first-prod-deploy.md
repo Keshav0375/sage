@@ -20,7 +20,7 @@ For: prod profile. The demo works without this ticket. Why (14.4.1): the order o
 
 **First prod deploy** (14.4.1), after `infra-prod` (step 1, E8-T14). Write these steps in `docs/runbooks/deploy-prod.md`:
 - Step 2: `deploy-prod` with `scope=data` (`jobs`, migrate, schema-check). It writes no manifest.
-- Step 3: `tenant-create` (`public`, `smoke` and the first real tenants), `user-create` (the smoke user and the first users), then `ingest`.
+- Step 3: `infra-prod` again (E8-T20 changed `core`), then `tenant-create` (`public`, `smoke` and the first real tenants), `user-create` (the smoke user and the first users), then `ingest`.
 - Step 4: `deploy-prod` with `scope=all`. The first `app` apply makes all three services; the smoke check runs once, after it (ASSUMPTION). It writes the baseline manifest.
 
 The jobs and the workflow of step 3 are E8-T20.

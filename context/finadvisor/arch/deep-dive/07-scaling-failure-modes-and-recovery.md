@@ -87,7 +87,7 @@ Prod deploys the images that passed the demo release gate (manual approval, expa
 
 #### Load test
 
-Before each load step: 1.5x the peak for 30 min against a stub OpenAI ($0 of tokens), with one task killed and one Valkey failover. It also checks the api fuse ([08 8.6](08-security-and-privacy.md#86-edge-without-kong-ingest-scan-and-the-numeric-gate)), that Kong answers no 429 on `/llm/*`, and `open_streams` with `API_WORKERS=2`. Then 10 min live at 1 QPS: 600 x $0.00937 = $5.62 (ESTIMATE).
+Before each load step: 1.5x the peak for 30 min against a stub OpenAI that runs as its own Fargate task in the VPC ($0 of tokens), with one task killed and one Valkey failover. It also checks the api fuse ([08 8.6](08-security-and-privacy.md#86-edge-without-kong-ingest-scan-and-the-numeric-gate)), that Kong answers no 429 on `/llm/*`, and `open_streams` with `API_WORKERS=2`. Then 10 min live at 1 QPS: 600 x $0.00937 = $5.62 (ESTIMATE).
 
 #### RPO and RTO
 

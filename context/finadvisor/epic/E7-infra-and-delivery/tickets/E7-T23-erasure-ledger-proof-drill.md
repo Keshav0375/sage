@@ -5,7 +5,7 @@ epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E4-T9", "E1-T3", "E7-T7", "E4-T7"]
+depends_on: ["E4-T9", "E1-T3", "E7-T7", "E4-T7", "E7-T9"]
 arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#516-failure-modes-and-done-checks", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "deep-dive/05-data-model-and-storage.md#55-s3-layers-and-warehouse-d11-d14", "deep-dive/06-interfaces-and-contracts.md#69-erasure-and-cell-directory", "decision-logs.md#adr-047-erasure-lighter-variant", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume", "decision-logs.md#adr-065-recovery-backups-and-erasure-replay"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":403,"id":7043482131,"node_id":"I_kwDOSfd6OM8AAAABo9MCEw","url":"https://github.com/Keshav0375/FinAdvisor/issues/403"}
 branch: null
