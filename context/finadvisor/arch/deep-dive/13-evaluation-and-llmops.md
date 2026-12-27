@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 13. Evaluation and LLMOps (v3, AWS)
 
-Records D15-D17 and rulings R1-R3 of `library/research/r5/decision-v3.md`, amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md); ADR-050 (supersedes ADR-037 and the ADR-017 gate), ADR-052 (delivery), ADR-054 to ADR-056, D43-D45 and D50 of [decision-v3.2](../../library/research/r5/decision-v3.2.md). Sample-size arithmetic is proposal B section 4 (Connor paired formula; reproduces the r5b table n=666 at delta 0.05, pd 0.15, alpha 0.0125, m=4) and a second assertion for the Holm ladder m=3 (alpha 0.0167, z=2.394). Related: [AI system](12-ai-system.md), [observability](09-observability.md), [data](05-data-model-and-storage.md).
+Records D15-D17 and rulings R1-R3 of `library/research/r5/decision-v3.md`, amended by D29-D40 of [decision-v3.1](../../library/research/r5/decision-v3.1.md); ADR-050 (supersedes ADR-037 and the ADR-017 gate), ADR-052 (delivery), ADR-054 to ADR-056, D43-D45 and D50 of [decision-v3.2](../../library/research/r5/decision-v3.2.md), and [decision-v3.3](../../library/research/r6/decision-v3.3.md) section 8 ([ADR-076](../decision-logs.md#adr-076-rag-recall-check-per-tenant-and-unsupported-quote-class)). Sample-size arithmetic is proposal B section 4 (Connor paired formula; reproduces the r5b table n=666 at delta 0.05, pd 0.15, alpha 0.0125, m=4) and a second assertion for the Holm ladder m=3 (alpha 0.0167, z=2.394). Related: [AI system](12-ai-system.md), [observability](09-observability.md), [data](05-data-model-and-storage.md).
 
 ### 13.1 Components
 
@@ -51,6 +51,7 @@ Confirmatory arms (R1, the four-arm ladder):
 - Sample size (pd 0.15, unmeasured): delta 0.08 needs n = 243 independent items; delta 0.10 needs 154. Clustering (design effect 1.5-2x SE, i.e. 2.25-4x variance) leaves effective n 100-178 for 400 items: MDE ~10 points (deff 2.25) to ~13 (deff 4); unclustered MDE ~7. A 5-point confirmatory claim is not reachable at 400 items. Rule: inconclusive means the component is off by default. Analysis: per-cluster aggregation, exact McNemar and sign-flip permutation, Holm; paired SE (arXiv 2411.00640).
 - Cluster floor >= 80 at <= 5 per cluster; ADR-037's 40-cluster floor (200 items) is superseded.
 - Exploratory arms in the same harness, never promoted alone: rerank off / 15 / 30 candidates (the release check of 15 against 30 is 13.12); the ADR-037 arms that stay (contextual vs prefix, structured lookup vs table chunks); `AGENTIC_FOLLOWUP`. The Voyage arms are removed. Cohere Rerank 4 Fast rejected (new data processor). Each exploratory arm declares its own metric before running.
+- Two more test arms (ADR-076, E5-T10; adopt only on a win): language-aware text search config (EN, DE, FR) against `simple` in arm A1, with A3 still the next candidate (no direct evidence); and one extra retrieval after a gate refusal, as a flagged eval arm (no measured gain).
 - Cost (ESTIMATE, v3.1 rates): re-embed only cache misses, the whole corpus is ~$0.03 per generation; rerank in A2 and A3, 400 items x 2 arms x $0.000975 (15 candidates) = ~$0.8; the A3 prefix cost: to recompute.
 
 ### 13.5 Offline and online evaluation
@@ -61,9 +62,13 @@ Confirmatory arms (R1, the four-arm ladder):
 | Retrieval ladder | on retrieval or index change, `local` target | rerank part ~$0.8 (ESTIMATE); A3 prefix: to recompute (v3.1 rates) | recall@10 per arm, paired stats |
 | Full quality run | before release, `env` target, `eval-run --suite full` | ~$3.75 for 400 answers (ESTIMATE) plus the judge, to recompute (v3.1 rates); no Batch | 400 answers + judge: citation accuracy, faithfulness, leaks, refusal precision, TTFT |
 | Judge calibration | once per judge or rubric change | `gpt-6.2-sol`, standard rate | 150 labels, TPR/TNR |
-| Online sampling | live traffic | judge tokens, bounded by budget | sampled completed turns: outbox `eval.sample` row (ids, hashes, flags, no text); worker reads the redacted turn under RLS, reserves on that tenant's budget ([09 9.5](09-observability.md#95-spend-control)), scores with the calibrated judge (luna on `/llm/aux`, else terra on `/llm/answer`; `llm_gateway` code over localhost Kong), writes Langfuse scores and `eval_scores` |
+| Online sampling | live traffic | judge tokens, bounded by budget | sampled completed turns: outbox `eval.sample` row (ids, hashes, flags, no text); worker reads the redacted turn under RLS, reserves on that tenant's budget ([09 9.5](09-observability.md#95-spend-control)), scores with the calibrated judge (luna on `/llm/aux`, else terra on `/llm/answer`; `llm_gateway` code through Kong at `KONG_LLM_BASE_URL`), writes Langfuse scores and `eval_scores` |
 | Guard sets | each release | $0-low | injection ASR (direct and indirect), PII set per language; precision, recall, p95 per guard |
 | Offline NLI / AutoAIS | report metric only | low | citation support; never on the hot path (r5-Q3) |
+| Per-tenant recall check (E5-T10) | on retrieval or index change | about $0 a month (ESTIMATE) | HNSW + RLS results against an exact scan for each firm (smallest tenant, strictest tier, past `as_of`), on a build with about 30% superseded rows |
+| Unsupported-quote class (E5-T2, E5-T10) | offline, report only | about $0.18 per 400 answers with `gpt-6-luna` (ESTIMATE) | "the quote is real but the sentence is not supported" is its own failure class; no release threshold |
+
+A recall or p95 miss for any tenant is the partition trigger, next to the chunk count. Fix order: iterative scan (set), partial index on current rows, exact scan for small tenants, LIST partitions.
 
 `EVAL_SAMPLE_RATE=0.05` (ASSUMPTION default; value not set in the decision, v2 used 5-10%); bounded by the Langfuse unit counter ([09](09-observability.md#93-langfuse-hobby-and-unit-budget)). Thumbs feedback is stored and sent as score.
 

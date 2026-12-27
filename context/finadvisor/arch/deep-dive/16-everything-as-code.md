@@ -1,0 +1,85 @@
+> Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
+## 16. Everything as code (v3.3, AWS)
+
+Sources: [decision-v3.3](../../library/research/r6/decision-v3.3.md) sections 11 and 12 (R13, K6), [ADR-077](../decision-logs.md#adr-077-everything-as-code). Images and rollback are in [15](15-images-and-rollback.md). Delivery workflows are in [14](14-delivery-workflows.md).
+
+### 16.1 Rule and legend
+
+No console or hand change in any environment, except the manual steps below. "exists" = in `/Users/keshav/Projects/FinAdvisor` on 2026-12-27; "new" = not there yet. "plan" = the scheduled `terraform plan` (new ticket: terraform/github and scheduled drift workflow; daily is an ASSUMPTION) on `bootstrap`, `github` and the prod stacks (the prod part is added by E7-T20); demo stacks are destroyed after use. `TF` = Terraform. `CI` = `.github/workflows/ci.yml`. Every "new" path, check and drift check is a design, not built.
+
+There is no console exception, also not for incidents. Keshav can grant one later ([decision section 12](../../library/research/r6/decision-v3.3.md)).
+
+### 16.2 What is code
+
+A "new ticket" has no number yet.
+
+| Item | Repo path | exists or new | Tool | CI check | Apply | Drift check | Rollback | Ticket |
+|---|---|---|---|---|---|---|---|---|
+| `fa-api` Dockerfile and build | `backend/Dockerfile`, `backend/.dockerignore` | exists | Docker buildx | CI `compose`, `trivy`, `pip-audit` | `env-up` build job | deployed digest = manifest | old digest | E7-T10 |
+| `fa-kong` Dockerfile | `kong/Dockerfile`, `kong/entrypoint.sh` | new | Docker buildx | `kong-config`, image build | as above | as above | old digest | E2-T2, E7-T7 |
+| SPA build | `frontend/` | new | Vite | vitest, build | `70-frontend` | sha in the manifest | previous zip | E3-T1, E7-T10 |
+| Image promotion, signing | `.github/workflows/deploy-prod.yml` | new | crane or ECR copy (UNCONFIRMED), ECR signing | actionlint, gate tests | dispatch with approval | weekly digest job | previous manifest | E8-T9 |
+| ECR repos, retention, repo policy | `terraform/bootstrap/` | new | TF | fmt, validate, tflint, checkov | first apply by hand | plan | revert, apply | E7-T4, E7-T20 |
+| Local compose | `docker-compose.yml`, `docker-compose.override.yml`, `Makefile` | exists | Compose | CI `compose` (`tests/compose/check_compose.sh`) | `docker compose up` | none (local) | git revert | E2-T2, E2-T8 |
+| Kubernetes manifests | `deploy/k8s/` | new | kustomize | kind job | CI only | none (not deployed) | git revert | new ticket: kustomize base and kind CI job |
+| Kong config and plugin | `kong/kong.yml.tmpl`, `kong/plugins/langfuse-tracer/` | new | DB-less file in the image | `kong config parse`, `kong-plugin` tests | new digest, rolling deploy | none needed: admin API off, no push | previous task definition | E2-T2, E2-T13, E7-T7 |
+| Backend code, api edge jobs | `backend/src/` (`main.py`) | exists (middleware new) | Python | CI `backend-static`, `backend-unit`, `backend-integration` | image deploy | manifest | old digest | new ticket: api edge middleware |
+| Task definitions, services, autoscaling | `terraform/app/` | new | TF | plan JSON tests in `tests/infra/` | `60-backend`; `deploy-prod` | plan | manifest of last good release | E7-T8, E7-T22 |
+| Network, security groups, NAT, endpoints | `terraform/core/` | new | TF | checkov, plan tests | `30-infra` (demo); `infra-prod` (prod) | plan | revert, apply | E7-T5, E7-T21 |
+| IAM roles, GitHub OIDC | `terraform/bootstrap/`, `terraform/core/` | new | TF | plan tests (no access keys) | as their stack (`core` in prod: `infra-prod`) | plan | revert, apply | E7-T4, E7-T5, E7-T20 |
+| RDS, Valkey, S3, Cognito, SSM names | `terraform/core/` | new | TF | plan tests | `30-infra` (demo); `infra-prod` (prod) | plan | revert; data by restore only | E7-T5, E7-T21 |
+| Public ALB, internal ALB, CloudFront, WAF rules | `terraform/app/`, `terraform/edge/` | new | TF | plan tests | `60-backend`, `70-frontend` (demo); `infra-prod` (`edge`), `deploy-prod` (`app`) | plan | revert, apply | E7-T8, E7-T9, E7-T23, new ticket: infra-prod.yml workflow |
+| Domain, certificates | `terraform/dns-prod/` | new | TF | validate | `infra-prod` | plan | revert, apply | new ticket: terraform/dns-prod |
+| Budgets, alarm SNS topic | `terraform/bootstrap/` | new | TF | plan tests | first apply by hand | plan | revert, apply | E7-T4 |
+| GitHub rulesets, environments | `terraform/github/` | new | TF GitHub provider | validate, tflint | by hand from a laptop (ASSUMPTION) | plan (needs a read token) | revert, apply | new ticket: terraform/github and scheduled drift workflow |
+| CI/CD workflows | `.github/workflows/` (`ci.yml`, `epic-flow.yml`, `pr-ticket.yml`) | exists (deploy workflows and `infra-prod.yml` new) | GitHub Actions | `tests/ci/`, actionlint (new) | merge | git is the source | git revert | E7-T6, E7-T10, new ticket: infra-prod.yml workflow |
+| OpenTelemetry, X-Ray | `backend/src/observability/otel.py`, ADOT in `terraform/app/` | new | SDK, TF | span tests | image and TF | plan | old digest | E8-T2 |
+| Langfuse wrapper and masking | `backend/src/observability/tracing.py` | exists | Langfuse SDK | `backend/tests/test_tracing.py` | image deploy | manifest | old digest | E2-T13, E8-T5 |
+| Logging and redaction | `backend/src/observability/logging.py` | exists (processor changes new) | structlog | `backend/tests/test_logging.py` | image deploy | manifest | old digest | E7-T12 |
+| EMF metrics | `backend/src/observability/metrics.py` | new | EMF | name-set test | image deploy | manifest | old digest | E8-T3 |
+| Dashboards | `terraform/app/dashboard.tf` | new | TF | plan tests | `60-backend`, `deploy-prod` | plan | revert, apply | E8-T3 |
+| Alarms | `terraform/app/alarms.tf`, `alarms_prod.tf` | new | TF | `terraform test` | as above | plan | revert, apply | E8-T4, E8-T8 |
+| Database schema, indexes | `backend/migrations/versions/` | exists | Alembic | `backend-integration` upgrade, `backend/tests/test_migrations.py`, fingerprint regenerate and diff (new) | `40-migrate-seed`; migrate task first in prod | `jobs schema-check`, daily and after migrate (new) | expand-only: keep schema; damage: point-in-time restore | E1 (done), later per feature; new ticket: jobs schema-check |
+| DB roles, grants, RLS | `backend/migrations/versions/` (`0003`-`0005`) | exists | Alembic | `backend/tests/integration/test_leak_matrix.py`, `test_rls_roles.py` | as above | `jobs schema-check` (policies, role flags, grants); `/readyz` `rls_forced` and `roles` checks, new (E8-T7) | new forward migration | E1-T3, E8-T7, new ticket: jobs schema-check |
+| Seed data (embedding generation; demo firms) | `backend/migrations/versions/0002_v3_schema.py`; firms seed under `backend/src/` | exists; firms seed new | Alembic, seed command | integration tests | `40-migrate-seed` | seed report | rebuild the demo; forward fix in prod | E4-T10, E7-T10 |
+| Prompts | `prompts/<name>/<hash>.md` | new | git, loader | hash-name check | image deploy; mirror to Langfuse is best effort | Git is canonical; the mirror is not checked | git revert, new image | E5-T12 |
+| Model ids | `backend/src/config.py`, `.env.example` | exists (OpenAI ids new) | settings | model lifecycle and no-hardcoded-model tests | task definition env | plan | git revert | E2-T4 |
+| Retrieval gate thresholds | `backend/src/retrieval/gate_thresholds.json`, `backend/scripts/check_gate_committed.py` | exists | fit script, git | check script | image deploy | manifest | git revert | E1-T8, E5-T10 |
+| Eval sets | `eval/golden/`, `eval/replay/`, `eval/guards/` | new | git, validator | `eval-smoke`, golden validator | used by CI and `eval-run` | git is the source | git revert | E5-T1, E5-T3, E6-T6 |
+| Release gate | `backend/src/eval/gate.py` | new | Python | gate tests | `eval-run`, `deploy-prod` | git is the source | git revert | E7-T14 |
+| Secrets: definitions and access | `terraform/core/`, `.env.example` | exists (`.env.example`), TF new | TF, SSM | `gitleaks`, plan tests | values: see manual steps | plan sees names, not rotated values | previous parameter name (R7) | E7-T5, E7-T16 |
+| Warehouse models, Athena workgroup, Glue | `warehouse/dbt/`, `terraform/core/` (ASSUMPTION) | new | dbt, TF | dbt tests (`warehouse/dbt/tests/`), plan tests | dbt run job; TF as `core` | plan; dbt tests | git revert, rerun models | E4-T9 |
+| TTL reaper Lambda and schedule (if ADR-052 enables it) | `scripts/infra/reaper.py`, `terraform/bootstrap/` | new | Python, TF | `tests/infra/test_reaper.py` | first apply by hand | plan | revert, apply | E7-T15 |
+| Infra scripts and account lists | `scripts/infra/`, `infra/accounts.json`, `infra/sweep-allowlist.json` | new | Python, JSON | `tests/infra/` | run by the workflows | git is the source | git revert | E7-T10, E7-T11 |
+| Cognito users | demo seed code under `scripts/` (ASSUMPTION); prod `scripts/ops/cognito_user.py` run by a workflow with approval; the email is an input and is never committed | new | seed command, AWS SDK | seed test, script test | `40-migrate-seed` (demo); dispatch (prod) | the script lists users without a tenant claim | disable the user | E7-T10, new ticket: ops scripts as code |
+| Langfuse datasets, score configs, model prices | `observability/langfuse/*.json`, `scripts/ops/langfuse_sync.py` | new | Langfuse public API (confirm each endpoint in new ticket: ops scripts as code) | schema test, dry run | workflow after merge | the same script with `--check`, weekly | git revert, sync | new ticket: ops scripts as code |
+| Load test and OpenAI stub | `tests/load/` | new | Python | `tests/load/test_run.py`, `test_stub_openai.py` | run by hand | git is the source | git revert | E8-T10 |
+| Runbooks | `docs/runbooks/` | new | Markdown | none | - | drills | git revert | E7-T16, E7-T24, E8-T9 |
+
+### 16.3 Who owns the image digest
+
+**Terraform owns the task definition and the service. The deploy workflow supplies the digest.** No `ignore_changes` on either, and no registration by hand or by another tool.
+
+- After a deploy passes, the workflow writes a release manifest (api and kong digests, SPA sha) to `releases/<env>.json` in the versioned persist bucket (ASSUMPTION). Every apply and the scheduled plan read the digests from it, so a plan with no code change shows no change.
+- Rollback by hand applies an older manifest, one service per apply. No old revision is redeployed by hand. A manifest holds digests and the SPA sha only; a secret rollback reverts the parameter name in git and applies.
+- After an automatic ECS rollback, the service points to an older revision than Terraform state. The deploy job fails and applies the last good manifest again, so both agree. If that step fails, the scheduled plan reports the difference. The behaviour of the AWS provider here is UNCONFIRMED; test it in E7-T16.
+- Secret values are not in git. In the demo, `env-up` writes them to SSM from GitHub environment secrets (E7-T5), so they are also in Terraform state (encrypted bucket). In prod, E7-T21 writes them to SSM from GitHub `prod` environment secrets (E7-T21 item 4).
+
+### 16.4 Manual steps
+
+| # | Step | When | Why it cannot be code |
+|---|---|---|---|
+| 1 | Create the AWS accounts (demo; prod on a paid plan), set MFA on root | once | an account and its payment data must exist before any API call |
+| 2 | First `terraform apply` of `bootstrap` from a laptop, per account | once | it creates the state bucket and the OIDC roles that CI needs |
+| 3 | Create a GitHub token or App for `terraform/github/`, apply it, set environment reviewers' accounts | once, at expiry | the first credential cannot create itself |
+| 4 | Put secrets in GitHub environment secrets (demo and `prod`); the workflows write SSM | setup, each rotation | a value is never in git |
+| 5 | Create the OpenAI projects (chat, ingest, eval), keys and project limits; revoke old keys | setup, each rotation | the design has no API or provider step for it (UNCONFIRMED) |
+| 6 | Add prepaid OpenAI credit; raise the tier or cap | as needed | payment |
+| 7 | Create the Langfuse projects and keys, choose the plan | setup | console signup; no Terraform in the design (UNCONFIRMED) |
+| 8 | Confirm the SNS email subscription | once per topic | AWS sends a confirmation link |
+| 9 | Buy the domain and delegate its name servers | once | registrar and payment |
+| 10 | Approve each prod deploy | each release | the approval is the control |
+| 11 | Start a rollback, a restore or an erasure replay | on an incident | a person decides; the steps themselves are workflows and tasks |
+| 12 | Human labels for the eval set (E5-T5, E5-T7) | once | human judgement; the labels are then committed |
+| 13 | Set the fields and views of the GitHub Project board | once | the design manages rulesets and environments only |
+| 14 | Start the workflow that creates a prod Cognito user (new ticket: ops scripts as code) | per user | a person decides who gets access; the step itself is code |

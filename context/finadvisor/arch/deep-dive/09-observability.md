@@ -9,16 +9,16 @@ Rewrite for D24 and ADR-051 (supersedes the GCP parts of ADR-018), amended by D2
 |---|---|---|---|
 | LLM generations | custom Kong plugin `langfuse-tracer`, export to Langfuse Cloud (Hobby in demo, Core in prod) | one generation per `/llm/*` call: route, model, prompt/cached/completion tokens, cost, latency, time to first chunk, HTTP status, `prompt_version`, `request_id`, hashed tenant ([6.5](06-interfaces-and-contracts.md)) | never prompt, passage or answer text; export failure never delays or fails a model call; queue full: drop + counter |
 | LLM pipeline traces | Langfuse Cloud (same plan), Python SDK 5.x in the `api`, behind one wrapper (the v2 `trace()/span()/generation()` calls are gone) | one trace per turn: retrieval span (chunk ids, scores), gate result, verifier counts, scores (judge, feedback). No generation spans, so nothing is counted twice | `capture_input=False` / `capture_output=False` on sensitive spans; `mask_otel_spans` for export masking; scrubbed text only; tagged `tenant_id`, `prompt_version`, `env_id`; never blocks the request path |
-| Infra traces | OpenTelemetry to AWS X-Ray, OTLP/HTTP with SigV4 to `https://xray.us-east-1.amazonaws.com/v1/traces` | spans of 9.1.1 across `api` and `worker` | requires X-Ray Transaction Search; the ADOT X-Ray exporter is deprecated; Python SigV4 exporter UNCONFIRMED (spike S-O1); fallback ADOT sidecar, then logs-only |
+| Infra traces | OpenTelemetry to AWS X-Ray, OTLP/HTTP with SigV4 to `https://xray.us-east-1.amazonaws.com/v1/traces`; the `api` and `worker` task definitions each carry an ADOT sidecar | spans of 9.1.1 across `api` and `worker` | requires X-Ray Transaction Search; the ADOT X-Ray exporter is deprecated; Python SigV4 exporter UNCONFIRMED (spike S-O1); fallback ADOT sidecar, then logs-only |
 
-Correlation: Kong sets the correlation id at the edge; the `api` creates the root span, reads or sets `traceparent`, puts the trace id in every log line and the Langfuse trace metadata. On `/llm/*` calls the plugin joins the same trace through `traceparent`; it reads the `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash` and `X-FA-Trace-Sample` headers and removes every `X-FA-*` header, so the provider never gets them. SQL parameter capture off; no request bodies in spans.
+Correlation: the `api` sets `X-Request-Id` and validates one that a client sends (requests that the edge blocks get none; [ADR-070](../decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only)). The `api` creates the root span, reads or sets `traceparent`, puts the trace id in every log line and the Langfuse trace metadata. On `/llm/*` calls the plugin joins the same trace through `traceparent`; it reads the `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash` and `X-FA-Trace-Sample` headers and removes every `X-FA-*` header, so the provider never gets them. SQL parameter capture off; no request bodies in spans.
 
 #### 9.1.1 Span names
 `chat.turn`, `auth.verify`, `principal.load`, `guard.input`, `cache.lookup`, `embed.query`, `retrieval.hybrid_sql`, `retrieval.rerank`, `retrieval.gate`, `llm.stream` (an `api` span, not a Langfuse generation; attributes: model, tokens, cached tokens), `verify.sentence`, `guard.output`, `persist.turn`, `outbox.relay`, `ingest.<stage>`, `connector.<source>`, `erasure.<store>`. `llm_gateway` and L-OBS share this span contract (D26).
 
 ### 9.2 Metrics and logs
 
-CloudWatch Embedded Metric Format (alarms and dimensions multiply cost; proposed set, ASSUMPTION on names). Demo: at most 10 names, the first table. Prod: 14 custom metrics (D49, ADR-066): these and the four in the second table. The cost table keeps 15 (30 cents more, safe side).
+CloudWatch Embedded Metric Format (alarms and dimensions multiply cost; proposed set, ASSUMPTION on names). Demo: at most 10 names, the first table. Prod: 15 custom metrics (D49, ADR-066, ADR-072): these and the five in the second table (ASSUMPTION: the five are prod only, as the demo has no autoscaling).
 
 | Metric | Meaning |
 |---|---|
@@ -37,18 +37,19 @@ CloudWatch Embedded Metric Format (alarms and dimensions multiply cost; proposed
 | `openai_shed_level` | level of the shed ladder ([12](12-ai-system.md)) |
 | `openai_429_total` | 429 replies from OpenAI |
 | `budget_used_ratio` | a tenant's `used_usd` / `monthly_budget_usd` (9.5) |
+| `open_streams` | open SSE streams; each uvicorn process emits its own count with CloudWatch EMF, one value a minute; scaling signal of `api` ([7.0](07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery)) |
 
 Everything else (guard hits and latency per guard, breaker state, quarantine count, gate score distribution, unit counter) is a structured log event, aggregated later in gold `llm_usage` and `corpus_stats` or read in Langfuse; it is not a CloudWatch metric. OTel GenAI semantic conventions are "Status: Development" (names may change), so the EMF names are ours.
 
-Logs: JSON to stdout, redacted before writing: `ts`, `level`, `trace_id`, `request_id`, `tenant_id`, `user_hash`, `event`, `error_code`, `env_id`. `user_hash` is SHA-256 of `users.id`, first 16 hex characters, unsalted. No request bodies, queries, prompts or exception text for clients. Log groups are created by Terraform (pre-created so env-down deletes them), `/fa/<env_id>/{kong,api,worker}`; retention `LOG_RETENTION_DAYS=3` in demo (ASSUMPTION default, 5 GB/month free), 30 days in prod. No log export from RDS. Kong access log goes to the same groups (audit in CloudWatch and S3).
+Logs: JSON to stdout, redacted before writing: `ts`, `level`, `trace_id`, `request_id`, `tenant_id`, `user_hash`, `event`, `error_code`, `env_id`. `user_hash` is SHA-256 of `users.id`, first 16 hex characters, unsalted. No request bodies, queries, prompts or exception text for clients. Log groups are created by Terraform (pre-created so env-down deletes them), `/fa/<env_id>/{kong,api,worker}`; retention `LOG_RETENTION_DAYS=3` in demo (ASSUMPTION default, 5 GB/month free), 30 days in prod. No log export from RDS. The `api` owns the access log: a structured log with a field whitelist, the `X-Request-Id`, and the client IP from `CloudFront-Viewer-Address`, hashed. CloudFront logging v2 selects its fields; the ALB access log is off, because it logs the full URL. Edge-job owners: [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22). Kong's logs (`/llm/*` only) go to its own group.
 
 ### 9.2.1 Config keys
 
-`LOG_RETENTION_DAYS=3` (ASSUMPTION default), `EVAL_SAMPLE_RATE=0.05` (ASSUMPTION default, also in [13.8](13-evaluation-and-llmops.md#138-config-keys-names-proposed)), `LANGFUSE_UNIT_CAP=50000`, `PREFLIGHT_LEDGER_MAX_USD=20`, `PREFLIGHT_AWS_MTD_MAX_USD=22`, `LOG_MAX_FIELD_CHARS=4096` (max characters per log field after redaction; longer values are truncated with a marker, E7-T12). ASSUMPTION: key names for the last three (values from 9.5).
+`LOG_RETENTION_DAYS=3` (ASSUMPTION default), `EVAL_SAMPLE_RATE=0.05` (ASSUMPTION default, also in [13.8](13-evaluation-and-llmops.md#138-config-keys-names-proposed)), `LANGFUSE_UNIT_CAP=50000`, `PREFLIGHT_LEDGER_MAX_USD=20`, `PREFLIGHT_AWS_MTD_MAX_USD=28`, `LOG_MAX_FIELD_CHARS=4096` (max characters per log field after redaction; longer values are truncated with a marker, E7-T12). ASSUMPTION: key names for the last three (values from 9.5).
 
 ### 9.3 Langfuse Hobby and unit budget
 
-**Prod** uses Langfuse Core ($29/month plus overage). SDK and Kong plugin sample by the same hash of the trace id: 10% at L1, 10% at L2, 2% at L3 (ESTIMATE, 12 units a question). The plugin follows the sample flag header the api sends ([6.5](06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-edge-only-d22-r4)). The rest of this section is the **demo** profile.
+**Prod** uses Langfuse Core ($29/month plus overage). SDK and Kong plugin sample by the same hash of the trace id: 10% at L1, 10% at L2, 2% at L3 (ESTIMATE, 12 units a question). The plugin follows the sample flag header the api sends ([6.5](06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054)). The rest of this section is the **demo** profile.
 
 Hobby: free, 50k units/month, 2 users, 30-day data access, prompt management, LLM-as-judge, 1 annotation queue; Core is $29/month (prod only). "Additional usage: not available", so treat 50k as a hard cap with unspecified over-limit behaviour (r5b-A7).
 - Client-side unit counter and sampler in the wrapper: counts units per trace, generation and score; the month counter is kept in a Postgres row and exported with the ledger so it survives env-down (ASSUMPTION; reset by month).
@@ -70,7 +71,7 @@ Demo: four CloudWatch alarms (CloudWatch free tier covers 10; one SNS email topi
 | `fa-llm-spend` | `llm_spend_mtd_usd` >= 20 USD in the demo (80% of the $25 that the tenant limits of 9.5 add up to; at 25 it would fire only when every tenant is at its limit) |
 | `fa-outbox-lag` | `outbox_oldest_age_s` > 300 for 10 min |
 
-Prod: 12 alarms, one person on call (D49, ADR-066):
+Prod: 14 alarms, one person on call (D49, ADR-066, ADR-072):
 1. 5xx rate
 2. healthy tasks
 3. TTFT p95 > 3.5 s
@@ -83,16 +84,20 @@ Prod: 12 alarms, one person on call (D49, ADR-066):
 10. RDS connections
 11. Valkey down or evictions
 12. outbox age
+13. Kong healthy tasks < 2
+14. `/llm` errors: internal ALB `HTTPCode_Target_5XX_Count` of the `kong` target group
 
-Demo, two AWS Budgets in the bootstrap stack (2 are free): monthly cost USD 30 with alerts at 80% and 100%; and a second at USD 22 actual (the preflight refusal line). Budgets refresh about 3 times a day (8-12 h gaps), so they are not a leak detector; the post-destroy sweep and next-day Cost Explorer check are ([r5b-A8](../../library/research/r5b/synthesis.md)). Retrieval-only mode, breaker open > 5 min and `degraded_total` spikes are visible on the dashboard but do not page in demo (no on-call; one demo owner).
+Alarms 12 and 14 also roll back a `worker` or `kong` deploy ([15](15-images-and-rollback.md)).
 
-One CloudWatch dashboard per demo env (chat latency, degrade and refusal, cost, outbox), created and destroyed by Terraform (3 dashboards free).
+Demo, two AWS Budgets in the bootstrap stack (2 are free): monthly cost USD 30 with alerts at 80% and 100%; and a second at USD 28 actual (the preflight refusal line). Budgets refresh about 3 times a day (8-12 h gaps), so they are not a leak detector; the post-destroy sweep and next-day Cost Explorer check are ([r5b-A8](../../library/research/r5b/synthesis.md)). Retrieval-only mode, breaker open > 5 min and `degraded_total` spikes are visible on the dashboard but do not page in demo (no on-call; one demo owner).
+
+One CloudWatch dashboard per demo env (chat latency, degrade and refusal, cost, outbox, `open_streams`, Kong), created and destroyed by Terraform (3 dashboards free).
 
 ### 9.5 Spend control
 
 - Ledger: Postgres table `llm_ledger` in the env, the spend truth, written by `llm_gateway` from the `usage` object of each model response, embed and rerank calls included because their clients send through its transport (OpenAI tokens and cost from the price table). The plugin holds per-route prices too, so the price table exists twice; the ledger wins. No DynamoDB.
 - Spend is limited by the budget per tenant and month below; `eval-run` takes `budget_usd` and aborts at it.
-- Export: env-down step 1 writes the ledger rows (and the Langfuse unit counter) to the bootstrap S3 bucket; env-up preflight reads that S3 object, so month-to-date spans environments. Preflight fails when ledger MTD >= USD 20 (total ledger spend, on purpose: do not build a new environment with less than $5 left), AWS month-to-date actual > USD 22 (Budgets API), or the account is within 14 days of its 6-month end.
+- Export: env-down step 1 writes the ledger rows (and the Langfuse unit counter) to the bootstrap S3 bucket; env-up preflight reads that S3 object, so month-to-date spans environments. Preflight fails when ledger MTD >= USD 20 (total ledger spend, on purpose: do not build a new environment with less than $5 left), AWS month-to-date actual > USD 28 (Budgets API), or the account is within 14 days of its 6-month end.
 - OpenAI spend is outside AWS billing (prepaid balance); AWS Budgets only covers AWS spend.
 
 **Budgets per tenant (D45, ADR-062; both profiles, limits differ).** All budget state is in Postgres; tables, columns, RLS, roles and grants are in [05](05-data-model-and-storage.md#53-tables).
@@ -136,7 +141,7 @@ One full eval run needs about $3.75 for 400 answers plus judge calls (ESTIMATE),
 
 ### 9.6 Health
 
-`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded). `/readyz` does not check Valkey. It stays red while an erasure replay runs after a restore ([14.8.2](14-delivery-workflows.md#1482-recovery-and-restore-drill-d48)). No provider key check (the `api` has none) and no live model call. ALB health check uses `/healthz`; `80-smoke` in `env-up` calls `/readyz` through CloudFront.
+`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded). `/readyz` does not check Valkey. It stays red while an erasure replay runs after a restore ([14.8.2](14-delivery-workflows.md#1482-recovery-and-restore-drill-d48)). No provider key check (the `api` has none) and no live model call. The public ALB routes `/healthz` and `/readyz` to the `api` target group and checks the `api` with `/healthz`. The internal ALB checks Kong on port 8100 `/status/ready` (503 without a valid config). `80-smoke` in `env-up` calls `/readyz` through CloudFront.
 
 ### 9.7 What survives destroy
 
@@ -149,7 +154,7 @@ One full eval run needs about $3.75 for 400 answers plus judge calls (ESTIMATE),
 | Service | Limit | Behaviour near the limit |
 |---|---|---|
 | Langfuse Hobby (demo) | 50k units/month, 2 users, 30-day access | sampler degrade order (9.3) |
-| CloudWatch | 5 GB logs, 10 alarms, 3 dashboards, 10 custom metrics (free allowance), alarms $0.10 per metric beyond free | demo: stay at <= 10 metric names, 4 alarms (prod is paid: 14 and 12) |
+| CloudWatch | 5 GB logs, 10 alarms, 3 dashboards, 10 custom metrics (free allowance), alarms $0.10 per metric beyond free | demo: stay at <= 10 metric names, 4 alarms (prod is paid: 15 and 14) |
 | X-Ray | 100k traces free; span index $0.75 per million | sample traces; Transaction Search only on the demo env |
 | AWS Budgets | 2 free | 2 defined |
 | Athena | scan cap 1 GB per workgroup | dbt run fails, gold stale |
@@ -172,7 +177,7 @@ One full eval run needs about $3.75 for 400 answers plus judge calls (ESTIMATE),
 - A smoke request shows one Langfuse trace with generation usage from `langfuse-tracer` (one generation per `/llm/*` call, none from the `api` SDK), one X-Ray trace with the span names of 9.1.1 (or the documented fallback), and the same trace id in the log line.
 - Demo: at most 10 EMF metric names exist; exactly 4 alarms and 2 Budgets exist after `env-up`; none remain after `env-down` + `sweep` except the Budgets and the bootstrap SNS topic in bootstrap.
 - Test: a tenant at its budget gets passages only with `$0` LLM, other tenants are not affected; plus the E2-T11 tests of 9.5.
-- Prod: 14 custom metric names and 12 alarms exist.
+- Prod: 15 custom metric names and 14 alarms exist.
 - Test: preflight fails with a ledger fixture of 20 USD.
 - Logs contain no prompt, question or answer text (grep test on the smoke run).
 - Unit counter persists across an env-down/up cycle.
