@@ -31,6 +31,7 @@ Build the `prod` values of `terraform/app/` (`load_step` as E7-T17):
 4. Target tracking on service CPU 50%. A scheduled action raises the minimum to the peak floor Monday to Friday, 07:00 to 19:00, and lowers it to 2 after (times and `business_timezone=America/New_York` are variables, ASSUMPTION).
 5. ALB in 2 zones: HTTPS 443 only, `certificate_arn` variable (required for prod; E7-T19 makes the certificate), CloudFront prefix list and `X-Origin-Verify` as E7-T6, no port 80.
 6. Logs 30 days.
+7. Erasure replay (E4-T12, E8-T7): the `api` task role can `s3:GetObject` on `erasure/replay-done/*` in the persist bucket (read only, no other write); `api` has `PERSIST_BUCKET` (the E7-T16 bucket) and `ERASURE_REPLAY_SINCE` from variable `erasure_replay_since`, default empty (no check). The operator sets it on a restored environment before traffic is switched.
 
 If the load test (E7-T22) shows more than 250 ms CPU per turn, raise the L3 floor to 18.
 
@@ -42,4 +43,5 @@ Out of scope: certificate, CloudFront and WAF (E7-T19), alarms (E8-T9), deploy (
 - [ ] Given the prod plan JSON, then there is one CPU target tracking policy at 50, two scheduled actions with the timezone, and no task scale-in protection (`test_app_prod_plan.py::test_autoscaling`).
 - [ ] Given the prod plan JSON, then the service uses subnets in 2 zones, the only listener is 443 with the certificate, and a missing `certificate_arn` fails validation (`test_app_prod_plan.py::test_https_two_zones`).
 - [ ] Given `API_WORKERS=2`, then `run_api` starts uvicorn with 2 workers; unset gives 1 (`backend/tests/unit/test_entrypoint.py::test_api_workers`).
+- [ ] Given the prod plan JSON, then the `api` task role reads `erasure/replay-done/*` and cannot write it, and `api` has `PERSIST_BUCKET` and an empty `ERASURE_REPLAY_SINCE` by default (`test_app_prod_plan.py::test_erasure_replay_settings`).
 - [ ] Given the first real deploy (E7-T20), then `aws ecs describe-tasks` shows healthy tasks in 2 availability zones (output in the PR).

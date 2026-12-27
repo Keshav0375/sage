@@ -18,7 +18,7 @@ Create the four demo alarms in Terraform, wired to the bootstrap SNS email topic
 ## Description
 Why: "Demo: four CloudWatch alarms (CloudWatch free tier covers 10; one SNS email topic, proposed set, ASSUMPTION)" (9.4). SLOs: "TTFT p50 < 2.0 s, p95 < 3.5 s; full answer p95 < 8 s; retrieval stage p95 < 600 ms; rerank p95 < 700 ms (target)" (the hard timeout of rerank is 1,500 ms), measured on the `env` target after warm-up, cold first request excluded.
 
-Build in the E7 `app` stack (`terraform/app/alarms.tf`):
+Build in the E7 `app` stack (`terraform/app/alarms.tf`). All 4 alarms exist only with `profile = demo`; with `profile = prod` this file creates none, and E8-T9 (`alarms_prod.tf`) creates the prod alarms, `fa-api-5xx` and `fa-ttft-p95` included.
 | Alarm | Condition |
 |---|---|
 | `fa-api-5xx` | ALB target 5xx rate or unhealthy host count > 0 for 5 min |
@@ -36,6 +36,7 @@ Out of scope: AWS Budgets (E7 bootstrap), the SNS topic itself, dashboard (E8-T3
 
 ## Acceptance criteria
 - [ ] Given `terraform plan` on the `app` stack, then exactly 4 `aws_cloudwatch_metric_alarm` resources with the names above, each with `alarm_actions` equal to the bootstrap topic ARN (`tests/infra/test_alarms.py` parses `terraform show -json`).
+- [ ] Given the plan with `profile = prod`, then it has none of the alarm resources of `alarms.tf` (`tests/infra/test_alarms.py::test_no_demo_alarms_in_prod`).
 - [ ] Given `fa-ttft-p95`, then statistic is p95, threshold 3500, evaluation period totals 15 min (same test).
 - [ ] Given `fa-llm-spend`, then its threshold is 20 with `>=` (`tests/infra/test_alarms.py::test_spend_threshold`).
 - [ ] Given two tenants with `used_usd` 3.00 and 4.50 this month and rows of last month, when one gauge tick runs as `fa_worker`, then `llm_spend_mtd_usd` = 7.50; with a fake clock it runs every 60 s (`backend/tests/observability/test_spend_gauge.py::test_sum_and_interval`, Postgres container).

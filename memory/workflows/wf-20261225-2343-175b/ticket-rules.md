@@ -1,6 +1,6 @@
 # Rules for the ticket step, v3.2 (boss, 2026-12-26)
-Source: context/finadvisor/library/research/r5/decision-v3.2.md. Section 6 = the exact list: 35 existing tickets change
-(E8-T4 is in ruling 14, E4-T11 in ruling 21), 12 are new. Section 9 = rulings, also binding. The arch in context/finadvisor/arch/ is already v3.2: link and quote it.
+Source: context/finadvisor/library/research/r5/decision-v3.2.md. Section 6 = the exact list: 36 existing tickets change
+(E8-T4 is in ruling 14, E4-T11 in ruling 21, E5-T12 in ruling 17), 12 are new. Section 9 = rulings, also binding. The arch in context/finadvisor/arch/ is already v3.2: link and quote it.
 
 1. Change only what v3.2 changes in a ticket. Replace old text; do not leave the old rule beside the new one. Every changed
    rule has an acceptance criterion that names its test. Remove criteria for removed behaviour (E2-T6 `test_hard_stop_at_25`).

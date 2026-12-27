@@ -86,14 +86,16 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E2-T1 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | M | E2-T10 | yes |
 | E2-T2 | llm_gateway v0: frozen types and OpenAI adapter through Kong | M | E2-T1 | yes |
 | E2-T3 | Cost meter, llm_ledger appends and OpenAI replay cassettes | S | E2-T2 | yes |
-| E2-T4 | Build the answer workflow and SSE mapper with the eight events | M | E2-T2, E2-T12 | yes |
+| E2-T4 | Build the answer workflow and SSE mapper with the eight events | M | E2-T2, E2-T12, E2-T13 | yes |
 | E2-T5 | Circuit breaker, terra to luna to retrieval-only, concurrency slot | M | E2-T2, E2-T4 | yes |
-| E2-T6 | Stop paid model calls at $25 a month and export the ledger | S | E2-T3, E2-T4, E2-T11, E2-T12 | yes |
+| E2-T6 | Per-tenant monthly budgets and ledger export | M | E2-T3, E2-T4, E2-T11, E2-T12 | yes |
 | E2-T8 | Add the langfuse-tracer Kong plugin for one generation per model call | M | E2-T10, E2-T3 | yes |
 | E2-T9 | Spike S-K1: Kong 3.9.5 model egress without a licence | S | - | yes |
 | E2-T10 | Add Kong model egress routes /llm/* to the compose stack | M | E2-T9 | yes |
 | E2-T11 | Replace Voyage embeddings with OpenAI embeddings through Kong | M | E2-T3 | yes |
 | E2-T12 | Replace Voyage rerank with luna scoring through Kong | M | E2-T11 | yes |
+| E2-T13 | Add Valkey to compose and CI, and move the answer cache to it | M | - | yes |
+| E2-T14 | Limit requests per user and tenant in the api | S | E2-T4, E2-T13 | yes |
 
 ### E3 L-UI
 | Key | Title | Size | Depends on | Slice 1 |
@@ -114,11 +116,13 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E4-T4 | S3 EUR-Lex connector | M | E4-T3 |  |
 | E4-T5 | S4 legislation.gov.uk connector | M | E4-T3 |  |
 | E4-T6 | S1 SEC 497K fund prospectus connector, 50-fund sample | M | E4-T3 |  |
-| E4-T7 | Worker outbox relay (SKIP LOCKED) and the D28 contract | M | E4-T3 |  |
+| E4-T7 | Worker outbox relay (SKIP LOCKED) and the D28 contract | M | E4-T3, E2-T4, E2-T13 |  |
 | E4-T8 | Quarantine table and Pandera silver validation | S | E4-T3 |  |
 | E4-T9 | Athena/Glue + dbt-athena gold: corpus_stats, eval_results, llm_usage | M | E4-T1, E4-T3 |  |
-| E4-T10 | Erasure ledger, erase_subject, proof and drill | M | E4-T9, E1-T3, E7-T5 |  |
-| E4-T11 | Three synthetic firms overlay: tier, jurisdiction, honeytokens | S | E1-T3 |  |
+| E4-T10 | Erasure ledger, erase_subject, proof and drill | M | E4-T9, E1-T3, E7-T5, E4-T7 |  |
+| E4-T11 | Three synthetic firms overlay: tier, jurisdiction, honeytokens | S | E1-T3, E2-T6 |  |
+| E4-T12 | Replay erasures from S3 after a database restore | S | E4-T10 |  |
+| E4-T13 | Delete old messages and published outbox rows in batches | S | E4-T7 |  |
 
 ### E5 L-EVAL
 | Key | Title | Size | Depends on | Slice 1 |
@@ -134,7 +138,7 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E5-T9 | Calibrate judge: TPR and TNR >= 0.8 on 150 labels | M | E5-T7, E5-T8 |  |
 | E5-T10 | Run the retrieval ladder A0-A3 with paired stats | M | E5-T9, E1-T7, E1-T8 |  |
 | E5-T11 | Add release gate, eval-run workflow and deterministic CI gate | M | E5-T10, E7-T8 |  |
-| E5-T12 | Add online sampling and judge scoring on messages | S | E5-T9, E4-T7 |  |
+| E5-T12 | Add online sampling and judge scoring on messages | S | E5-T9, E4-T7, E2-T6 |  |
 | E5-T13 | Make prompts Git-canonical with best-effort Langfuse mirror | S | E2-T8 |  |
 
 ### E6 L-SAFE
@@ -166,6 +170,13 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E7-T13 | reindex-drill and erasure-drill workflows | M | E7-T8, E1-T10, E4-T10 |  |
 | E7-T14 | Release and rollback: tagged release, task-definition rollback | S | E7-T8 |  |
 | E7-T15 | Kong edge routes and plugins in the DB-less kong.yml | M | E7-T2, E2-T10 |  |
+| E7-T16 | Create the prod AWS account stack and block destroy tools | M | E7-T4, E7-T9 |  |
+| E7-T17 | Terraform prod data: RDS Multi-AZ with backups and ElastiCache Valkey | M | E7-T5, E7-T16 |  |
+| E7-T18 | Terraform prod app: tasks in 2 zones, autoscaling, scheduled floor | M | E7-T6, E7-T17 |  |
+| E7-T19 | Prod edge: own domain, HTTPS to the origin and a WAF rate rule | S | E7-T7, E7-T18 |  |
+| E7-T20 | Add the deploy-prod workflow with approval and alarm rollback | M | E7-T14, E7-T18, E8-T4, E8-T9 |  |
+| E7-T21 | Add the restore drill: point-in-time restore and erasure replay | M | E7-T17, E7-T18, E4-T12 |  |
+| E7-T22 | Load test prod with a stub OpenAI, a task kill and a Valkey failover | M | E7-T19, E7-T20, E2-T5, E2-T6, E2-T14 |  |
 
 ### E8 L-OBS
 | Key | Title | Size | Depends on | Slice 1 |
@@ -178,8 +189,9 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E8-T6 | Spend ledger export and preflight check at env-down | S | E2-T6, E7-T9 |  |
 | E8-T7 | readyz v3 checks: RLS, pgvector, keys, verifier, JWKS | S | E1-T3, E1-T4, E1-T5 |  |
 | E8-T8 | Structured JSON logging with redaction processor | M | - |  |
+| E8-T9 | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling | M | E8-T4, E8-T5, E7-T18 |  |
 
-**First slice:** the whole of E2, first and complete, runnable in docker compose. Build order: E2-T9, T10, T1, T2, T3, T11, T12, T13, T4, T5, T6, T14, T8. E2-T13 has no dependency and can start at any time. Then epics run strictly one at a time: E3, E4, E5, E6, E7, E8, without their Production tickets. The Production phase comes after the phase 1 to 4 gates. It is the only place where E7 and E8 mix (E7-T20 needs E8-T4; E8-T9 needs E7-T18). No demo ticket depends on a Production ticket, so prod work cannot block the demo.
+**First slice:** the whole of E2, first and complete, runnable in docker compose. Build order: E2-T9, T10, T1, T2, T3, T11, T12, T13, T4, T5, T6, T14, T8. E2-T13 has no dependency and can start at any time. Then epics run strictly one at a time: E3, E4, E5, E6, E7, E8, without their Production tickets. The Production phase comes after the phase 1 to 4 gates. It is the only place where E7 and E8 mix (E8-T9 needs E7-T18; E7-T20 needs E8-T4 and E8-T9, so E8-T9 is built before E7-T20). No demo ticket depends on a Production ticket, so prod work cannot block the demo.
 
 ## 4. Dependencies
 
@@ -206,9 +218,9 @@ The graph shows ticket dependencies. Work order is still one epic at a time.
 | Plan | Total | Remaining (done = 0) | Chain |
 |---|---|---|---|
 | v2 (315 tickets) | 27.0 days, 31 tickets | 23.0 days | E0-T3 .. E0-T14 -> v2-E1 -> v2-E3 -> v2-E4 -> v2-E13-T7 -> v2-E8-T4 .. v2-E8-T16 (`plan-git-check.md` Part C) |
-| v3.1 | 19.0 days, 21 tickets on the chain | 12.0 days (14 open tickets) | E2-T9 -> E2-T10 -> E2-T1 -> E2-T2 -> E2-T3 -> E5-T1 -> E5-T2 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E5-T11 (full total chain: E0-T3 -> E0-T4 -> E0-T5 -> E0-T11 -> E0-T12 -> E0-T13 -> E0-T14 -> E0-T16 -> E1-T2 -> E1-T3 -> E1-T4 -> E1-T6 -> E5-T1 -> E5-T2 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E5-T11) |
+| v3.2 | 19.0 days, 21 tickets on the chain | 12.5 days (13 open tickets) | E2-T9 -> E2-T10 -> E7-T15 -> E7-T6 -> E7-T7 -> E7-T8 -> E7-T9 -> E7-T16 -> E7-T17 -> E7-T18 -> E8-T9 -> E7-T20 -> E7-T22 (full total chain: E0-T3 -> E0-T4 -> E0-T5 -> E0-T11 -> E0-T12 -> E0-T13 -> E0-T14 -> E0-T16 -> E1-T2 -> E1-T3 -> E1-T4 -> E1-T6 -> E5-T1 -> E5-T2 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E5-T11) |
 
-Recomputed by script from the ticket frontmatter on 2026-12-25, with the same weights as v2. The human labelling chain (E5-T5..T7, ~10-11 h) is the longest serial item; if labelling is late, the ladder's retrieval metrics (no judge) still run (13.9). The skeleton gate (E7-T11) is not on it.
+Recomputed by script from the ticket frontmatter on 2026-12-27, with the same weights as v2. The human labelling chain (E5-T5..T7, ~10-11 h) is the longest serial item; if labelling is late, the ladder's retrieval metrics (no judge) still run (13.9). The skeleton gate (E7-T11) is not on it.
 
 ## 6. Decisions taken by the planner (2026-12-14, no asks)
 
