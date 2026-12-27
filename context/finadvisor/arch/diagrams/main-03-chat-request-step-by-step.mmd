@@ -1,15 +1,14 @@
 sequenceDiagram
     autonumber
     participant U as User (SPA)
-    participant K as Kong
     participant A as api
+    participant K as Internal ALB + Kong
     participant R as Redis
     participant P as Postgres
     participant O as OpenAI
     participant L as Langfuse
-    U->>K: POST /v1/chat with login token (through CloudFront and ALB)
-    K->>K: remove identity headers, rate limit, size limit
-    K->>A: forward on localhost
+    U->>A: POST /v1/chat with login token (through CloudFront, firewall and public ALB)
+    A->>A: remove identity headers, rate limit, request id
     A->>A: verify token, find tenant and role
     A->>R: count the request (limits per user and tenant)
     A->>P: save the turn (a repeated request gets the stored result)

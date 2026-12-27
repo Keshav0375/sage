@@ -27,7 +27,7 @@ Two open latency and capacity risks ([10](10-open-questions.md)):
 | Prod answers (ASSUMPTION) | 99.5% full answers; 99.9% "answer or passages" | decision-v3.2 |
 | Prod recovery (ASSUMPTION) | RPO 5 min; RTO 2 min for a lost zone, 2 h for a restore; one region, a lost region is not covered. Cases: [7.0](07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery) | D42, D48 |
 | Entitlement revocation | TBD (not in decision-v3); v2 bound was 60 s via a principal cache TTL | D13, D27 |
-| Kong (internal `/llm/*` service) | Kong is on the 99.5% full-answer path, not on the 99.9% "answer or passages" path. All Kong tasks down: every question gets passages only. Prod keeps at least 2 tasks and alarms on healthy < 2 ([ADR-071](../decision-logs.md#adr-071-kong-as-its-own-service-behind-an-internal-alb), [7.0](07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery)) |
+| Kong (internal `/llm/*` service) | Kong is on the 99.5% full-answer path, not on the 99.9% "answer or passages" path. All Kong tasks down: every question gets passages only. Prod keeps at least 2 tasks and alarms on healthy < 2 ([ADR-071](../decision-logs.md#adr-071-kong-as-its-own-service-behind-an-internal-alb), [7.0](07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery)) | [decision-v3.3](../../library/research/r6/decision-v3.3.md) section 3 |
 | LLM outage (both profiles) | Degrade tier `gpt-6-luna`, then retrieval-only passages ($0); breaker per process opens after 5 fails in 30 s for 30 s, a 429 does not open it. One vendor serves answer, degrade, rerank and embeddings: with OpenAI down the system searches by FTS (OR words) and returns passages only | D2, D31, D43, D44, 12.2 |
 
 ### 2.3 Scale envelope
@@ -38,7 +38,7 @@ Two open latency and capacity risks ([10](10-open-questions.md)):
 | Users | <= 20 | TBD (not in decision-v3) |
 | QPS | <= 2 sustained, 10 burst; 100 LLM slots per process (memory guard only), 2 s queue | frame, D9, D43 |
 | Corpus | S1-S4 ~2,000-2,600 chunks | 100k chunks on one HNSW index; partitions deferred, re-size RDS (1 GB RAM) before 100k (05) |
-| Rate limits | OpenAI account rate tier UNCONFIRMED (S-L1); gateway sheds load from `x-ratelimit-*` headers (UNCONFIRMED through Kong, S-K1); request limits: WAF per IP, an api fuse of 600/min per task on chat ([08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)), api 6/min per user and default 120/min per tenant; Kong on `/llm/*` is a high loop guard | D33, D43, D47 |
+| Rate limits | OpenAI account rate tier UNCONFIRMED (S-L1); gateway sheds load from `x-ratelimit-*` headers (UNCONFIRMED through Kong, S-K1); request limits: WAF per IP, an api fuse per task ([08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)), api 6/min per user and default 120/min per tenant; Kong on `/llm/*` is a high loop guard | D33, D43, D47 |
 
 **Prod load steps** (ASSUMPTION; questions per second at peak; monthly = QPS x 0.25 average-to-peak x 22 days x 10 h x 3,600 s; an open turn lasts 12.3 s):
 
@@ -62,7 +62,7 @@ Citation accuracy >= 0.95, faithfulness >= 0.90, cross-tenant/tier/jurisdiction 
 |---|---|---|
 | AWS demo, per 160 h up | ~$30.1 (ESTIMATE 30.08; accepted as about $30) | table below; [ADR-075](../decision-logs.md#adr-075-demo-runs-the-real-kong-path) |
 | AWS after destroy | < $1 | bootstrap S3 + ECR + Budgets |
-| LLM + embed | tenant budgets add up to $25/month; demo month of 500 requests ~$3.4 (upper: 350 x 0.0094 + 150 x 0.001); other demo totals: [12.9](12-ai-system.md#129-cost-and-latency-per-request-estimate-d31-d36) | D24, D31, D45 (ESTIMATE) |
+| LLM + embed | tenant budgets add up to $25/month; demo month of 500 requests ~$3.4 (upper: 350 x 0.0094 + 150 x 0.001); other demo totals: [12.9](12-1-token-limits-and-cost.md#129-cost-and-latency-per-request-estimate-d31-d36) | D24, D31, D45 (ESTIMATE) |
 | Per answered request | target <= $0.03 mean (~0.0094 ESTIMATE). Gate refusal ~0.001 (rerank call); `INSUFFICIENT_CONTEXT` refusal ~0.0054; policy refusal in `guard_in` $0; answer-cache hit: query embed only | D9, D36, D43 |
 | Budgets | 2 AWS Budgets: USD 30 (80%, 100%) and USD 28 actual (preflight line) | D24, [9.4](09-observability.md#94-alarms-and-slos) |
 

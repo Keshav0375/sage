@@ -1,16 +1,16 @@
 sequenceDiagram
     autonumber
     participant B as Browser SPA
-    participant K as CloudFront, ALB, Kong
+    participant E as CloudFront + WAF, public ALB
     participant A as api
     participant D as RDS Postgres
     participant V as Valkey (Redis)
-    participant G as Kong llm routes (same container)
+    participant G as Internal ALB + Kong (/llm)
     participant O as OpenAI
     participant L as Langfuse
-    B->>K: POST /v1/chat, Bearer Cognito token, Idempotency-Key, optional as-of chip
-    K->>K: strip identity and X-FA-* headers, rate limit per task, size limit, correlation-id, no buffering
-    K->>A: proxy on localhost
+    B->>E: POST /v1/chat, Bearer Cognito token, Idempotency-Key, optional as-of chip
+    E->>A: forward (WAF size limit, allowed paths only)
+    A->>A: strip identity and X-FA-* headers, rate limit per task, X-Request-Id
     A->>A: verify JWT (cached JWKS), tenant and sub from claims, role from users, home_cell mismatch returns 421
     A->>V: INCR user and tenant minute counters (Valkey down: allow and alarm)
     A->>D: short tx: insert turn_events seq 0 (ON CONFLICT DO NOTHING), user message

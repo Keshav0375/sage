@@ -16,7 +16,7 @@ Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049, 
 | LLM07 | System prompt leakage | no secrets or tenant data in prompts; volatile text last; assume the prompt is public | red team set |
 | LLM08 | Vector and embedding weaknesses | RLS on chunks for both retrieval legs; every retrieval SQL carries `valid_range @> as_of` (CI check); PII scrub before embed; one active embedding generation per read | leak matrix; CI SQL check |
 | LLM09 | Misinformation | retrieve-first; confidence gate refusal (costs the rerank call, about $0.001, ESTIMATE) and `sufficient=false` refusal (D7, D37); every claim cited; standing disclaimer (informational, no personalised advice; r5-Q3) | faithfulness >= 0.90, citation accuracy >= 0.95 gates |
-| LLM10 | Unbounded consumption | three request limits (8.6); 16 KB body limit on `/v1/*` (8.3); request-count rate limit and 1 MB body limit (ASSUMPTION) on `/llm/*`; `max_completion_tokens=1200`; per-stage timeouts; a monthly budget per tenant, reserved before the first paid call ([ADR-062](../decision-logs.md#adr-062-budget-per-tenant-with-reservations)); OpenAI project hard limit as the last stop (not instant); 2 AWS Budgets; Athena workgroup scan cap 1 GB | load test on replay mode; budget drill |
+| LLM10 | Unbounded consumption | three request limits (8.6); body limit on `/v1/*` (8.3 row 4); request-count rate limit and 1 MB body limit (ASSUMPTION) on `/llm/*`; `max_completion_tokens=1200`; per-stage timeouts; a monthly budget per tenant, reserved before the first paid call ([ADR-062](../decision-logs.md#adr-062-budget-per-tenant-with-reservations)); OpenAI project hard limit as the last stop (not instant); 2 AWS Budgets; Athena workgroup scan cap 1 GB | load test on replay mode; budget drill |
 
 ### 8.2 Authentication and identity (D21, ADR-042)
 
@@ -25,7 +25,7 @@ Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049, 
 3. Middleware reads `custom:tenant_id`, maps `sub` to `users.idp_sub`, loads tier, jurisdictions and role from `users` (short cache; the TTL bounds revocation; `custom:role` never authorizes), compares `tenants.home_cell` with `use1-a` (421 on mismatch, D27), then sets transaction-local settings ([05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security)). Tokens carry identity only; entitlements come from the DB.
 4. Unknown tenant or user is `UNAUTHENTICATED`; no tenant-discovery endpoint exists in v3 (single pool, claim-based).
 5. No multi-login and no identity merge in v3 (D27). The claim name and "same email in two tenants" are checked in spike S-C2; the answer does not change v3 (one firm per user).
-6. The api edge middleware strips client-supplied identity headers (`X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User`); identity comes from the token only (8.3).
+6. Client-supplied identity headers are stripped at the edge; identity comes from the token only ([8.3](#83-network-and-iam-d18-d19-d20-d22)).
 
 ### 8.3 Network and IAM (D18, D19, D20, D22)
 
@@ -45,7 +45,7 @@ Request path ([ADR-070](../decision-logs.md#adr-070-the-api-is-the-edge-and-kong
 | S3 | gateway endpoint; Block Public Access on; bucket policies deny non-TLS; bootstrap bucket versioned |
 | LLM egress | api, worker (online judge) or job -> internal ALB -> Kong -> OpenAI over 443; ingest and eval-probe jobs -> their Kong sidecar; no code calls a provider directly (D29, ADR-054) |
 | `/llm/*` routes (`answer`, `degrade`, `aux`, `offline`, `embeddings`) | not reachable from the internet: the public ALB has no Kong target and the Kong ALB is internal; `key-auth` with `hide_credentials: true`, so the consumer key is not sent to OpenAI ([6.5](06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054)) |
-| CI to AWS | GitHub OIDC, three roles: plan-ro, env-admin, eval-rw; trust policy pins repo and branch/environment; no long-lived keys |
+| CI to AWS | GitHub OIDC. Demo account: `plan-ro`, `env-admin`, `eval-rw`. Prod account: `plan-ro`, `prod-deploy`. The drift plan uses `plan-ro`, one per account; trust policy pins repo and branch/environment; no long-lived keys |
 
 Security groups:
 
@@ -58,6 +58,8 @@ Security groups:
 | kong | 8000, 8100 from the internal ALB | 443 |
 | RDS, Valkey | from api, worker, jobs | none |
 
+Demo: the one shared task uses the `api` security group. It covers `api`, `worker` and `valkey`, because Valkey is on localhost.
+
 Edge jobs and their owners ([ADR-070](../decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only)):
 
 | # | Job | Owner | Second layer or note |
@@ -66,7 +68,7 @@ Edge jobs and their owners ([ADR-070](../decision-logs.md#adr-070-the-api-is-the
 | 2 | Strip `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User` | api middleware | identity comes from the token only |
 | 3 | Strip inbound `X-FA-*` | api middleware; the api builds `/llm` headers from scratch | test: a forged `X-FA-Tenant-Hash` does not reach the tracer |
 | 4 | 16 KB body limit on `/v1/*` | WAF size rule with oversize handling `Match` (`Continue` never blocks) | Starlette `max_body_size` >= 1.6.0; FastAPI support UNCONFIRMED |
-| 5 | Fuse: chat 600, resume 600, rest 1,200 per minute per task | api in-process counter; each process limits to the per-task value / `API_WORKERS` | WAF 2,000 per 5 min per IP, not precise |
+| 5 | Fuse: `chat` 600, `chat-resume` 600, all other `/v1/` routes together 1,200 per minute per task (ESTIMATE; E8-T10 checks them) | api in-process counter; each process limits to the per-task value / `API_WORKERS` | WAF 2,000 per 5 min per IP, not precise |
 | 6 | `X-Request-Id` | api middleware | requests that the edge blocks get none |
 | 7 | SSE without buffering | api sends `: ping` every 15 s | CloudFront 30 s between packets, public ALB idle 300 s. AWS names no SSE support: test end to end |
 | 8 | Access log whitelist | api structured log | CloudFront logging v2 field selection; ALB access log off (it logs the full URL) |
@@ -81,8 +83,8 @@ IAM roles (least privilege). Each service (`api`, `kong`, `worker`) has its own 
 |---|---|
 | task execution role (one per service) | ECR pull, CloudWatch Logs write to `/fa/<env_id>/*`, read of the SSM parameters named in that task definition's `secrets` |
 | `kong` task role | no AWS API grants |
-| `api` task role | S3 read on `silver/`; `xray:PutTraceSegments`, `cloudwatch:PutMetricData` (EMF is via logs, so likely none); no S3 write |
-| `worker` / ingest run-task role | S3 read/write on `bronze/`, `silver/`, `quarantine/`, `events/`; write of erasure tombstones under `erasure/tombstones/` ([07](07-scaling-failure-modes-and-recovery.md#backup-restore-and-tombstone-replay)); Athena and Glue on the env workgroup; read/write on the persist caches |
+| `api` task role | S3 read on `silver/`; `xray:PutTraceSegments` (X-Ray write), `cloudwatch:PutMetricData` (EMF is via logs, so likely none); no S3 write |
+| `worker` / ingest run-task role | `xray:PutTraceSegments` (X-Ray write, `worker` task role); S3 read/write on `bronze/`, `silver/`, `quarantine/`, `events/`; write of erasure tombstones under `erasure/tombstones/` ([07](07-scaling-failure-modes-and-recovery.md#backup-restore-and-tombstone-replay)); Athena and Glue on the env workgroup; read/write on the persist caches |
 | erasure run-task role | the worker grants plus S3 `DeleteObjectVersion` on the env buckets |
 | `eval-rw` (OIDC) | write `evals/` in the bootstrap bucket; invoke nothing else |
 | `env-admin` (OIDC) | create and destroy resources tagged `env=<id>`; scoped by a tag condition where the service supports it (ASSUMPTION: not all services do; the sweep is the backstop) |
@@ -127,7 +129,7 @@ KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureStrin
 
 | Level | Limit | Purpose |
 |---|---|---|
-| WAF | 2,000 per 5 min per IP | stops one abusive source |
+| WAF | value in 8.3 row 5 | stops one abusive source |
 | api, in-process fuse | per task and route group, values in 8.3 row 5 (ESTIMATE; E8-T10 checks them) | a fuse |
 | api, after the token check | `RATE_LIMIT_USER_PER_MIN=6`; `RATE_LIMIT_TENANT_PER_MIN=120` (default); counted in Valkey (`fa:rl:`) | the real user and tenant limit; 429 with `Retry-After` |
 

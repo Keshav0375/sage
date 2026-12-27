@@ -32,25 +32,24 @@ B='#1d4ed8';R='#b91c1c'
 text(40,42,'FinAdvisor: from the question to the response',26,700,a='start')
 text(40,66,'Thick blue: the main path. Thin: data and model calls. Dotted: side paths. Follow the numbers 1 to 8.',14.5,400,'#475569','start')
 # edge
-band(270,86,1000,170,'Edge','checks before our code')
+band(270,86,560,170,'Edge','checks before our code')
 box(40,120,190,100,'user','User',['advisor in the browser','(React SPA)'])
-box(330,120,200,100,'user','CloudFront + WAF',['HTTPS, web firewall'])
-box(620,120,180,100,'user','ALB',['load balancer'])
-box(890,120,330,100,'kong','API gateway (Kong)',['user routes /v1: rate limit,','size limit, clean headers'])
-for a,b in((230,330),(530,620),(800,890)):
+box(330,120,200,100,'user','CloudFront + WAF',['HTTPS, firewall,','size limit'])
+box(620,120,190,100,'user','Public ALB',['load balancer,','allowed paths only'])
+for a,b in((230,330),(530,620)):
     line([(a,150),(b-3,150)],B,4); line([(b,192),(a+3,192)],B,4)
 lab(280,141,'question',B,700); 
 # api
 band(20,310,1760,260,'api (FastAPI)','one fixed sequence for each question, no agent loop',140)
 X=[40+218*i for i in range(8)]; w=192; y=375;h=125
-S=[('Check the user',['login token,','tenant, role,','request limit']),('Check the question',['hide personal data,','find prompt injection,','find the as-of date']),('Cache and embed',['reserve tenant budget,','same question before?','question into a vector']),('Hybrid search',['vector + full text,','only permitted documents,','best 30 passages']),('Rerank',['score the first 15,','keep the best 6']),('Evidence gate',['are the passages','strong enough','to answer?']),('Write the answer',['llm_gateway: retry,','fallback to luna;','each claim has a quote']),('Verify each sentence',['source, quote, numbers,','personal data;','drop what fails'])]
-line([(1055,220),(1055,284),(136,284),(136,357)],B,4)
+S=[('Check the user',['clean headers, token,','tenant, role,','request limit']),('Check the question',['hide personal data,','find prompt injection,','find the as-of date']),('Cache and embed',['reserve tenant budget,','same question before?','question into a vector']),('Hybrid search',['vector + full text,','only permitted documents,','best 30 passages']),('Rerank',['score the first 15,','keep the best 6']),('Evidence gate',['are the passages','strong enough','to answer?']),('Write the answer',['llm_gateway: retry,','fallback to luna;','each claim has a quote']),('Verify each sentence',['source, quote, numbers,','personal data;','drop what fails'])]
+line([(715,220),(715,284),(136,284),(136,357)],B,4)
 for i,(t,l) in enumerate(S): box(X[i],y,w,h,'code',t,l,i+1)
 for i in range(7): line([(X[i]+w,437),(X[i+1]-3,437)],B,4)
 lab(X[6]-14,424,'yes',B,700)
 c=[x+w/2 for x in X]
-line([(c[7],357),(c[7],192),(1223,192)],B,4)
-line([(c[5],357),(c[5]-0,284),(1190,284),(1190,223)],R,2.5)
+line([(c[7],357),(c[7],192),(813,192)],B,4)
+line([(c[5],357),(c[5],196)],R,2.5)
 lab(c[5]+8,304,'no: clear refusal',R,700,'start','#ffffff')
 lab(1450,180,'response: cited answer, sentence by sentence (SSE)',B,700,bg='#ffffff')
 lab(280,212,'response',B,700)
@@ -63,10 +62,12 @@ box(262,680,200,170,'data','Redis',['answer cache','limits: user, tenant','resum
 line([(200,503),(200,540),(310,540),(310,677)],both=True); lab(310,622,'user limit',bg='#ffffff')
 line([(c[2]-50,503),(c[2]-50,540),(410,540),(410,677)],both=True); lab(410,622,'cache',bg='#ffffff')
 line([(c[3],503),(c[3],677)],both=True); lab(c[3],622,'search',bg='#ffffff')
-box(930,680,630,95,'kong','AI gateway (Kong): model routes /llm',['plugins: key-auth, ip-restriction, rate-limiting, ai-proxy, langfuse-tracer','the only place with the OpenAI key'])
-line([(c[2]+45,500),(c[2]+45,540),(960,540),(960,677)]); lab(960,622,'embed',bg='#ffffff')
-line([(c[4]+45,500),(c[4]+45,677)]); lab(c[4]+45,622,'rerank',bg='#ffffff')
-line([(c[6],503),(c[6],677)],B,4,both=True); lab(c[6],622,'answer (stream)',B,700,bg='#ffffff')
+box(930,680,630,95,'kong','Kong: AI gateway, model routes /llm only',['private service, plugins: key-auth, rate-limiting, ai-proxy, langfuse-tracer','the only place with the OpenAI key'])
+box(930,590,630,50,'user','Internal ALB: private, model calls from api only')
+for x in(c[2]+45+343,c[4]+45,c[6]): line([(x,640),(x,677)],B,4 if x==c[6] else 2)
+line([(c[2]+45,500),(c[2]+45,540),(960,540),(960,587)]); lab(960,565,'embed',bg='#ffffff')
+line([(c[4]+45,500),(c[4]+45,587)]); lab(c[4]+45,565,'rerank',bg='#ffffff')
+line([(c[6],503),(c[6],587)],B,4,both=True); lab(c[6],565,'answer (stream)',B,700,bg='#ffffff')
 o.append('<rect x="930" y="850" width="630" height="120" rx="12" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.5"/>'); text(1245,872,'OpenAI',16,700)
 box(945,886,205,68,'ai','embed',['text-embedding-3-small']); box(1160,886,180,68,'ai','rerank',['gpt-6-luna']); box(1350,886,195,68,'ai','answer',['gpt-6.1-terra'])
 line([(1047,775),(1047,847)]); line([(1250,775),(1250,847)]); line([(1447,775),(1447,847)],B,4,both=True)
@@ -91,4 +92,4 @@ line([(1055,yy),(1055,957)]);
 box(1210,yy,330,hh,'ops','Bad document?',['The scan moves it to quarantine.','It never gets into the index.'])
 def mk(i,c): return f'<marker id="{i}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>'
 def mkb(i,c): return mk(i,c).replace('="11"','="17"').replace('refX="8"','refX="7"')
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'big-picture.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="FinAdvisor big picture: user, edge, api steps 1 to 8, Postgres, Kong, OpenAI, Langfuse and the document pipeline"><defs>{mk("g","#334155")}{mkb("b",B)}{mk("r",R)}</defs><rect width="{W}" height="{H}" fill="#ffffff"/>\n'+'\n'.join(o)+'\n</svg>\n')
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'big-picture.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="FinAdvisor big picture: user, edge, api steps 1 to 8, Postgres, internal load balancer, Kong, OpenAI, Langfuse and the document pipeline"><defs>{mk("g","#334155")}{mkb("b",B)}{mk("r",R)}</defs><rect width="{W}" height="{H}" fill="#ffffff"/>\n'+'\n'.join(o)+'\n</svg>\n')

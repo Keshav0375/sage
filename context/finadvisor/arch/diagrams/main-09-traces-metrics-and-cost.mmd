@@ -1,12 +1,12 @@
 flowchart LR
     API["<b>api</b>"]
     WORKER["<b>worker</b>"]
-    KONG["<b>Kong</b><br/>langfuse-tracer"]
+    KONG["<b>kong</b><br/>langfuse-tracer"]
     subgraph SEE["Where you look"]
         direction TB
-        LF["<b>Langfuse</b><br/>one trace per question<br/>(a 10% or 2% sample in production),<br/>one entry per model call, scores"]
-        XR["<b>X-Ray</b><br/>time of each step"]
-        CW["<b>CloudWatch</b><br/>logs and metrics;<br/>alarms: 4 in demo, 12 in production"]
+        LF["<b>Langfuse</b><br/>one trace per question<br/>(a 10% or 2% sample in production),<br/>no prompt or answer text,<br/>one entry per model call, scores"]
+        XR["<b>X-Ray</b><br/>time of each step<br/>(direct, or an ADOT sidecar)"]
+        CW["<b>CloudWatch</b><br/>logs and metrics;<br/>alarms: 4 in demo, 14 in production"]
     end
     LED[("<b>llm_ledger</b> in Postgres<br/>cost of each model call,<br/>the correct value for spend")]
     STOP[("<b>tenant_budget</b> in Postgres<br/>one budget for each tenant;<br/>none left: cached answer<br/>or passages only")]
@@ -16,12 +16,12 @@ flowchart LR
     KONG -->|"model, tokens, cost, time"| LF
     API --> XR
     WORKER --> XR
-    API --> CW
+    API -->|"logs, access log, metrics"| CW
     WORKER --> CW
     WORKER -->|judge scores| LF
     WORKER -->|judge calls| LED
     WORKER -->|reserve for the judge| STOP
-    KONG -->|access log| CW
+    KONG -->|"its own logs, /llm only"| CW
     API ==>|"after each model call"| LED
     API ==>|"reserve before each question"| STOP
     LED ==>|"real cost after each question"| STOP

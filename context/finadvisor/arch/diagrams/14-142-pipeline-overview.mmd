@@ -1,8 +1,10 @@
 flowchart LR
   PR["PR CI (hosted runner)"] --> M["merge to main"]
-  M --> UP["env-up (dispatch)"]
+  M --> UP["env-up (dispatch):<br/>build images once"]
   UP --> EV["evals job"] --> RP["report"]
   RP --> DN["env-down"] --> SW["sweep"]
-  EV -- "gate passed" --> AP{"approval"} --> PD["deploy-prod (separate account)"]
+  EV -- "gate passed" --> AP{"approval"} --> PD["deploy-prod (separate account):<br/>copy same digest, sign, verify"]
+  PD --> O["migration, kong,<br/>api, worker, SPA"]
+  O -. "breaker or alarm" .-> RB["automatic rollback<br/>(ECS services)"]
   TTL["TTL reaper (cron + Lambda)"] --> DN
   UP -. "failure" .-> DN

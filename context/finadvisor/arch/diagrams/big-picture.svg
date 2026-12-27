@@ -1,36 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1250" width="1800" height="1250" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="FinAdvisor big picture: user, edge, api steps 1 to 8, Postgres, Kong, OpenAI, Langfuse and the document pipeline"><defs><marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="b" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker></defs><rect width="1800" height="1250" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1250" width="1800" height="1250" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="FinAdvisor big picture: user, edge, api steps 1 to 8, Postgres, internal load balancer, Kong, OpenAI, Langfuse and the document pipeline"><defs><marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="b" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker></defs><rect width="1800" height="1250" fill="#ffffff"/>
 <text x="40" y="42" font-size="26" font-weight="700" fill="#0f172a" text-anchor="start">FinAdvisor: from the question to the response</text>
 <text x="40" y="66" font-size="14.5" font-weight="400" fill="#475569" text-anchor="start">Thick blue: the main path. Thin: data and model calls. Dotted: side paths. Follow the numbers 1 to 8.</text>
-<rect x="270" y="86" width="1000" height="170" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="270" y="86" width="560" height="170" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
 <text x="286" y="111" font-size="16" font-weight="700" fill="#334155">Edge <tspan font-weight="400" fill="#475569">checks before our code</tspan></text>
 <rect x="40" y="120" width="190" height="100" rx="9" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
 <text x="135.0" y="157.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">User</text>
 <text x="135.0" y="177.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">advisor in the browser</text>
 <text x="135.0" y="195.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">(React SPA)</text>
 <rect x="330" y="120" width="200" height="100" rx="9" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
-<text x="430.0" y="166.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">CloudFront + WAF</text>
-<text x="430.0" y="186.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">HTTPS, web firewall</text>
-<rect x="620" y="120" width="180" height="100" rx="9" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
-<text x="710.0" y="166.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">ALB</text>
-<text x="710.0" y="186.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">load balancer</text>
-<rect x="890" y="120" width="330" height="100" rx="9" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
-<text x="1055.0" y="157.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">API gateway (Kong)</text>
-<text x="1055.0" y="177.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">user routes /v1: rate limit,</text>
-<text x="1055.0" y="195.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">size limit, clean headers</text>
+<text x="430.0" y="157.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">CloudFront + WAF</text>
+<text x="430.0" y="177.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">HTTPS, firewall,</text>
+<text x="430.0" y="195.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">size limit</text>
+<rect x="620" y="120" width="190" height="100" rx="9" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+<text x="715.0" y="157.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Public ALB</text>
+<text x="715.0" y="177.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">load balancer,</text>
+<text x="715.0" y="195.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">allowed paths only</text>
 <path d="M230,150 L327,150" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
 <path d="M330,192 L233,192" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
 <path d="M530,150 L617,150" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
 <path d="M620,192 L533,192" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
-<path d="M800,150 L887,150" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
-<path d="M890,192 L803,192" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
 <rect x="246.8" y="127" width="66.4" height="19" fill="#ffffff"/>
 <text x="280" y="141" font-size="13.5" font-weight="700" fill="#1d4ed8" text-anchor="middle">question</text>
 <rect x="20" y="310" width="1760" height="260" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
 <text x="160" y="335" font-size="16" font-weight="700" fill="#334155">api (FastAPI) <tspan font-weight="400" fill="#475569">one fixed sequence for each question, no agent loop</tspan></text>
-<path d="M1055,220 L1055,284 L136,284 L136,357" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M715,220 L715,284 L136,284 L136,357" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
 <rect x="40" y="375" width="192" height="125" rx="9" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
 <text x="136.0" y="416.0" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Check the user</text>
-<text x="136.0" y="436.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">login token,</text>
+<text x="136.0" y="436.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">clean headers, token,</text>
 <text x="136.0" y="454.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">tenant, role,</text>
 <text x="136.0" y="472.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">request limit</text>
 <circle cx="136.0" cy="375" r="15" fill="#15803d"/>
@@ -92,8 +88,8 @@
 <path d="M1540,437 L1563,437" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
 <rect x="1319.05" y="410" width="29.9" height="19" fill="#ffffff"/>
 <text x="1334" y="424" font-size="13.5" font-weight="700" fill="#1d4ed8" text-anchor="middle">yes</text>
-<path d="M1662.0,357 L1662.0,192 L1223,192" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
-<path d="M1226.0,357 L1226.0,284 L1190,284 L1190,223" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#r)"/>
+<path d="M1662.0,357 L1662.0,192 L813,192" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M1226.0,357 L1226.0,196" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#r)"/>
 <rect x="1230.0" y="290" width="132.1" height="19" fill="#ffffff"/>
 <text x="1234.0" y="304" font-size="13.5" font-weight="700" fill="#b91c1c" text-anchor="start">no: clear refusal</text>
 <rect x="1263.5" y="166" width="373.0" height="19" fill="#ffffff"/>
@@ -133,18 +129,23 @@
 <rect x="764.1" y="608" width="51.8" height="19" fill="#ffffff"/>
 <text x="790.0" y="622" font-size="13.5" font-weight="600" fill="#0f172a" text-anchor="middle">search</text>
 <rect x="930" y="680" width="630" height="95" rx="9" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
-<text x="1245.0" y="715.0" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">AI gateway (Kong): model routes /llm</text>
-<text x="1245.0" y="735.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">plugins: key-auth, ip-restriction, rate-limiting, ai-proxy, langfuse-tracer</text>
+<text x="1245.0" y="715.0" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Kong: AI gateway, model routes /llm only</text>
+<text x="1245.0" y="735.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">private service, plugins: key-auth, rate-limiting, ai-proxy, langfuse-tracer</text>
 <text x="1245.0" y="753.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">the only place with the OpenAI key</text>
-<path d="M617.0,500 L617.0,540 L960,540 L960,677" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)"/>
-<rect x="937.75" y="608" width="44.5" height="19" fill="#ffffff"/>
-<text x="960" y="622" font-size="13.5" font-weight="600" fill="#0f172a" text-anchor="middle">embed</text>
-<path d="M1053.0,500 L1053.0,677" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)"/>
-<rect x="1027.1" y="608" width="51.8" height="19" fill="#ffffff"/>
-<text x="1053.0" y="622" font-size="13.5" font-weight="600" fill="#0f172a" text-anchor="middle">rerank</text>
-<path d="M1444.0,503 L1444.0,677" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)" marker-start="url(#b)"/>
-<rect x="1385.25" y="608" width="117.5" height="19" fill="#ffffff"/>
-<text x="1444.0" y="622" font-size="13.5" font-weight="700" fill="#1d4ed8" text-anchor="middle">answer (stream)</text>
+<rect x="930" y="590" width="630" height="50" rx="9" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+<text x="1245.0" y="620.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Internal ALB: private, model calls from api only</text>
+<path d="M960.0,640 L960.0,677" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M1053.0,640 L1053.0,677" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M1444.0,640 L1444.0,677" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M617.0,500 L617.0,540 L960,540 L960,587" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)"/>
+<rect x="937.75" y="551" width="44.5" height="19" fill="#ffffff"/>
+<text x="960" y="565" font-size="13.5" font-weight="600" fill="#0f172a" text-anchor="middle">embed</text>
+<path d="M1053.0,500 L1053.0,587" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)"/>
+<rect x="1027.1" y="551" width="51.8" height="19" fill="#ffffff"/>
+<text x="1053.0" y="565" font-size="13.5" font-weight="600" fill="#0f172a" text-anchor="middle">rerank</text>
+<path d="M1444.0,503 L1444.0,587" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)" marker-start="url(#b)"/>
+<rect x="1385.25" y="551" width="117.5" height="19" fill="#ffffff"/>
+<text x="1444.0" y="565" font-size="13.5" font-weight="700" fill="#1d4ed8" text-anchor="middle">answer (stream)</text>
 <rect x="930" y="850" width="630" height="120" rx="12" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.5"/>
 <text x="1245" y="872" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">OpenAI</text>
 <rect x="945" y="886" width="205" height="68" rx="9" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>

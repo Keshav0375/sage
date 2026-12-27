@@ -20,7 +20,9 @@ One component or concern per file. Binding; agents read by section. v3.3 (AWS, [
 - [10-open-questions.md](10-open-questions.md): spikes and unverified facts (v3 rewrite; spikes also in architecture part 6).
 - [11-tech-stack.md](11-tech-stack.md): AWS stack table with pinned versions.
 - [12-ai-system.md](12-ai-system.md): agent workflow, models, answer contract, RAG, guardrails, cost.
+- [12-1-token-limits-and-cost.md](12-1-token-limits-and-cost.md): cost per request, OpenAI token limits, tiers and shed ladder (12.9, 12.15).
 - [13-evaluation-and-llmops.md](13-evaluation-and-llmops.md): four-arm ladder, judge gate, harness, prompts, LLMOps.
 - [14-delivery-workflows.md](14-delivery-workflows.md): PR CI, environments, dispatch workflows, TTL, destroy and sweep, release.
 - [15-images-and-rollback.md](15-images-and-rollback.md): Docker images, promotion, signing, retention, rollback per object.
 - [16-everything-as-code.md](16-everything-as-code.md): every item as code, digest ownership, manual steps.
+- [history/07-scaling-failure-modes-and-recovery.md](history/07-scaling-failure-modes-and-recovery.md): superseded v2 text of 07.
