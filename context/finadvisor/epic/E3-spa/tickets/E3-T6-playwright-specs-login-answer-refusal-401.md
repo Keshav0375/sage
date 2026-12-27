@@ -10,20 +10,20 @@ arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfro
 issue: {"repo":"Keshav0375/FinAdvisor","number":438,"id":7043517706,"node_id":"I_kwDOSfd6OM8AAAABo9ONCg","url":"https://github.com/Keshav0375/FinAdvisor/issues/438"}
 branch: null
 pr: null
-updated: "2026-12-25"
+updated: "2026-12-27"
 ---
 ## Summary
 Playwright specs drive the built SPA against a stub Cognito and a stub api for login, a streamed cited answer, a refusal, and a 401, and run in CI.
 
 ## Description
-Why: the stack lists "Tests: vitest, Playwright" (4.4, ADR-052). Specs run without AWS or live LLM calls: a small Node stub server (`frontend/e2e/stub/`) serves `/oauth2/authorize` (redirects back with a code), `/oauth2/token`, `GET /v1/me`, and `POST /v1/chat` replaying fixed SSE streams (events as in 6.2, including a `: ping` and `id:` values). A second mode of the same specs can target a built env through `E2E_BASE_URL` (used by the E7-T13 smoke, not required here).
+Why: the stack lists "Tests: vitest, Playwright" (4.4, ADR-052). Specs run without AWS or live LLM calls: a small Node stub server (`frontend/e2e/stub/`) serves `/oauth2/authorize` (redirects back with a code), `/oauth2/token`, `GET /v1/me`, and `POST /v1/chat` replaying fixed SSE streams (events as in 6.2, including a `: ping` and `id:` values). A second mode of the same specs can target a built env through `E2E_BASE_URL` (used by the E7-T15 smoke, not required here).
 
 Build in `frontend/e2e/` with `playwright.config.ts` (Chromium only, webServer = `vite preview` plus the stub):
 1. `login.spec.ts`: click sign in, land back signed in with the display name; assert no token in localStorage, sessionStorage or cookies.
 2. `answer.spec.ts`: ask, see sentences appear one by one (stub emits with delays), markers numbered, click a marker and see the cited text, disclaimer and licence footer visible.
 3. `refusal.spec.ts`: stub returns `refusal NO_FIRM_DOCUMENTATION`: refusal copy shown, no answer text.
 4. `unauth.spec.ts`: stub `/v1/chat` returns 401 `UNAUTHENTICATED`: session cleared and signed-out screen shown.
-5. CI: add a `frontend-e2e` job step to the existing CI workflow that runs `npx playwright install --with-deps chromium` and `npm run e2e`. If E7-T6 has already reshaped the workflow, add the step there. Upload the Playwright report as an artifact on failure.
+5. CI: add a `frontend-e2e` job step to the existing CI workflow that runs `npx playwright install --with-deps chromium` and `npm run e2e`. If E7-T5 has already reshaped the workflow, add the step there. Upload the Playwright report as an artifact on failure.
 
 Out of scope: tests against a live env, visual regression, the injection and PII sets (E5/E6).
 

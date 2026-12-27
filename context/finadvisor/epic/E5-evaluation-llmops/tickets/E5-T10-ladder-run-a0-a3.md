@@ -5,12 +5,12 @@ epic: "E5"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E5-T9", "E1-T7", "E1-T8"]
+depends_on: ["E5-T9", "E1-T7", "E1-T8", "E4-T10"]
 arch_refs: ["deep-dive/13-evaluation-and-llmops.md#134-arm-set-and-ladder", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/13-evaluation-and-llmops.md#1310-done-checks", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "deep-dive/13-evaluation-and-llmops.md#1312-rerank-and-gate-checks-d43-d44", "deep-dive/13-evaluation-and-llmops.md#1313-eval-spend-project-budget-role-and-spend-file-d45-d50", "decision-logs.md#adr-061-no-rerank-score-means-passages-only", "deep-dive/12-ai-system.md#1211-confidence-gate-d7"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":416,"id":7043494651,"node_id":"I_kwDOSfd6OM8AAAABo9My-w","url":"https://github.com/Keshav0375/FinAdvisor/issues/416"}
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 Implement `eval run --suite ladder` over arms A0-A3 and the exploratory arms, producing recall@10 per arm with Holm-corrected paired contrasts.
@@ -22,13 +22,13 @@ Implements 13.4. Arms: A0 dense-only with section-path prefix; A1 = A0 + hybrid 
 - Exploratory arms in the same harness (rerank off / 15 / 30 candidates; contextual vs prefix; structured lookup vs table chunks; `AGENTIC_FOLLOWUP`); each declares its own metric before running; a guard makes it impossible for an exploratory arm result to change a default (the report marks them `exploratory: true` and the defaults-writer ignores them).
 - A 30-item pilot mode (`--pilot 30`) that measures the discordant-pair rate pd and prints the achievable MDE.
 - Report per E5-T2 schema, written to git summary and S3. Runs on retrieval or index change.
-Out of scope: gate verdict (E7-T14), answer/judge metrics (final pipeline only, in the full suite).
+Out of scope: gate verdict (E7-T16), answer/judge metrics (final pipeline only, in the full suite).
 - Spend outside `eval-run`: a live ladder run (for example on a laptop) takes `budget_usd` (required; the `RunCap` of E5-T3, `backend/src/eval/run_cap.py`, against the run's own spend) and writes the spend file with the E5-T3 `LLM_LEDGER_FILE` sink, then uploads it to `ledger/runner/<YYYY-MM>/<run_id>.jsonl`. Each row carries `tenant_id` (the `eval` tenant), a `turn_id`, `month` and `estimated` (E5-T3). It uses the key of the eval OpenAI project. The upload also happens when the run aborts or fails. With `PERSIST_BUCKET` unset it keeps the file and warns (upload by hand).
 
 Gate refit: the committed thresholds are a demo fit and are invalid for the luna reranker (LLM scores 0-100 are coarser and less stable than cross-encoder scores). Fit `GATE_SCORE_MIN` and `GATE_GAP_MIN` again on the golden set with luna scores recorded through `/llm/aux`.
 
 Rerank and gate checks (13.12, D43, D44, ADR-061):
-1. 15 against 30 candidates: run both. "15 is released only if recall@6 and refusal precision each stay within 2 points of 30". The report holds both numbers for both counts. If 15 loses more, the result is: 30 candidates cut to 300 tokens each. E7-T14 reads this from the report. This check is separate from the exploratory arms.
+1. 15 against 30 candidates: run both. "15 is released only if recall@6 and refusal precision each stay within 2 points of 30". The report holds both numbers for both counts. If 15 loses more, the result is: 30 candidates cut to 300 tokens each. E7-T16 reads this from the report. This check is separate from the exploratory arms.
 2. Fit the luna gate on the 15-candidate scores (or on the count that is released).
 3. Fit `SIMILARITY_FLOOR` and set it (`backend/src/config.py`, `.env.example`, `docker-compose.yml`; it is unset until this ticket). It is compared with the cosine similarity of the best vector hit. With no rerank score: below the floor refuse, above it answer marked degraded. With no query vector: passages only.
 4. Repeat the failure check of E2-T3: `gpt-6-luna` rerank timeouts (`RERANK_TIMEOUT_MS=1500`) plus errors <= 0.3% over at least 1,000 calls. If it fails: send a second equal call at 700 ms and use the first valid reply. If that also fails: tell Keshav the full-answer rate we can reach. Do not switch the gate off.

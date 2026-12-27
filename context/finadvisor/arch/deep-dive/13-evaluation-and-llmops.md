@@ -129,9 +129,9 @@ Discordant-pair rate pd (30-item pilot); vendor of the cross-vendor audit ([10](
 
 ### 13.12 Rerank and gate checks (D43, D44)
 
-Run in E5-T10 and E7-T14 on the golden set; nothing is measured yet.
+Run in E5-T10 and E7-T16 on the golden set; nothing is measured yet.
 
-1. **15 against 30 candidates.** E5-T10 compares them. 15 is released only if recall@6 and refusal precision each stay within 2 points of 30; E7-T14 fails the run if 15 loses more. Else: 30 candidates cut to 300 tokens each.
+1. **15 against 30 candidates.** E5-T10 compares them. 15 is released only if recall@6 and refusal precision each stay within 2 points of 30; E7-T16 fails the run if 15 loses more. Else: 30 candidates cut to 300 tokens each.
 2. **Gate refit for luna.** Fit `GATE_SCORE_MIN` and `GATE_GAP_MIN` again ([12.11](12-ai-system.md#1211-confidence-gate-d7)). Needed in any case.
 3. **`SIMILARITY_FLOOR`.** E5-T10 fits and sets it. Until then a turn with no rerank score gets passages only.
 4. **Failure rate.** Repeat the check of E2-T3: timeouts plus errors <= 0.3% over at least 1,000 calls ([12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9) has the rule and what happens if it fails).
@@ -141,5 +141,5 @@ Run in E5-T10 and E7-T14 on the golden set; nothing is measured yet.
 - Evals use their own OpenAI project and key, with a project limit (ADR-067).
 - Eval spend goes to the existing `eval` tenant: demo budget $8 a month, which pays for one full run; `budget_usd` still caps each run. At the `eval` budget the run aborts. Reserve and settle: [09 9.5](09-observability.md#95-spend-control).
 - The `fa_eval` role writes only `llm_ledger`, `tenant_budget` and `budget_reservation`; grants and policies: [05](05-data-model-and-storage.md).
-- Each spend-file row (E5-T3, E5-T10, E7-T14) carries the `eval` `tenant_id`, a `turn_id` and `estimated`.
-- The spend file is imported at the end of each eval run (E7-T14), also in a live environment; the import updates `used_usd` ([09 9.5](09-observability.md#95-spend-control)).
+- Each spend-file row (E5-T3, E5-T10, E7-T16) carries the `eval` `tenant_id`, a `turn_id` and `estimated`.
+- The spend file is imported at the end of each eval run (E7-T16), also in a live environment; the import updates `used_usd` ([09 9.5](09-observability.md#95-spend-control)).

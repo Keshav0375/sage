@@ -53,3 +53,46 @@ Six tickets changed epic, because they need work from the later epic: old E4-T10
 | E7-T22 | E8-T10 | none yet | Load test prod with a stub OpenAI, a task kill and a Valkey failover |
 | E8-T8 | E7-T12 | #207 | Structured JSON logging with redaction processor |
 | E8-T9 | E8-T8 | none yet | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling |
+
+## 2026-12-27 v3.3
+
+| Before | After | Issue | Title |
+|---|---|---|---|
+| E7-T2 | removed | #364 | Spike S-K1, edge part: Kong 3.9.5 SSE no-buffer and unlicensed edge plugins |
+| E7-T3 | E7-T2 | #365 | Spike: Lambda and EventBridge inside the AWS free plan |
+| E7-T4 | E7-T3 | #366 | Terraform bootstrap stack: state, ECR, OIDC roles, budgets |
+| E7-T5 | E7-T6 | #367 | Terraform core: VPC, RDS PG17, ECS cluster, Cognito, SSM |
+| E7-T6 | E7-T5 | #363 | PR CI v3 deltas: PG17 service, IaC checks, no Kafka |
+| E7-T8 | E7-T9 | #368 | Terraform app: one ECS service, kong/api/worker task, ALB |
+| E7-T9 | E7-T10 | #369 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client |
+| E7-T10 | E7-T11 | #370 | env-up workflows 1a-1g: preflight to frontend and smoke hook |
+| E7-T11 | E7-T13 | #372 | env-down and sweep: destroy in order, prove zero leftovers |
+| E7-T12 | E7-T14 | #207 | Structured JSON logging with redaction processor |
+| E7-T13 | E7-T15 | #436 | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) |
+| E7-T14 | E7-T16 | #417 | Add release gate, eval-run workflow and deterministic CI gate |
+| E7-T15 | E7-T17 | #373 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed |
+| E7-T16 | E7-T18 | #371 | Release and rollback: tagged release, task-definition rollback |
+| E7-T17 | E7-T19 | #403 | Erasure ledger, erase_subject, proof and drill |
+| E7-T18 | E7-T20 | #404 | reindex-drill and erasure-drill workflows |
+| E7-T19 | E8-T8 | none yet | Replay erasures from S3 after a database restore |
+| E7-T20 | E8-T9 | none yet | Create the prod AWS account stack and block destroy tools |
+| E7-T21 | E8-T11 | none yet | Terraform prod data: RDS Multi-AZ with backups and ElastiCache Valkey |
+| E7-T22 | E8-T13 | none yet | Terraform prod app: tasks in 2 zones, autoscaling, scheduled floor |
+| E7-T23 | E8-T19 | none yet | Prod edge: own domain, HTTPS to the origin and a WAF rate rule |
+| E7-T24 | E8-T20 | none yet | Add the restore drill: point-in-time restore and erasure replay |
+| E8-T8 | E8-T14 | none yet | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling |
+| E8-T9 | E8-T16 | none yet | Add the deploy-prod workflow with approval and alarm rollback |
+| E8-T10 | E8-T22 | none yet | Load test prod with a stub OpenAI, a task kill and a Valkey failover |
+| new | E2-T14 | none yet | Add the api edge middleware: header strip, body limit, fuse, request id |
+| new | E7-T4 | none yet | Add terraform/github and the scheduled drift workflow |
+| new | E7-T8 | none yet | Terraform jobs: task definitions for run-task jobs |
+| new | E7-T12 | none yet | Add jobs schema-check with a committed schema fingerprint |
+| new | E8-T10 | none yet | Terraform dns-prod: zone and certificates |
+| new | E8-T12 | none yet | Add the infra-prod workflow with approval |
+| new | E8-T15 | none yet | Promote images to prod: copy by digest, compare, sign, verify |
+| new | E8-T17 | none yet | Add the weekly-digest job: rescan deployed images, check that digests exist |
+| new | E8-T18 | none yet | Add ops-prod: first prod tenants, users and corpus |
+| new | E8-T21 | none yet | Sync Langfuse datasets, score configs and model prices from git |
+| new | E8-T23 | none yet | Add the kustomize base and the kind CI job |
+
+E8-T9 is split (the file moves to E8-T16; E8-T15 and E8-T17 are new); E7-T2 (#364) is removed.

@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/09-ob
 issue: {"repo":"Keshav0375/FinAdvisor","number":429,"id":7043507197,"node_id":"I_kwDOSfd6OM8AAAABo9Nj_Q","url":"https://github.com/Keshav0375/FinAdvisor/issues/429"}
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 Create the four demo alarms in Terraform, wired to the bootstrap SNS email topic, make the worker emit the month-to-date spend every 60 s, and add an SLO check that reads the `env` run's latency percentiles.
@@ -18,7 +18,7 @@ Create the four demo alarms in Terraform, wired to the bootstrap SNS email topic
 ## Description
 Why: "Demo: four CloudWatch alarms (CloudWatch free tier covers 10; one SNS email topic, proposed set, ASSUMPTION)" (9.4). SLOs: "TTFT p50 < 2.0 s, p95 < 3.5 s; full answer p95 < 8 s; retrieval stage p95 < 600 ms; rerank p95 < 700 ms (target)" (the hard timeout of rerank is 1,500 ms), measured on the `env` target after warm-up, cold first request excluded.
 
-Build in the E7 `app` stack (`terraform/app/alarms.tf`). All 4 alarms exist only with `profile = demo`; with `profile = prod` this file creates none, and E8-T8 (`alarms_prod.tf`) creates the prod alarms, `fa-api-5xx` and `fa-ttft-p95` included.
+Build in the E7 `app` stack (`terraform/app/alarms.tf`). All 4 alarms exist only with `profile = demo`; with `profile = prod` this file creates none, and E8-T14 (`alarms_prod.tf`) creates the prod alarms, `fa-api-5xx` and `fa-ttft-p95` included.
 | Alarm | Condition |
 |---|---|
 | `fa-api-5xx` | ALB target 5xx rate or unhealthy host count > 0 for 5 min |
@@ -32,7 +32,7 @@ Spend gauge (new `backend/src/observability/spend_gauge.py`, started by the `wor
 
 Each alarm action is the SNS topic ARN read by data source from the bootstrap stack (the topic survives destroy, created by bootstrap, 9.7); `treat_missing_data = notBreaching`. Add `scripts/slo_check.py`: reads a latency report (from E5 `eval-run --target env`) and exits 1 if any SLO line is breached. Breaker open, retrieval-only and `degraded_total` spikes stay dashboard-only (no paging).
 
-Out of scope: AWS Budgets (E7 bootstrap), the SNS topic itself, dashboard (E8-T3), the 12 prod alarms (E8-T8).
+Out of scope: AWS Budgets (E7 bootstrap), the SNS topic itself, dashboard (E8-T3), the 12 prod alarms (E8-T14).
 
 ## Acceptance criteria
 - [ ] Given `terraform plan` on the `app` stack, then exactly 4 `aws_cloudwatch_metric_alarm` resources with the names above, each with `alarm_actions` equal to the bootstrap topic ARN (`tests/infra/test_alarms.py` parses `terraform show -json`).
@@ -41,5 +41,5 @@ Out of scope: AWS Budgets (E7 bootstrap), the SNS topic itself, dashboard (E8-T3
 - [ ] Given `fa-llm-spend`, then its threshold is 20 with `>=` (`tests/infra/test_alarms.py::test_spend_threshold`).
 - [ ] Given two tenants with `used_usd` 3.00 and 4.50 this month and rows of last month, when one gauge tick runs as `fa_worker`, then `llm_spend_mtd_usd` = 7.50; with a fake clock it runs every 60 s (`backend/tests/observability/test_spend_gauge.py::test_sum_and_interval`, Postgres container).
 - [ ] Given a report with TTFT p95 4000 ms, when `scripts/slo_check.py` runs, then exit code 1 and the breached line is printed; given a passing report, exit 0 (`tests/test_slo_check.py::test_breach_and_pass`).
-- [ ] Given a built env, when `aws cloudwatch set-alarm-state` forces `fa-llm-spend` to ALARM, then the SNS subscriber receives one message (manual check in the E7-T16 run, result noted in the PR).
+- [ ] Given a built env, when `aws cloudwatch set-alarm-state` forces `fa-llm-spend` to ALARM, then the SNS subscriber receives one message (manual check in the E7-T18 run, result noted in the PR).
 - [ ] Given `env-down` then `sweep`, then no `fa-*` alarm remains and the SNS topic still exists.

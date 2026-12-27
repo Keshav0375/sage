@@ -14,7 +14,7 @@
   "policy_version": 7,
   "session": "9ac5236d-20f6-4deb-9d88-018aaefb561d",
   "created": "2026-12-27T09:00:48.897Z",
-  "updated": "2026-12-27T09:48:21.179Z",
+  "updated": "2026-12-27T10:01:30.622Z",
   "steps": [
     {
       "id": "arch-text",
@@ -46,16 +46,18 @@
       "id": "arch-check",
       "title": "Independent check of the whole arch against decision v3.3",
       "owner": "boss:reviewer",
-      "status": "running",
+      "status": "skipped",
       "artifacts": [],
-      "updated": "2026-12-27T09:28:02.085Z"
+      "reason": "The review ran and its verdict was FAIL (12 blocking). Its findings were fixed and rechecked in step arch-fix by skeptic abae71f2c786b3773 (44/44 fixed, 0 blocking).",
+      "updated": "2026-12-27T09:57:05.036Z"
     },
     {
       "id": "tickets",
       "title": "Redesign epics and tickets, then renumber in build order",
       "owner": "boss:planner",
-      "status": "pending",
-      "artifacts": []
+      "status": "running",
+      "artifacts": [],
+      "updated": "2026-12-27T09:57:53.165Z"
     },
     {
       "id": "tickets-check",
@@ -75,9 +77,14 @@
       "id": "arch-fix",
       "title": "Fix the 12 blocking and 32 minor findings of arch-check in arch/ and diagrams, then an independent recheck",
       "owner": "boss:designer",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-27T09:39:52.384Z"
+      "status": "done",
+      "artifacts": [
+        "memory/workflows/wf-20261227-0400-6515/arch-fix.md",
+        "context/finadvisor/arch/deep-dive/14-delivery-workflows.md",
+        "context/finadvisor/arch/deep-dive/16-everything-as-code.md"
+      ],
+      "verified_by": "abae71f2c786b3773",
+      "updated": "2026-12-27T09:56:53.034Z"
     }
   ],
   "agents": {
@@ -593,9 +600,11 @@
       "attempt": 1,
       "started": 1798364403756,
       "deadline": 1798375203756,
-      "status": "running",
-      "usd": 0.9248156000000001,
-      "tokens": 568095
+      "status": "completed",
+      "usd": 1.9286006,
+      "tokens": 1672448,
+      "ended": 1798365370585,
+      "verdict": "failed"
     },
     "add700efe9b60bd1c": {
       "id": "add700efe9b60bd1c",
@@ -735,12 +744,119 @@
       "attempt": 1,
       "started": 1798364901179,
       "deadline": 1798366101179,
+      "status": "completed",
+      "usd": 1.8699288000000003,
+      "tokens": 4568566,
+      "ended": 1798365407292,
+      "verdict": "done"
+    },
+    "af89eb8e357a95f07": {
+      "id": "af89eb8e357a95f07",
+      "type": "boss:coordinator",
+      "role": "coordinator",
+      "parent": "ac80eeeed0c095ab6",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "arch-fix",
+      "attempt": 1,
+      "started": 1798365237955,
+      "deadline": 1798370637955,
+      "status": "completed",
+      "usd": 0.2450539,
+      "tokens": 418840,
+      "ended": 1798365331803,
+      "verdict": "done"
+    },
+    "a54979600ea067e64": {
+      "id": "a54979600ea067e64",
+      "type": "researcher:arch-writer",
+      "role": "worker",
+      "parent": "af89eb8e357a95f07",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "arch-fix",
+      "attempt": 1,
+      "started": 1798365246415,
+      "deadline": 1798367646415,
+      "status": "completed",
+      "usd": 0.3411955,
+      "tokens": 475796,
+      "ended": 1798365308589,
+      "verdict": "claim"
+    },
+    "a02654e3c515a0600": {
+      "id": "a02654e3c515a0600",
+      "type": "boss:planner",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "tickets",
+      "attempt": 1,
+      "started": 1798365473208,
+      "deadline": 1798376273208,
       "status": "running",
-      "usd": 0.7952429,
-      "tokens": 1405140
+      "usd": 1.129704,
+      "tokens": 656849
+    },
+    "a94b9517f8def2edb": {
+      "id": "a94b9517f8def2edb",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a02654e3c515a0600",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "tickets",
+      "attempt": 1,
+      "started": 1798365597018,
+      "deadline": 1798366797018,
+      "status": "completed",
+      "usd": 0.24856980000000004,
+      "tokens": 305531,
+      "ended": 1798365643561,
+      "verdict": "claim"
+    },
+    "abb8ed74a0b047bad": {
+      "id": "abb8ed74a0b047bad",
+      "type": "boss:coordinator",
+      "role": "coordinator",
+      "parent": "a02654e3c515a0600",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets",
+      "attempt": 1,
+      "started": 1798365670240,
+      "deadline": 1798371070240,
+      "status": "completed",
+      "usd": 0.35477939999999997,
+      "tokens": 575743,
+      "ended": 1798365992150,
+      "verdict": "done"
+    },
+    "aa7c36697cda25b9d": {
+      "id": "aa7c36697cda25b9d",
+      "type": "general-purpose",
+      "role": "worker",
+      "parent": "abb8ed74a0b047bad",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets",
+      "attempt": 1,
+      "started": 1798365690622,
+      "deadline": 1798366890622,
+      "status": "completed",
+      "usd": 1.1174668000000003,
+      "tokens": 2364806,
+      "ended": 1798365952098,
+      "verdict": "claim"
     }
   },
-  "usd": 32.237725694999995,
+  "usd": 38.309820994999995,
   "approvals": [],
-  "next": "Designer applies arch-check findings; its skeptic rechecks. Then record arch-fix and arch-check with that skeptic id, and start tickets."
+  "next": "Part 1: renumber and create stubs (one planner). Then part 2: content, one planner each for E2-E6, E7, E8."
 }

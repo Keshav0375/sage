@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/09-observability.md#91-tracing", "deep-dive/10-open-quest
 issue: {"repo":"Keshav0375/FinAdvisor","number":426,"id":7043504390,"node_id":"I_kwDOSfd6OM8AAAABo9NZBg","url":"https://github.com/Keshav0375/FinAdvisor/issues/426"}
 branch: null
 pr: null
-updated: "2026-12-25"
+updated: "2026-12-27"
 ---
 ## Summary
 Measure whether the Python OTel SDK can export spans to the X-Ray OTLP endpoint with SigV4 signing, and record the result and the fallback in an ADR addendum.
@@ -22,7 +22,7 @@ Time box: half a day. Work in `spikes/s-o1/` (throwaway, not imported by `backen
 1. Enable Transaction Search in a sandbox account, send 10 spans with the OTel Python SDK `OTLPSpanExporter` (HTTP/protobuf) with SigV4 (botocore `SigV4Auth` on each request, via a session or custom `requests` auth), using task-role style credentials.
 2. Check each span is visible in X-Ray with its name, attributes and parent link, and the trace id matches the one set on the log line.
 3. Measure the added latency of `BatchSpanProcessor` export on the request path (must be async), and whether credentials refresh works across one token expiry.
-4. If SigV4 export fails, try the ADOT collector sidecar (OTLP in, SigV4 to X-Ray); record the memory it adds to the 3-container task from E7-T8. If that fails, record logs-only.
+4. If SigV4 export fails, try the ADOT collector sidecar (OTLP in, SigV4 to X-Ray); record the memory it adds to the 3-container task from E7-T9. If that fails, record logs-only.
 
 Out of scope: production tracing code (E8-T2), Terraform for the sidecar.
 

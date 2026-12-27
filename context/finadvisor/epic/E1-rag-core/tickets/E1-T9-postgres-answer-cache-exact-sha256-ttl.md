@@ -25,7 +25,7 @@ Build `backend/src/cache/answer_cache.py`:
 - A new corpus version bumps `tenants.corpus_epoch`, which is in the key, so the old entry can no longer be hit.
 - Uses `fa_app` grants (SELECT/INSERT/UPDATE on `answer_cache`).
 
-Out of scope: semantic cache, retrieval cache, prompt cache, the verifier re-run (E2/E6), DELETE on erasure (E7-T17).
+Out of scope: semantic cache, retrieval cache, prompt cache, the verifier re-run (E2/E6), DELETE on erasure (E7-T19).
 
 ## Acceptance criteria
 - [ ] Given a base key, when each of the 9 fields changes one at a time (question, tenant, tier set, acl_version, user corpus_epoch, public corpus_epoch, as_of, embed_gen, prompt_version, model), then 10 distinct keys result, and a whitespace/case-only change of the question gives the same key: `backend/tests/unit/test_answer_cache_key.py::test_each_field_changes_key`.

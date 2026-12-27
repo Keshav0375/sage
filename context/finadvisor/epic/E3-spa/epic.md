@@ -28,7 +28,7 @@ Out of scope: S3/CloudFront deploy and Cognito app client (E7), the api and SSE 
 ADR-041 (edge, SPA on S3 + CloudFront), ADR-042 (Cognito, one pool), ADR-044 (answer contract, SSE, sentence gating).
 
 ## Exit criteria
-- A built env: login, ask, tokens stream sentence by sentence with citations, logout (phase 1 smoke, E7-T13).
+- A built env: login, ask, tokens stream sentence by sentence with citations, logout (phase 1 smoke, E7-T15).
 - No token in localStorage, sessionStorage or cookies; no raw HTML from model text reaches the DOM.
 - Playwright specs for login, streamed cited answer, refusal and 401 pass against the stub api and in CI.
 

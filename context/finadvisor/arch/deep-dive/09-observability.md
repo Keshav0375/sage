@@ -45,7 +45,7 @@ Logs: JSON to stdout, redacted before writing: `ts`, `level`, `trace_id`, `reque
 
 ### 9.2.1 Config keys
 
-`LOG_RETENTION_DAYS=3` (ASSUMPTION default), `EVAL_SAMPLE_RATE=0.05` (ASSUMPTION default, also in [13.8](13-evaluation-and-llmops.md#138-config-keys-names-proposed)), `LANGFUSE_UNIT_CAP=50000`, `PREFLIGHT_LEDGER_MAX_USD=20`, `PREFLIGHT_AWS_MTD_MAX_USD=28`, `LOG_MAX_FIELD_CHARS=4096` (max characters per log field after redaction; longer values are truncated with a marker, E7-T12). ASSUMPTION: key names for the last three (values from 9.5).
+`LOG_RETENTION_DAYS=3` (ASSUMPTION default), `EVAL_SAMPLE_RATE=0.05` (ASSUMPTION default, also in [13.8](13-evaluation-and-llmops.md#138-config-keys-names-proposed)), `LANGFUSE_UNIT_CAP=50000`, `PREFLIGHT_LEDGER_MAX_USD=20`, `PREFLIGHT_AWS_MTD_MAX_USD=28`, `LOG_MAX_FIELD_CHARS=4096` (max characters per log field after redaction; longer values are truncated with a marker, E7-T14). ASSUMPTION: key names for the last three (values from 9.5).
 
 ### 9.3 Langfuse Hobby and unit budget
 
@@ -87,7 +87,7 @@ Prod: 14 alarms, one person on call (D49, ADR-066, ADR-072):
 13. Kong healthy tasks < 2
 14. `/llm` errors: internal ALB `HTTPCode_Target_5XX_Count` of the `kong` target group, plus the internal ALB's own `HTTPCode_ELB_5XX`
 
-E8-T8 sets the threshold and period of each alarm (ESTIMATE). For alarm 12, missing data is breaching, because a dead worker sends no outbox age.
+E8-T14 sets the threshold and period of each alarm (ESTIMATE). For alarm 12, missing data is breaching, because a dead worker sends no outbox age.
 
 Alarms 12 and 14 also roll back a `worker` or `kong` deploy ([15](15-images-and-rollback.md)).
 
@@ -124,9 +124,9 @@ Amount: `:r` = the larger of $0.015 and the worst case computed for this request
 
 **Dead turn** (process died, or settle failed): the settle steps, but always add an `estimated` ledger row for amount minus ledger sum when that is above 0. Money is over-counted, never lost. A settle that comes later finds no reservation and does nothing.
 
-**Month and import.** A turn belongs to the month of its reservation. `used_usd` is never recomputed in normal work; only `ledger_export import` sets it. The import runs after a demo rebuild, and also in a live environment at the end of each eval run (E7-T14). It first inserts the file rows into `llm_ledger` by their `id` (`ON CONFLICT DO NOTHING`). Then, for each (tenant, month) in the file, in its own transaction with that tenant set for RLS and under the same row lock (Reserve steps 1 and 2, so the row exists): `used_usd` = SUM(ledger rows of that `month` whose `turn_id` has no open reservation) + SUM(open reservations of that month), so a running turn is counted once.
+**Month and import.** A turn belongs to the month of its reservation. `used_usd` is never recomputed in normal work; only `ledger_export import` sets it. The import runs after a demo rebuild, and also in a live environment at the end of each eval run (E7-T16). It first inserts the file rows into `llm_ledger` by their `id` (`ON CONFLICT DO NOTHING`). Then, for each (tenant, month) in the file, in its own transaction with that tenant set for RLS and under the same row lock (Reserve steps 1 and 2, so the row exists): `used_usd` = SUM(ledger rows of that `month` whose `turn_id` has no open reservation) + SUM(open reservations of that month), so a running turn is counted once.
 
-**Export.** Each row carries `tenant_id`, `turn_id`, `month` and `estimated`. The export reads the ledger and the reservations in one REPEATABLE READ transaction per tenant, so a turn that settles at that moment is not lost. It also writes one `estimated` row for each open reservation, for amount minus the ledger rows of that turn (id made from the `turn_id`, so a second import adds nothing). Runner files (E5-T3, E5-T10, E7-T14) use the same row with the `eval` tenant and the month of `ts`.
+**Export.** Each row carries `tenant_id`, `turn_id`, `month` and `estimated`. The export reads the ledger and the reservations in one REPEATABLE READ transaction per tenant, so a turn that settles at that moment is not lost. It also writes one `estimated` row for each open reservation, for amount minus the ledger rows of that turn (id made from the `turn_id`, so a second import adds nothing). Runner files (E5-T3, E5-T10, E7-T16) use the same row with the `eval` tenant and the month of `ts`.
 
 **Ingest and evals.** Ingest spends on the row of the tenant it loads (`public` for public documents), evals on the existing `eval` tenant. Same code, one reservation per batch with its own uuid as `turn_id`. The 5-min rule does not fit batches, so a batch is at most 2 min. At the `eval` budget an eval run aborts; it does not go on with passages only.
 

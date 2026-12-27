@@ -68,7 +68,7 @@ Edge jobs and their owners ([ADR-070](../decision-logs.md#adr-070-the-api-is-the
 | 2 | Strip `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User` | api middleware | identity comes from the token only |
 | 3 | Strip inbound `X-FA-*` | api middleware; the api builds `/llm` headers from scratch | test: a forged `X-FA-Tenant-Hash` does not reach the tracer |
 | 4 | 16 KB body limit on `/v1/*` | WAF size rule with oversize handling `Match` (`Continue` never blocks) | Starlette `max_body_size` >= 1.6.0; FastAPI support UNCONFIRMED |
-| 5 | Fuse: `chat` 600, `chat-resume` 600, all other `/v1/` routes together 1,200 per minute per task (ESTIMATE; E8-T10 checks them) | api in-process counter; each process limits to the per-task value / `API_WORKERS` | prod only: WAF 2,000 per 5 min per IP, not precise |
+| 5 | Fuse: `chat` 600, `chat-resume` 600, all other `/v1/` routes together 1,200 per minute per task (ESTIMATE; E8-T22 checks them) | api in-process counter; each process limits to the per-task value / `API_WORKERS` | prod only: WAF 2,000 per 5 min per IP, not precise |
 | 6 | `X-Request-Id` | api middleware | requests that the edge blocks get none |
 | 7 | SSE without buffering | api sends `: ping` every 15 s | CloudFront 30 s between packets, public ALB idle 300 s. AWS names no SSE support: test end to end |
 | 8 | Access log whitelist | api structured log | CloudFront standard logs v2 with field selection, no query strings if the log format permits it, to an S3 log bucket of `core`, kept 30 days (ASSUMPTION); ALB access log off (it logs the full URL) |
@@ -88,14 +88,15 @@ IAM roles (least privilege). All task and execution roles are in `core` ([14.4](
 | `api` task role | S3 read on `silver/`; `xray:PutTraceSegments` (X-Ray write), `cloudwatch:PutMetricData` (EMF is via logs, so likely none); no S3 write |
 | `worker` task role; `ingest` job task role (same grants) | `xray:PutTraceSegments` (X-Ray write, `worker` only); S3 read/write on `bronze/`, `silver/`, `quarantine/`, `events/`; write of erasure tombstones under `erasure/tombstones/` ([07](07-scaling-failure-modes-and-recovery.md#backup-restore-and-tombstone-replay)); Athena and Glue on the env workgroup; read/write on the persist caches |
 | erasure run-task role | the worker grants plus S3 `DeleteObjectVersion` on the env buckets |
-| job roles (`migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger import) | each job family has its own task role and execution role; only `migrate`, `seed`, `tenant-create` and `user-create` read the `fa_owner` password ([05 5.4](05-data-model-and-storage.md#54-roles-d13)) |
+| job roles (`migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger export and import, `smoke-ledger-check`) | each job family has its own task role and execution role; `smoke-ledger-check` only reads, as `fa_app`, with the tenant context of the smoke user's tenant (ASSUMPTION); only `migrate`, `seed`, `tenant-create` and `user-create` read the `fa_owner` password ([05 5.4](05-data-model-and-storage.md#54-roles-d13)) |
 | `seed` task role | `cognito-idp:AdminCreateUser` and `cognito-idp:AdminSetUserPassword` on the env pool |
-| `ops-prod` job roles | the ops jobs have their own task role; `tenant-create` and `user-create` follow the `seed` rules (DB roles: [05 5.4](05-data-model-and-storage.md#54-roles-d13)); `restore` grants: E7-T24; `user-create` has `cognito-idp:AdminCreateUser` and `cognito-idp:AdminSetUserPassword` on the prod pool |
+| `ops-prod` job roles | the ops jobs have their own task role; `tenant-create` and `user-create` follow the `seed` rules (DB roles: [05 5.4](05-data-model-and-storage.md#54-roles-d13)); `restore` grants: E8-T20; `user-create` has `cognito-idp:AdminCreateUser` and `cognito-idp:AdminSetUserPassword` on the prod pool |
+| `schema-check` schedule role (prod, EventBridge) | `ecs:RunTask` for the `schema-check` definition and `iam:PassRole` for its two roles, nothing else |
 | demo shared task role | the union of `api` and `worker` |
 | `eval-rw` (OIDC) | `ecs:RunTask` and `ecs:DescribeTasks` for the `eval-probe` and ledger-import definitions of the env, `iam:PassRole` for their roles, read of their logs, env outputs and the smoke user; write `evals/` and the ledger export |
 | `plan-ro` (OIDC) | read only, plus state read; `ecr:StartImageScan` for `weekly-digest` (ASSUMPTION, [15.4](15-images-and-rollback.md#154-retention-and-weekly-check)) |
 | `prod-deploy` (OIDC) | apply `dns-prod`, `core`, `edge`, `jobs`, `app`; run the prod jobs; `iam:PassRole` for the named roles; demo ECR read; prod ECR push, sign and verify; state, manifest and SPA objects; CloudFront invalidation; read of the smoke user password in SSM |
-| `env-admin` (OIDC) | create and destroy resources tagged `env=<id>`; scoped by a tag condition where the service supports it (ASSUMPTION: not all services do; the sweep is the backstop) |
+| `env-admin` (OIDC) | create and destroy resources tagged `env=<id>`; scoped by a tag condition where the service supports it (ASSUMPTION: not all services do; the sweep is the backstop); also writes state, the manifest and the ledger in the bootstrap bucket, and pushes to ECR |
 
 ### 8.4 Secrets and keys (D23)
 
@@ -105,6 +106,7 @@ SSM Parameter Store SecureString holds the OpenAI keys (separate projects with t
 - OpenAI key: write the new key under a new SSM parameter name (for example `.../openai/v2`), register a new task definition, start new tasks, verify. An old task definition reads the current value of its parameter, so it still reads its old key.
 - A rotation adds the `v2` parameter. `v1` stays in Terraform, and the execution role may read both, for the 7-day rollback window (ASSUMPTION). A second change then removes `v1`, and after it the old key is revoked. A leaked key skips the window: it is revoked at once; old task definition revisions then no longer work, and that is accepted.
 - Consumer key (`KONG_LLM_API_KEY`): Kong accepts two credentials for one consumer; the second is `KONG_LLM_API_KEY_NEXT` (kong containers, optional). Deploy Kong, then the callers, and remove the old one after the 7-day window. The same parameter rule holds for this key (inference; test in compose) and for the ingest and eval sidecar keys.
+- Workflow of a rotation: `infra-prod` adds the parameter (`core`), then `_deploy` with `current`. For the consumer key, Kong accepts both keys first, then the callers change.
 
 KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureString uses the AWS-managed `aws/ssm` key, S3 uses SSE-S3, RDS storage encryption uses the AWS-managed key (ASSUMPTION: RDS free-plan encryption setting is on by default for new instances; verify in the `30-infra` plan). No per-subject keys, so crypto-shredding is not a v3 erasure mechanism (ADR-047). A customer-managed key costs money (R5), so it is deferred.
 
@@ -138,7 +140,7 @@ KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureStrin
 | Level | Limit | Purpose |
 |---|---|---|
 | WAF (prod only) | value in 8.3 row 5 | stops one abusive source |
-| api, in-process fuse | per task and route group, values in 8.3 row 5 (ESTIMATE; E8-T10 checks them) | a fuse |
+| api, in-process fuse | per task and route group, values in 8.3 row 5 (ESTIMATE; E8-T22 checks them) | a fuse |
 | api, after the token check | `RATE_LIMIT_USER_PER_MIN=6`; `RATE_LIMIT_TENANT_PER_MIN=120` (default); counted in Valkey (`fa:rl:`) | the real user and tenant limit; 429 with `Retry-After` |
 
 The limit after the token check fails open when Valkey is down. One-minute windows allow up to 2x at a window edge; accepted, because the budget limits money. Kong's `/llm` rate limit is a loop guard only ([6.5](06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054)).

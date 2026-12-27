@@ -5,12 +5,12 @@ epic: "E8"
 repo: "FinAdvisor"
 size: "S"
 status: "todo"
-depends_on: ["E2-T11", "E7-T11"]
+depends_on: ["E2-T11", "E7-T13"]
 arch_refs: ["deep-dive/09-observability.md#95-spend-control", "deep-dive/09-observability.md#97-what-survives-destroy", "deep-dive/09-observability.md#921-config-keys", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "decision-logs.md#adr-062-budget-per-tenant-with-reservations"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":431,"id":7043509125,"node_id":"I_kwDOSfd6OM8AAAABo9NrhQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/431"}
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 Wire the ledger export (with the Langfuse unit counter) into env-down step 1, and the import and preflight threshold checks into env-up.
@@ -20,8 +20,8 @@ Why: "Export: env-down step 1 writes the ledger rows (and the Langfuse unit coun
 
 E2-T11 supplies `python -m src.llm_gateway.ledger_export export|import|mtd` (run from `backend/`); its ledger object holds ledger rows only. The E2-T11 export row carries the four new ledger columns `tenant_id`, `turn_id`, `month` and `estimated`, and the export also writes one `estimated` row for each open reservation (09 9.5). The import inserts the rows by `id`, then sets `tenant_budget.used_usd` for each (tenant, month) in the file, summed by `llm_ledger.month`, so the tenant budgets continue after a rebuild. The three firms, `public` and `eval` have fixed ids in the seed, so the imported rows find their tenant. This ticket:
 1. Stores the counter in its own object, not in the ledger file: `export` also writes E8-T5 `export_state()` to `langfuse-units/<YYYY-MM>.json` in the persist bucket (key name ASSUMPTION); `import` reads it, if present, and calls `import_state()`; keep idempotency.
-2. Reads runner spend too. The GitHub runner uploads its ledger rows, in the E2-T11 export row format, to `ledger/runner/<YYYY-MM>/<run_id>.jsonl` (E7-T14; `golden-gen` rows reach no database before this). The `env-up` import and the preflight total both read `ledger/<YYYY-MM>.jsonl` and `ledger/runner/<YYYY-MM>/*.jsonl` of the current month, and count each row id once. Either source may be absent.
-3. Adds the steps to the env workflows (E7-T11 `env-down`): step 1 runs `export` as an `ecs run-task` of the `ledger-import` task definition (E7-T10; the runner cannot reach the private RDS; `command` `["src.llm_gateway.ledger_export","export"]`) before any destroy and fails the workflow loudly on a non-zero exit code, for example if the S3 write fails (the ledger is otherwise lost, ADR-051). Two exceptions keep a failed env from staying up; both skip the step in `env-down` (E7-T11): a registry entry without `"migrated": true`, and the input `skip_ledger_export`. `env-up` preflight (before anything is created): the `mtd` total from the S3 files against `PREFLIGHT_LEDGER_MAX_USD`, `aws budgets describe-budget`/Cost Explorer actual against `PREFLIGHT_AWS_MTD_MAX_USD`, and the account-end check (date from `ACCOUNT_CREATED_ON` variable, ASSUMPTION name; 14-day window). `env-up` step 1d (`40-migrate-seed`) runs `import` after the seed, on the same task definition (the step is in E7-T10; keep one call).
+2. Reads runner spend too. The GitHub runner uploads its ledger rows, in the E2-T11 export row format, to `ledger/runner/<YYYY-MM>/<run_id>.jsonl` (E7-T16; `golden-gen` rows reach no database before this). The `env-up` import and the preflight total both read `ledger/<YYYY-MM>.jsonl` and `ledger/runner/<YYYY-MM>/*.jsonl` of the current month, and count each row id once. Either source may be absent.
+3. Adds the steps to the env workflows (E7-T13 `env-down`): step 1 runs `export` as an `ecs run-task` of the `ledger-import` task definition (E7-T11; the runner cannot reach the private RDS; `command` `["src.llm_gateway.ledger_export","export"]`) before any destroy and fails the workflow loudly on a non-zero exit code, for example if the S3 write fails (the ledger is otherwise lost, ADR-051). Two exceptions keep a failed env from staying up; both skip the step in `env-down` (E7-T13): a registry entry without `"migrated": true`, and the input `skip_ledger_export`. `env-up` preflight (before anything is created): the `mtd` total from the S3 files against `PREFLIGHT_LEDGER_MAX_USD`, `aws budgets describe-budget`/Cost Explorer actual against `PREFLIGHT_AWS_MTD_MAX_USD`, and the account-end check (date from `ACCOUNT_CREATED_ON` variable, ASSUMPTION name; 14-day window). `env-up` step 1d (`40-migrate-seed`) runs `import` after the seed, on the same task definition (the step is in E7-T11; keep one call).
 4. Preflight script `scripts/preflight.sh` returns distinct exit codes per failed check.
 
 Out of scope: the budget and exporter code (E2-T11), Budgets resources (E7 bootstrap).
@@ -31,7 +31,7 @@ Out of scope: the budget and exporter code (E2-T11), Budgets resources (E7 boots
 - [ ] Given AWS MTD actual 22.01 (stubbed Budgets response), then preflight fails with the AWS-spend exit code; given a date 13 days before the account-end, it fails with the account-end code (`test_preflight.py::test_aws_and_account_end`).
 - [ ] Given an export with a unit counter of 12345, when imported into an empty DB, then `UnitCounter` reads 12345 (`test_preflight.py::test_counter_roundtrip`).
 - [ ] Given the S3 write fails during `env-down`, then the workflow fails before any destroy step (workflow dry-run test in `tests/infra/test_env_down_order.py`).
-- [ ] Given a built env with 3 ledger rows, when `env-down` then `env-up` run, then month-to-date after import equals the earlier total (recorded in the E7-T16 run notes).
+- [ ] Given a built env with 3 ledger rows, when `env-down` then `env-up` run, then month-to-date after import equals the earlier total (recorded in the E7-T18 run notes).
 - [ ] Given a month file with rows A (10.00 USD) and B (5.00) and a runner file with rows B and C (5.00), then the preflight total is 20.00 and fails the ledger check, and `import` into an empty DB gives 3 rows totalling 20.00, unchanged by a second run (`backend/tests/integration/test_preflight.py::test_runner_files_counted_once`, moto S3).
 - [ ] Given a month file and a runner file with rows of two tenants in the new row format, when `import` runs into a seeded empty DB, then each tenant's `used_usd` for that `month` equals the sum of its rows, and a second run changes nothing (`backend/tests/integration/test_preflight.py::test_import_sets_used_usd`).
 - [ ] Given only runner files for the month and no `ledger/<YYYY-MM>.jsonl`, then their rows are in the preflight total and in the import (`test_preflight.py::test_runner_files_only`).

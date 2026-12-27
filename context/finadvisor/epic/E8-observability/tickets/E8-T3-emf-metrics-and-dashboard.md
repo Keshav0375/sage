@@ -5,12 +5,12 @@ epic: "E8"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T12", "E7-T8"]
+depends_on: ["E7-T14", "E7-T9"]
 arch_refs: ["deep-dive/09-observability.md#92-metrics-and-logs", "deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/09-observability.md#98-free-tier-limits-watch-list", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":428,"id":7043506337,"node_id":"I_kwDOSfd6OM8AAAABo9NgoQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/428"}
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 Emit the 10 CloudWatch EMF metrics of the demo, plus 4 more in prod, from the app and create one per-env dashboard with Terraform.

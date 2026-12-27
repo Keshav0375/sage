@@ -8,13 +8,13 @@ status: "todo"
 depends_on: ["E0", "E1"]
 arch_refs: ["deep-dive/12-ai-system.md#121-components-and-interfaces", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-adr-044", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-edge-only-d22-r4", "deep-dive/09-observability.md#95-spend-control", "decision-logs.md#adr-043-llm-gateway-models-and-fallback", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "decision-logs.md#adr-055-models-openai-with-ollama-for-local-use", "decision-logs.md#adr-056-embeddings-text-embedding-3-small-rerank-by-gpt-6-luna", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers", "deep-dive/12-ai-system.md#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060", "decision-logs.md#adr-060-control-openai-tokens-not-slots", "decision-logs.md#adr-061-no-rerank-score-means-passages-only", "decision-logs.md#adr-062-budget-per-tenant-with-reservations", "decision-logs.md#adr-063-stream-resume-from-valkey-and-safe-drain", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":355,"id":7043430672,"node_id":"I_kwDOSfd6OM8AAAABo9I5EA","url":"https://github.com/Keshav0375/FinAdvisor/issues/355"}
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Goal
 Lane L-GATEWAY: every model call goes api -> Kong `/llm/*` -> OpenAI. One in-process `llm_gateway` (`LLMGateway.stream(GatewayRequest)`) returns a cited answer from a strict JSON contract, with a breaker, a `gpt-6.1-terra` to `gpt-6-luna` to retrieval-only ladder, a token shed ladder, a monthly budget per tenant and a spend ledger. Valkey holds the answer cache, the request limits and the SSE resume stream. `POST /v1/chat` streams it over the SSE contract the SPA builds to. Only the Kong container holds the OpenAI key.
 
 ## Scope
-Thirteen tickets, in build order. `master` stays green after each one.
+Fourteen tickets, in build order. `master` stays green after each one.
 - E2-T1: spike S-K1, model part: prove on `kong:3.9.5` with a stub that Kong can carry every model call.
 - E2-T2: the `kong/` service with five protected `/llm/*` routes, in compose and CI.
 - E2-T3: spikes S-L1 and S-E1 through Kong (answer, embedding and rerank latency and quality; rate limit).
@@ -28,13 +28,14 @@ Thirteen tickets, in build order. `master` stays green after each one.
 - E2-T11: per-tenant monthly budgets and ledger export/import.
 - E2-T12: request limits per user and tenant in the api after the token check.
 - E2-T13: custom Kong plugin `langfuse-tracer`, one generation per call with no text.
+- E2-T14: api edge middleware: header strip, body limit, fuse, request id.
 
 Out of scope:
 - E3: SSE client and UI.
 - E4: ingest, and the Kong sidecar it uses.
 - E5: eval harness, golden set, the real gate fit, runner-side spend.
 - E6: full verifiers and guards (E2 has the hooks only).
-- E7: edge routes `/v1/*`, `X-FA-*` stripping of edge traffic, edge spike, AWS deployment.
+- E7: AWS deployment.
 - E8: api traces, metrics, `/readyz`, Langfuse unit cap.
 - Prod profile (ElastiCache, Multi-AZ, alarms, load test): E4, E7 and E8.
 

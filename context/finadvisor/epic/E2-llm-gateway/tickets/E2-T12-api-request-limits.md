@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins
 issue: null
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 `POST /v1/chat` refuses a user or a tenant that sends too many requests in one minute, with 429 `RATE_LIMITED` and `Retry-After`, before any stream starts.
@@ -34,7 +34,7 @@ Arch 06 6.5: "api, after the token check | 6/min per user (`RATE_LIMIT_USER_PER_
 
 **Failure:** any Valkey error or timeout (50 ms) allows the request and logs `rate_limit_unavailable` with the error class only. This log line is what the alarm builds on (E8).
 
-Out of scope: Kong fuses (E7-T2, E7-T7), WAF (prod), `BUSY` (E2-T10), tenant budgets (E2-T11), the UI message (E3-T5), metrics and alarms (E8).
+Out of scope: Kong fuses (E7-T7), WAF (prod), `BUSY` (E2-T10), tenant budgets (E2-T11), the UI message (E3-T5), metrics and alarms (E8).
 
 ## Acceptance criteria
 - [ ] Given 6 requests of one user in one minute, then the 7th gets 429 with code `RATE_LIMITED`, `retryable: true`, a JSON body (not `text/event-stream`) and `Retry-After` from 1 to 60; no `turn_events` row and no gateway call come from it; the next minute it passes (`backend/tests/integration/test_rate_limit.py::test_user_limit`, fixed clock).

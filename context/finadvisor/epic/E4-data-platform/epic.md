@@ -36,7 +36,7 @@ ADR-046 (data platform: outbox, S3 layers, Athena, dbt), ADR-047 (erasure, light
 - Phase 1: S2 ingest yields chunks <= 512 tokens, embeddings in the active generation (`text-embedding-3-small`), 0 quarantine on clean input; identical bytes twice write no new rows and embed nothing (05 5.10).
 - Phase 2: S3, S4, S1 ingest; target about 2,000-2,600 chunks for S1-S4 together, sizes recorded; injected fixture gives 1 quarantine row.
 - Phase 4: outbox relay test (at-least-once, order per aggregate, an open transaction delays but never reorders); gold models build under the 1 GB Athena scan cap; erasure probe: 0 rows in every store and no S3 key (current or version, bootstrap caches included) holds the id; the tombstone is written before erasing and the `cache.purge` row is published with no Valkey key left.
-- Prod (not needed for the demo): E7-T19 and E4-T11 tests pass.
+- Prod (not needed for the demo): E8-T8 and E4-T11 tests pass.
 - Spike S-D1 result and ADR-046 addendum committed.
 
 ## Re-plan 2026-12-20 (pruned master)
