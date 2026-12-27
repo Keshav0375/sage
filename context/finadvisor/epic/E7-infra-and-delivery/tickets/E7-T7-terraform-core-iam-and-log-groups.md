@@ -48,7 +48,7 @@ Declare the variables `edge_mode` (default `cloudfront`, result of E7-T1) and `d
 Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T10, also in `terraform/core/`); task definitions (E7-T9, E7-T11, E7-T24); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8).
 
 ## Acceptance criteria
-- [ ] Given the plan, then the security group rules equal the table of item 2, no group allows `0.0.0.0/0` inbound, and with `edge_mode=cloudfront` there is no 443 rule on `public_alb` (`test_core_plan.py::test_security_groups`).
+- [ ] Given the plan, then the security group rules equal the table of item 1, no group allows `0.0.0.0/0` inbound, and with `edge_mode=cloudfront` there is no 443 rule on `public_alb` (`test_core_plan.py::test_security_groups`).
 - [ ] Given the IAM plan, then `kong` task role has no policy, only `migrate` and `seed` execution roles can read the `fa_owner` parameter, only the erasure drill role has `s3:DeleteObjectVersion`, and no role of `api` can write S3 (`test_core_plan.py::test_iam_least_privilege`).
 - [ ] Given the plan, then each family has a log group under `/fa/<env_id>/`, and the role names match `fa-<env_id>-<family>-(task|exec)` (`test_core_plan.py::test_names_and_logs`).
 - [ ] Given a real apply in a scratch env, then `psql -c "CREATE EXTENSION vector; SELECT extversion FROM pg_extension WHERE extname='vector'"` returns 0.8.1 or higher (value in the PR).

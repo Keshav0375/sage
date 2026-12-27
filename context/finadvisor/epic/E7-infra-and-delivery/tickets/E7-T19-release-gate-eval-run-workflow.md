@@ -29,7 +29,7 @@ Implements 13.6, the `eval-run` row of 14.5/14.5a and the PR CI rules of 14.3.
 - Limit: a GitHub runner has no database, so its calls reserve nothing. `budget_usd` limits them and the import counts them (09 9.5).
 - `env-up` (E7-T13): when its input `eval_suite` is `smoke`, it calls `eval-run` after a green `80-smoke`.
 - CI: the `eval-smoke` job stays the only eval PR gate (deterministic). A PR that changes a prompt without refreshed cassettes fails (hash mismatch, E5-T1).
-Out of scope: Terraform/OIDC roles and job task definitions (E7-T3, E7-T6, E7-T9), the per-tenant recall check and the unsupported-quote judge (E5), online scoring (E5-T12).
+Out of scope: Terraform/OIDC roles and job task definitions (E7-T3, E7-T7, E7-T9), the per-tenant recall check and the unsupported-quote judge (E5), online scoring (E5-T12).
 
 ## Acceptance criteria
 - [ ] Given reports crafted to miss exactly one row each (citation 0.94, faithfulness 0.89, one leak, recall drop 2.5 pts, spend over budget), when the gate runs, then each fails alone with that row named (`backend/tests/eval/test_gate.py::test_each_row_blocks`, parametrised); a passing report passes.

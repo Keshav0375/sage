@@ -51,7 +51,7 @@ Confirmatory arms (R1, the four-arm ladder):
 - Sample size (pd 0.15, unmeasured): delta 0.08 needs n = 243 independent items; delta 0.10 needs 154. Clustering (design effect 1.5-2x SE, i.e. 2.25-4x variance) leaves effective n 100-178 for 400 items: MDE ~10 points (deff 2.25) to ~13 (deff 4); unclustered MDE ~7. A 5-point confirmatory claim is not reachable at 400 items. Rule: inconclusive means the component is off by default. Analysis: per-cluster aggregation, exact McNemar and sign-flip permutation, Holm; paired SE (arXiv 2411.00640).
 - Cluster floor >= 80 at <= 5 per cluster; ADR-037's 40-cluster floor (200 items) is superseded.
 - Exploratory arms in the same harness, never promoted alone: rerank off / 15 / 30 candidates (the release check of 15 against 30 is 13.12); the ADR-037 arms that stay (contextual vs prefix, structured lookup vs table chunks); `AGENTIC_FOLLOWUP`. The Voyage arms are removed. Cohere Rerank 4 Fast rejected (new data processor). Each exploratory arm declares its own metric before running.
-- Two more test arms (ADR-076, E5-T10; adopt only on a win): language-aware text search config (EN, DE, FR) against `simple` in arm A1, with A3 still the next candidate (no direct evidence); and one extra retrieval after a gate refusal, as a flagged eval arm (no measured gain).
+- Two more test arms (ADR-076, E5-T11; adopt only on a win): language-aware text search config (EN, DE, FR) against `simple` in arm A1, with A3 still the next candidate (no direct evidence); and one extra retrieval after a gate refusal, as a flagged eval arm (no measured gain).
 - Cost (ESTIMATE, v3.1 rates): re-embed only cache misses, the whole corpus is ~$0.03 per generation; rerank in A2 and A3, 400 items x 2 arms x $0.000975 (15 candidates) = ~$0.8; the A3 prefix cost: to recompute.
 
 ### 13.5 Offline and online evaluation
@@ -65,8 +65,8 @@ Confirmatory arms (R1, the four-arm ladder):
 | Online sampling | live traffic | judge tokens, bounded by budget | sampled completed turns: outbox `eval.sample` row (ids, hashes, flags, no text); worker reads the redacted turn under RLS, reserves on that tenant's budget ([09 9.5](09-observability.md#95-spend-control)), scores with the calibrated judge (luna on `/llm/aux`, else terra on `/llm/answer`; `llm_gateway` code through Kong at `KONG_LLM_BASE_URL`), writes Langfuse scores and `eval_scores` |
 | Guard sets | each release | $0-low | injection ASR (direct and indirect), PII set per language; precision, recall, p95 per guard |
 | Offline NLI / AutoAIS | report metric only | low | citation support; never on the hot path (r5-Q3) |
-| Per-tenant recall check (E5-T10) | on retrieval or index change | about $0 a month (ESTIMATE) | HNSW + RLS results against an exact scan for each firm (smallest tenant, strictest tier, past `as_of`), on a build with about 30% superseded rows |
-| Unsupported-quote class (E5-T2, E5-T10) | offline, report only | about $0.18 per 400 answers with `gpt-6-luna` (ESTIMATE) | "the quote is real but the sentence is not supported" is its own failure class; no release threshold |
+| Per-tenant recall check (E5-T11) | on retrieval or index change | about $0 a month (ESTIMATE) | HNSW + RLS results against an exact scan for each firm (smallest tenant, strictest tier, past `as_of`), on a build with about 30% superseded rows |
+| Unsupported-quote class (E5-T2, E5-T11) | offline, report only | about $0.18 per 400 answers with `gpt-6-luna` (ESTIMATE) | "the quote is real but the sentence is not supported" is its own failure class; no release threshold |
 
 A recall or p95 miss for any tenant is the partition trigger, next to the chunk count. A miss = recall@6 against the exact scan below 0.95, or retrieval p95 above its latency budget (both ASSUMPTION). Fix order: iterative scan (set), partial index on current rows, exact scan for small tenants, LIST partitions.
 
@@ -141,5 +141,5 @@ Run in E5-T10 and E7-T19 on the golden set; nothing is measured yet.
 - Evals use their own OpenAI project and key, with a project limit (ADR-067).
 - Eval spend goes to the existing `eval` tenant: demo budget $8 a month, which pays for one full run; `budget_usd` still caps each run. At the `eval` budget the run aborts. Reserve and settle: [09 9.5](09-observability.md#95-spend-control).
 - The `fa_eval` role writes only `llm_ledger`, `tenant_budget` and `budget_reservation`; grants and policies: [05](05-data-model-and-storage.md).
-- Each spend-file row (E5-T3, E5-T10, E7-T19) carries the `eval` `tenant_id`, a `turn_id` and `estimated`.
+- Each spend-file row (E5-T3, E5-T10, E5-T11, E7-T19) carries the `eval` `tenant_id`, a `turn_id` and `estimated`.
 - The spend file is imported at the end of each eval run (E7-T19), also in a live environment; the import updates `used_usd` ([09 9.5](09-observability.md#95-spend-control)).

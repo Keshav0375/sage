@@ -81,17 +81,17 @@
 | E7-T3 | E7-T2 | #365 | Spike: Lambda and EventBridge inside the AWS free plan |
 | E7-T4 | E7-T3 | #366 | Terraform bootstrap stack: state, ECR, OIDC roles, budgets |
 | E7-T6 | E7-T5 | #363 | PR CI v3 deltas: PG17 service, IaC checks, no Kafka |
-| E7-T5 | E7-T6 | #367 | Terraform core: VPC, RDS PG17, ECS cluster, Cognito, SSM |
+| E7-T5 | E7-T6 | #367 | Terraform core: VPC, RDS PG17, buckets, Cognito, SSM, ECS cluster |
 | E7-T7 | E7-T8 | #43 | Make fa-kong a service image: status 8100 and graceful stop |
-| E7-T8 | E7-T11 | #368 | Add both ALBs to core and the app stack with api and kong services |
+| E7-T8 | E7-T11 | #368 | Terraform app: demo api and kong services |
 | E7-T9 | E7-T12 | #369 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client |
-| E7-T10 | E7-T13 | #370 | env-up workflows 1a-1g: preflight to frontend and smoke hook |
+| E7-T10 | E7-T13 | #370 | env-up workflows: preflight to frontend and smoke hook |
 | E7-T11 | E7-T16 | #372 | env-down and sweep: destroy in order, prove zero leftovers |
 | E7-T12 | E7-T17 | #207 | Structured JSON logging with redaction processor |
 | E7-T13 | E7-T18 | #436 | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) |
 | E7-T14 | E7-T19 | #417 | Add release gate, eval-run workflow and deterministic CI gate |
 | E7-T15 | E7-T20 | #373 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed |
-| E7-T16 | E7-T21 | #371 | Add _deploy and deploy-demo with per-object rollback |
+| E7-T16 | E7-T21 | #371 | Add _deploy and deploy-demo with rollback per object |
 | E7-T17 | E7-T23 | #403 | Erasure ledger, erase_subject, proof and drill |
 | E7-T18 | E7-T24 | #404 | reindex-drill and erasure-drill workflows |
 | E8-T1 | E8-T1 | #426 | Spike S-O1: OTLP with SigV4 to X-Ray from Python |
@@ -113,15 +113,15 @@
 | E7-T4 | Add terraform/github and the scheduled drift workflow | M |
 | E7-T7 | Terraform core: IAM roles, security groups and log groups | M |
 | E7-T9 | Terraform jobs: task definitions for run-task jobs | M |
-| E7-T10 | Terraform core: both ALBs, listeners and rules | M |
-| E7-T14 | Add the Cognito demo users and the release manifest | M |
+| E7-T10 | Terraform core: both ALBs, listeners and rules | S |
+| E7-T14 | Add the Cognito demo users and the release manifest | S |
 | E7-T15 | Add jobs schema-check with a committed schema fingerprint | M |
 | E7-T22 | Add the smoke check step and the live rollback drill | M |
 | E8-T8 | Replay erasures from S3 after a database restore | S |
-| E8-T9 | Create the prod AWS account stack and block destroy tools | M |
+| E8-T9 | Create the prod AWS account stack, roles and image repos | M |
 | E8-T10 | Add the prod destroy guard and drift check | M |
 | E8-T11 | Terraform dns-prod: zone and certificates | S |
-| E8-T12 | Terraform prod core: network, RDS Multi-AZ, Valkey, secrets and roles | M |
+| E8-T12 | Terraform prod core: network, RDS Multi-AZ and Valkey | M |
 | E8-T13 | Terraform prod core: secrets, roles, jobs and the schema-check schedule | M |
 | E8-T14 | Add the infra-prod workflow with approval | M |
 | E8-T15 | Terraform prod app: three services in 2 zones with autoscaling | M |
@@ -129,13 +129,13 @@
 | E8-T17 | Promote images to prod: copy by digest, compare, sign, verify | M |
 | E8-T18 | Add deploy-prod: approval, gate check, alarm rollback, smoke | M |
 | E8-T19 | Add the weekly-digest job: rescan images, check that digests exist | S |
-| E8-T20 | Add ops-prod: first prod tenants, users and corpus | M |
+| E8-T20 | Add the ops-prod workflow with tenant, user and ingest jobs | M |
 | E8-T21 | Run the first prod deploy from a runbook | M |
 | E8-T22 | Prod cutover: app domain and Cognito callback, test the edge | S |
 | E8-T23 | Add the prod restore action and drill: restore, replay, switch | M |
 | E8-T24 | Sync Langfuse datasets, score configs and model prices from git | S |
-| E8-T25 | Load test prod and run the rollback drill (launch gate) | M |
-| E8-T26 | Run the rollback drill (launch gate) | M |
+| E8-T25 | Load test prod with a stub OpenAI (launch gate) | M |
+| E8-T26 | Run the rollback drill (launch gate) | S |
 | E8-T27 | Add the kustomize base and the kind CI job | M |
 
 ## 3. Removed

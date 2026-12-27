@@ -159,25 +159,25 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E7-T3 | Terraform bootstrap stack: state, ECR, OIDC roles, budgets | M | E0-T13 |  |
 | E7-T4 | Add terraform/github and the scheduled drift workflow | M | E7-T3 |  |
 | E7-T5 | PR CI v3 deltas: PG17 service, IaC checks, no Kafka | M | E0-T13, E7-T3 |  |
-| E7-T6 | Terraform core: VPC, RDS PG17, ECS cluster, Cognito, SSM | M | E7-T3 |  |
+| E7-T6 | Terraform core: VPC, RDS PG17, buckets, Cognito, SSM, ECS cluster | M | E7-T3 |  |
 | E7-T7 | Terraform core: IAM roles, security groups and log groups | M | E7-T6 |  |
 | E7-T8 | Make fa-kong a service image: status 8100 and graceful stop | M | E2-T2 |  |
 | E7-T9 | Terraform jobs: task definitions for run-task jobs | M | E7-T7, E7-T8 |  |
-| E7-T10 | Terraform core: both ALBs, listeners and rules | M | E7-T7 |  |
-| E7-T11 | Add both ALBs to core and the app stack with api and kong services | M | E7-T8, E7-T10, E2-T14 |  |
+| E7-T10 | Terraform core: both ALBs, listeners and rules | S | E7-T7 |  |
+| E7-T11 | Terraform app: demo api and kong services | M | E7-T8, E7-T9, E7-T10, E2-T14 |  |
 | E7-T12 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client | M | E7-T1, E7-T10 |  |
-| E7-T13 | env-up workflows 1a-1g: preflight to frontend and smoke hook | M | E7-T9, E7-T11, E7-T12, E4-T10 |  |
-| E7-T14 | Add the Cognito demo users and the release manifest | M | E7-T13 |  |
+| E7-T13 | env-up workflows: preflight to frontend and smoke hook | M | E7-T9, E7-T11, E7-T12, E4-T10 |  |
+| E7-T14 | Add the Cognito demo users and the release manifest | S | E7-T13 |  |
 | E7-T15 | Add jobs schema-check with a committed schema fingerprint | M | E7-T7, E7-T9, E7-T13 |  |
-| E7-T16 | env-down and sweep: destroy in order, prove zero leftovers | M | E7-T13 |  |
+| E7-T16 | env-down and sweep: destroy in order, prove zero leftovers | M | E7-T13, E7-T14 |  |
 | E7-T17 | Structured JSON logging with redaction processor | M | E2-T14 |  |
-| E7-T18 | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) | M | E7-T13, E7-T16, E2-T9, E1-T4, E4-T2, E5-T2, E6-T1, E6-T2, E3-T2, E3-T4, E0-T8, E7-T17, E2-T14, E7-T14 |  |
+| E7-T18 | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) | M | E7-T13, E7-T14, E7-T16, E2-T9, E1-T4, E4-T2, E5-T2, E6-T1, E6-T2, E3-T2, E3-T4, E0-T8, E7-T17, E2-T14, E7-T14 |  |
 | E7-T19 | Add release gate, eval-run workflow and deterministic CI gate | M | E5-T10, E7-T13 |  |
 | E7-T20 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | S | E7-T16, E7-T2 |  |
-| E7-T21 | Add _deploy and deploy-demo with per-object rollback | M | E7-T13, E7-T14, E7-T15, E7-T16, E7-T18, E7-T19 |  |
+| E7-T21 | Add _deploy and deploy-demo with rollback per object | M | E7-T13, E7-T14, E7-T15, E7-T16, E7-T18, E7-T19 |  |
 | E7-T22 | Add the smoke check step and the live rollback drill | M | E7-T21 |  |
 | E7-T23 | Erasure ledger, erase_subject, proof and drill | M | E4-T9, E1-T3, E7-T7, E4-T7 |  |
-| E7-T24 | reindex-drill and erasure-drill workflows | M | E7-T13, E1-T10, E7-T23 |  |
+| E7-T24 | reindex-drill and erasure-drill workflows | M | E7-T13, E1-T10, E4-T10, E7-T23 |  |
 
 ### E8 L-OBS
 | Key | Title | Size | Depends on | Slice 1 |
@@ -190,24 +190,24 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E8-T6 | Spend ledger export and preflight check at env-down | S | E2-T11, E7-T16, E8-T5 |  |
 | E8-T7 | readyz v3 checks: RLS, pgvector, keys, verifier, JWKS | S | E1-T3, E1-T4, E1-T5 |  |
 | E8-T8 | Replay erasures from S3 after a database restore | S | E7-T23, E8-T7 |  |
-| E8-T9 | Create the prod AWS account stack and block destroy tools | M | E7-T3, E7-T16, E7-T4 |  |
+| E8-T9 | Create the prod AWS account stack, roles and image repos | M | E7-T3 |  |
 | E8-T10 | Add the prod destroy guard and drift check | M | E8-T9, E7-T4 |  |
 | E8-T11 | Terraform dns-prod: zone and certificates | S | E8-T9 |  |
-| E8-T12 | Terraform prod core: network, RDS Multi-AZ, Valkey, secrets and roles | M | E7-T6, E7-T10, E8-T9 |  |
-| E8-T13 | Terraform prod core: secrets, roles, jobs and the schema-check schedule | M | E7-T7, E7-T9, E8-T12 |  |
-| E8-T14 | Add the infra-prod workflow with approval | M | E7-T12, E8-T11, E8-T13 |  |
+| E8-T12 | Terraform prod core: network, RDS Multi-AZ and Valkey | M | E7-T6, E7-T10, E8-T9 |  |
+| E8-T13 | Terraform prod core: secrets, roles, jobs and the schema-check schedule | M | E7-T7, E7-T9, E7-T15, E8-T12 |  |
+| E8-T14 | Add the infra-prod workflow with approval | M | E7-T12, E8-T10, E8-T11, E8-T13 |  |
 | E8-T15 | Terraform prod app: three services in 2 zones with autoscaling | M | E7-T8, E7-T11, E8-T3, E8-T13, E8-T14 |  |
-| E8-T16 | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling | M | E7-T15, E8-T3, E8-T4, E8-T5, E8-T13, E8-T15 |  |
+| E8-T16 | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling | M | E8-T3, E8-T4, E8-T5, E8-T12, E8-T15 |  |
 | E8-T17 | Promote images to prod: copy by digest, compare, sign, verify | M | E7-T19, E7-T21, E8-T9 |  |
 | E8-T18 | Add deploy-prod: approval, gate check, alarm rollback, smoke | M | E7-T9, E7-T19, E7-T22, E8-T14, E8-T15, E8-T16, E8-T17 |  |
 | E8-T19 | Add the weekly-digest job: rescan images, check that digests exist | S | E8-T9, E8-T18 |  |
-| E8-T20 | Add ops-prod: first prod tenants, users and corpus | M | E7-T9, E7-T24, E8-T18, E4-T2, E4-T10 |  |
+| E8-T20 | Add the ops-prod workflow with tenant, user and ingest jobs | M | E7-T9, E7-T24, E8-T18, E4-T2, E4-T10 |  |
 | E8-T21 | Run the first prod deploy from a runbook | M | E8-T20 |  |
 | E8-T22 | Prod cutover: app domain and Cognito callback, test the edge | S | E7-T12, E8-T11, E8-T14, E8-T15, E8-T18, E8-T21 |  |
-| E8-T23 | Add the prod restore action and drill: restore, replay, switch | M | E8-T8, E8-T12, E8-T15, E8-T21 |  |
+| E8-T23 | Add the prod restore action and drill: restore, replay, switch | M | E8-T8, E8-T12, E8-T13, E8-T15, E8-T21 |  |
 | E8-T24 | Sync Langfuse datasets, score configs and model prices from git | S | E2-T13, E8-T13, E8-T14 |  |
-| E8-T25 | Load test prod and run the rollback drill (launch gate) | M | E8-T22, E8-T18, E2-T10, E2-T11, E2-T12, E2-T14 |  |
-| E8-T26 | Run the rollback drill (launch gate) | M | E8-T25, E8-T21 |  |
+| E8-T25 | Load test prod with a stub OpenAI (launch gate) | M | E8-T22, E8-T18, E2-T10, E2-T11, E2-T12, E2-T14 |  |
+| E8-T26 | Run the rollback drill (launch gate) | S | E8-T25, E8-T21 |  |
 | E8-T27 | Add the kustomize base and the kind CI job | M | E2-T2, E2-T8, E2-T14, E4-T7, E7-T8 |  |
 
 **First slice:** the whole of E2, first and complete, runnable in docker compose. Build order in every epic: ticket number order (T1, T2, ...). E2-T8 has no dependency and can start at any time. Then epics run strictly one at a time: E3, E4, E5, E6, E7, E8. E7 is the demo only. E8 is observability (E8-T1..T7), then the Production phase (E8-T8..T26, after the phase 1 to 4 gates; E4-T11 is built with it), then Kubernetes (E8-T27), which nothing depends on. No demo ticket depends on a Production ticket, so prod work cannot block the demo.
@@ -237,7 +237,7 @@ The graph shows ticket dependencies. Work order is still one epic at a time.
 | Plan | Total | Remaining (done = 0) | Chain |
 |---|---|---|---|
 | v2 (315 tickets) | 27.0 days, 31 tickets | 23.0 days | E0-T3 .. E0-T14 -> v2-E1 -> v2-E3 -> v2-E4 -> v2-E13-T7 -> v2-E8-T4 .. v2-E8-T16 (`plan-git-check.md` Part C) |
-| v3.3 | 26.5 days, 29 tickets on the chain | 25.0 days (27 open tickets) | E2-T1 -> E2-T2 -> E2-T3 -> E2-T4 -> E2-T5 -> E2-T6 -> E2-T7 -> E2-T9 -> E2-T11 -> E4-T2 -> E4-T3 -> E4-T4 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E7-T19 -> E7-T21 -> E7-T22 -> E8-T18 -> E8-T20 -> E8-T21 -> E8-T22 -> E8-T25 -> E8-T26 (full total chain: E0-T3 -> E0-T4 -> E0-T5 -> E0-T11 -> E0-T12 -> E0-T13 -> E0-T14 -> E0-T16 -> E1-T2 -> E1-T3 -> E1-T4 -> E1-T6 -> E5-T1 -> E5-T2 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E7-T19 -> E7-T21 -> E7-T22 -> E8-T18 -> E8-T20 -> E8-T21 -> E8-T22 -> E8-T25 -> E8-T26) |
+| v3.3 | 26.0 days, 29 tickets on the chain | 24.5 days (27 open tickets) | E2-T1 -> E2-T2 -> E2-T3 -> E2-T4 -> E2-T5 -> E2-T6 -> E2-T7 -> E2-T9 -> E2-T11 -> E4-T2 -> E4-T3 -> E4-T4 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E7-T19 -> E7-T21 -> E7-T22 -> E8-T18 -> E8-T20 -> E8-T21 -> E8-T22 -> E8-T25 -> E8-T26 (full total chain: E0-T3 -> E0-T4 -> E0-T5 -> E0-T11 -> E0-T12 -> E0-T13 -> E0-T14 -> E0-T16 -> E1-T2 -> E1-T3 -> E1-T4 -> E1-T6 -> E5-T1 -> E5-T2 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E7-T19 -> E7-T21 -> E7-T22 -> E8-T18 -> E8-T20 -> E8-T21 -> E8-T22 -> E8-T25 -> E8-T26) |
 
 Recomputed by script from the ticket frontmatter on 2026-12-27, with the same weights as v2. The human labelling chain (E5-T5..T7, ~10-11 h) is the longest serial item; if labelling is late, the ladder's retrieval metrics (no judge) still run (13.9). The skeleton gate (E7-T18) is not on it.
 

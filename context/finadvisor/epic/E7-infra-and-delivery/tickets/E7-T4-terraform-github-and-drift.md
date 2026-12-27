@@ -24,10 +24,10 @@ Build:
    - environments `demo` and `prod` (the name `demo` is an ASSUMPTION). `prod` has required reviewers from a variable and deploys from the default branch only.
    - no secret value. Secrets are put into the environments by hand ([16.4](../../../arch/deep-dive/16-everything-as-code.md#164-manual-steps) step 4).
 2. `terraform/README.md`: create the GitHub token or App, apply from a laptop with the plan in the PR (16.4 step 3), renew the token when it expires. Import what already exists.
-3. `.github/workflows/drift.yml`: `schedule` (daily, ASSUMPTION) and `workflow_dispatch`; role `plan-ro`; a matrix over `bootstrap` and `github`; `terraform plan -detailed-exitcode -lock=false`; exit 2 (difference) or 1 (error) makes the job red and writes the plan to the job summary; no `apply` step. The GitHub read token is a repository secret (name `DRIFT_GITHUB_TOKEN`, ASSUMPTION). E8-T9 adds the prod stacks to the matrix.
+3. `.github/workflows/drift.yml`: `schedule` (daily, ASSUMPTION) and `workflow_dispatch`; role `plan-ro`; a matrix over `bootstrap` and `github`; `terraform plan -detailed-exitcode -lock=false`; exit 2 (difference) or 1 (error) makes the job red and writes the plan to the job summary; no `apply` step. The GitHub read token is a repository secret (name `DRIFT_GITHUB_TOKEN`, ASSUMPTION). E8-T10 adds the prod stacks to the matrix.
 4. Add `terraform/github` to the `iac` CI job (fmt, validate, tflint) if E7-T5 has not already made the job cover every stack.
 
-Out of scope: the prod stacks in drift (E8-T9), the GitHub Project board (manual, 16.4 step 13), auto-fix of drift.
+Out of scope: the prod stacks in drift (E8-T10), the GitHub Project board (manual, 16.4 step 13), auto-fix of drift.
 
 ## Acceptance criteria
 - [ ] Given `terraform -chdir=terraform/github fmt -check`, `terraform -chdir=terraform/github validate` and `tflint --chdir=terraform/github`, then each exits 0.

@@ -16,7 +16,7 @@ updated: "2026-12-27"
 Add the stack `terraform/jobs/`: the task definitions of all `run-task` jobs, built from image digests, and nothing else.
 
 ## Description
-Why (14.4): "`jobs` | job task definitions only: `migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger export and import, `smoke-ledger-check`, the `ops-prod` jobs." "Applied after the images exist and before `migrate`." Task and execution roles, security groups and log groups are in `core` (E7-T6). This stack reads them from the `core` outputs.
+Why (14.4): "`jobs` | job task definitions only: `migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger export and import, `smoke-ledger-check`, the `ops-prod` jobs." "Applied after the images exist and before `migrate`." Task and execution roles, security groups and log groups are in `core` (E7-T7). This stack reads them from the `core` outputs.
 
 Build `terraform/jobs/` (state key `envs/<env_id>/jobs.tfstate`, default tags `project=finadvisor, env=<env_id>, stack=env`).
 
@@ -26,13 +26,13 @@ Build `terraform/jobs/` (state key `envs/<env_id>/jobs.tfstate`, default tags `p
 
 | Name | DB user | Profile | Note |
 |---|---|---|---|
-| `migrate` | `fa_owner`; the first run needs the RDS admin, the login that E7-T6 chose | both | `command` `["jobs","migrate"]` |
-| `seed` | `fa_owner` | demo | `command` `["jobs","seed"]` (E7-T13 adds `jobs seed`: the E4-T10 seed, then the Cognito users); Cognito grants are on its role; gets the Cognito values and `SMOKE_USER_PASSWORD` (item 5) |
+| `migrate` | `fa_owner`; the first run needs the RDS admin, the login that E7-T7 chose | both | `command` `["jobs","migrate"]` |
+| `seed` | `fa_owner` | demo | `command` `["jobs","seed"]` (E7-T13 adds `jobs seed` with the E4-T10 seed; E7-T14 adds the Cognito users after it); Cognito grants are on its role; gets the Cognito values and `SMOKE_USER_PASSWORD` (item 5) |
 | `ingest` | `fa_worker` | both | with sidecar; `entryPoint` `["python","-m","src.ingest"]` (E4-T2; the image has `WORKDIR /app` and the code in `/app/src`); E7-T13 passes `run --source <id>` as the command override |
 | `eval-probe` | `fa_eval` | demo (ASSUMPTION) | with sidecar; `entryPoint` `["python","-m"]`, the caller passes the module |
 | `schema-check` | `fa_app` (ASSUMPTION: it reads only the catalogs) | both | `command` `["jobs","schema-check"]` (E7-T15) |
 | `ledger-import` | `fa_app` | both | export and import; `entryPoint` `["python","-m"]`, the caller passes `src.llm_gateway.ledger_export <subcommand>` |
-| `smoke-ledger-check` | `fa_app` | both | reads only; the command is E7-T21 |
+| `smoke-ledger-check` | `fa_app` | both | reads only; the command is E7-T22 |
 | `tenant-create`, `user-create` | `fa_owner` | prod | commands are E8-T20 |
 
 4. `ingest` and `eval-probe` have two containers (06 6.5): `kong` (`kong_image`, `essential=false`, health check `kong health`) and the job, named after the task (`essential=true`, `dependsOn` `kong` `HEALTHY`). No other definition has a sidecar.

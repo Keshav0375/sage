@@ -16,7 +16,7 @@ updated: "2026-12-27"
 Create the per-env `edge` stack: CloudFront with the SPA bucket and the public ALB as origins, WAF with a 16 KB body rule, CloudFront logs and the Cognito app client, with the fallback if S-A1 failed.
 
 ## Description
-Why (14.4): "`edge` | CloudFront (+ WAF flag, default on; ...), SPA bucket with OAC, Cognito app client (callback URLs need the CloudFront domain). The api reads the client id, so `edge` comes before `app`". The public ALB, its rules and the secret header are in `core` (E7-T11).
+Why (14.4): "`edge` | CloudFront (+ WAF flag, default on; ...), SPA bucket with OAC, Cognito app client (callback URLs need the CloudFront domain). The api reads the client id, so `edge` comes before `app`". The public ALB, its rules and the secret header are in `core` (E7-T10).
 
 Build `terraform/edge/` (state key `envs/<env_id>/edge.tfstate`), variable `edge_mode` from the ADR-041 addendum of E7-T1 (default `cloudfront`).
 
@@ -31,7 +31,7 @@ Build `terraform/edge/` (state key `envs/<env_id>/edge.tfstate`), variable `edge
 6. `edge_mode=alb_https` (only if S-A1 failed): no distribution, WAF or SPA bucket; the app client uses the public ALB DNS name from `core`; and the api serves the built SPA (a static mount in `backend/src/main.py`, built into `fa-api`).
 7. Outputs: `public_url`, distribution id, SPA bucket name, app client id (read by `jobs` and `app`), Cognito domain (read by `70-frontend`).
 
-Out of scope: the SPA build and upload (E3, E7-T13), the WAF rate rule and the own domain (E8-T22), the ALB and its listeners (E7-T11).
+Out of scope: the SPA build and upload (E3, E7-T13), the WAF rate rule and the own domain (E8-T22), the ALB and its listeners (E7-T10).
 
 ## Acceptance criteria
 - [ ] `terraform validate`, tflint and checkov pass for both `edge_mode` values.
