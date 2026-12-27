@@ -9,9 +9,9 @@ flowchart TB
     DEMO["<b>Demo ECR + demo env</b><br/>deploy by digest, release gate"]
     PROD["<b>Prod ECR</b><br/>copy the same digest,<br/>sign, verify"]
     RUN["<b>ECS services</b><br/>kong (fa-kong),<br/>then api and worker (fa-api)"]
-    MAN["<b>Release manifest</b><br/>digests of the last good release"]
+    MAN["<b>Release manifest</b><br/>digests and SPA version of<br/>the last good release"]
     AUTO["<b>Automatic</b><br/>ECS goes back to the last<br/>completed deployment"]
-    HAND["<b>By hand</b><br/>apply an older manifest,<br/>one service per apply"]
+    HAND["<b>By hand</b><br/>deploy an older manifest,<br/>one service per apply"]
 
     D1 --> CI
     D2 --> CI

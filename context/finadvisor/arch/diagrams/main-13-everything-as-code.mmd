@@ -14,8 +14,8 @@ flowchart LR
     subgraph I["Infrastructure (Terraform)"]
         direction TB
         TB_["<b>terraform/bootstrap/</b><br/>state, ECR, GitHub login, budgets"]
-        TC["<b>terraform/core/</b><br/>network, database, Redis, S3, Cognito"]
-        TA["<b>terraform/app/, edge/</b><br/>services, load balancers,<br/>CloudFront, alarms, dashboards"]
+        TC["<b>terraform/core/</b><br/>network, load balancers,<br/>database, Redis, S3, Cognito"]
+        TA["<b>terraform/app/, jobs/, edge/</b><br/>services, job definitions,<br/>CloudFront, alarms, dashboards"]
         TD["<b>terraform/dns-prod/, github/</b><br/>domain, certificates, repo rules"]
     end
     subgraph O["Delivery and operations"]

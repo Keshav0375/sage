@@ -9,9 +9,9 @@ Rewrite for D24 and ADR-051 (supersedes the GCP parts of ADR-018), amended by D2
 |---|---|---|---|
 | LLM generations | custom Kong plugin `langfuse-tracer`, export to Langfuse Cloud (Hobby in demo, Core in prod) | one generation per `/llm/*` call: route, model, prompt/cached/completion tokens, cost, latency, time to first chunk, HTTP status, `prompt_version`, `request_id`, hashed tenant ([6.5](06-interfaces-and-contracts.md)) | never prompt, passage or answer text; export failure never delays or fails a model call; queue full: drop + counter |
 | LLM pipeline traces | Langfuse Cloud (same plan), Python SDK 5.x in the `api`, behind one wrapper (the v2 `trace()/span()/generation()` calls are gone) | one trace per turn: retrieval span (chunk ids, scores), gate result, verifier counts, scores (judge, feedback). No generation spans, so nothing is counted twice | `capture_input=False` / `capture_output=False` on sensitive spans; `mask_otel_spans` for export masking; scrubbed text only; tagged `tenant_id`, `prompt_version`, `env_id`; never blocks the request path |
-| Infra traces | OpenTelemetry to AWS X-Ray (direct endpoint: OTLP/HTTP with SigV4, `https://xray.us-east-1.amazonaws.com/v1/traces`) or an ADOT sidecar in the `api` and `worker` task definitions (S-O1 decides; the sidecar is the fallback) | spans of 9.1.1 across `api` and `worker` | requires X-Ray Transaction Search; the ADOT X-Ray exporter is deprecated; Python SigV4 exporter UNCONFIRMED (spike S-O1, open); last fallback logs-only |
+| Infra traces | OpenTelemetry to AWS X-Ray (direct endpoint: OTLP/HTTP with SigV4, `https://xray.us-east-1.amazonaws.com/v1/traces`) or an ADOT sidecar in the `api` and `worker` task definitions (S-O1 decides; the sidecar is the fallback) | spans of 9.1.1 across `api` and `worker` | requires X-Ray Transaction Search, which the `bootstrap` stack enables in both accounts; the ADOT X-Ray exporter is deprecated; Python SigV4 exporter UNCONFIRMED (spike S-O1, open); last fallback logs-only |
 
-Correlation: the `api` handles `X-Request-Id` ([08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)). It creates the root span, reads or sets `traceparent`, puts the trace id in every log line and the Langfuse trace metadata. On `/llm/*` calls the plugin joins the same trace through `traceparent`; it reads the `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash` and `X-FA-Trace-Sample` headers and removes every `X-FA-*` header, so the provider never gets them. SQL parameter capture off; no request bodies in spans.
+Correlation: the `api` handles `X-Request-Id` ([08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)). It drops any inbound `traceparent`, creates the root span, sets `traceparent`, puts the trace id in every log line and the Langfuse trace metadata. On `/llm/*` calls the plugin joins the same trace through `traceparent`; it reads the `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash` and `X-FA-Trace-Sample` headers and removes every `X-FA-*` header, so the provider never gets them. SQL parameter capture off; no request bodies in spans.
 
 #### 9.1.1 Span names
 `chat.turn`, `auth.verify`, `principal.load`, `guard.input`, `cache.lookup`, `embed.query`, `retrieval.hybrid_sql`, `retrieval.rerank`, `retrieval.gate`, `llm.stream` (an `api` span, not a Langfuse generation; attributes: model, tokens, cached tokens), `verify.sentence`, `guard.output`, `persist.turn`, `outbox.relay`, `ingest.<stage>`, `connector.<source>`, `erasure.<store>`. `llm_gateway` and L-OBS share this span contract (D26).
@@ -85,7 +85,9 @@ Prod: 14 alarms, one person on call (D49, ADR-066, ADR-072):
 11. Valkey down or evictions
 12. outbox age
 13. Kong healthy tasks < 2
-14. `/llm` errors: internal ALB `HTTPCode_Target_5XX_Count` of the `kong` target group
+14. `/llm` errors: internal ALB `HTTPCode_Target_5XX_Count` of the `kong` target group, plus the internal ALB's own `HTTPCode_ELB_5XX`
+
+E8-T8 sets the threshold and period of each alarm (ESTIMATE). For alarm 12, missing data is breaching, because a dead worker sends no outbox age.
 
 Alarms 12 and 14 also roll back a `worker` or `kong` deploy ([15](15-images-and-rollback.md)).
 
@@ -117,7 +119,7 @@ Amount: `:r` = the larger of $0.015 and the worst case computed for this request
 
 **Settle**, one transaction at the end of the turn, also after an error or a client disconnect:
 1. Lock the budget row, delete the reservation and read its amount. No row = already settled, stop.
-2. If a ledger append failed or `usage` is missing, add an `estimated` ledger row for the missing part, up to the amount. Every ledger row of a turn has the `month` of its reservation, also when it is written after midnight. If the gateway already wrote its own upper bound for an interrupted stream (E2-T5), that row counts, also when it is above the amount: real or bounded spend always wins over the reservation.
+2. If a ledger append failed or `usage` is missing, add an `estimated` ledger row for the missing part, up to the amount. Estimate only when the provider may have billed. A call that did not reach the provider (connect error, 502/503/504 from the internal ALB before any byte, Kong 401, 404 or 429), or that the provider refused with 429, costs 0 and adds no row. Every ledger row of a turn has the `month` of its reservation, also when it is written after midnight. If the gateway already wrote its own upper bound for an interrupted stream (E2-T5), that row counts, also when it is above the amount: real or bounded spend always wins over the reservation.
 3. `used_usd = used_usd + actual - amount`, where actual = SUM of the ledger rows of this `turn_id`.
 
 **Dead turn** (process died, or settle failed): the settle steps, but always add an `estimated` ledger row for amount minus ledger sum when that is above 0. Money is over-counted, never lost. A settle that comes later finds no reservation and does nothing.
@@ -137,11 +139,11 @@ Amount: `:r` = the larger of $0.015 and the worst case computed for this request
 
 One full eval run needs about $3.75 for 400 answers plus judge calls (ESTIMATE), so $8 pays for one full run a month; raise `eval` for more. `budget_usd` still caps each run. The last stop is the OpenAI project hard limit; it is not instant.
 
-**Tests (E2-T11):** first turn of a new month; 20 parallel reserves near the limit never pass it; process death after reserve; settle twice; export and import keep each tenant's total; an import while a turn is open does not count it twice.
+**Tests (E2-T11):** first turn of a new month; 20 parallel reserves near the limit never pass it; process death after reserve; settle twice; export and import keep each tenant's total; an import while a turn is open does not count it twice; a call that did not reach the provider, or that got 429, costs 0 and adds no row.
 
 ### 9.6 Health
 
-`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded). `/readyz` does not check Valkey. It stays red while an erasure replay runs after a restore ([14.8.2](14-delivery-workflows.md#1482-recovery-and-restore-drill-d48)). No provider key check (the `api` has none) and no live model call. The public ALB checks the `api` with `/healthz` ([08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)). The internal ALB checks Kong on port 8100 `/status/ready` (503 without a valid config). `80-smoke` in `env-up` calls `/readyz` through CloudFront.
+`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded). `/readyz` does not check Valkey. It stays red while an erasure replay runs after a restore ([14.8.2](14-delivery-workflows.md#1482-recovery-and-restore-drill-d48)). No provider key check (the `api` has none) and no live model call. The public ALB checks the `api` with `/healthz` ([08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)). The internal ALB checks Kong on port 8100 `/status/ready` (503 without a valid config). The path of `/readyz` in `80-smoke` is OPEN ([10](10-open-questions.md)); E7 decides.
 
 ### 9.7 What survives destroy
 
@@ -155,7 +157,7 @@ One full eval run needs about $3.75 for 400 answers plus judge calls (ESTIMATE),
 |---|---|---|
 | Langfuse Hobby (demo) | 50k units/month, 2 users, 30-day access | sampler degrade order (9.3) |
 | CloudWatch | 5 GB logs, 10 alarms, 3 dashboards, 10 custom metrics (free allowance), alarms $0.10 per metric beyond free | demo: stay at <= 10 metric names, 4 alarms (prod is paid: 15 and 14) |
-| X-Ray | 100k traces free; span index $0.75 per million | sample traces; Transaction Search only on the demo env |
+| X-Ray | 100k traces free; span index $0.75 per million | sample traces; Transaction Search is on in both accounts (`bootstrap`) |
 | AWS Budgets | 2 free | 2 defined |
 | Athena | scan cap 1 GB per workgroup | dbt run fails, gold stale |
 | OpenAI | the account's rate tier (UNCONFIRMED, S-L1) | shed ladder driven by the `x-ratelimit-*` headers ([12](12-ai-system.md); pass-through Kong UNCONFIRMED, S-K1) |

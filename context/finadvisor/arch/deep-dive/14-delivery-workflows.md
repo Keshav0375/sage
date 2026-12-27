@@ -9,6 +9,7 @@ Sources: `library/research/r5/decision-v3.md` (D17, D18, D19, D20, D22, D23, D24
 |---|---|
 | PR CI runs on GitHub-hosted runners and calls no paid service | D17 |
 | Demo environments exist only between `env-up` and `env-down`; default TTL 10 h | D25 |
+| Every deploy after `env-up` goes through one reusable workflow, `_deploy` (14.8); in the demo its only caller is `deploy-demo` | ADR-074, ADR-077 |
 | Everything on AWS is Terraform; no console changes | ADR-040 |
 | GitHub-to-AWS auth is OIDC; the demo account has three roles (`plan-ro`, `env-admin`, `eval-rw`), the prod account has `plan-ro` and `prod-deploy`; no long-lived keys | B section 5 |
 | Destroy is part of the walking skeleton, not a later chore | D26, ADR-053 |
@@ -25,7 +26,7 @@ Deep dives for the nodes: PR CI 14.3, env-up 14.5, evals 14.8 ([13](13-evaluatio
 
 ### 14.3 PR CI (D17)
 
-One workflow, GitHub-hosted runners, jobs in parallel. A pull request cannot merge unless all pass.
+One workflow, GitHub-hosted runners, jobs in parallel. A pull request cannot merge unless all pass. Row names are groups; in `ci.yml` the job names include `backend-static`, `backend-unit`, `backend-integration`, `trivy`, `pip-audit` and `gitleaks`.
 
 | Job | Content | Notes |
 |---|---|---|
@@ -47,18 +48,19 @@ Rules: the PR gate stays deterministic until the judge passes calibration (R2). 
 | Item | Value | Source |
 |---|---|---|
 | Account / region | demo: AWS free plan, us-east-1 (prod: 14.4.1) | frame |
-| Stacks | `bootstrap` (applied once by hand, kept), then per env `core`, `app`, `edge` | B section 5 |
-| State | S3 in the bootstrap bucket, keys `envs/<env_id>/{core,app,edge}.tfstate`, `use_lockfile` (Terraform >= 1.11), no DynamoDB | D24, D25 |
+| Stacks | `bootstrap` (from a laptop, kept), then per env `core`, `edge`, `jobs`, `app`, in that order (prod has `dns-prod` before `core`). Destroy runs in reverse (14.6) | B section 5, ADR-074 |
+| State | S3 in the bootstrap bucket, keys `envs/<env_id>/{core,edge,jobs,app}.tfstate`, `use_lockfile` (Terraform >= 1.11), no DynamoDB | D24, D25 |
 | Env registry | `registry/<env_id>.json` (created_at, ttl_hours, status) in the bootstrap bucket | B section 5 |
 | Tags | every resource `project=finadvisor, env=<env_id>, stack=env`; bootstrap `stack=bootstrap` | B section 5 |
 | Bootstrap contents | S3 bucket (state, evals, ledger, persist caches; versioned, encrypted), OIDC provider + 3 roles (demo account; prod has `plan-ro` and `prod-deploy`), 2 Budgets, ECR repos (retention: [15](15-images-and-rollback.md)), Lambda reaper (conditional, 14.7) | B section 5; D12, D25 |
-| `core` | demo: VPC (2 public subnets for tasks with public IPs, 2 private for RDS only, no NAT, S3 gateway endpoint), RDS PG17 db.t4g.micro single-AZ `backup_retention_period=0`, env S3 buckets, Cognito pool (no app client), SSM SecureString parameters, ECS cluster, task definitions (except the drills), security groups and log groups (so the `40`/`50` run-tasks can run before `app`); the ingest and eval-probe task definitions have two containers, `kong` (sidecar, `essential=false`) and the job (`essential=true`, `dependsOn` kong HEALTHY), Glue database, Athena workgroup | D19, D20, D21, D23, D14 |
-| `app` | demo: two services on the `core` cluster: one task [`api`, `worker`, `valkey`] (Fargate ARM, 1 vCPU / 2 GB) behind the public ALB, and `kong` (1 x 0.5 vCPU / 1 GB) behind an internal ALB on HTTP :80, so the demo tests the real Kong path. The drill task definitions are here, because they need the internal ALB name (ASSUMPTION). `stopTimeout` 120 s; deregistration api 120 s, Kong 90 s; alarms. It does not test private subnets, NAT, TLS to the internal ALB or separate api and worker roles; prod covers these with the post-deploy smoke test and the load test | ADR-071, ADR-075 |
-| `edge` | CloudFront (+ WAF flag, default on), SPA bucket with OAC, Cognito app client created or updated here (callback URLs need the CloudFront domain), public ALB listener rules: path allowlist, locked by CloudFront prefix list + secret header | D22, ADR-070 |
+| `core` | demo: VPC (2 public subnets for tasks with public IPs, 2 private for RDS only, no NAT, S3 gateway endpoint), RDS PG17 db.t4g.micro single-AZ `backup_retention_period=0`, env S3 buckets (incl. the CloudFront log bucket), Cognito pool (no app client), SSM SecureString parameters, ECS cluster, Glue database, Athena workgroup; public and internal ALB with listeners, target groups and listener rules (path allowlist, secret header, default fixed 404); the secret header value (`edge` reads it); every task and execution role (a deploy role needs only `iam:PassRole`), security group and log group. No task definition | D19, D20, D21, D23, D14, D22 |
+| `edge` | CloudFront (+ WAF flag, default on; the prod WAF rate rule is on from the first apply), SPA bucket with OAC, Cognito app client (callback URLs need the CloudFront domain). The api reads the client id, so `edge` comes before `app` | D22, ADR-070 |
+| `jobs` | job task definitions only: `migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger import, the `ops-prod` jobs. Ingest and eval-probe have two containers, `kong` (sidecar, `essential=false`) and the job (`essential=true`, `dependsOn` kong HEALTHY). Inputs: the `fa-api` and `fa-kong` digests and the schema image ([16.3](16-everything-as-code.md#163-who-owns-the-image-digest)). Applied after the images exist and before `migrate` | ADR-074 |
+| `app` | services, autoscaling, alarms, service and drill task definitions; one image variable each for `kong`, `api`, `worker`. Demo: two services, one task [`api`, `worker`, `valkey`] (Fargate ARM, 1 vCPU / 2 GB) behind the public ALB, and `kong` (1 x 0.5 vCPU / 1 GB) behind the internal ALB on HTTP :80, so the demo tests the real Kong path. `stopTimeout` 120 s; deregistration api 120 s, Kong 90 s. It does not test private subnets, NAT, TLS to the internal ALB or separate api and worker roles; prod covers these with the smoke check ([15.6](15-images-and-rollback.md#156-deploy-order-and-limits)) and the load test | ADR-071, ADR-075 |
 | Images | `fa-api` (also the worker and `ecs run-task` jobs) and `fa-kong`, arm64, built once per git sha; rules in [15](15-images-and-rollback.md) | ADR-073 |
 | Secrets | GitHub environment secrets are written to SSM at env-up and removed with the env. `kong`: `OPENAI_API_KEY`, `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`. `api`, `worker` and jobs: `KONG_LLM_API_KEY` (same value), Langfuse keys for the SDK, never the OpenAI key. Ingest and eval tasks get the key of their own OpenAI project (D50). The GitHub runner's Kong (`eval-run`, `golden-gen`) gets `OPENAI_API_KEY` from GitHub environment secrets; PR CI jobs do not get it | D23, D33, D34 |
 
-Fallback (D22): if CloudFront is blocked on the free plan (spike S-A1), `edge` uses ALB HTTPS with an imported self-signed certificate and the api serves the SPA, and the Cognito app client callback URL uses the ALB DNS name instead of the CloudFront domain. This fallback is demo only.
+Fallback (D22, demo only): if CloudFront is blocked on the free plan (spike S-A1), `core` gives the public ALB an HTTPS listener with an imported self-signed certificate, the api serves the SPA, and the Cognito app client callback URL uses the ALB DNS name. Port 443 accepts the source ranges in the variable `demo_allowed_cidrs` (empty by default); there is no secret-header rule.
 
 Second demo fallback ([ADR-075](../decision-logs.md)): if the 25 min destroy cap fails in the first skeleton, `kong` becomes a sidecar in the one task and there is no internal ALB (about $22.3 per 160 h, ESTIMATE). The demo then does not test the internal ALB path.
 
@@ -71,9 +73,18 @@ Second demo fallback ([ADR-075](../decision-logs.md)): if the 25 min destroy cap
 | Compute | three services `api`, `kong`, `worker`, each with its own roles, security group and deploy; spread over 2 zones; autoscaling ([07](07-scaling-failure-modes-and-recovery.md)) with a scheduled floor on working days; no Valkey container ([ADR-072](../decision-logs.md)) |
 | Data | RDS PostgreSQL Multi-AZ with backups (14.8.2); ElastiCache for Valkey, primary + replica ([04 4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058)) |
 | Edge and network | own domain and ACM certificate, HTTPS only from CloudFront to the public ALB (self-signed is not allowed), WAF rules; user path CloudFront, public ALB, api, then internal ALB, Kong. Public subnets: public ALB and one NAT gateway per zone. Private app subnets: services, jobs, internal ALB. Private data subnets: RDS and Valkey. No task has a public IP ([08](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)) |
-| Apply | `infra-prod` (`dns-prod`, `core`, `edge`; new ticket: infra-prod.yml workflow) and `deploy-prod` (`app`); domain and certificates live in `terraform/dns-prod/` (new ticket: terraform/dns-prod) |
+| Apply | `infra-prod` (`dns-prod`, `core`, `edge`; takes no digest; new ticket: infra-prod.yml workflow) and `deploy-prod` (`jobs`, migrate, `app`) |
+| DNS | `dns-prod` (`terraform/dns-prod/`; new ticket: terraform/dns-prod): zone and ACM certificates for `origin.`, `app.` and the internal Kong name. `core`: alias records for `origin.` and the internal Kong name |
 
-Sizes per load step and monthly cost: [architecture](../architecture.md). Tickets E7-T20 to E7-T23.
+**First prod deploy**, in this order:
+
+1. `infra-prod`.
+2. `deploy-prod` with scope `data` (`jobs`, migrate, schema-check).
+3. `ops-prod`: `tenant-create` and `user-create` (they include the smoke tenant and its user), then `ingest` (public corpus). New ticket: prod tenants, users and first corpus.
+4. `deploy-prod` with scope `all` and the smoke check. It writes the baseline manifest. No older manifest exists, so a failure only stops the job; DNS does not point to prod yet.
+5. Cutover (E7-T23): CloudFront alias, `app.` record, Cognito callback. The WAF rate rule is not part of it. ASSUMPTION: a second `infra-prod` run with a cutover variable.
+
+Sizes per load step: [07 7.0](07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery). Monthly cost: [02 2.5](02-quality-attributes.md#25-cost-monthly-us-east-1). Tickets E7-T20 to E7-T23.
 
 ### 14.5 Dispatch workflows (D25, ADR-052)
 
@@ -81,23 +92,27 @@ Demo order is Keshav's: bootstrap -> infra -> ingest+index -> backend -> fronten
 
 | # | Workflow | Inputs | Does |
 |---|---|---|---|
-| 0 | `bootstrap` | none | verifies drift with `plan` only; the first apply is local |
-| 1 | `env-up` (umbrella, calls 1a-1g) | env_id, ttl_hours (10), corpus (`skeleton`/`full`), eval_suite (`none`/`smoke`), llm_mode (`live`/`replay`), keep_on_fail | builds and registers the env, arms the TTL; on any job failure runs `env-down` unless `keep_on_fail` |
+| 0 | `bootstrap` | none | verifies drift with `plan` only; every apply (first and later) is from a laptop, with the plan in the PR |
+| 1 | `env-up` (umbrella, calls 1a-1g) | env_id, ttl_hours (10), corpus (`skeleton`/`full`), eval_suite (`none`/`smoke`), llm_mode (`live`/`replay`), keep_on_fail | builds and registers the env, arms the TTL; on any job failure runs `env-down` unless `keep_on_fail`; after a green `80-smoke` writes the first demo manifest |
 | 1a | `10-preflight` | env_id | fails if env_id exists, if month-to-date AWS spend > $28 (Budgets API), if the LLM ledger read from bootstrap S3 is >= $20, or if the account is within 14 days of its 6-month end |
 | 1b | `20-build-images` (parallel with 1c) | git sha | `fa-api` and `fa-kong` images to ECR |
-| 1c | `30-infra` (core) | env_id | VPC, RDS, Cognito pool, SSM, buckets, ECS cluster, task definitions, security groups, log groups, Glue/Athena |
-| 1d | `40-migrate-seed` | env_id | `ecs run-task` of the api image: Alembic, roles, RLS, 3 firms, users, honeytokens; then `ledger_export import` of this month's file, so the tenant budgets continue after a rebuild |
+| 1c | `30-infra` (`core`, `edge`) | env_id | the `core` and `edge` stacks (14.4) |
+| 1d | `40-migrate-seed` | env_id, digests | needs `jobs`, which needs the images of 1b: applies `jobs` (ASSUMPTION: in this workflow), then `ecs run-task` of the api image: Alembic, roles, RLS, 3 firms, users, honeytokens; then `ledger_export import` of this month's file, so the tenant budgets continue after a rebuild |
 | 1e | `50-ingest-index` | corpus | `ecs run-task`: bronze/silver/quarantine, chunks, embeddings through the Kong sidecar with the ingest OpenAI project key (cache hits skip the `/llm/embeddings` call, D12), HNSW, dbt run |
-| 1f | `60-backend` then `70-frontend` | digests | `app` + `edge` stacks, then the SPA upload |
-| 1g | `80-smoke` | env_id | health, Cognito login, 5 golden questions through CloudFront (they pass through the `kong` service), SSE event order, trace in Langfuse with the plugin generation, cross-tenant honeytoken probe = 0; `/llm/*` through the public ALB returns 404; forged identity and `X-FA-*` headers have no effect; the model path goes through the internal ALB; SSE works end to end (14.5a) |
+| 1f | `60-backend` then `70-frontend` | digests | the `app` stack; then the SPA upload only |
+| 1g | `80-smoke` | env_id | health, Cognito login, 5 golden questions through CloudFront (they pass through the `kong` service), SSE event order, trace in Langfuse with the plugin generation, cross-tenant honeytoken probe = 0; plan test: the public ALB has no Kong target and its default action is a fixed 404; forged identity and `X-FA-*` headers have no effect; the model path goes through the internal ALB; SSE works end to end (14.5a) |
 | 2 | `eval-run` (the `evals` job) | env_id, suite (`smoke`/`ladder`/`full`/`judge-calib`), arms, budget_usd, llm_mode | target `env` against the live URL; an `eval-probe` run-task makes only retrieval, rerank and answer calls through its Kong sidecar; judge calls go through the runner's Kong (14.5a); both use the eval project key; a live env then runs `ledger_export import` ([9.5](09-observability.md#95-spend-control)) ([13.7](13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17)) |
 | 3 | `golden-gen` (env-less) | n_candidates | `gpt-6.2-sol` through `/llm/offline` on the runner's Kong (standard rate, no Batch, D33): candidates artifact for human labelling |
 | 4 | `reindex-drill`, `erasure-drill` | env_id | blue/green flip and rollback; erase + probe + proof row (phase 4) |
 | 5 | `report` | env_id | writes the env report and the eval report to git summary and bootstrap S3 |
 | 6 | `env-down` | env_id, force | see 14.6; also callable and scheduled |
 | 7 | `sweep` | env_id | see 14.6; red job on any finding; plus next-day `cost-check` |
-| 8 | `deploy-prod` (prod account only) | digests that passed the demo release gate | approved rolling deploy (14.8) |
-| 9 | `drift` (scheduled; new ticket: terraform/github and scheduled drift workflow) | none | `terraform plan` on `bootstrap`, `github` and the prod stacks, with the read-only role `plan-ro`, one per account (daily is an ASSUMPTION); a difference is reported |
+| 8 | `deploy-prod` (prod account only; approval, role `prod-deploy`) | `manifest`, `scope` | calls `_deploy` (14.8) |
+| 8a | `infra-prod` (approval, role `prod-deploy`) | none | applies `dns-prod`, `core`, `edge`; no digest |
+| 8b | `_deploy` (reusable) | `env`, `manifest`, `scope` | the one deploy path (14.8) |
+| 8c | `deploy-demo` (role `env-admin`) | env_id, `manifest`, `scope` | calls `_deploy`; only for the rollback test and the launch drill |
+| 8d | `ops-prod` (approval, role `prod-deploy`) | action | run-tasks: `tenant-create`, `user-create` (Cognito user and `users` row together), `ingest` (public corpus), `index-flip` (E7-T18), `restore` (E7-T24); DB roles: [05 5.4](05-data-model-and-storage.md#54-roles-d13) |
+| 9 | `drift` (scheduled; new ticket: terraform/github and scheduled drift workflow) | none | `terraform plan` on `bootstrap`, `github` and the prod stacks (no `jobs` and `app` before the first prod manifest), with the read-only role `plan-ro`, one per account (daily is an ASSUMPTION); a difference is reported |
 
 ### 14.5a Per-workflow contract
 
@@ -105,23 +120,27 @@ Order and dependency: each job needs the one before it unless noted. "Fail" = wh
 
 | Workflow | Needs | Creates on AWS | Destroys | Outputs / artifacts | Fail | Done |
 |---|---|---|---|---|---|---|
-| `bootstrap` (plan-ro, drift check only; first apply by Keshav locally) | none | once: S3 bucket (state, evals, ledger, persist caches; versioned, encrypted), OIDC provider + 3 roles, 2 Budgets + LLM alarm topic, ECR repos, Lambda reaper (conditional) | nothing | `bootstrap-outputs.json` | red job on drift; no auto-fix | plan shows 0 changes; no long-lived key in GitHub |
-| infra = `10-preflight`, `20-build-images`, `30-infra` (env-admin) | `bootstrap` outputs | preflight none; images in ECR; `core` stack (VPC, RDS, Cognito pool, SSM, env S3, ECS cluster, task definitions, security groups, log groups, Glue/Athena) | nothing | image digests, `core` outputs, registry entry (status `building`) | umbrella auto-runs `env-down` unless `keep_on_fail`; preflight failure creates nothing | RDS available, Cognito pool and SSM params exist, tags present |
-| ingest + index = `40-migrate-seed`, `50-ingest-index` (env-admin, `ecs run-task` of the api image) | `core` | Alembic schema, roles, RLS, 3 firms, users, honeytokens; bronze/silver/quarantine objects, chunks, embeddings gen 1, HNSW, gold tables via dbt | nothing | `seed-report`, `corpus_stats`, quarantine count | auto `env-down`; re-run is idempotent (bronze sha256, outbox keys) | `corpus_stats` rows match corpus input; chunk count > 0 for tenant `public`; cache hits make no embedding call |
-| backend = `app` stack (env-admin) | images, `core`, ingest done | the app task service and the `kong` service, public and internal ALB, alarms | nothing | ALB DNS names, task digests | auto `env-down`; ECS circuit breaker rolls back a bad task | `/readyz` 200 through the public ALB; both tasks healthy |
-| frontend = `edge` stack + `70-frontend` + `80-smoke` (env-admin) | backend | CloudFront (+ WAF flag), SPA bucket with OAC, public ALB listener rules, Cognito app client (callback URLs), SPA upload | nothing | public URL, `env-report.json` (URLs, timings) | auto `env-down`; S-A1 failure selects the ALB self-signed fallback | `80-smoke` green: login, 5 golden questions, SSE order, Langfuse trace, honeytoken probe = 0; registry status `up`, TTL armed |
-| evals = `eval-run` (eval-rw) | env `up` | Langfuse dataset run, `evals/<run_id>/report.json` in bootstrap S3 | nothing | eval report, gate verdict ([13](13-evaluation-and-llmops.md)) | red job on gate failure; env stays up until TTL; `budget_usd` cap stops live calls | report written; verdict recorded; spend added to the ledger |
+| `bootstrap` (plan-ro, drift check only; applies by Keshav locally) | none | S3 bucket (state, evals, ledger, persist caches; versioned, encrypted), OIDC provider + 3 roles, 2 Budgets + LLM alarm topic, ECR repos, Lambda reaper (conditional) | nothing | `bootstrap-outputs.json` | red job on drift; no auto-fix | plan shows 0 changes; no long-lived key in GitHub |
+| infra = `10-preflight`, `20-build-images`, `30-infra` (env-admin; the build may run beside `30-infra`) | `bootstrap` outputs | preflight none; images in ECR; `core` then `edge` stacks (14.4) | nothing | image digests, `core` and `edge` outputs, public URL, registry entry (status `building`) | umbrella auto-runs `env-down` unless `keep_on_fail`; preflight failure creates nothing | RDS available, Cognito pool, app client and SSM params exist, tags present; S-A1 failure selects the ALB self-signed fallback |
+| ingest + index = `40-migrate-seed`, `50-ingest-index` (env-admin, `ecs run-task` of the api image) | `core`, images (for `jobs`) | `jobs` stack; Alembic schema, roles, RLS, 3 firms, users, honeytokens; bronze/silver/quarantine objects, chunks, embeddings gen 1, HNSW, gold tables via dbt | nothing | `seed-report`, `corpus_stats`, quarantine count | auto `env-down`; re-run is idempotent (bronze sha256, outbox keys) | `corpus_stats` rows match corpus input; chunk count > 0 for tenant `public`; cache hits make no embedding call |
+| backend = `60-backend`, the `app` stack (env-admin) | images, `core`, `edge` (app client), ingest done | the app task service and the `kong` service, autoscaling, alarms, service and drill task definitions | nothing | task digests | auto `env-down`; ECS circuit breaker rolls back a bad task | ECS services stable; the `api` and `kong` target groups are healthy (target health API) |
+| frontend = `70-frontend` + `80-smoke` (env-admin) | backend | SPA upload | nothing | `env-report.json` (URLs, timings), first demo manifest | auto `env-down` | `80-smoke` green: login, 5 golden questions, SSE order, Langfuse trace, honeytoken probe = 0; registry status `up`, TTL armed |
+| evals = `eval-run` (eval-rw) | env `up` | Langfuse dataset run, `evals/<run_id>/report.json` in bootstrap S3 | nothing | eval report with the image digests and git sha, gate verdict ([13](13-evaluation-and-llmops.md)) | red job on gate failure; env stays up until TTL; `budget_usd` cap stops live calls | report written; verdict recorded; spend added to the ledger |
 | report = `report` (eval-rw) | evals | nothing | nothing | env report + eval report in git job summary and bootstrap S3 | red job only | both files in S3 and linked in the summary |
-| `env-down` + `sweep` (env-admin) | env registered, any status | nothing | `edge`, `app`, `core` stacks, env S3 versions and buckets, RDS (no final snapshot), log groups | `down-report.json`, `sweep-report.json` | re-run safe; reaper retries every 30 min; sweep red job names leftovers | sweep: 0 env-tagged and 0 untagged billable resources; registry `destroyed`; <= 25 min |
-| `deploy-prod` (prod account) | demo release gate green, manual approval | promoted images, new task definition revisions (the `core` job definitions before `migrate`), expand-only migration, then `jobs schema-check` | nothing | release manifest ([16](16-everything-as-code.md)) | circuit breaker or alarm rolls back | rolling deploy stable |
+| `env-down` + `sweep` (env-admin) | env registered, any status | nothing | `app`, `jobs`, `edge`, then `core` stacks, task definition revisions (deregistered), env S3 versions and buckets, RDS (no final snapshot), log groups | `down-report.json`, `sweep-report.json` | re-run safe; reaper retries every 30 min; sweep red job names leftovers | sweep: 0 env-tagged and 0 untagged billable resources; registry `destroyed`; <= 25 min |
+| `infra-prod` (prod-deploy, approval) | prod `bootstrap` | `dns-prod`, `core`, `edge` | nothing | stack outputs | red job; fix and re-run | apply succeeds |
+| `deploy-prod` (prod-deploy, approval) | demo release gate green, `infra-prod` | what `_deploy` creates | nothing | what `_deploy` writes | as `_deploy` | as `_deploy` |
+| `_deploy` (role of the caller) | `core`, `edge`; for `new`, the run id of a green gate report | `jobs` definitions, promoted images, new task definition revisions, expand-only migration, SPA | nothing | release manifest, schema image file ([16.3](16-everything-as-code.md#163-who-owns-the-image-digest)) | rolls back every service it changed (14.8) | each PRIMARY deployment COMPLETED with the revision of this apply |
+| `deploy-demo` (env-admin) | env `up` | as `_deploy`, in the demo | nothing | demo manifest in the bootstrap bucket | as `_deploy` | as `_deploy` |
+| `ops-prod` (prod-deploy, approval) | `jobs` | tenants, users, corpus, index pointer flip or restore | nothing | run-task logs | red job; re-run | task exit code 0 |
 | `drift` (plan-ro) | schedule | nothing | nothing | plan result | red job on any difference | plan shows 0 changes |
 | PR CI (no AWS role; `terraform plan` only by dispatch with plan-ro) | none | nothing (service container only) | nothing | job results, SARIF from checkov and trivy | blocks merge | all jobs of 14.3 green |
 
-`/llm/*` exposure test: the public ALB has no Kong target and defaults to 404, the Kong ALB is internal, and `key-auth` applies. TBD: the public ALB accepts only the CloudFront prefix list, so how the test reaches it is open ([10](10-open-questions.md)).
+`/llm/*` exposure test (plan test): the public ALB has no Kong target and its default action is a fixed 404; the Kong ALB is internal, and `key-auth` applies.
 
 ASSUMPTION: in `eval-run` and `golden-gen`, sol calls (judge calibration, golden-gen) and all other judge calls go through the Kong container that the GitHub runner starts, with `KONG_OFFLINE_ROUTE_ENABLED=true`, because `/llm/*` of the env is not reachable from outside (D29, D33). The `eval-probe` run-task sidecar serves only retrieval, rerank and answer calls and keeps the flag `false`, so `/llm/offline` never exists inside AWS. The runner's Kong gets `OPENAI_API_KEY` from GitHub environment secrets; PR CI jobs do not get it.
 
-Build budget: <= 60 min end to end. The 1b and 1c jobs run in parallel; ingest is bounded by embedding cache hits (D12). Per-step timings are measured by the skeleton and written to `env-report.json`; the `kong` service and the internal ALB add about 3-5 min (ESTIMATE).
+Build budget: <= 60 min end to end. The image build may run beside `core` and `edge`; ingest is bounded by embedding cache hits (D12). Per-step timings are measured by the skeleton and written to `env-report.json`; the `kong` service and the internal ALB add about 3-5 min (ESTIMATE).
 
 ### 14.6 env-down and sweep (D25)
 
@@ -129,14 +148,14 @@ Build budget: <= 60 min end to end. The 1b and 1c jobs run in parallel; ingest i
 
 1. Export what must survive to the bootstrap bucket: Postgres spend ledger rows (export rules: [9.5](09-observability.md#95-spend-control)), eval reports, env report (D24).
 2. Set the desired count of every ECS service of the env to 0 and wait.
-3. In parallel: destroy `edge` (CloudFront disable + delete, WAF) and destroy `app` (both services, both ALBs).
+3. Destroy `app` and `jobs`; destroy `edge` (CloudFront disable + delete, WAF) in parallel, because it uses nothing from them (ASSUMPTION, measure). Then deregister the task definition revisions of the env by family name (`skip_destroy = true` leaves them ACTIVE; ASSUMPTION, E7-T16 proves it).
 4. Delete S3 object versions and delete markers with a CLI loop; do not rely on `force_destroy` alone (versioned-object coverage UNCONFIRMED, B section 5).
-5. Destroy `core` (RDS with `skip_final_snapshot=true`, `delete_automated_backups=true`, `deletion_protection=false`; Cognito; SSM; log groups; Glue/Athena; VPC).
+5. Destroy `core` last (both ALBs; RDS with `skip_final_snapshot=true`, `delete_automated_backups=true`, `deletion_protection=false`; Cognito; SSM; log groups; Glue/Athena; VPC).
 6. Mark the registry entry destroyed; call `sweep`.
 
-Timing (ESTIMATE, B section 5): edge 10-15 min in parallel with app ~4 min, then core 8-10 min, about 20-25 min against the 25 min cap; if over, RDS delete moves into the parallel group. The margin is thin with two ALBs: measure in the first skeleton (fallback: 14.4).
+Timing (ESTIMATE, B section 5): edge 10-15 min in parallel with app ~4 min, then core 8-10 min, about 20-25 min against the 25 min cap (not re-estimated with the ALBs in `core`); a strict sequence would pass the cap. If over, RDS delete moves into the parallel group. The margin is thin with two ALBs: measure in the first skeleton (fallback: 14.4).
 
-`sweep` fails on any hit: (a) Resource Groups Tagging `GetResources` for `env=<env_id>` returns empty; (b) Resource Explorer search for resources without a `project` tag, minus an allowlist (default VPC pieces, service-linked roles, AWS-managed keys, bootstrap ARNs), is empty; (c) direct API checks per billable type (RDS instances, snapshots and automated backups; EC2 addresses, NAT gateways, volumes, snapshots, network interfaces, non-S3 VPC endpoints; ELBv2; ECS clusters; CloudFront; WAF; log groups; KMS pending deletion; Secrets Manager; Route 53; Cognito; Glue; Athena; S3 buckets other than bootstrap); (d) `aws-nuke` dry-run as an informational report (dry-run default and tag filters UNCONFIRMED, so not blocking); (e) next-day `cost-check` through Cost Explorer grouped by tag `env` (Budgets refresh 3 times a day, so they are not a detector, r5b-A8). Success = 0 env-tagged and 0 untagged billable resources.
+`sweep` fails on any hit: (a) Resource Groups Tagging `GetResources` for `env=<env_id>` returns empty; (b) Resource Explorer search for resources without a `project` tag, minus an allowlist (default VPC pieces, service-linked roles, AWS-managed keys, bootstrap ARNs), is empty (INACTIVE task definitions are ignored); (c) direct API checks per billable type (RDS instances, snapshots and automated backups; EC2 addresses, NAT gateways, volumes, snapshots, network interfaces, non-S3 VPC endpoints; ELBv2; ECS clusters; CloudFront; WAF; log groups; KMS pending deletion; Secrets Manager; Route 53; Cognito; Glue; Athena; S3 buckets other than bootstrap); (d) `aws-nuke` dry-run as an informational report (dry-run default and tag filters UNCONFIRMED, so not blocking); (e) next-day `cost-check` through Cost Explorer grouped by tag `env` (Budgets refresh 3 times a day, so they are not a detector, r5b-A8). Success = 0 env-tagged and 0 untagged billable resources.
 
 ### 14.7 TTL and spend guard (D24, D25)
 
@@ -153,15 +172,23 @@ Spend: 2 AWS Budgets (free) and the LLM budget per tenant ([9.5](09-observabilit
 
 | Change | Release path | Rollback |
 |---|---|---|
-| Code (api, worker, SPA, Kong config and plugin) | demo: merge to main, then a fresh `env-up` builds the sha, no in-place deploy. Prod: `deploy-prod` (below) | per object: [15](15-images-and-rollback.md) |
+| Code (api, worker, SPA, Kong config and plugin) | demo: merge to main, then a fresh `env-up` builds the sha; the only in-place deploy is `deploy-demo`. Prod: `deploy-prod` (below) | per object: [15](15-images-and-rollback.md) |
 | Prompt, model, retrieval or index | release gate of [13.6](13-evaluation-and-llmops.md#136-release-gate) must pass in an `eval-run` on a built env | revert the commit; prompts are Git-canonical, so a revert restores them |
 | Embedding model or chunking | `reindex-drill`: generation 2 built beside generation 1, ladder reruns, active pointer flips | flip the pointer back; generation 1 is deleted only after verify ([05-1](05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations)) |
-| Schema | demo: Alembic forward migration, run by `40-migrate-seed`; in a destroyed-after-use env, rollback = rebuild from the previous sha. Prod: expand-only migration, so the previous image still runs | |
+| Schema | demo: Alembic forward migration, run by `40-migrate-seed`; in a destroyed-after-use env, rollback = rebuild from the previous sha. Prod: expand-only migration run by `_deploy`, so the previous image still runs | |
 | Gate thresholds | refit and committed after a rerank-model change (D7); the committed file is invalid for the luna reranker (D36) | |
 
 A demo env is "certified" only when `80-smoke` and the release gate are green; the verdict is in the report.
 
-**`deploy-prod`** (D49, ADR-066, [ADR-073](../decision-logs.md), [ADR-074](../decision-logs.md); E8-T9): take the digests that passed the demo release gate; manual approval; copy, compare, sign and verify them ([15](15-images-and-rollback.md)); apply the `core` job definitions with the new digest before `migrate`, and run `jobs schema-check` after it; deregistration api 120 s, Kong 90 s; `stopTimeout` 120 s (longest turn about 30 s, ESTIMATE). No blue/green. Deploy order, circuit breaker, first-deploy baseline and rollback: [15.6](15-images-and-rollback.md#156-deploy-order-and-limits).
+**`_deploy`** (D49, ADR-066, [ADR-073](../decision-logs.md), [ADR-074](../decision-logs.md); E8-T9) is the one reusable workflow for every deploy after `env-up`. Callers: `deploy-prod` and `deploy-demo`.
+
+| Input | Values |
+|---|---|
+| `env` | the target environment |
+| `manifest` | `new`: the run id of a green gate report; the job reads the image digests and git sha from its artifact. The gate check is for prod. In `deploy-demo` the rollback test needs a bad image that no gate passed, so there `new` takes the run id of an image build (ASSUMPTION). `current`: new revisions with the same images, for a key rotation. A version id: rollback by hand, only to a manifest that passed before |
+| `scope` | `all`, `data` (`jobs`, migrate, schema-check), one service, or `spa`. One service or `spa` changes only that object (ASSUMPTION: no `jobs`, no migrate) |
+
+In prod, `new` copies, compares, signs and verifies the digests first ([15](15-images-and-rollback.md)). Deregistration api 120 s, Kong 90 s; `stopTimeout` 120 s (longest turn about 30 s, ESTIMATE). No blue/green. A service passes only when its PRIMARY deployment is COMPLETED with the revision of this apply. Deploy order, smoke check and rollback: [15.6](15-images-and-rollback.md#156-deploy-order-and-limits).
 
 #### 14.8.1 Load test before each load step
 
@@ -178,12 +205,12 @@ Ticket E8-T10.
 |---|---|---|---|
 | Task or Valkey node lost | 0 for saved data | seconds to 1 min | replacement; replica takes over |
 | Zone lost | 0 | 1 to 2 min | RDS standby |
-| Bad delete or migration | about 5 min | 2 h | point-in-time restore to a new instance, erasure replay, switch |
+| Bad delete or migration | about 5 min | 2 h | point-in-time restore to a new instance, erasure replay, switch (`ops-prod` `restore`; E7-T24 defines the switch as code: import, apply) |
 | Region lost | not covered | not covered | open question ([10](10-open-questions.md)) |
 
 Prod backups: 14 days, deletion protection, final snapshot. Erasure writes a tombstone to S3 before erasing ([5.15](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047)); after a restore the newer tombstones are replayed and `/readyz` stays red until done (E7-T19). Restore drill (PITR, erasure replay, measured RTO) before launch, then every 3 months (E7-T24).
 
-**Jobs.** Retention runs once a day in the `worker`, under the same kind of advisory lock as the outbox relay. Erasure replay is a run-task that the operator starts after a restore.
+**Jobs.** Retention runs once a day in the `worker`, under the same kind of advisory lock as the outbox relay. Erasure replay is a run-task that the operator starts after a restore. In prod an EventBridge schedule runs `jobs schema-check` daily (ASSUMPTION); a failure goes to SNS. It stays on the image of the last migration.
 
 ### 14.9 Failure modes
 
@@ -207,7 +234,7 @@ Prod backups: 14 days, deletion protection, final snapshot. Erasure writes a tom
 - A forced failure in `50-ingest-index` triggers auto `env-down`.
 - A forgotten env is removed by the layer-1 reaper after TTL (test with ttl_hours=1).
 - No long-lived AWS key exists in GitHub secrets (OIDC only).
-- Prod: `env-down`, `sweep` and the reapers refuse the prod account id; `deploy-prod` needs approval and a forced bad image rolls back; the rollback drill, the load test (14.8.1) and the restore drill (14.8.2) pass before launch.
+- Prod: `env-down`, `sweep` and the reapers refuse the prod account id; `deploy-prod` needs approval; a forced bad image rolls back (tested with `deploy-demo`); the rollback drill (objects and pass rule: E8-T10), the load test (14.8.1) and the restore drill (14.8.2) pass before launch.
 
 ### 14.11 Open (UNCONFIRMED, for architecture section 6)
 

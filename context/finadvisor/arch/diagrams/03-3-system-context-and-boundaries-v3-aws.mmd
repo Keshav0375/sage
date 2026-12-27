@@ -20,7 +20,7 @@ flowchart LR
         obq["S5 ObliQA (eval seeds)"]
     end
     adv -->|"HTTPS SPA + /v1 SSE"| fa
-    tadm -->|"HTTPS /v1/admin"| fa
+    tadm -->|"HTTPS /v1"| fa
     op -->|"dispatch workflows"| gh
     gh -->|"OIDC, terraform, run-task"| fa
     fa -->|"verify ID tokens (JWKS)"| cog

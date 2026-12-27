@@ -32,7 +32,7 @@ On a GitHub-hosted runner: lint, mypy, unit tests, a pgvector service container,
 
 #### Flow 4: build and destroy
 
-`bootstrap` (once) -> `infra` -> `ingest+index` -> `backend` -> `frontend` -> `evals` -> `report`; then `env-down` (export ledger, stop services, destroy edge and app, empty buckets, destroy core, call `sweep`); failure of `env-up` auto-runs `env-down` unless `keep_on_fail` (D25, ADR-052). Contracts and timings: [14](14-delivery-workflows.md).
+`bootstrap` (once) -> `infra` -> `ingest+index` -> `backend` -> `frontend` -> `evals` -> `report`; then `env-down` (export ledger, set services to 0, destroy `app`, `jobs` and `edge`, empty buckets, destroy `core` last, call `sweep`); failure of `env-up` auto-runs `env-down` unless `keep_on_fail` (D25, ADR-052). Contracts and timings: [14](14-delivery-workflows.md).
 
 #### Flow 5: erasure
 

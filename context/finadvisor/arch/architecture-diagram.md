@@ -68,7 +68,7 @@ A publish changes all data for a document in one transaction, so a search sees t
 
 [Diagram source](diagrams/main-05-aws-deployment.mmd)
 
-The demo uses the real Kong path: the api task calls the Kong service through the internal ALB ([ADR-075](decision-logs.md)). The demo has no NAT gateway and no private app subnets. You apply the bootstrap stack one time from your computer. A scheduled GitHub workflow runs env-down when the time limit is reached. The Reaper Lambda is the second safety layer, and it depends on a spike.
+The demo uses the real Kong path: the api task calls the Kong service through the internal ALB ([ADR-075](decision-logs.md)). The demo has no NAT gateway and no private app subnets. You apply the bootstrap stack from your computer, the first time and after each change. A scheduled GitHub workflow runs env-down when the time limit is reached. The Reaper Lambda is the second safety layer, and it depends on a spike.
 
 ## 6. Retrieval and answer decisions
 

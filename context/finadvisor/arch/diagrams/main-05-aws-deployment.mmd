@@ -1,4 +1,4 @@
-%%{init: {"flowchart": {"wrappingWidth": 360}}}%%
+%%{init: {"flowchart": {"wrappingWidth": 360}, "themeCSS": ".edge-pattern-dotted{stroke-dasharray:3 3 !important}"}}%%
 flowchart TB
     U(["<b>User</b>"])
     GH["<b>GitHub Actions</b><br/>login to AWS with OIDC, no stored keys"]
@@ -9,7 +9,7 @@ flowchart TB
         BUD["<b>Budgets</b><br/>and alarm topic"]
         REAP["<b>Reaper Lambda</b><br/>stops all ECS services, deletes<br/>ALBs and RDS after the time limit"]
     end
-    subgraph ENV["Demo environment: us-east-1, built and destroyed on demand"]
+    subgraph ENV["Demo environment: us-east-1,<br/>built and destroyed on demand&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
         CF["<b>CloudFront + WAF</b>"]
         COG["<b>Cognito</b>"]
         S3E[("<b>S3</b><br/>SPA and document buckets")]
@@ -22,7 +22,7 @@ flowchart TB
                 KONG["<b>ECS service kong</b>"]
                 JOB["<b>ECS run-task</b><br/>job + kong sidecar"]
             end
-            subgraph PRIV["Private x2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+            subgraph PRIV["Private subnets x2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
                 RDS[("<b>RDS Postgres 17</b><br/>db.t4g.micro, one zone")]
             end
         end

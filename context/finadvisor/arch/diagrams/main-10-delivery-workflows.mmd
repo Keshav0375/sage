@@ -4,8 +4,8 @@ flowchart TB
     UP["<b>env-up</b> (demo): you start it<br/>preflight, build images <b>one time</b>,<br/>infra, ingest, backend, frontend, smoke"] ==> EV{{"<b>eval-run</b> on the live URL:<br/>release gate passed?"}}
     EV ==>|yes| AP{{"<b>You approve</b><br/>the tested digests"}}
     AP ==> CP["<b>deploy-prod</b> (separate account)<br/>copy the <b>same digest</b> to prod ECR,<br/>sign it, verify the signature"]
-    CP ==> O["<b>Deploy in order</b><br/>migration, then kong, api,<br/>worker, SPA"]
-    O -.->|"circuit breaker or alarm"| RB["<b>Automatic rollback</b><br/>of the ECS service"]
+    CP ==> O["<b>Deploy in order</b><br/>jobs, migration, schema check, then<br/>kong, api (smoke check after each), worker, SPA"]
+    O -.->|"circuit breaker or alarm"| RB["<b>Automatic rollback</b><br/>of every service changed in the run"]
     EV --> REP["<b>report</b>"] --> DOWN["<b>env-down</b><br/>save the ledger, destroy"] --> SW["<b>sweep</b><br/>find resources that remain"]
     UP -.->|failure| DOWN
     TTL["<b>Scheduled check</b><br/>time limit reached"] -.-> DOWN
