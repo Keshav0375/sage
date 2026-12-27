@@ -14,7 +14,7 @@
   "policy_version": 7,
   "session": "9ac5236d-20f6-4deb-9d88-018aaefb561d",
   "created": "2026-12-27T09:00:48.897Z",
-  "updated": "2026-12-27T10:01:30.622Z",
+  "updated": "2026-12-27T10:06:44.516Z",
   "steps": [
     {
       "id": "arch-text",
@@ -797,9 +797,11 @@
       "attempt": 1,
       "started": 1798365473208,
       "deadline": 1798376273208,
-      "status": "running",
-      "usd": 1.129704,
-      "tokens": 656849
+      "status": "failed",
+      "usd": 1.9115048,
+      "tokens": 939495,
+      "ended": 1798366198842,
+      "verdict": "claim"
     },
     "a94b9517f8def2edb": {
       "id": "a94b9517f8def2edb",
@@ -831,11 +833,11 @@
       "attempt": 1,
       "started": 1798365670240,
       "deadline": 1798371070240,
-      "status": "completed",
-      "usd": 0.35477939999999997,
-      "tokens": 575743,
-      "ended": 1798365992150,
-      "verdict": "done"
+      "status": "failed",
+      "usd": 0.3747348,
+      "tokens": 662280,
+      "ended": 1798366204304,
+      "verdict": "claim"
     },
     "aa7c36697cda25b9d": {
       "id": "aa7c36697cda25b9d",
@@ -849,14 +851,32 @@
       "attempt": 1,
       "started": 1798365690622,
       "deadline": 1798366890622,
-      "status": "completed",
+      "status": "failed",
       "usd": 1.1174668000000003,
       "tokens": 2364806,
-      "ended": 1798365952098,
+      "ended": 1798366204300,
+      "verdict": "claim"
+    },
+    "aca5cb6d24289a2b8": {
+      "id": "aca5cb6d24289a2b8",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a02654e3c515a0600",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets",
+      "attempt": 1,
+      "started": 1798366004516,
+      "deadline": 1798367204516,
+      "status": "completed",
+      "usd": 0.7973602,
+      "tokens": 1929586,
+      "ended": 1798366190555,
       "verdict": "claim"
     }
   },
-  "usd": 38.309820994999995,
+  "usd": 39.908937394999995,
   "approvals": [],
   "next": "Part 1: renumber and create stubs (one planner). Then part 2: content, one planner each for E2-E6, E7, E8."
 }
