@@ -24,7 +24,7 @@ Build `backend/src/retrieval/generations.py` (runs as `fa_worker`, which may UPD
 - Re-embedding uses the E1-T5 client and the sha256+model cache, so unchanged chunks cost no calls.
 - Retrieval (E1-T6) already reads the pointer; nothing here changes it.
 
-Out of scope: the `reindex-drill` workflow (E7-T18), ladder rerun itself (E5), deleting retired generation rows beyond `retire`.
+Out of scope: the `reindex-drill` workflow (E7-T20), ladder rerun itself (E5), deleting retired generation rows beyond `retire`.
 
 ## Acceptance criteria
 - [ ] Given gen 2 in `building`, when `activate` is called, then it raises and `active_embed_gen` stays 1; with status `validating` and recall delta 1.5 points, `activate` succeeds; with delta 2.5 points it raises: `backend/tests/integration/test_generations.py::test_activate_gate`.

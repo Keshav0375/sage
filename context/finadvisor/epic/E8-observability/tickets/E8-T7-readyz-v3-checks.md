@@ -5,12 +5,12 @@ epic: "E8"
 repo: "FinAdvisor"
 size: "S"
 status: "todo"
-depends_on: ["E1-T3","E1-T4","E1-T5"]
+depends_on: ["E1-T3", "E1-T4", "E1-T5"]
 arch_refs: ["deep-dive/09-observability.md#96-health", "deep-dive/09-observability.md#910-done-checks", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "deep-dive/10-open-questions.md#102-unverified-facts-carried-from-proposal-b-unconfirmed", "deep-dive/14-delivery-workflows.md#1482-recovery-and-restore-drill-d48"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":432,"id":7043510067,"node_id":"I_kwDOSfd6OM8AAAABo9NvMw","url":"https://github.com/Keshav0375/FinAdvisor/issues/432"}
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 Make `/readyz` assert the v3 dependencies (9.6), stay red during an erasure replay, ignore Valkey, and leave `/healthz` as plain liveness for the ALB.
@@ -18,11 +18,11 @@ Make `/readyz` assert the v3 dependencies (9.6), stay red during an erasure repl
 ## Description
 Why: "`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded). No provider key check (the `api` has none) and no live model call. ALB health check uses `/healthz`" (9.6).
 
-Nothing calls `/healthz` or `/readyz` through CloudFront and no CloudFront behaviour is added for them: `/readyz` is read inside the env by the ECS container health check of `api` (E7-T8), and `80-smoke` reads the ALB target health and calls a `/v1/*` route (E7-T13).
+Nothing calls `/healthz` or `/readyz` through CloudFront and no CloudFront behaviour is added for them: `/readyz` is read inside the env by the ECS container health check of `api` (E7-T9), and `80-smoke` reads the ALB target health and calls a `/v1/*` route (E7-T15).
 
 Extend the kept `backend/src/api/probes.py` (E0-T5; `backend/src/api/health.py` was a v2 file and no longer exists). It already has `/healthz` (liveness, no DB), `/readyz` with the `db` and `models` checks, the `ReadinessCache` (TTL `READINESS_CACHE_TTL_S`, default 5 s) and the response shape `{"status":"ready"|"not_ready","checks":{name:"ok"|"fail"}}` with status 200/503. Keep that shape and the two existing checks (ASSUMPTION: the kept probe contract and `tests/compose/check_compose.sh` win over the `{"ok":true}` shape in the original wording); add these checks to the same `probe()` dict:
 1. `/healthz`: unchanged, returns 200 without touching the DB.
-2. `/readyz` new checks, named `rls_forced`, `roles`, `pgvector`, `kong_llm_api_key`, `verifier`, `jwks` (503 body lists check names only, no secrets, no values): (a) the existing DB `SELECT 1`; (b) `roles`: the app roles from E1-T3 have the expected flags (`NOBYPASSRLS`, not superuser); `rls_forced`: every tenant table has `relrowsecurity` and `relforcerowsecurity` true; (c) `pgvector`: `SELECT extversion FROM pg_extension WHERE extname='vector'` >= 0.8; (d) `kong_llm_api_key`: `Settings.kong_llm_api_key` (`KONG_LLM_API_KEY`, added in E2) non-empty (presence only, no call to Kong or a provider); (e) `verifier`: verifier initialised flag set by E6; (f) `jwks`: JWKS cache loaded (E1-T4 flag). Checks that depend on later tickets read a registry flag and report failed until registered; `erasure_replay` is the one exception (below). (g) `erasure_replay`: 9.6 says `/readyz` "stays red while an erasure replay runs after a restore". The check calls one function `replay_running()`; E7-T19 (prod) supplies the real one, because the replay is a separate run-task. Until then it returns false, so the demo is `ok`. ASSUMPTION: the arch does not say where the running mark is stored; E7-T19 decides it. If the read fails, the check fails.
+2. `/readyz` new checks, named `rls_forced`, `roles`, `pgvector`, `kong_llm_api_key`, `verifier`, `jwks` (503 body lists check names only, no secrets, no values): (a) the existing DB `SELECT 1`; (b) `roles`: the app roles from E1-T3 have the expected flags (`NOBYPASSRLS`, not superuser); `rls_forced`: every tenant table has `relrowsecurity` and `relforcerowsecurity` true; (c) `pgvector`: `SELECT extversion FROM pg_extension WHERE extname='vector'` >= 0.8; (d) `kong_llm_api_key`: `Settings.kong_llm_api_key` (`KONG_LLM_API_KEY`, added in E2) non-empty (presence only, no call to Kong or a provider); (e) `verifier`: verifier initialised flag set by E6; (f) `jwks`: JWKS cache loaded (E1-T4 flag). Checks that depend on later tickets read a registry flag and report failed until registered; `erasure_replay` is the one exception (below). (g) `erasure_replay`: 9.6 says `/readyz` "stays red while an erasure replay runs after a restore". The check calls one function `replay_running()`; E8-T8 (prod) supplies the real one, because the replay is a separate run-task. Until then it returns false, so the demo is `ok`. ASSUMPTION: the arch does not say where the running mark is stored; E8-T8 decides it. If the read fails, the check fails.
 2a. `/readyz` does not check Valkey (9.6, 4.13): no Valkey check in `probe()`, and a stopped Valkey keeps it 200.
 3. Reuse the kept `ReadinessCache` (5 s); do not add a second cache.
 

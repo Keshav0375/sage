@@ -5,22 +5,22 @@ phase: 1
 phase_name: "Walking skeleton"
 repo: "FinAdvisor"
 status: "todo"
-depends_on: ["E0"]
+depends_on: ["E0", "E4"]
 arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#134-arm-set-and-ladder", "deep-dive/13-evaluation-and-llmops.md#136-release-gate", "deep-dive/13-evaluation-and-llmops.md#1310-done-checks", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "deep-dive/13-evaluation-and-llmops.md#1312-rerank-and-gate-checks-d43-d44", "deep-dive/13-evaluation-and-llmops.md#1313-eval-spend-project-budget-role-and-spend-file-d45-d50", "decision-logs.md#adr-061-no-rerank-score-means-passages-only", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":358,"id":7043432069,"node_id":"I_kwDOSfd6OM8AAAABo9I-hQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/358"}
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Goal
 A deterministic, offline PR smoke now, and a measured quality loop later: golden set, calibrated judge, four-arm retrieval ladder, release gate and online sampling, all written to one versioned report.
 
 ## Scope
-12 tickets, E5-T1..T12. The release gate and `eval-run` workflow (E7-T14) are built in E7, because they need `env-up`. Slice 1: replay harness and report schema (T1, T2). Phase 2: golden schema and golden-gen, labelling CLI, human span-verify, stats (T3, T4, T5, T8). Phase 3: `gpt-6.2-sol` judge run and human labels, calibration, ladder, release gate and `eval-run`, online sampling, prompt mirror (E5-T6, E5-T7, E5-T9..T12, E7-T14). T5 and T7 are human work by Keshav (~6 h and ~3-4 h); the human chain is the longest serial item of the plan. v3.2: E5-T3, E5-T10, E7-T14 spend on the `eval` tenant with its own OpenAI project key. E5-T10 compares 15 with 30 rerank candidates, fits the luna gate, sets `SIMILARITY_FLOOR` and repeats the 0.3% rerank failure check. E7-T14 gates on these. Out of scope: guard sets and verifiers (E6), Langfuse unit budget and alarms (E8), Terraform for the eval roles (E7).
+12 tickets, E5-T1..T12. The release gate and `eval-run` workflow (E7-T16) are built in E7, because they need `env-up`. Slice 1: replay harness and report schema (T1, T2). Phase 2: golden schema and golden-gen, labelling CLI, human span-verify, stats (T3, T4, T5, T8). Phase 3: `gpt-6.2-sol` judge run and human labels, calibration, ladder, release gate and `eval-run`, online sampling, prompt mirror (E5-T6, E5-T7, E5-T9..T12, E7-T16). T5 and T7 are human work by Keshav (~6 h and ~3-4 h); the human chain is the longest serial item of the plan. v3.2: E5-T3, E5-T10, E7-T16 spend on the `eval` tenant with its own OpenAI project key. E5-T10 compares 15 with 30 rerank candidates, fits the luna gate, sets `SIMILARITY_FLOOR` and repeats the 0.3% rerank failure check. E7-T16 gates on these. Out of scope: guard sets and verifiers (E6), Langfuse unit budget and alarms (E8), Terraform for the eval roles (E7).
 
 ## ADRs
 ADR-050 (evaluation: four-arm ladder, judge gate, harness; supersedes ADR-037 and the ADR-017 gate), ADR-054 (all model calls through Kong), ADR-055 (models), ADR-056 (embeddings and luna rerank), ADR-052 (delivery workflows), ADR-061 (no rerank score means passages only), ADR-062 (budget per tenant), ADR-067 (separate OpenAI project for evals).
 
 ## Models and runner spend
-Golden-gen and judge calibration use `gpt-6.2-sol` at the standard rate through the runner's own Kong (`/llm/offline`). Ladder arms A2 and A3 use `gpt-6-luna` for rerank and contextual prefix. Runner spend is written to a JSONL file and uploaded to `ledger/runner/<YYYY-MM>/<run_id>.jsonl` (E5-T3, E7-T14); `eval-run` imports it into `llm_ledger` and updates the `eval` tenant's `used_usd`, golden-gen files are imported by E8-T6. Each row carries the `eval` `tenant_id`, a `turn_id`, `month` and `estimated`. `budget_usd` caps each run; at the `eval` tenant budget (demo $8 a month) the run aborts.
+Golden-gen and judge calibration use `gpt-6.2-sol` at the standard rate through the runner's own Kong (`/llm/offline`). Ladder arms A2 and A3 use `gpt-6-luna` for rerank and contextual prefix. Runner spend is written to a JSONL file and uploaded to `ledger/runner/<YYYY-MM>/<run_id>.jsonl` (E5-T3, E7-T16); `eval-run` imports it into `llm_ledger` and updates the `eval` tenant's `used_usd`, golden-gen files are imported by E8-T6. Each row carries the `eval` `tenant_id`, a `turn_id`, `month` and `estimated`. `budget_usd` caps each run; at the `eval` tenant budget (demo $8 a month) the run aborts.
 
 ## Exit criteria
 From 13.10:

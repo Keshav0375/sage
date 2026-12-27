@@ -6,11 +6,11 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E6-T1", "E2-T9"]
-arch_refs: ["deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/08-security-and-privacy.md#86-kong-at-the-edge-ingest-scan-and-the-numeric-gate", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-045-guardrails-on-aws"]
+arch_refs: ["deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/08-security-and-privacy.md#86-edge-without-kong-ingest-scan-and-the-numeric-gate", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-045-guardrails-on-aws"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":421,"id":7043499384,"node_id":"I_kwDOSfd6OM8AAAABo9NFeA","url":"https://github.com/Keshav0375/FinAdvisor/issues/421"}
 branch: null
 pr: null
-updated: "2026-12-25"
+updated: "2026-12-27"
 ---
 ## Summary
 Add verifier step 3: every number in a sentence must appear in the `quote`s of that sentence's citations, and expose its false-reject rate for measurement.

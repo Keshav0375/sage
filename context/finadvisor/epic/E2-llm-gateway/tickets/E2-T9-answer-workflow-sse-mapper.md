@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-
 issue: {"repo":"Keshav0375/FinAdvisor","number":390,"id":7043469936,"node_id":"I_kwDOSfd6OM8AAAABo9LScA","url":"https://github.com/Keshav0375/FinAdvisor/issues/390"}
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 `POST /v1/chat` retrieves, answers and verifies, and streams the eight SSE events sentence by sentence; this freezes the SSE contract.
@@ -82,7 +82,7 @@ Order in a turn: `reserve` comes before the first paid call, then the cache look
 
 **Open rows of 10.3, owned here**
 - `doc_version` later than `as_of` (ASSUMPTION): the chunk text is valid on `as_of`, but `doc_version` is its latest version. For `citation`, send the document version whose `valid_range` holds `as_of` (current `system_range`, one SQL join); if none, send the passage's. The verifier input keeps the passage's (E6-T1 re-reads it).
-- Exception text (ASSUMPTION): the chat route and task catch every exception and log only class name, `request_id` and `turn_id`; no `str(exc)`, no traceback, nothing reaches the handlers in `main.py` (E7-T12 owns those).
+- Exception text (ASSUMPTION): the chat route and task catch every exception and log only class name, `request_id` and `turn_id`; no `str(exc)`, no traceback, nothing reaches the handlers in `main.py` (E7-T14 owns those).
 
 Out of scope: verifier and guard logic (E6), breaker and degrade (E2-T10), budget tables and limits (E2-T11), request limits (E2-T12), the dead-turn job (E4-T7), the fit of `SIMILARITY_FLOOR` (E5-T10), history summary, other `/v1` routes, CloudFront (E7).
 

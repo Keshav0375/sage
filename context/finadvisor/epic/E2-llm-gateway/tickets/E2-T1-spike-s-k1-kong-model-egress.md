@@ -16,7 +16,7 @@ updated: "2026-12-26"
 Prove with a stub OpenAI upstream that Kong OSS 3.9.5 can carry every model call, and record each answer and its fallback.
 
 ## Description
-All model calls will go from the app through Kong routes `/llm/*` to OpenAI. Arch 6.5: "`ai-proxy` in 3.9 fixes one model per plugin and has no embeddings route type (`llm/v1/embeddings` needs 3.11), so each route has one model, and embeddings use `preserve` (UNCONFIRMED; fallback: a plain Kong service with `request-transformer` that adds the key)". The behaviour was read from Kong source at 3.9.1 and never run on 3.9.5. This ticket is the model part of spike S-K1. The edge part (browser routes, edge SSE, edge plugins) is a later ticket, E7-T2, which adds to the same note.
+All model calls will go from the app through Kong routes `/llm/*` to OpenAI. Arch 6.5: "`ai-proxy` in 3.9 fixes one model per plugin and has no embeddings route type (`llm/v1/embeddings` needs 3.11), so each route has one model, and embeddings use `preserve` (UNCONFIRMED; fallback: a plain Kong service with `request-transformer` that adds the key)". The behaviour was read from Kong source at 3.9.1 and never run on 3.9.5. This ticket is the model part of spike S-K1. The edge part (browser routes, edge SSE, edge plugins) was removed, because Kong has no edge routes.
 
 No product code. No OpenAI key is needed: a stub plays OpenAI. Image: `kong:3.9.5`, DB-less, no licence. If that tag cannot be pulled, stop and report.
 

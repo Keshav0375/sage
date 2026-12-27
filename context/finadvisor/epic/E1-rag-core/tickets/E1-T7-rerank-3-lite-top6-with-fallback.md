@@ -6,7 +6,7 @@ repo: "FinAdvisor"
 size: "M"
 status: "done"
 depends_on: ["E1-T6"]
-arch_refs: ["deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9","deep-dive/12-ai-system.md#1210-config-keys-names-proposed-values-from-the-decision","decision-logs.md#adr-046"]
+arch_refs: ["deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9","deep-dive/12-ai-system.md#1210-config-keys-v31-target","decision-logs.md#adr-046"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":391,"id":7043470887,"node_id":"I_kwDOSfd6OM8AAAABo9LWJw","url":"https://github.com/Keshav0375/FinAdvisor/issues/391"}
 branch: "feat/E1-T7-rerank-fallback"
 pr: "https://github.com/Keshav0375/FinAdvisor/pull/470"
