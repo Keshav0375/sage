@@ -20,11 +20,11 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 - `migrate` and `schema-check` stay on the image of the last migration, also in a rollback. After `migrate` passes, the job writes that digest to `releases/<env>-schema.json` (ASSUMPTION), and `jobs` reads it.
 - Deploy and rollback by hand use one reusable workflow `_deploy` (inputs `env`, `manifest` = `new`, `current` or a version id that passed before, `scope` = `all`, `data`, one service or `spa`). Callers: `deploy-prod` and `deploy-demo`.
 - `ops-prod` (approval, role `prod-deploy`) starts the prod run-tasks `tenant-create`, `user-create`, `ingest`, `index-flip` and `restore`.
-- Task definitions have `skip_destroy = true`, so old revisions stay ACTIVE. `env-down` deregisters the revisions of the env by family name, and `sweep` ignores INACTIVE ones (ASSUMPTION; E7-T21 proves it).
+- Task definitions have `skip_destroy = true`, so old revisions stay ACTIVE. `env-down` deregisters the revisions of the env by family name, and `sweep` ignores INACTIVE ones (ASSUMPTION; E7-T22 proves it).
 - `bootstrap` and `github`: the first apply and each later change run from a laptop, with the plan in the PR. The drift job finds differences.
 - A scheduled `terraform plan` (daily is an ASSUMPTION) checks drift on `bootstrap`, `github` and the prod stacks. Demo stacks are destroyed after use.
 - Secret values are not in git. The workflows write them to SSM from GitHub environment secrets.
-- Langfuse datasets, score configs and model prices, and prod Cognito users, get a code path (E8-T24 for the Langfuse part, E8-T20 for the Cognito users). The first prod tenants, users and corpus go through `ops-prod` (E8-T20).
+- Langfuse datasets, score configs and model prices, and prod Cognito users, get a code path (E8-T24 for the Langfuse part, E8-T20 for the Cognito users). The first prod tenants, users and corpus go through `ops-prod` (workflow E8-T20, first run E8-T21).
 - Other new work: E2-T14; E7-T4; E8-T27; E8-T11; E8-T14; E7-T15.
 - No console exception, also not for incidents. Keshav can grant one later.
 

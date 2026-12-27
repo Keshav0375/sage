@@ -65,29 +65,29 @@ Before = key at commit 7449ce2 (the key on GitHub). Keys not listed did not chan
 | E7-T2 | removed | #364 | Spike S-K1, edge part: Kong 3.9.5 SSE no-buffer and unlicensed edge plugins |
 | E7-T3 | E7-T2 | #365 | Spike: Lambda and EventBridge inside the AWS free plan |
 | E7-T4 | E7-T3 | #366 | Terraform bootstrap stack: state, ECR, OIDC roles, budgets |
-| E7-T5 | E7-T6 | #367 | Terraform core: VPC, RDS PG17, ECS cluster, Cognito, SSM |
+| E7-T5 | E7-T6 | #367 | Terraform core: VPC, RDS PG17, buckets, Cognito, SSM, ECS cluster |
 | E7-T6 | E7-T5 | #363 | PR CI v3 deltas: PG17 service, IaC checks, no Kafka |
 | E7-T7 | E7-T8 | #43 | Make fa-kong a service image: status 8100 and graceful stop |
-| E7-T8 | E7-T11 | #368 | Add both ALBs to core and the app stack with api and kong services |
+| E7-T8 | E7-T11 | #368 | Terraform app: demo api and kong services |
 | E7-T9 | E7-T12 | #369 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client |
-| E7-T10 | E7-T13 | #370 | env-up workflows 1a-1g: preflight to frontend and smoke hook |
+| E7-T10 | E7-T13 | #370 | env-up workflows: preflight to frontend and smoke hook |
 | E7-T11 | E7-T16 | #372 | env-down and sweep: destroy in order, prove zero leftovers |
 | E7-T12 | E7-T17 | #207 | Structured JSON logging with redaction processor |
 | E7-T13 | E7-T18 | #436 | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) |
 | E7-T14 | E7-T19 | #417 | Add release gate, eval-run workflow and deterministic CI gate |
 | E7-T15 | E7-T20 | #373 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed |
-| E7-T16 | E7-T21 | #371 | Add _deploy and deploy-demo with per-object rollback |
+| E7-T16 | E7-T21 | #371 | Add _deploy and deploy-demo with rollback per object |
 | E7-T17 | E7-T23 | #403 | Erasure ledger, erase_subject, proof and drill |
 | E7-T18 | E7-T24 | #404 | reindex-drill and erasure-drill workflows |
 | E7-T19 | E8-T8 | none yet | Replay erasures from S3 after a database restore |
-| E7-T20 | E8-T9 | none yet | Create the prod AWS account stack and block destroy tools |
-| E7-T21 | E8-T12 | none yet | Terraform prod core: network, RDS Multi-AZ, Valkey, secrets and roles |
+| E7-T20 | E8-T9 | none yet | Create the prod AWS account stack, roles and image repos |
+| E7-T21 | E8-T12 | none yet | Terraform prod core: network, RDS Multi-AZ and Valkey |
 | E7-T22 | E8-T15 | none yet | Terraform prod app: three services in 2 zones with autoscaling |
 | E7-T23 | E8-T22 | none yet | Prod cutover: app domain and Cognito callback, test the edge |
 | E7-T24 | E8-T23 | none yet | Add the prod restore action and drill: restore, replay, switch |
 | E8-T8 | E8-T16 | none yet | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling |
 | E8-T9 | E8-T18 | none yet | Add deploy-prod: approval, gate check, alarm rollback, smoke |
-| E8-T10 | E8-T25 | none yet | Load test prod and run the rollback drill (launch gate) |
+| E8-T10 | E8-T25 | none yet | Load test prod with a stub OpenAI (launch gate) |
 | new | E2-T14 | none yet | Add the api edge middleware: header strip, body limit, fuse, request id |
 | new | E5-T11 | none yet | Add the per-tenant exact-scan check, the C3 run and the C5 arm |
 | new | E7-T4 | none yet | Add terraform/github and the scheduled drift workflow |
@@ -103,7 +103,7 @@ Before = key at commit 7449ce2 (the key on GitHub). Keys not listed did not chan
 | new | E8-T14 | none yet | Add the infra-prod workflow with approval |
 | new | E8-T17 | none yet | Promote images to prod: copy by digest, compare, sign, verify |
 | new | E8-T19 | none yet | Add the weekly-digest job: rescan images, check that digests exist |
-| new | E8-T20 | none yet | Add ops-prod: first prod tenants, users and corpus |
+| new | E8-T20 | none yet | Add the ops-prod workflow with tenant, user and ingest jobs |
 | new | E8-T21 | none yet | Run the first prod deploy from a runbook |
 | new | E8-T24 | none yet | Sync Langfuse datasets, score configs and model prices from git |
 | new | E8-T26 | none yet | Run the rollback drill (launch gate) |

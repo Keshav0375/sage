@@ -20,7 +20,7 @@ Tickets (see plan.md section 3):
 - E7-T3 Terraform `bootstrap`
 - E7-T4 `terraform/github` and the scheduled drift workflow
 - E7-T5 PR CI v3 deltas
-- E7-T6 Terraform `core`
+- E7-T6 Terraform `core`: network, RDS, buckets, Cognito, SSM, cluster
 - E7-T7 all IAM roles, security groups and log groups of `core`
 - E7-T8 `fa-kong` service image and DB-less `kong.yml`
 - E7-T9 Terraform `jobs`: job task definitions
@@ -35,7 +35,7 @@ Tickets (see plan.md section 3):
 - E7-T18 skeleton smoke `80-smoke` (phase 1 gate)
 - E7-T19 release gate, `eval-run` workflow and the deterministic CI gate (the eval harness itself is E5)
 - E7-T20 TTL reaper
-- E7-T21 Add _deploy and deploy-demo with per-object rollback
+- E7-T21 `_deploy` and `deploy-demo` with rollback per object
 - E7-T22 the smoke check step and the live rollback drill
 - E7-T23 erasure ledger, proof and drill
 - E7-T24 `reindex-drill`, `erasure-drill` and the `index-flip` job

@@ -14,7 +14,7 @@
   "policy_version": 7,
   "session": "9ac5236d-20f6-4deb-9d88-018aaefb561d",
   "created": "2026-12-27T09:00:48.897Z",
-  "updated": "2026-12-27T14:21:23.085Z",
+  "updated": "2026-12-27T18:46:00.284Z",
   "steps": [
     {
       "id": "arch-text",
@@ -63,8 +63,9 @@
       "id": "tickets-check",
       "title": "Independent check of epics and tickets",
       "owner": "boss:reviewer",
-      "status": "pending",
-      "artifacts": []
+      "status": "running",
+      "artifacts": [],
+      "updated": "2026-12-27T18:45:10.850Z"
     },
     {
       "id": "publish",
@@ -2003,9 +2004,72 @@
       "tokens": 209694,
       "ended": 1798381309155,
       "verdict": "claim"
+    },
+    "a6c40a4b0e108e0aa": {
+      "id": "a6c40a4b0e108e0aa",
+      "type": "boss:reviewer",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "tickets-check",
+      "attempt": 1,
+      "started": 1798397125077,
+      "deadline": 1798407925077,
+      "status": "running",
+      "usd": 0.3783126,
+      "tokens": 85877
+    },
+    "aa0018a7ebaba4c58": {
+      "id": "aa0018a7ebaba4c58",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a6c40a4b0e108e0aa",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "high",
+      "step": "tickets-check",
+      "attempt": 1,
+      "started": 1798397160250,
+      "deadline": 1798398360250,
+      "status": "running",
+      "usd": 1.3926155000000002,
+      "tokens": 2574050
+    },
+    "a9ffde7abd3b67a52": {
+      "id": "a9ffde7abd3b67a52",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a6c40a4b0e108e0aa",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "high",
+      "step": "tickets-check",
+      "attempt": 1,
+      "started": 1798397160266,
+      "deadline": 1798398360266,
+      "status": "running",
+      "usd": 1.7906817,
+      "tokens": 5034035
+    },
+    "ac2a1aea41e66756e": {
+      "id": "ac2a1aea41e66756e",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a6c40a4b0e108e0aa",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "high",
+      "step": "tickets-check",
+      "attempt": 1,
+      "started": 1798397160284,
+      "deadline": 1798398360284,
+      "status": "running",
+      "usd": 1.4090855,
+      "tokens": 4222742
     }
   },
-  "usd": 87.21358384500003,
+  "usd": 94.85795154500005,
   "approvals": [],
-  "next": "Part 1: renumber and create stubs (one planner). Then part 2: content, one planner each for E2-E6, E7, E8."
+  "next": "Reviewer checks all 130 tickets; fix findings; then publish to GitHub."
 }

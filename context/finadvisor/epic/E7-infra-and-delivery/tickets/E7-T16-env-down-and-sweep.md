@@ -5,7 +5,7 @@ epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T13"]
+depends_on: ["E7-T13", "E7-T14"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#146-env-down-and-sweep-d25", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#149-failure-modes", "deep-dive/14-delivery-workflows.md#1410-done-checks", "deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-075-demo-runs-the-real-kong-path", "decision-logs.md#adr-077-everything-as-code", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep", "decision-logs.md#adr-059-two-profiles-demo-and-prod"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":372,"id":7043451002,"node_id":"I_kwDOSfd6OM8AAAABo9KIeg","url":"https://github.com/Keshav0375/FinAdvisor/issues/372"}
 branch: null

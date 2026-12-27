@@ -58,7 +58,7 @@ Source: proposal B "UNCONFIRMED list", `memory/workflows/wf-20261213-1421-3a8e/p
 | When does `fa_worker` get INSERT on `ingest_jobs` and `outbox`? | it has SELECT and UPDATE only, so it cannot create jobs or events | E4-T2 |
 | When does `fa_worker` get INSERT on `quarantine_items`? | it has SELECT and UPDATE only, so it cannot quarantine | E4-T8 |
 | Which policy lets `fa_owner` seed under FORCE RLS? | a data migration runs as `fa_owner` and needs its own policy | E4-T10 |
-| How is role creation run on RDS? | migration 0003 must run as an admin with CREATEROLE that owns the database | E7-T6 |
+| How is role creation run on RDS? | migration 0003 must run as an admin with CREATEROLE that owns the database | E7-T7 |
 | Should a client `X-Request-Id` be checked for length and format? CLOSED: yes, the api edge middleware validates it (E2-T14) | it goes to each log line and back in the response header | E7-T17 takes the id from the middleware |
 | Should the handlers in `src/main.py` stop logging exception text? | they log `str(exc)` and tracebacks; driver messages can hold values (`hide_parameters` hides only bound parameters) | E7-T17 (E2-T9 for its own route) |
 | Should `LANGFUSE_HOST` get the https and userinfo check of the other URLs? | it has no check, and the Langfuse keys are sent to that host | E2-T13 |
