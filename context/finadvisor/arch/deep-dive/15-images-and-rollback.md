@@ -23,7 +23,7 @@ Source: R9, P3 section 5, DF section 3.
 ### 15.3 Promotion and signing
 
 - At `deploy-prod`, copy the digests named in the green gate report from demo ECR to prod ECR. Skip a digest that prod already has. Fail if the digest in prod differs.
-- Then the prod registry signs it (ECR managed signing) and the deploy job verifies the signature. Tool and trust policy file for the check: E8-T15 decides (UNCONFIRMED).
+- Then the prod registry signs it (ECR managed signing) and the deploy job verifies the signature. Tool and trust policy file for the check: E8-T17 decides (UNCONFIRMED).
 - No replication rule.
 - Copy by digest keeping the same digest is UNCONFIRMED (DF section 3), so the check fails closed.
 - The `prod-<sha>` tag keeps the image in the retention set.
@@ -54,7 +54,7 @@ The rolling deploy (100% / 200%) with circuit breaker and alarm rollback stays (
 | `worker` | circuit breaker or outbox-age alarm (no load balancer health) | as `api` | 5-10 min | jobs already done |
 | Kong image or config | circuit breaker or `/llm` error alarm (internal ALB `HTTPCode_Target_5XX_Count` of the kong target group, and `HTTPCode_ELB_5XX`) | automatic; by hand: apply an older manifest | 5-10 min, drain up to 2 min more | `local` counters |
 | SPA | smoke test or manual | copy the previous sha zip, invalidate `index.html` | 5 min | browser caches |
-| Database schema | migration or data bug | expand-only migrations: roll back the image, keep the schema. Data damage: point-in-time restore to a new instance, erasure replay, switch (E8-T20 defines the switch as code: import, apply) | 0 / 2 h | writes after the restore point (RPO about 5 min) |
+| Database schema | migration or data bug | expand-only migrations: roll back the image, keep the schema. Data damage: point-in-time restore to a new instance, erasure replay, switch (E8-T23 defines the switch as code: import, apply) | 0 / 2 h | writes after the restore point (RPO about 5 min) |
 | Prompts, model ids | release gate or quality alarm | git revert, new image, same pipeline | 30 min | a model that OpenAI shut down |
 | Index generation | reindex drill or recall drop | point the active pointer back (generation 1 is deleted only after verify) | 1 min | documents only in the new generation |
 | Secrets | auth errors | revert the parameter name in git and apply (R7) | 5-10 min | a revoked key |
@@ -65,10 +65,10 @@ The rolling deploy (100% / 200%) with circuit breaker and alarm rollback stays (
 - **Order** (`_deploy`, scope `all`): `jobs`, migrate, schema-check, `kong` + smoke check, `api` + smoke check, `worker`, SPA. The job writes the schema image after `migrate` passes ([16.3](16-everything-as-code.md#163-who-owns-the-image-digest)).
 - **Rollback order:** SPA, `worker`, `api`, `kong`, then `jobs` (ASSUMPTION: last). A failed step rolls back every service that the run changed, and the `jobs` definitions. The migration stays (expand-only); `migrate` and `schema-check` stay on the image of the last migration.
 - The workflow changes one service per apply, because one apply cannot keep an order.
-- **Smoke check** (prod and `_deploy` in the demo). In the demo it uses the seeded demo firm user of `80-smoke`; the tenant `smoke` is prod only (ASSUMPTION). Prod: tenant `smoke` with a $5 monthly budget (ASSUMPTION), one Cognito user, the login method of `80-smoke`, password in SSM. E8-T16 names the login method and the grant that `prod-deploy` needs. It asks one fixed question through CloudFront. The question holds the run id, so the answer cache cannot serve it (E7 proves that the cache key changes). It needs a `citation` and `done`, not `degraded`, and a new ledger row. The job checks the row with the read-only `smoke-ledger-check` run-task from `jobs`, by `turn_id`, as `fa_app`, with the tenant context of the smoke user's tenant (ASSUMPTION). Host: the CloudFront default domain until the cutover, then `app.`. A failure fails the job. With no manifest (first deploy), the first `app` apply makes all three services, and the smoke check runs once, after it (ASSUMPTION).
+- **Smoke check** (prod and `_deploy` in the demo). In the demo it uses the seeded demo firm user of `80-smoke`; the tenant `smoke` is prod only (ASSUMPTION). Prod: tenant `smoke` with a $5 monthly budget (ASSUMPTION), one Cognito user, the login method of `80-smoke`, password in SSM. E8-T18 names the login method and the grant that `prod-deploy` needs. It asks one fixed question through CloudFront. The question holds the run id, so the answer cache cannot serve it (E7 proves that the cache key changes). It needs a `citation` and `done`, not `degraded`, and a new ledger row. The job checks the row with the read-only `smoke-ledger-check` run-task from `jobs`, by `turn_id`, as `fa_app`, with the tenant context of the smoke user's tenant (ASSUMPTION). Host: the CloudFront default domain until the cutover, then `app.`. A failure fails the job. With no manifest (first deploy), the first `app` apply makes all three services, and the smoke check runs once, after it (ASSUMPTION).
 - **First prod deploy** has nothing to return to. The baseline passes the smoke check before DNS points at prod (R10). Steps: [14.4.1](14-delivery-workflows.md#1441-prod-environment-d42-adr-059).
 - The circuit breaker covers ECS deployments only. It does not cover the SPA, the schema or the index (DF section 5).
-- **Launch gate:** a rollback drill is part of the prod launch gate. E8-T22 decides the objects and the pass rule.
+- **Launch gate:** a rollback drill is part of the prod launch gate. E8-T25 decides the objects and the pass rule.
 - Retention (15.4) keeps every image that these steps need.
 
 Related decisions that stay: restore and erasure replay ([ADR-065](../decision-logs.md#adr-065-recovery-backups-and-erasure-replay)), release gate (ADR-050), answer contract rolled back with the image (ADR-057, ADR-044).

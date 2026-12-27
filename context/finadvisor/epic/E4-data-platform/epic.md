@@ -27,7 +27,7 @@ Tickets (see plan.md section 3):
 - E4-T10 three synthetic firms overlay
 - E4-T11 delete old messages and published outbox rows in batches (prod)
 
-Out of scope: schema, RLS and migrations (E1-T2, T3); embed client and cache (E1-T5, E2-T6); embedding generations (E1-T10); ingest scan rules (E6-T5); Kafka runtime, reconciliation job, quarantine UI, signed receipts, Iceberg (plan.md section 8); Terraform for buckets (E7); erasure, tombstone, `erasure_proof` and the erasure drill (E7-T19). The Glue database and the Athena workgroup are in E4-T9.
+Out of scope: schema, RLS and migrations (E1-T2, T3); embed client and cache (E1-T5, E2-T6); embedding generations (E1-T10); ingest scan rules (E6-T5); Kafka runtime, reconciliation job, quarantine UI, signed receipts, Iceberg (plan.md section 8); Terraform for buckets (E7); erasure, tombstone, `erasure_proof` and the erasure drill (E7-T23). The Glue database and the Athena workgroup are in E4-T9.
 
 ## ADRs
 ADR-046 (data platform: outbox, S3 layers, Athena, dbt), ADR-047 (erasure, lighter variant). D10, D11, D14, D28 in decision-v3. ADR-058 (Valkey), ADR-065 (recovery and erasure replay), ADR-067 (OpenAI project for ingest) from v3.2.

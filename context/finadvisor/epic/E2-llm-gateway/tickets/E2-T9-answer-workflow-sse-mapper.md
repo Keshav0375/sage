@@ -83,7 +83,7 @@ Order in a turn: `reserve` comes before the first paid call, then the cache look
 
 **Open rows of 10.3, owned here**
 - `doc_version` later than `as_of` (ASSUMPTION): the chunk text is valid on `as_of`, but `doc_version` is its latest version. For `citation`, send the document version whose `valid_range` holds `as_of` (current `system_range`, one SQL join); if none, send the passage's. The verifier input keeps the passage's (E6-T1 re-reads it).
-- Exception text (ASSUMPTION): the chat route and task catch every exception and log only class name, `request_id` and `turn_id`; no `str(exc)`, no traceback, nothing reaches the handlers in `main.py` (E7-T14 owns those).
+- Exception text (ASSUMPTION): the chat route and task catch every exception and log only class name, `request_id` and `turn_id`; no `str(exc)`, no traceback, nothing reaches the handlers in `main.py` (E7-T17 owns those).
 
 Out of scope: verifier and guard logic (E6), breaker and degrade (E2-T10), budget tables and limits (E2-T11), request limits (E2-T12), the dead-turn job (E4-T7), the fit of `SIMILARITY_FLOOR` (E5-T10), history summary, other `/v1` routes, CloudFront (E7).
 

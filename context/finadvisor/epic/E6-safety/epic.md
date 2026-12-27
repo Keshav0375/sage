@@ -23,7 +23,7 @@ Tickets (see plan.md section 3):
 - E6-T6 injection ASR and PII eval sets
 - E6-T7 refusal policy, role policy and licence footers, OWASP LLM map test
 
-Out of scope: gateway, SSE mapper and sentence buffering (E2), retrieval and confidence gate (E1), quarantine table and Pandera validation (E4-T8), eval runner (E5), release gate (E7-T16), Kong config (E2, E7), any content check in Kong (`ai-prompt-guard` is not adopted, ADR-045), any per-request classifier call.
+Out of scope: gateway, SSE mapper and sentence buffering (E2), retrieval and confidence gate (E1), quarantine table and Pandera validation (E4-T8), eval runner (E5), release gate (E7-T19), Kong config (E2, E7), any content check in Kong (`ai-prompt-guard` is not adopted, ADR-045), any per-request classifier call.
 
 ## ADRs
 ADR-044 (answer contract, verifiers), ADR-045 (guardrails on AWS), ADR-057 (model-written quotes).

@@ -57,7 +57,7 @@ Rate limit (arch 6.5): "`rate-limiting` counts requests, not tokens; on `/llm/*`
 - `tests/kong/test_render.py`: stdlib `unittest` on `entrypoint.sh render`.
 - `tests/kong/check_kong.sh`: builds the image, runs `kong config parse` with the flag false and true, then starts `kong` and the stub and checks the HTTP cases.
 
-Out of scope: `langfuse-tracer` (E2-T13); inbound `X-FA-*` stripping in the api (E2-T14); the Kong service settings for AWS (E7-T7); gateway code and `KONG_LLM_BASE_URL` (E2-T4).
+Out of scope: `langfuse-tracer` (E2-T13); inbound `X-FA-*` stripping in the api (E2-T14); the Kong service settings for AWS (E7-T8); gateway code and `KONG_LLM_BASE_URL` (E2-T4).
 
 ## Acceptance criteria
 - [ ] `bash tests/kong/check_kong.sh`: `/llm/answer` returns 401 without `apikey`, and 200 from the stub with it when the call comes from another container; `/v1/me` on Kong returns 404.

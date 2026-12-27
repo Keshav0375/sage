@@ -17,8 +17,8 @@ Epics run one at a time in number order (E0 first, E8 last); E4-T11 alone waits 
 Ticket numbers in E2 to E8 are the build order since 2026-12-27: work T1 first, then T2, and so on. No open ticket depends on a later number or a later epic. Old numbers: [ticket-renumber.md](ticket-renumber.md). A new ticket gets the number of its place in the build order, not the next free number.
 Re-planned 2026-12-20 for the pruned master (Fin-E0T16): 26 tickets rewritten to build from scratch on the E0 KEEP set; see each epic.md "Re-plan 2026-12-20".
 v3.1 (2026-12-25): OpenAI only, every model call through Kong (ADR-054..057); four new E2 tickets (E2-T1, E2-T2, E2-T6, E2-T7).
-v3.2 (2026-12-26): Valkey, a budget per tenant and a prod profile (ADR-058..067); 12 new tickets (E2-T8, E2-T12, E8-T8, E4-T11, E8-T9, E8-T11, E8-T13, E8-T19, E8-T20, E8-T16, E8-T22, E8-T14). Ten of them are prod only and form the Production phase; no demo ticket depends on them.
-v3.3 (2026-12-27): Kong is internal only and everything is code (ADR-068..077). E7 is the demo on AWS only; E8 is observability, then production, then Kubernetes (E8-T23). 11 new ticket files, one removed ticket, 121 in total. Map: [ticket-renumber.md](ticket-renumber.md).
+v3.2 (2026-12-26): Valkey, a budget per tenant and a prod profile (ADR-058..067); 12 new tickets (E2-T8, E2-T12, E8-T8, E4-T11, E8-T9, E8-T12, E8-T15, E8-T22, E8-T23, E8-T18, E8-T25, E8-T16). Ten of them are prod only and form the Production phase; no demo ticket depends on them.
+v3.3 (2026-12-27): Kong is internal only and everything is code (ADR-068..077). E7 is the demo on AWS only; E8 is observability, then production, then Kubernetes (E8-T27). 20 new ticket files, one removed ticket, 130 in total. Map: [ticket-renumber.md](ticket-renumber.md).
 
 | Epic | Lane | Title | Tickets | Status | Issue |
 |---|---|---|---|---|---|
@@ -27,9 +27,9 @@ v3.3 (2026-12-27): Kong is internal only and everything is code (ADR-068..077). 
 | E2 | L-GATEWAY | LLM gateway and answer workflow | 14 | todo | https://github.com/Keshav0375/FinAdvisor/issues/355 |
 | E3 | L-UI | SPA | 6 | todo | https://github.com/Keshav0375/FinAdvisor/issues/361 |
 | E4 | L-DATA | Data platform | 11 | todo | https://github.com/Keshav0375/FinAdvisor/issues/357 |
-| E5 | L-EVAL | Evaluation and LLMOps | 12 | todo | https://github.com/Keshav0375/FinAdvisor/issues/358 |
+| E5 | L-EVAL | Evaluation and LLMOps | 13 | todo | https://github.com/Keshav0375/FinAdvisor/issues/358 |
 | E6 | L-SAFE | Safety | 7 | todo | https://github.com/Keshav0375/FinAdvisor/issues/359 |
-| E7 | L-INFRA | Infra and delivery | 20 | todo | https://github.com/Keshav0375/FinAdvisor/issues/354 |
-| E8 | L-OBS | Observability and production | 23 | todo | https://github.com/Keshav0375/FinAdvisor/issues/360 |
+| E7 | L-INFRA | Infra and delivery | 24 | todo | https://github.com/Keshav0375/FinAdvisor/issues/354 |
+| E8 | L-OBS | Observability and production | 27 | todo | https://github.com/Keshav0375/FinAdvisor/issues/360 |
 
-Total: 9 epics, 121 tickets. First slice: the whole of E2 (plan.md section 3, "First slice").
+Total: 9 epics, 130 tickets. First slice: the whole of E2 (plan.md section 3, "First slice").

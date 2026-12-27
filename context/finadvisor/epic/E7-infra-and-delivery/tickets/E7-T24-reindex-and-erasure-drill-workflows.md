@@ -1,0 +1,39 @@
+---
+key: "E7-T24"
+title: "reindex-drill and erasure-drill workflows"
+epic: "E7"
+repo: "FinAdvisor"
+size: "M"
+status: "todo"
+depends_on: ["E7-T13", "E1-T10", "E7-T23"]
+arch_refs: ["deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "deep-dive/04-components-and-responsibilities.md#47-ecs-run-task-jobs-api-image-d18", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order"]
+issue: {"repo":"Keshav0375/FinAdvisor","number":404,"id":7043483111,"node_id":"I_kwDOSfd6OM8AAAABo9MF5w","url":"https://github.com/Keshav0375/FinAdvisor/issues/404"}
+branch: null
+pr: null
+updated: "2026-12-27"
+---
+## Summary
+Two dispatch workflows run the reindex and erasure drills as `ecs run-task` jobs on a demo env, and an `index-flip` job moves the active embedding generation forward and back.
+
+## Description
+Why ([14.5](../../../arch/deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052) row 4): "`reindex-drill`, `erasure-drill` | env_id | blue/green flip and rollback; erase + probe + proof row (phase 4)". Rollback of the index ([15.5](../../../arch/deep-dive/15-images-and-rollback.md#155-rollback-per-object)): "point the active pointer back (generation 1 is deleted only after verify)". Flow ([05-1 5.14](../../../arch/deep-dive/05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations)): build, validate (recall@10 within 2 points), flip, keep the old generation; the public tenant flips first.
+
+Build:
+1. Three `jobs` subcommands of the `fa-api` image, added to `backend/src/entrypoint.py`, with the code in `backend/src/retrieval/reindex.py`: `jobs index-flip`, `jobs reindex-drill` (both as `fa_worker`) and `jobs reindex-owner-steps` (item 2, as `fa_owner`):
+   - `index-flip --gen N`: `activate` for the public tenant first, then every other tenant; `index-flip --rollback` points all tenants back. A refused step exits non-zero.
+   - `reindex-drill`: build generation 2 from the embedding cache (cache misses go through `/llm/embeddings`), validate, flip, roll back, print a JSON report as the last log line. It does not retire a generation. The functions of `backend/src/retrieval/generations.py` (E1-T10) give the steps; no code builds the next generation yet, so this ticket writes it.
+2. Owner steps: `owner_sql` (register the generation row, build its HNSW index) must run as `fa_owner`, each outside a transaction, and `fa_worker` may do neither. The workflow runs them first as a run-task of the `migrate` definition with the command override `["jobs","reindex-owner-steps","--gen","N"]`, because only `migrate` reads that password among the demo jobs that may serve here (ASSUMPTION). A rerun skips a valid index.
+3. Task definitions: `reindex-drill` and `erasure-drill` in `terraform/app/drills.tf`; `index-flip` in `terraform/jobs/` (it is one of the `ops-prod` jobs of [14.4](../../../arch/deep-dive/14-delivery-workflows.md#144-environments-and-iac)). Roles and log groups come from `core` (E7-T6). No sidecar. `erasure-drill` has `entryPoint` `["python","-m"]` and `command` `["src.erasure","run"]`; the workflow runs it with the command override `["src.erasure","run","--tenant",T,"--doc-key",K]` (E7-T23), where `T` is the tenant id and `K` the `doc_key` of the document the drill erases. Drills have `KONG_LLM_BASE_URL=http://<internal ALB name>/llm`, the secret `KONG_LLM_API_KEY`, the Langfuse keys and the `fa_worker` password; no `OPENAI_API_KEY`. Their other environment and secrets, and those of `index-flip`, follow the lists of E7-T11 item 8 and E7-T9 item 5 (`ENV_ID` included). `skip_destroy = true`. Extend `tests/infra/test_jobs_plan.py::test_job_set` (E7-T9) so its exact list of definitions includes `index-flip`.
+4. `.github/workflows/reindex-drill.yml` and `erasure-drill.yml` (dispatch, input `env_id`, role `env-admin`, refuse the prod account): run the task, wait, read the exit code, copy the report from the logs to the job summary and a workflow artifact. `erasure-drill` runs the command of E7-T23 with the erasure role. Red job on a non-zero exit or a failed proof.
+
+Out of scope: the generation functions (E1-T10), the erasure code and proof (E7-T23), the `index-flip` action of `ops-prod` (E8-T20), retiring a generation.
+
+## Acceptance criteria
+- [ ] Given `actionlint`, then both workflows pass; each takes `env_id`, assumes `env-admin` and calls `aws ecs run-task`, `reindex-drill` runs the owner steps before the drill, and `erasure-drill` passes the command override `["src.erasure","run","--tenant",T,"--doc-key",K]` (`tests/infra/test_workflows.py::test_drill_workflows_shape`).
+- [ ] Given a stub task that exits non-zero, or a report with a failed proof, then the job is red (`test_workflows.py::test_drill_failure_is_red`).
+- [ ] Given the plan JSON, then the two drill definitions are in `app`, `index-flip` is in `jobs`, none has a `kong` container or `OPENAI_API_KEY`, all have `skip_destroy=true`, only the erasure one uses the erasure role, and `erasure-drill` has that `entryPoint` (`tests/infra/test_drill_plan.py::test_drill_task_definitions`).
+- [ ] Given a migrated test database with generation 2 registered and indexed, when `reindex-drill` runs, then it builds generation 2 from the cache, flips the public tenant first, rolls back, leaves every tenant on generation 1 and retires nothing (`backend/tests/integration/test_reindex_drill.py::test_reindex_drill_command`).
+- [ ] Given a tenant with nothing built in generation 2, when `index-flip --gen 2` runs, then it exits non-zero and every tenant keeps its old pointer; after a full build, `index-flip --gen 2` then `--rollback` returns all pointers to 1 (`test_reindex_drill.py::test_index_flip_and_rollback`).
+- [ ] Given a built env, when `reindex-drill` runs, then it is green, the report shows the flip and the rollback, and a search request during the flip does not fail (run link and report in the PR).
+- [ ] Given a built env, when `erasure-drill` runs, then it is green and the report shows 0 rows for the subject and 0 S3 keys with its id (run link in the PR).
+- [ ] Given a migrated test database, when `jobs reindex-owner-steps --gen 2` runs as `fa_owner`, then the generation row and a valid HNSW index exist, and a second run exits 0 (`backend/tests/integration/test_reindex_drill.py::test_owner_steps_as_fa_owner`).
