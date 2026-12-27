@@ -25,3 +25,9 @@ If the content of a pair fits one PR after the final text, do not split it; say 
 - E5-T12: add the dependency on E5-T11 (`COPY prompts/`). Use the frontmatter lists of tickets-e2-e6.md, tickets-e7.md, tickets-e8.md, and the frontmatter itself, to regenerate plan.md.
 - E7-T11: use the command names of E7-T8 and E4 (`jobs seed`, `jobs ingest` / `src.ingest`), not `migrate-seed` or `ingest-index` as commands. E7-T7 owns the Kong timeouts, the 6,000 per minute limit and the `/llm` access-log whitelist.
 - E4-T8, E6-T5, and the ingest ticket that needs it: after a `release` the next ingest run indexes the version without the scan; after a `reject` no run does (arch 08 8.6).
+
+## Boss answers, second round (keys below are FINAL keys)
+- `schema-check` schedule: owner E8-T13 (schedule, failure rule, test). Remove it from E8-T16.
+- Erasure drill (E7-T24): tenant and `doc_key` are repo constants that point to one synthetic firm document set apart for the drill (arch 14.5 row 4). E4-T10 adds that document; no golden question uses it.
+- `env-report.json` fields: the list in E7-T13 is accepted; E7-T19 reads only these.
+- The nine splits stay, also if a part is small.

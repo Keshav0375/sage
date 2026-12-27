@@ -24,7 +24,7 @@ Build in `frontend/src/auth/`:
 3. `apiFetch(path, init)`: adds `Authorization: Bearer <id_token>`; refreshes with the refresh token before expiry (60 s skew), once; on 401 after a refresh it clears the session and shows the signed-out screen. Reads `GET /v1/me` after login for `{display_name, role, tier}`.
 4. Config from Vite env at build time: `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`, `VITE_COGNITO_REDIRECT_URI`, `VITE_COGNITO_LOGOUT_URI`. No tenant slug in the URL: the tenant comes from the token claim (6.1). The claim name `custom:tenant_id` is read by the api only; the SPA never decodes it for authorisation.
 
-Out of scope: Cognito app client and callback URLs (`edge` stack, E7-T10), JWT verify (E1-T4), role-based screens beyond showing the role.
+Out of scope: Cognito app client and callback URLs (`edge` stack, E7-T12), JWT verify (E1-T4), role-based screens beyond showing the role.
 
 ## Acceptance criteria
 - [ ] Given `login()`, when called, then the browser is sent to `<domain>/oauth2/authorize` with `response_type=code`, `code_challenge_method=S256`, a `state`, and no `client_secret` (`frontend/src/auth/pkce.test.ts::test_authorize_url`).

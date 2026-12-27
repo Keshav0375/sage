@@ -20,10 +20,10 @@ Why ([14.4](../../../arch/deep-dive/14-delivery-workflows.md#144-environments-an
 
 Build in `terraform/core/` (state key `envs/<env_id>/core.tfstate`, `default_tags` `project=finadvisor, env=<env_id>, stack=env`):
 
-Variable `profile` (`demo` | `prod`, default `demo`; another value fails validation). This ticket builds `demo`. The `prod` values are E8-T11. Until then a plan with `profile=prod` fails a precondition.
+Variable `profile` (`demo` | `prod`, default `demo`; another value fails validation). This ticket builds `demo`. The `prod` values are E8-T12. Until then a plan with `profile=prod` fails a precondition.
 
 1. VPC: 2 public subnets (tasks with public IPs), 2 private subnets for RDS only, no NAT, S3 gateway endpoint.
-2. Security groups ([08 8.3](../../../arch/deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)), also those of the two ALBs that E7-T9 creates:
+2. Security groups ([08 8.3](../../../arch/deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)), also those of the two ALBs that E7-T11 creates:
 
    | Group | Inbound | Outbound |
    |---|---|---|
@@ -37,12 +37,12 @@ Variable `profile` (`demo` | `prod`, default `demo`; another value fails validat
    The shared demo task uses the `api` group (Valkey is on localhost). Demo fallback only (variable `edge_mode = alb_https`, from spike S-A1): `public_alb` accepts 443 from `demo_allowed_cidrs` (empty by default).
 3. RDS PostgreSQL 17.12 `db.t4g.micro`, single-AZ, private subnets, `backup_retention_period=0`, `skip_final_snapshot=true`, `delete_automated_backups=true`, `deletion_protection=false`, encrypted, not public, no Proxy, no log exports. Parameter group with `rds.force_ssl=1`; if the free plan rejects it, use `sslmode=require` in the client and say so in the PR (UNCONFIRMED). pgvector floor 0.8.1.
 4. Env S3 buckets for bronze, silver, quarantine and events, and the CloudFront log bucket (objects expire after 30 days, ASSUMPTION). All: Block Public Access, TLS-deny.
-5. Cognito user pool: admin-created users, immutable `custom:tenant_id` and `custom:role`, no app client (E7-T10).
+5. Cognito user pool: admin-created users, immutable `custom:tenant_id` and `custom:role`, no app client (E7-T12).
 6. SSM SecureString parameters with the AWS-managed key, marked sensitive:
    - from `TF_VAR`s fed by GitHub environment secrets: `OPENAI_API_KEY`, `OPENAI_API_KEY_INGEST`, `OPENAI_API_KEY_EVAL` (one per OpenAI project; the names are an ASSUMPTION), `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `KONG_LLM_API_KEY_NEXT` only when it is set;
    - random in Terraform: one password per DB role, the RDS master password, and the smoke user password `SMOKE_USER_PASSWORD` (name ASSUMPTION);
    - `VALKEY_URL` = `redis://localhost` in the demo.
-   Each rotatable parameter name ends in a version (`.../openai/v1`); a variable lists the live versions, so `v2` can be added beside `v1` ([08 8.4](../../../arch/deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23)). The secret header value belongs to E7-T9.
+   Each rotatable parameter name ends in a version (`.../openai/v1`); a variable lists the live versions, so `v2` can be added beside `v1` ([08 8.4](../../../arch/deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23)). The secret header value belongs to E7-T11.
 7. ECS cluster. The Glue database and the Athena workgroup are in `terraform/core/warehouse.tf` (E4-T9). Keep that file, do not define them again, and add only the providers, variables and outputs around it.
 8. IAM roles, named `fa-<env_id>-<family>-task` and `-exec` (ASSUMPTION), one task role and one execution role for `kong` and for each job family: `migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger export, ledger import, `smoke-ledger-check`, reindex drill, erasure drill, `index-flip`. The demo `api` and `worker` share one task role (the union) and one execution role.
    - execution role: ECR pull, log write to `/fa/<env_id>/*`, read of the SSM parameters named in that task definition's `secrets`;
@@ -55,7 +55,7 @@ Variable `profile` (`demo` | `prod`, default `demo`; another value fails validat
 9. CloudWatch log groups `/fa/<env_id>/<family>` for every service and job family (also `index-flip`), with `retention_in_days=3` in the demo.
 10. Outputs (`core-outputs.json`): subnets, security groups, role ARNs, log groups, bucket names, pool id, parameter ARNs (built from names, so they are known in the plan JSON), cluster, RDS address.
 
-Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T9, also in `terraform/core/`); task definitions (`jobs` E7-T8, `app` E7-T9 and E7-T20); CloudFront and the app client (E7-T10); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8).
+Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T11, also in `terraform/core/`); task definitions (`jobs` E7-T9, `app` E7-T11 and E7-T24); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8).
 
 ## Acceptance criteria
 - [ ] Given `terraform -chdir=terraform/core validate`, `tflint` and `checkov -d terraform/core`, then each passes; each checkov skip has a reason in the PR.

@@ -20,7 +20,7 @@ Why: "Bootstrap Lambda on an EventBridge schedule sets every ECS service of the 
 
 Do (under 1 h of work, throwaway Terraform in `terraform/spikes/lambda/`, tag `stack=spike`): create a Python 3.13 arm64 Lambda that logs one line, an EventBridge schedule rule (rate 5 min) targeting it, invoke it once manually and once by schedule; note any free-plan error or block. Destroy everything.
 
-Out of scope: the reaper logic (E7-T17).
+Out of scope: the reaper logic (E7-T20).
 
 ## Acceptance criteria
 - [ ] Given the spike, then `grep -cE '^(create_allowed|manual_invoke_ok|scheduled_invoke_seen): (yes|no)$' docs/spikes/lambda-eventbridge.md` prints `3`, and the note holds the timestamp of the scheduled log line.

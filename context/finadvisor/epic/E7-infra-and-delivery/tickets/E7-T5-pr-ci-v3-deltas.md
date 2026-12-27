@@ -25,14 +25,14 @@ Starting point (master after E0-T16): `.github/workflows/ci.yml` has `backend-in
 Do:
 1. PG17: set `ci/pg_major` to `17`; change the pgvector image in `ci.yml` (service) and `docker-compose.yml` to the same `pgvector/pgvector:0.8.1-pg17` pinned by digest (14.3: PG17 with pgvector 0.8.1, the version of RDS), so `scripts/check_pg_major.sh` still passes.
 2. No Kafka: remove the `kafka` service from `ci.yml` and `docker-compose.yml`, the `kafka-stop` / `kafka-start` targets and the `kafka` word in `DEPS_UP` in the `Makefile`, the Kafka keys in `.env.example` and `.env.integration` (including `KAFKA_HOST_PORT`), the Kafka parts of `check_compose.sh`, the Kafka helpers and tests listed above (delete `kafka_control.py`, its tests and the `kafka_stopped` fixture; keep every non-Kafka helper and test), and the Kafka lines in `docs/ci.md` and `docs/testing.md`. Update `tests/ci/test_ci_workflow.py` expectations; do not weaken the checks that still apply.
-3. `iac` job: run fmt, validate (with `-backend=false`) and tflint in every directory matching `terraform/*/` except `terraform/spikes` (glob, so E7-T6 to E7-T10 stacks are covered when they land), then `checkov -d terraform --framework terraform --skip-path terraform/spikes`; SARIF uploaded as a workflow artifact. Optional `workflow_dispatch` input `plan` runs `terraform plan` with the `plan-ro` role.
+3. `iac` job: run fmt, validate (with `-backend=false`) and tflint in every directory matching `terraform/*/` except `terraform/spikes` (glob, so E7-T6 to E7-T12 stacks are covered when they land), then `checkov -d terraform --framework terraform --skip-path terraform/spikes`; SARIF uploaded as a workflow artifact. Optional `workflow_dispatch` input `plan` runs `terraform plan` with the `plan-ro` role.
 4. actionlint: a step (pinned version and checksum) that checks every file in `.github/workflows/`.
 5. trivy: keep the `trivy` job; it scans `fa-api` and, after E2-T2, `fa-kong`. Upload its SARIF as a workflow artifact.
 6. The workflow keeps `permissions: contents: read` and has no AWS credentials in PR runs.
 7. PR CI gets no `OPENAI_API_KEY` (14.4): no workflow triggered by `pull_request` reads it from GitHub secrets or environment secrets. A job that needs a value to boot uses a fixed dummy string.
 The `kong-config` job already exists (E2-T2): keep it. `eval-smoke` is E5.
 
-Out of scope: lockfile installs, pip-audit, gitleaks (E0-T13/E0-T14), the `kind` job (E8-T23), pruning the Kafka Python dependency from `pyproject.toml` (dependencies are pruned in a later ticket).
+Out of scope: lockfile installs, pip-audit, gitleaks (E0-T13/E0-T14), the `kind` job (E8-T27), pruning the Kafka Python dependency from `pyproject.toml` (dependencies are pruned in a later ticket).
 
 ## Acceptance criteria
 - [ ] Given the repo, then `git grep -niE 'kafka|redpanda|zookeeper' -- .github docker-compose.yml docker-compose.override.yml Makefile .env.example .env.integration tests backend/tests scripts docs` prints nothing, and `grep -nE 'pgvector/pgvector:0\.8\.1-pg17@sha256' .github/workflows/ci.yml docker-compose.yml` matches both files (`tests/infra/test_workflows.py::test_ci_no_kafka_pg17`).

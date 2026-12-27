@@ -189,7 +189,7 @@ def check():
     report('plan tables E2-E8 = frontmatter',
            [f'{k}: plan {got.get(k)} file {want.get(k)}' for k in sorted(set(got) | set(want), key=num) if got.get(k) != want.get(k)],
            f'({len(want)} tickets)')
-    report('counts', [] if len(T) == 121 and len(EPICS) == 9 else ['expected 9 epics, 121 tickets'],
+    report('counts', [] if len(T) == 130 and len(EPICS) == 9 else ['expected 9 epics, 130 tickets'],
            f'({len(EPICS)} epics, {len(T)} tickets)')
     report('no missing dep', MISSING)
     report('number = build order E2-E8', [f'{k} waits on {d}' for k, t in T.items() if num(k)[0] >= 2 for d in t['depends_on'] if num(d) > num(k)])

@@ -25,23 +25,27 @@ Tickets, in build order:
 
 Production (after the phase 1 to 4 gates; the demo works without them):
 - E8-T8 replay erasures from S3 after a database restore
-- E8-T9 prod account stack and blocked destroy tools
-- E8-T10 `terraform/dns-prod`: zone and certificates
-- E8-T11 prod data: RDS Multi-AZ with backups, ElastiCache for Valkey
-- E8-T12 `infra-prod` workflow with approval
-- E8-T13 prod app: tasks in 2 zones, autoscaling, scheduled floor
-- E8-T14 prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling
-- E8-T15 promote images to prod: copy by digest, compare, sign, verify
-- E8-T16 `deploy-prod` with approval and alarm rollback
-- E8-T17 `weekly-digest`: rescan deployed images, check that digests exist
-- E8-T18 `ops-prod`: first prod tenants, users and corpus, first prod deploy
-- E8-T19 cutover to `app.<domain>` and edge tests
-- E8-T20 `ops-prod` restore and the restore drill
-- E8-T21 Langfuse datasets, score configs and model prices from git
-- E8-T22 load test with a stub OpenAI and the rollback drill (launch gate)
+- E8-T9 prod account stack, roles and image repos
+- E8-T10 prod destroy guard and drift
+- E8-T11 `terraform/dns-prod`: zone and certificates
+- E8-T12 prod network and data: RDS Multi-AZ with backups, ElastiCache for Valkey
+- E8-T13 prod secrets, roles, jobs and the `schema-check` schedule
+- E8-T14 `infra-prod` workflow with approval
+- E8-T15 prod app: tasks in 2 zones, autoscaling, scheduled floor
+- E8-T16 prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling
+- E8-T17 promote images to prod: copy by digest, compare, sign, verify
+- E8-T18 `deploy-prod` with approval and alarm rollback
+- E8-T19 `weekly-digest`: rescan deployed images, check that digests exist
+- E8-T20 `ops-prod`: ops jobs and the workflow
+- E8-T21 the first prod deploy (runbook and real run)
+- E8-T22 cutover to `app.<domain>` and edge tests
+- E8-T23 `ops-prod` restore and the restore drill
+- E8-T24 Langfuse datasets, score configs and model prices from git
+- E8-T25 load test with a stub OpenAI
+- E8-T26 rollback drill (launch gate)
 
 Kubernetes (last):
-- E8-T23 kustomize base and `kind` CI job
+- E8-T27 kustomize base and `kind` CI job
 
 Out of scope: the Langfuse SDK wrapper itself (E0-T8), the gateway ledger and tenant budgets (E2-T5, E2-T11), the `langfuse-tracer` Kong plugin (E2-T13), Terraform of the demo stacks and the bootstrap SNS topic (E7), the online judge (E5), AWS Budgets definitions (E7 bootstrap), real clients, a second region.
 

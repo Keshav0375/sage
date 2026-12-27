@@ -20,12 +20,12 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 - `migrate` and `schema-check` stay on the image of the last migration, also in a rollback. After `migrate` passes, the job writes that digest to `releases/<env>-schema.json` (ASSUMPTION), and `jobs` reads it.
 - Deploy and rollback by hand use one reusable workflow `_deploy` (inputs `env`, `manifest` = `new`, `current` or a version id that passed before, `scope` = `all`, `data`, one service or `spa`). Callers: `deploy-prod` and `deploy-demo`.
 - `ops-prod` (approval, role `prod-deploy`) starts the prod run-tasks `tenant-create`, `user-create`, `ingest`, `index-flip` and `restore`.
-- Task definitions have `skip_destroy = true`, so old revisions stay ACTIVE. `env-down` deregisters the revisions of the env by family name, and `sweep` ignores INACTIVE ones (ASSUMPTION; E7-T18 proves it).
+- Task definitions have `skip_destroy = true`, so old revisions stay ACTIVE. `env-down` deregisters the revisions of the env by family name, and `sweep` ignores INACTIVE ones (ASSUMPTION; E7-T21 proves it).
 - `bootstrap` and `github`: the first apply and each later change run from a laptop, with the plan in the PR. The drift job finds differences.
 - A scheduled `terraform plan` (daily is an ASSUMPTION) checks drift on `bootstrap`, `github` and the prod stacks. Demo stacks are destroyed after use.
 - Secret values are not in git. The workflows write them to SSM from GitHub environment secrets.
-- Langfuse datasets, score configs and model prices, and prod Cognito users, get a code path (E8-T21 for the Langfuse part, E8-T18 for the Cognito users). The first prod tenants, users and corpus go through `ops-prod` (E8-T18).
-- Other new work: E2-T14; E7-T4; E8-T23; E8-T10; E8-T12; E7-T12.
+- Langfuse datasets, score configs and model prices, and prod Cognito users, get a code path (E8-T24 for the Langfuse part, E8-T20 for the Cognito users). The first prod tenants, users and corpus go through `ops-prod` (E8-T20).
+- Other new work: E2-T14; E7-T4; E8-T27; E8-T11; E8-T14; E7-T15.
 - No console exception, also not for incidents. Keshav can grant one later.
 
 **Dissent.** None recorded.
@@ -205,7 +205,7 @@ See [deep-dive/07 section 7.0](deep-dive/07-scaling-failure-modes-and-recovery.m
 The edge jobs move to these owners:
 
 - Public ALB: path allowlist with a default fixed 404; `/healthz` and `/readyz` rules.
-- api middleware (plain ASGI, not `BaseHTTPMiddleware`): strip `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User` and inbound `X-FA-*`; `X-Request-Id`; a `: ping` every 15 s for SSE; a structured access log with a field whitelist (built in E7-T14). The same code runs in compose, `kind`, demo and prod. Ticket E2-T14.
+- api middleware (plain ASGI, not `BaseHTTPMiddleware`): strip `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User` and inbound `X-FA-*`; `X-Request-Id`; a `: ping` every 15 s for SSE; a structured access log with a field whitelist (built in E7-T17). The same code runs in compose, `kind`, demo and prod. Ticket E2-T14.
 - api in-process fuse: chat 600, resume 600, rest 1,200 per minute per task, divided by `API_WORKERS`.
 - WAF: 16 KB body limit on `/v1/*` with oversize handling Match, and prod only: WAF 2,000 per 5 min per IP. FastAPI support for Starlette `max_body_size` is UNCONFIRMED.
 - Security groups: the public ALB has no Kong target and the Kong ALB is internal. `key-auth` stays; the loopback `ip-restriction` rule goes.
@@ -228,7 +228,7 @@ AWS names no SSE support for this path, so test it end to end. See [deep-dive/08
 
 **Options.** (1) No Kubernetes. (2) EKS in the release path (rejected in ADR-068). (3) One plain kustomize base run on `kind` in CI (chosen). No Helm, no operator, no GitOps.
 
-**Decision.** `deploy/k8s/` holds one kustomize base: `api`, `worker`, `kong`, `postgres`, `valkey`. CI runs it on a local `kind` cluster. It is not in the release path and gates no merge of product code. It is the last ticket of E8, after the production tickets, and blocks nothing (E8-T23). If the job is red for 30 days, fix it or delete it. Effort about 3 days, upkeep about 0.5 day a month (ESTIMATE).
+**Decision.** `deploy/k8s/` holds one kustomize base: `api`, `worker`, `kong`, `postgres`, `valkey`. CI runs it on a local `kind` cluster. It is not in the release path and gates no merge of product code. It is the last ticket of E8, after the production tickets, and blocks nothing (E8-T27). If the job is red for 30 days, fix it or delete it. Effort about 3 days, upkeep about 0.5 day a month (ESTIMATE).
 
 **Dissent.** None recorded.
 
@@ -832,7 +832,7 @@ Addendum (2026-12-24, E1-T4 as built): the role is read from `users`, so `custom
 
 **Dissent.** None.
 
-**What it makes harder later.** CloudFront availability on the free plan is unconfirmed (S-A1); the fallback has a self-signed cert. Kong 3.9.5 is a bump from the 3.9.4 in E7-T7 and in the retired v2 text (Kong OSS ends at 3.9.x). CloudFront availability on the free plan is UNCONFIRMED (spike S-A1).
+**What it makes harder later.** CloudFront availability on the free plan is unconfirmed (S-A1); the fallback has a self-signed cert. Kong 3.9.5 is a bump from the 3.9.4 in E7-T8 and in the retired v2 text (Kong OSS ends at 3.9.x). CloudFront availability on the free plan is UNCONFIRMED (spike S-A1).
 
 **Trigger to revisit.** S-A1 fails; Kong OSS plugin set differs (S-K1).
 

@@ -13,7 +13,7 @@ pr: null
 updated: "2026-12-27"
 ---
 ## Summary
-Measure whether CloudFront on the AWS free plan can front an SSE stream with a 30 s origin read timeout and 15 s pings, and record the edge mode E7-T10 must build.
+Measure whether CloudFront on the AWS free plan can front an SSE stream with a 30 s origin read timeout and 15 s pings, and record the edge mode E7-T12 must build.
 
 ## Description
 Why: "CloudFront availability on the free plan is UNCONFIRMED (spike S-A1)" (ADR-041); S-A1 asks "CloudFront on the free plan; SSE through it; read timeout 30 s with 15 s pings" and names the fallback "ALB HTTPS with an imported self-signed cert, SPA served by api" (10.1).
@@ -24,9 +24,9 @@ Do (half a day, throwaway Terraform under `terraform/spikes/s-a1/`, destroyed at
 3. Measure from a client: first-byte time of each event, whether events arrive incrementally (not buffered to the end), whether the stream survives 90 s, and whether the free plan allows the distribution at all (and a WAF web ACL with `AWSManagedRulesCommonRuleSet` and one size rule).
 4. Record measured numbers, then destroy everything.
 
-The fallback that E7-T10 builds if the spike fails ([14.4](../../../arch/deep-dive/14-delivery-workflows.md#144-environments-and-iac)): the public ALB gets an HTTPS listener with an imported self-signed certificate, the api serves the SPA, port 443 accepts `demo_allowed_cidrs` (empty by default) and there is no secret-header rule.
+The fallback that E7-T12 builds if the spike fails ([14.4](../../../arch/deep-dive/14-delivery-workflows.md#144-environments-and-iac)): the public ALB gets an HTTPS listener with an imported self-signed certificate, the api serves the SPA, port 443 accepts `demo_allowed_cidrs` (empty by default) and there is no secret-header rule.
 
-Out of scope: the production `edge` stack (E7-T10) and the real api. The model path (Kong) is not part of this spike.
+Out of scope: the production `edge` stack (E7-T12) and the real api. The model path (Kong) is not part of this spike.
 
 ## Acceptance criteria
 - [ ] Given the spike run, then `grep -cE '^(plan_allowed|buffering_observed|survived_90s|waf_attached): (yes|no)$' docs/spikes/S-A1.md` prints `4`, and the note lists the arrival time of every event and ping.

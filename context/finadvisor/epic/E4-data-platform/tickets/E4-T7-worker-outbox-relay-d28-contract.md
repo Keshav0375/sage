@@ -29,6 +29,8 @@ Build in `backend/src/worker/relay.py`:
 6. Dead turns: a `turn_events` seq 0 row older than 5 min whose `data.status` is still `running` gets `data.status = interrupted` (07 7.0). The api sets `done` or `failed`. The money side is E2-T11: this job touches no budget table.
 7. Migration: grant `fa_worker` SELECT and UPDATE on `turn_events`, with a policy that matches the tenant only, not `app.user_id`. Update `backend/tests/integration/test_rls_roles.py`.
 
+8. Start command `python -m src.entrypoint worker`, owned by this ticket. In `backend/src/entrypoint.py` add the `worker` subcommand next to `api` and `jobs` (the usage metavar becomes `{api,worker,jobs}`); it runs the relay loop of `backend/src/worker/relay.py` until SIGTERM, then finishes the current cycle and exits 0. Update the entrypoint comment in `backend/Dockerfile`. In ECS, on the image ENTRYPOINT `python -m src.entrypoint`, the container `command` is `["worker"]`.
+
 Out of scope: Kafka producer, Schema Registry, the alarm itself, reconciliation.
 
 ## Acceptance criteria
@@ -39,3 +41,4 @@ Out of scope: Kafka producer, Schema Registry, the alarm itself, reconciliation.
 - [ ] Given a `cache.purge` row and keys for that tenant (and, for a public document, all tenants), then they are deleted at once and again at 2 min, and `published_at` stays null until a final scan finds no key; with Valkey down the row stays open and is retried (`backend/tests/integration/test_outbox_relay.py::test_cache_purge`, compose Valkey).
 - [ ] Given seq 0 rows `running` for 6 min, `running` for 1 min and `done` for 6 min, then only the first becomes `interrupted`, for two users and two tenants, and no budget row changes (`backend/tests/integration/test_outbox_relay.py::test_dead_turns_interrupted`).
 - [ ] Given a payload with a text field not in the schema, then validation fails and the row is not published (`backend/tests/test_event_schemas.py::test_no_text_payload`).
+- [ ] Given a migrated test database with one unpublished `outbox` row, when `python -m src.entrypoint worker` runs as a subprocess, then the row gets `published_at`, and after SIGTERM the process exits 0 within 30 s (ASSUMPTION) (`backend/tests/integration/test_worker_entrypoint.py::test_worker_starts_and_stops`).

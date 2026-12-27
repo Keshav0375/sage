@@ -19,7 +19,7 @@ Valkey 8 runs in compose and CI, the api has one shared client, the answer cache
 Arch 04 4.13: "`fa:ac:{tenant_id}:{sha256}`, hash fields as in 12.6 | 24 h | Tenant from the verified token. Every hit re-reads the cited passages under RLS and re-runs the verifiers | miss: full price, correct answer". "Client timeout 50 ms, except the blocking XREAD (15 s ...). A Valkey error never fails a turn. `/readyz` does not check Valkey." "Keys hold only uuids, a hash and a minute." Arch 05 5.3: "Table `answer_cache` ... is dropped by the E2-T8 migration". Paths are relative to the FinAdvisor repo.
 
 **Compose** (`docker-compose.yml`)
-- New service `valkey`: a Valkey 8 image pinned by patch tag and digest (multi-arch, with arm64; E7-T9 uses the same digest), command `valkey-server --maxmemory 128mb --maxmemory-policy volatile-lru --save "" --appendonly no`, no volume, port `127.0.0.1:${VALKEY_HOST_PORT:-6379}:6379`, healthcheck `valkey-cli ping`.
+- New service `valkey`: a Valkey 8 image pinned by patch tag and digest (multi-arch, with arm64; E7-T11 uses the same digest), command `valkey-server --maxmemory 128mb --maxmemory-policy volatile-lru --save "" --appendonly no`, no volume, port `127.0.0.1:${VALKEY_HOST_PORT:-6379}:6379`, healthcheck `valkey-cli ping`.
 - `x-backend-env`: `VALKEY_URL: redis://valkey:6379/0`. `api` depends on `valkey` with `service_started`.
 - `.env.example`: `VALKEY_HOST_PORT=6379` and `VALKEY_URL=redis://localhost:6379/0`.
 - `tests/compose/check_compose.sh`: check the image pin, give both projects their own `VALKEY_HOST_PORT` (like the other ports), expect `valkey` healthy, and the new alembic head.
@@ -49,7 +49,7 @@ Arch 04 4.13: "`fa:ac:{tenant_id}:{sha256}`, hash fields as in 12.6 | 24 h | Ten
 
 **Update what names the table or the old head:** `backend/src/db/rls.py`; `backend/tests/integration/{test_answer_cache,rls_support,test_leak_matrix,test_rls_roles,test_v3_schema,test_generations}.py`; `backend/tests/test_migrations.py` (`HEAD`); `backend/tests/test_service_gate.py` (test counts); `backend/tests/docker/check_image.sh`. The cache tests run against a real Valkey; the tenant cases stay.
 
-Out of scope: request limits (E2-T12), the turn stream (E2-T9), the whole-turn test with Valkey stopped (E2-T9; there is no chat route yet), erasure purge (E4-T7, E7-T19), ElastiCache (E8-T11), the ECS container (E7).
+Out of scope: request limits (E2-T12), the turn stream (E2-T9), the whole-turn test with Valkey stopped (E2-T9; there is no chat route yet), erasure purge (E4-T7, E7-T23), ElastiCache (E8-T12), the ECS container (E7).
 
 ## Acceptance criteria
 - [ ] Given a `complete` answer stored for tenant A, then `get` returns the same answer, citations and document ids, the key is `fa:ac:{A}:{sha256}` with a TTL of 86400 s or less, and the same hash read for tenant B is `None`; `failed`, `refused` and `interrupted` write no key (`backend/tests/integration/test_answer_cache.py`).

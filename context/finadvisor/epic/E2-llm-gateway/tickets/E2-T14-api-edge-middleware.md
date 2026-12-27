@@ -35,7 +35,7 @@ ADR-070: the api is the edge and Kong is internal only. The edge jobs of the api
 6. Logging: keep today's `http_request` line and the fixed 500 reply of `request_logging_middleware`.
 7. SSE: pass response messages through at once, with no buffering. The E2-T9 `: ping` every 15 s still arrives.
 
-Out of scope: the access log field whitelist and the client IP (E7-T14); ALB path rules and WAF (E7); limits per user and tenant (E2-T12); Kong routes (E2-T2).
+Out of scope: the access log field whitelist and the client IP (E7-T17); ALB path rules and WAF (E7); limits per user and tenant (E2-T12); Kong routes (E2-T2).
 
 ## Acceptance criteria
 - [ ] A request with forged `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User`, `traceparent` and `X-FA-Tenant-Hash` reaches the route without them, and no captured `/llm/*` request holds a forged value (`backend/tests/unit/test_edge.py::test_forged_headers`).
