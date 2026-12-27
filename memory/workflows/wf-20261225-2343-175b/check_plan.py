@@ -46,6 +46,19 @@ def git(*a):
     return subprocess.run(['git', '-C', R, *a], capture_output=True, text=True, check=True).stdout
 
 
+# old key -> new key (renumbered 2026-12-27, epic/ticket-renumber.md); base commit B has the old keys
+KEYS = dict(re.findall(r'(?m)^\| (E\d-T\d+) \| (E\d-T\d+) \|', read(E + 'ticket-renumber.md')))
+DIRS = {os.path.basename(d)[:2]: os.path.basename(d) for d in glob.glob(E + 'E[0-8]-*')}
+
+
+def new_path(f):
+    m = re.match(re.escape(D) + r'E\d-[^/]+/tickets/(E\d-T\d+)(-.*)$', f)
+    if not m or m[1] not in KEYS:
+        return f
+    k = KEYS[m[1]]
+    return f'{D}{DIRS[k[:2]]}/tickets/{k}{m[2]}'
+
+
 T = {}
 for f in glob.glob(E + 'E[0-8]-*/tickets/*.md'):
     t = fm(read(f))
@@ -82,8 +95,10 @@ def path_row():
 
 def files():
     new = git('ls-files', '--others', '--exclude-standard', D).split()
-    changed = sorted(set(git('diff', '--name-only', B, '--', D).split() + new))
-    base = set(git('ls-tree', '-r', '--name-only', B, D).split())
+    base = {new_path(f): f for f in git('ls-tree', '-r', '--name-only', B, D).split()}  # path now -> path in B
+    gone = {f for n, f in base.items() if n != f} - set(base)
+    diff = git('diff', '--no-renames', '--name-only', B, '--', D).split()
+    changed = sorted((set(diff + new) | {n for n, f in base.items() if n != f}) - gone)
     return changed, base
 
 
@@ -91,7 +106,7 @@ def publish_diff():
     changed, base = files()
     rows, new, deps = [], [], []
     for f in changed:
-        o = git('show', f'{B}:{f}') if f in base else ''
+        o = git('show', f'{B}:{base[f]}') if f in base else ''
         c = read(R + '/' + f) if os.path.exists(R + '/' + f) else ''
         m, om = fm(c), fm(o)
         key = (m or om).get('key', '-')
@@ -171,6 +186,7 @@ def check():
     report('counts', [] if len(T) == 111 and len(EPICS) == 9 else ['expected 9 epics, 111 tickets'],
            f'({len(EPICS)} epics, {len(T)} tickets)')
     report('no missing dep', MISSING)
+    report('number = build order E2-E8', [f'{k} waits on {d}' for k, t in T.items() if num(k)[0] >= 2 for d in t['depends_on'] if num(d) > num(k)])
     try:
         row = path_row()
         report('no cycle', [])
@@ -207,13 +223,14 @@ def check():
     report('publish-diff content current', [] if text == publish_diff() else ['stale: run --write'])
 
     bad = []
-    for f in sorted(x for x in set(changed) | base if re.search(r'/E[0-8]-[^/]+/(epic\.md|tickets/[^/]+\.md)$', x)):
+    for f in sorted(x for x in set(changed) | set(base) if re.search(r'/E[0-8]-[^/]+/(epic\.md|tickets/[^/]+\.md)$', x)):
         if not os.path.exists(R + '/' + f):
             bad.append(f'{f}: deleted or renamed')
             continue
         m = fm(read(R + '/' + f))
         if f in base:
-            om = fm(git('show', f'{B}:{f}')) if f in changed else m
+            om = fm(git('show', f'{B}:{base[f]}')) if f in changed else m
+            om['key'] = KEYS.get(om.get('key'), om.get('key'))
             bad += [f'{f}: {k} {om.get(k)!r} -> {m.get(k)!r}'
                     for k in ('key', 'issue', 'status', 'branch', 'pr') if om.get(k) != m.get(k)]
         elif (m.get('issue'), m.get('status'), m.get('branch'), m.get('pr')) != (None, 'todo', None, None):

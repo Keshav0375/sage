@@ -120,9 +120,9 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Options.** (1) RRF order and an answer without a score check (rejected: an unchecked answer about money is worse than passages). (2) Passages only (chosen).
 
-**Decision.** With no rerank score the user gets passages only. When `SIMILARITY_FLOOR` is set (value from E5-T10), it is compared with the cosine similarity of the best vector hit: below it refuse, above it answer marked degraded. With no query vector there is no similarity: passages only. The reason code for passages only is the existing `retrieval_only`. Rerank is one call with no retry: target p95 < 700 ms, hard timeout `RERANK_TIMEOUT_MS=1500`. Pass rule in E2-T1 and E5-T10: timeouts plus errors <= 0.3% of at least 1,000 calls. If it fails, send a second equal call at 700 ms and use the first valid reply. If that also fails, tell Keshav the full-answer rate we can reach; do not switch the gate off. See [deep-dive/12](deep-dive/12-ai-system.md#1211-confidence-gate-d7).
+**Decision.** With no rerank score the user gets passages only. When `SIMILARITY_FLOOR` is set (value from E5-T10), it is compared with the cosine similarity of the best vector hit: below it refuse, above it answer marked degraded. With no query vector there is no similarity: passages only. The reason code for passages only is the existing `retrieval_only`. Rerank is one call with no retry: target p95 < 700 ms, hard timeout `RERANK_TIMEOUT_MS=1500`. Pass rule in E2-T3 and E5-T10: timeouts plus errors <= 0.3% of at least 1,000 calls. If it fails, send a second equal call at 700 ms and use the first valid reply. If that also fails, tell Keshav the full-answer rate we can reach; do not switch the gate off. See [deep-dive/12](deep-dive/12-ai-system.md#1211-confidence-gate-d7).
 
-**Dissent.** Each rerank timeout costs one full answer. The 1,500 ms timeout and the 0.3% rule keep the loss inside the target; both are unmeasured until E2-T1.
+**Dissent.** Each rerank timeout costs one full answer. The 1,500 ms timeout and the 0.3% rule keep the loss inside the target; both are unmeasured until E2-T3.
 
 **What it makes harder later.** The full-answer target depends on the luna failure rate. The similarity floor needs the golden set.
 
@@ -552,7 +552,7 @@ Addendum (2026-12-24, E1-T4 as built): the role is read from `users`, so `custom
 
 **Dissent.** None.
 
-**What it makes harder later.** CloudFront availability on the free plan is unconfirmed (S-A1); the fallback has a self-signed cert. Kong 3.9.5 is a bump from the 3.9.4 in E7-T15 and in the retired v2 text (Kong OSS ends at 3.9.x). CloudFront availability on the free plan is UNCONFIRMED (spike S-A1).
+**What it makes harder later.** CloudFront availability on the free plan is unconfirmed (S-A1); the fallback has a self-signed cert. Kong 3.9.5 is a bump from the 3.9.4 in E7-T7 and in the retired v2 text (Kong OSS ends at 3.9.x). CloudFront availability on the free plan is UNCONFIRMED (spike S-A1).
 
 **Trigger to revisit.** S-A1 fails; Kong OSS plugin set differs (S-K1).
 
@@ -1004,7 +1004,7 @@ Cross-cutting
 E0 (repo and tooling)
 - R6 Model lifecycle check: an allowlist in config of known model ids with retirement dates. Unknown ids fail. A model fails when retired or retiring within 30 days (`MODEL_RETIRE_WARN_DAYS`, default 30). A deprecated model with no retirement date passes with a warning.
 - R7 `DB_PORT` (default 5432) added to §6.6.
-- R8 E0-T10 adds vitest and the dev image to the current Next.js app; E3-T6 replaces it with Vite (accepted throwaway).
+- R8 E0-T10 adds vitest and the dev image to the current Next.js app; E3-T1 replaces it with Vite (accepted throwaway).
 - R9 E0 compose holds postgres, kafka, migrate, api, frontend. Kong + Valkey come in v2-E2-T11, Schema Registry in v2-E5-T3, worker in v2-E5-T9. The self-hosted Langfuse compose and Redis are removed.
 - R10 The root Poetry project is removed; `backend/poetry.lock` is the one lockfile (G-28).
 - R11 Historical MVP docs stay as history under an allowlist; `.claude/settings.local.json` is untracked and removed from git.

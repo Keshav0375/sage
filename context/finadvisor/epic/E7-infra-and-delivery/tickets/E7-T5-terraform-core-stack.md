@@ -20,25 +20,25 @@ Why (14.4): "`core`: VPC (2 public, 2 private for RDS only, no NAT, S3 gateway e
 
 Build `terraform/core/` (state key `envs/<env_id>/core.tfstate`, tags `project=finadvisor, env=<env_id>, stack=env` on every resource via `default_tags`).
 
-Variable `profile` (`demo` | `prod`, default `demo`, any other value fails validation). This ticket builds the `demo` values below; the `prod` values are E7-T17 and do not change the demo ones. Until E7-T17, a plan with `profile=prod` must fail validation or a precondition, so it can never create demo sizes under the prod name.
+Variable `profile` (`demo` | `prod`, default `demo`, any other value fails validation). This ticket builds the `demo` values below; the `prod` values are E7-T21 and do not change the demo ones. Until E7-T21, a plan with `profile=prod` must fail validation or a precondition, so it can never create demo sizes under the prod name.
 1. VPC: 2 public and 2 private subnets, no NAT, S3 gateway endpoint; SGs per 8.3: task SG inbound none here (the ALB rule is added in `app`), egress 443 plus 5432 to the RDS SG; RDS SG ingress from the task SG only.
 2. RDS PostgreSQL 17.12 `db.t4g.micro`, single-AZ, private subnets, `backup_retention_period=0`, `skip_final_snapshot=true`, `delete_automated_backups=true`, `deletion_protection=false`, storage encrypted, no public access, no Proxy, no log exports. Parameter group enabling `rds.force_ssl=1`; if the free plan rejects it, document the `sslmode=require` client fallback in the PR (8.3 UNCONFIRMED). pgvector floor is >= 0.8.1 (confirm available version in us-east-1 at apply and record it).
 3. Env S3 buckets (bronze, silver, quarantine, events, SPA is `edge`), Block Public Access, TLS-deny.
 4. Cognito user pool (admin-created users, immutable `custom:tenant_id` and `custom:role`, no app client; the client is `edge`).
-5. SSM SecureString parameters created from `TF_VAR`s fed by GitHub environment secrets, AWS-managed key: three OpenAI keys, one per OpenAI project: chat, ingest and eval (ADR-067; the parameter and GitHub secret names `OPENAI_API_KEY`, `OPENAI_API_KEY_INGEST`, `OPENAI_API_KEY_EVAL` are an ASSUMPTION), the Kong consumer key `KONG_LLM_API_KEY`, the Langfuse public and secret keys, the DB password per role and the CloudFront secret header. Also `VALKEY_URL`, one SecureString: `redis://localhost` in the demo (the Valkey container of E7-T6).
+5. SSM SecureString parameters created from `TF_VAR`s fed by GitHub environment secrets, AWS-managed key: three OpenAI keys, one per OpenAI project: chat, ingest and eval (ADR-067; the parameter and GitHub secret names `OPENAI_API_KEY`, `OPENAI_API_KEY_INGEST`, `OPENAI_API_KEY_EVAL` are an ASSUMPTION), the Kong consumer key `KONG_LLM_API_KEY`, the Langfuse public and secret keys, the DB password per role and the CloudFront secret header. Also `VALKEY_URL`, one SecureString: `redis://localhost` in the demo (the Valkey container of E7-T8).
 6. ECS cluster, CloudWatch log groups `/fa/<env_id>/*`, task execution role and task roles per 8.3, task definitions for the run-tasks, task SG, Glue database and Athena workgroup. Images are variables (`fa-api` and `fa-kong` in ECR at the git sha).
 7. Run-task definitions (14.4, 06.6):
    - `ingest` and `eval-probe`: two containers. `kong` (`fa-kong` image, sidecar, `essential=false`, container health check `kong health`) and the job, named after the task (`essential=true`, `dependsOn` `kong` `HEALTHY`).
    - `migrate` and the drills: the job container only, no sidecar.
-   - Every api-image job container also has `secrets` `KONG_LLM_API_KEY`: `migrate` and the drills load `Settings`, which requires it since E2-T2.
+   - Every api-image job container also has `secrets` `KONG_LLM_API_KEY`: `migrate` and the drills load `Settings`, which requires it since E2-T4.
    - `kong` `secrets`: `OPENAI_API_KEY` (from the ingest project parameter in `ingest`, from the eval project parameter in `eval-probe`), `KONG_LLM_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`. Environment: `LANGFUSE_HOST`, `KONG_OFFLINE_ROUTE_ENABLED=false`.
    - `ingest` and `eval-probe` job: `secrets` `KONG_LLM_API_KEY` (same SSM parameter as `kong`), the Langfuse keys and its DB password; environment `KONG_LLM_BASE_URL=http://localhost:8000/llm`. Never `OPENAI_API_KEY`.
-   - If E2-T13 makes `VALKEY_URL` a required `Settings` field, every api-image job container also gets it as a secret (ASSUMPTION).
+   - If E2-T8 makes `VALKEY_URL` a required `Settings` field, every api-image job container also gets it as a secret (ASSUMPTION).
    - Every api-image task definition keeps `DB_POOL_SIZE=5` in the demo.
    - Build parameter ARNs from names, so `container_definitions` is known in the plan JSON.
-Outputs are the interface for E7-T6 and the workflows (`core-outputs.json`).
+Outputs are the interface for E7-T8 and the workflows (`core-outputs.json`).
 
-Out of scope: the service, ALB, CloudFront, Cognito app client (E7-T6, T7), application schema (E1 and E4 via `40-migrate-seed`).
+Out of scope: the service, ALB, CloudFront, Cognito app client (E7-T8, E7-T9), application schema (E1 and E4 via `40-migrate-seed`).
 
 From E1: open question: migration 0003 creates the roles, so on RDS the first migrate must run as an admin that has CREATEROLE and owns the database (the RDS master user), not as `fa_owner` (NOCREATEROLE); how does the migrate run-task get that login?
 

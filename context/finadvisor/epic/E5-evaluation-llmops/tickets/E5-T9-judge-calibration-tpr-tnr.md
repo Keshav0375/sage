@@ -18,7 +18,7 @@ Compute judge-vs-human TPR, TNR, Wilson CI, phi and Lee-corrected rates on the 1
 ## Description
 Implements the judge gate (13.3) as `eval run --suite judge-calib` (analysis half; E5-T6 produces the outputs, E5-T7 the labels).
 - Gate: TPR >= `JUDGE_TPR_MIN` (0.8) and TNR >= `JUDGE_TNR_MIN` (0.8) as point estimates on pooled dev+test over the 150 labels. Wilson CI informational, phi reported not gating, pass rates Lee-corrected.
-- Calibration report (schema of E5-T2) records TPR, TNR, Wilson CI, phi, Lee-corrected rates, judge model, rubric/prompt version, and a `judge_passed` flag written to `eval/judge-status.json` (committed) that E5-T11 and E5-T12 read.
+- Calibration report (schema of E5-T2) records TPR, TNR, Wilson CI, phi, Lee-corrected rates, judge model, rubric/prompt version, and a `judge_passed` flag written to `eval/judge-status.json` (committed) that E7-T14 and E5-T11 read.
 - Online judge choice: the calibration judge is `gpt-6.2-sol` (E5-T6 outputs, standard rate). Re-run the same 150 labels against `gpt-6-luna` (`/llm/aux`); it becomes the sampled online judge only if it also clears 0.8 / 0.8, otherwise `gpt-6.1-terra` (`/llm/answer`). Record `ONLINE_JUDGE_MODEL` in `eval/judge-status.json`.
 - Failure (13.9): below 0.8/0.8 the status stays `judge_passed: false`, the PR gate stays deterministic, and the report lists the disagreeing items for relabel; the bar is never lowered by code.
 - The report records `cross_vendor: skipped`. The cross-vendor audit (~50 items, Cohen kappa >= 0.6 informational) is an open question (vendor OPEN, 10.2), not part of this ticket.

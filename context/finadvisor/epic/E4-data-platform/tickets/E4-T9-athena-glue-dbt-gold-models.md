@@ -23,7 +23,7 @@ Build `warehouse/dbt/` (dbt-athena adapter, pinned in the lockfile; profile read
 2. dbt tests: not-null, unique, accepted values, relationships; a wrapper `python -m ingest.dbt_run` runs `dbt run` then `dbt test` and, for each failure, inserts a `quarantine_items` row (`stage` `contract`) instead of dropping silently.
 3. Run step `dbt run` after publish (ingest step 7). Athena scan cap hit fails the run; gold stays stale; chat is unaffected (05 5.9).
 
-Out of scope: Terraform for Glue database, workgroup and buckets (E7); producing the eval and ledger export files (E5, E2-T6); Iceberg, Dagster, BigQuery.
+Out of scope: Terraform for Glue database, workgroup and buckets (E7); producing the eval and ledger export files (E5, E2-T11); Iceberg, Dagster, BigQuery.
 
 ## Acceptance criteria
 - [ ] Given a silver and events fixture with 2 tenants, when `dbt run` executes (Athena local stub or the DuckDB path from S-D1), then `corpus_stats` has one row per tenant and source with counts equal to the fixture (`warehouse/dbt/tests/test_gold_corpus_stats.py::test_counts`).

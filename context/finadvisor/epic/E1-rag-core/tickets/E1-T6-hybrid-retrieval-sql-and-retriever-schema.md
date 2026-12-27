@@ -16,7 +16,7 @@ updated: "2026-12-24"
 `Retriever.retrieve(principal, query, as_of)` runs one SQL statement (dense + FTS, RRF k=60, as_of hard filter, active generation) under RLS and returns the frozen `Passage` list.
 
 ## Description
-Existing: nothing; the v2 `backend/src/retrieval/**` is deleted, so create `backend/src/retrieval/{retriever.py,schema/passage.v1.json}` anew next to E1-T5's `embeddings.py`. `principal` is the `Principal` type of E1-T4. This ticket freezes the `Retriever` result schema consumed by E2-T4, E5-T1 and E1-T7.
+Existing: nothing; the v2 `backend/src/retrieval/**` is deleted, so create `backend/src/retrieval/{retriever.py,schema/passage.v1.json}` anew next to E1-T5's `embeddings.py`. `principal` is the `Principal` type of E1-T4. This ticket freezes the `Retriever` result schema consumed by E2-T9, E5-T1 and E1-T7.
 
 Interface (12.1): `retrieve(principal, query, as_of) -> list[Passage]` with `Passage(chunk_id, doc_version, section_path, text, rrf, rerank_score | None, parent_id, retrieval_degraded: bool)`; plus a result envelope `RetrievalResult(passages, degraded: bool)`. Freeze as a pydantic model with `model_config = {"frozen": True}` and a JSON schema file `backend/src/retrieval/schema/passage.v1.json` checked by test.
 

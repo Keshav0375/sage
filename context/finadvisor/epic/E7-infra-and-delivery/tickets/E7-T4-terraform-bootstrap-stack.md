@@ -26,9 +26,9 @@ Build `terraform/bootstrap/` (Terraform 1.17.x, AWS provider `~> 6.75`, us-east-
 3. GitHub OIDC provider and three roles: `plan-ro` (read-only plus state read), `env-admin` (create and destroy resources tagged `env=<id>`, tag-conditioned where the service supports it, 8.3), `eval-rw` (write `evals/` and `ledger/` only). Trust policy pins `repo:<owner>/FinAdvisor` and branch `main` or the named GitHub environment.
 4. SNS topic `fa-alarms` (email subscription variable) and two AWS Budgets (monthly cost; forecast), both notifying the topic.
 5. `backend` config for the env stacks documented in `terraform/README.md` (`use_lockfile = true`).
-6. CI: add an `iac` job to `.github/workflows/ci.yml` (setup Terraform 1.17.x and tflint, SHA-pinned actions, `permissions: contents: read`, no AWS credentials) that runs `terraform fmt -check -recursive`, `terraform init -backend=false && terraform validate` and `tflint` in `terraform/bootstrap`. Update `tests/ci/test_ci_workflow.py` to expect the job. E7-T10 widens it to all stacks and adds checkov. After merge the coordinator adds `iac` to the required checks of `master` (as for the E0-T16 job removals).
+6. CI: add an `iac` job to `.github/workflows/ci.yml` (setup Terraform 1.17.x and tflint, SHA-pinned actions, `permissions: contents: read`, no AWS credentials) that runs `terraform fmt -check -recursive`, `terraform init -backend=false && terraform validate` and `tflint` in `terraform/bootstrap`. Update `tests/ci/test_ci_workflow.py` to expect the job. E7-T6 widens it to all stacks and adds checkov. After merge the coordinator adds `iac` to the required checks of `master` (as for the E0-T16 job removals).
 7. `tests/infra/` is new: `tests/infra/test_bootstrap_plan.py` runs over `terraform show -json` of a plan made with a mocked or no-credentials provider config (`skip_credentials_validation`), so it needs no AWS account.
-The reaper Lambda is added by E7-T12, not here.
+The reaper Lambda is added by E7-T15, not here.
 
 Out of scope: any per-env resource, the LLM-spend alarm (E8).
 

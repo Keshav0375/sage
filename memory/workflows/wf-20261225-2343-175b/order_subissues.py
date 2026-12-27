@@ -2,9 +2,8 @@
 import glob, json, re, subprocess, sys
 R = '/Users/keshav/Projects/sage/context/finadvisor/epic/'
 EPIC = {2: 355, 3: 361, 4: 357, 5: 358, 6: 359, 7: 354, 8: 360}
-E2 = [9, 10, 1, 2, 3, 11, 12, 13, 4, 5, 6, 14, 8]  # decision-v3.2 section 6
-# Tickets that wait on a later epic (or that an earlier epic needs) are worked in another epic's queue. The key does not change.
-MOVE = {'E1-T8': 5, 'E4-T10': 7, 'E4-T12': 7, 'E5-T11': 7, 'E8-T8': 7, 'E7-T20': 8, 'E7-T22': 8}
+# Since 2026-12-27 the ticket number is the build order (epic/ticket-renumber.md). Only the merged E1-T8 is worked in another epic.
+MOVE = {'E1-T8': 5}
 home = lambda k: MOVE.get(k, num(k)[0])
 num = lambda k: tuple(map(int, re.findall(r'\d+', k)))
 def gql(q, **v):
@@ -18,11 +17,10 @@ for f in glob.glob(R + 'E[0-8]-*/tickets/*.md'):
 late = [(k, d) for k in T for d in T[k][0] if home(d) > home(k)]
 assert not late, ('waits on a later epic', late)
 def order(e):
-    left, out = [k for k in T if home(k) == e], []
-    if e == 2: return sorted(left, key=lambda k: E2.index(num(k)[1]))
-    while left:
-        k = min((k for k in left if not any(d in left for d in T[k][0])), key=num)
-        out.append(k); left.remove(k)
+    out = sorted((k for k in T if home(k) == e), key=num)
+    own = [k for k in out if num(k)[0] == e]
+    bad = [(k, d) for k in own for d in T[k][0] if d in own and num(d) > num(k)]
+    assert not bad, ('a ticket waits on a higher number', bad)
     return out
 WRITE = '--write' in sys.argv
 Q = 'query($n:Int!){repository(owner:"Keshav0375",name:"FinAdvisor"){issue(number:$n){id parent{number} subIssues(first:100){nodes{id number state}}}}}'

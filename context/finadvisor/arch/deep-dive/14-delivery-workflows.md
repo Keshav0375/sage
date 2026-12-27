@@ -68,7 +68,7 @@ Fallback (D22): if CloudFront is blocked on the free plan (spike S-A1), `edge` u
 | Data | RDS PostgreSQL Multi-AZ with backups (14.8.2); ElastiCache for Valkey, primary + replica ([04 4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058)) |
 | Edge and network | own domain and ACM certificate, HTTPS only from CloudFront to the ALB (self-signed is not allowed), WAF rate rule; tasks in public subnets with inbound only from the ALB; RDS and Valkey private; no NAT |
 
-Sizes per load step and monthly cost: [architecture](../architecture.md). Tickets E7-T16 to E7-T19.
+Sizes per load step and monthly cost: [architecture](../architecture.md). Tickets E7-T20 to E7-T23.
 
 ### 14.5 Dispatch workflows (D25, ADR-052)
 
@@ -154,7 +154,7 @@ Spend: 2 AWS Budgets (free) and the LLM budget per tenant ([9.5](09-observabilit
 
 A demo env is "certified" only when `80-smoke` and the release gate are green; the verdict is in the report.
 
-**`deploy-prod`** (D49, ADR-066; E7-T20): take the image that passed the demo release gate; manual approval; expand-only migration; ECS rolling update (100% / 200%) with circuit breaker and alarm rollback; drain 120 s (longest turn about 30 s, ESTIMATE), stop timeout 120 s. No blue/green.
+**`deploy-prod`** (D49, ADR-066; E8-T9): take the image that passed the demo release gate; manual approval; expand-only migration; ECS rolling update (100% / 200%) with circuit breaker and alarm rollback; drain 120 s (longest turn about 30 s, ESTIMATE), stop timeout 120 s. No blue/green.
 
 #### 14.8.1 Load test before each load step
 
@@ -163,7 +163,7 @@ A demo env is "certified" only when `80-smoke` and the release gate are green; t
 | Stub test | 1.5x the step's peak for 30 min against a stub OpenAI ($0 of tokens), with one task killed and one Valkey failover |
 | Live check | then 10 min at 1 QPS: 600 x $0.00937 = $5.62 (ESTIMATE) |
 
-Ticket E7-T22.
+Ticket E8-T10.
 
 #### 14.8.2 Recovery and restore drill (D48)
 
@@ -174,7 +174,7 @@ Ticket E7-T22.
 | Bad delete or migration | about 5 min | 2 h | point-in-time restore to a new instance, erasure replay, switch |
 | Region lost | not covered | not covered | open question ([10](10-open-questions.md)) |
 
-Prod backups: 14 days, deletion protection, final snapshot. Erasure writes a tombstone to S3 before erasing ([5.15](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047)); after a restore the newer tombstones are replayed and `/readyz` stays red until done (E4-T12). Restore drill (PITR, erasure replay, measured RTO) before launch, then every 3 months (E7-T21).
+Prod backups: 14 days, deletion protection, final snapshot. Erasure writes a tombstone to S3 before erasing ([5.15](05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047)); after a restore the newer tombstones are replayed and `/readyz` stays red until done (E7-T19). Restore drill (PITR, erasure replay, measured RTO) before launch, then every 3 months (E7-T24).
 
 **Jobs.** Retention runs once a day in the `worker`, under the same kind of advisory lock as the outbox relay. Erasure replay is a run-task that the operator starts after a restore.
 

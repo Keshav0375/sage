@@ -1,4 +1,5 @@
 # FinAdvisor v3 decision record (AWS)
+> Ticket keys in this file are the old numbers (before 2026-12-27). Old to new: `context/finadvisor/epic/ticket-renumber.md`.
 
 Workflow wf-20261213-1421-3a8e. Records decisions already made; nothing here reopens one. Base = proposal B (`memory/workflows/wf-20261213-1421-3a8e/proposals/B-production.md`, "B") with the 12 deviations in `proposals/leader-merge.md` ("dev N"). Frame = `design-frame.md`. Evidence tags: r5-Q# = `r5/synthesis.md`, r5b-A# = `r5b/synthesis.md`. UNCONFIRMED items stay open in `arch/` section 6, not here.
 Intent: personal learning project, AWS free plan us-east-1, $0 extra, Langfuse Hobby, public corpus, no real clients. GCP services (Cloud Run, Cloud SQL, BigQuery, Identity Platform, GCS, Cloud Armor, Model Armor, Secret Manager) appear below only as superseded history.

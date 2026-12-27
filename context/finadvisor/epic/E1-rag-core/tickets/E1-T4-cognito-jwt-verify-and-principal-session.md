@@ -29,7 +29,7 @@ Build:
 - The api never reads `X-User-Id`, `X-Tenant-Id` or `X-Forwarded-User` (Kong strips them; the api ignores them anyway).
 - The 421 on `home_cell` mismatch is E1-T11.
 
-Out of scope: Cognito pool creation (E7), SPA login (E3-T1), multi-login.
+Out of scope: Cognito pool creation (E7), SPA login (E3-T2), multi-login.
 
 ## Acceptance criteria
 - [ ] Given tokens made with a local RSA key and a fake JWKS, when verifying, then a valid token passes and each of these is rejected with 401: wrong `iss`, wrong `client_id`/`aud`, wrong `token_use`, expired, `alg=none`, `alg=HS256` signed with the public key: `backend/tests/unit/test_cognito_jwt.py` (one test per case).

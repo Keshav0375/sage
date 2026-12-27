@@ -1,4 +1,5 @@
 # Ticket fixes, attempt 2 (planner scope, 2026-12-27)
+> Ticket keys in this file are the old numbers (before 2026-12-27). Old to new: `context/finadvisor/epic/ticket-renumber.md`.
 Binding for the two writers and the checker, with ticket-rules.md and decision-v3.2.md. W = memory/workflows/wf-20261225-2343-175b,
 EPIC = context/finadvisor/epic. Line numbers are approximate. Do not touch: E2-T9, any `issue:` or `status:` field, GitHub, the
 FinAdvisor repo, arch files. Wrong arch: report it, do not edit it. Replace old text; never leave the old rule beside the new one.

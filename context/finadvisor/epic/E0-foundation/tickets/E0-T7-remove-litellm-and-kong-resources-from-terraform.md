@@ -31,4 +31,4 @@ Out of scope: any target-state Terraform (v2-E2, v2-E10).
 - [ ] `cd terraform && terraform init -backend=false && terraform validate` exits 0.
 - [ ] `grep -rniE "litellm|KONG_URL|kong_image|openai|gemini" terraform` returns no match.
 - [ ] The backend Cloud Run service definition contains an `ANTHROPIC_BASE_URL` env entry (checked by grep in the PR).
-> v3 note: done in v2 on Cloud Run; in v3 the ECS task definition (E7-T6) carries no LiteLLM or Kong-LLM env.
+> v3 note: done in v2 on Cloud Run; in v3 the ECS task definition (E7-T8) carries no LiteLLM or Kong-LLM env.

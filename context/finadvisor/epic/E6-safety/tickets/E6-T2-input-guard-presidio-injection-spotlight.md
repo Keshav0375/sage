@@ -26,7 +26,7 @@ Build in `backend/src/guard_in/`:
 
 ASSUMPTION: the pattern list is a starting set; its recall is measured by E6-T6, not tuned here. Presidio DE/FR recall is unmeasured (EN model only).
 
-Out of scope: PII-out (T4), ingest scan (T5), eval sets (T6), Kong rate and size limits (E7/E7-T15).
+Out of scope: PII-out (T4), ingest scan (T5), eval sets (T6), Kong rate and size limits (E7/E7-T7).
 
 ## Acceptance criteria
 - [ ] Given text containing an email and a phone number, when checked, then the returned text contains placeholders and neither original value (`backend/tests/guard_in/test_presidio.py::test_pii_pseudonymized`).

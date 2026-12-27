@@ -1,0 +1,55 @@
+# Ticket numbers, old to new (2026-12-27)
+
+In E2 to E8 the ticket number is now the build order. Before, a new ticket got the next free number, so E2 started with T9.
+E0 and E1 keep their numbers, because their pull requests are merged. Tickets that are not in the table keep their number.
+Files written before this date use the old numbers: `library/research/`, `memory/workflows/` and FinAdvisor commits and code comments.
+Old E2-T7 (#377, the local Ollama route) was removed on 2026-12-25; E2-T7 is now the rerank ticket.
+Six tickets changed epic, because they need work from the later epic: old E4-T10, E4-T12, E5-T11 and E8-T8 are in E7; old E7-T20 and E7-T22 are in E8.
+
+| Old | New | Issue | Title |
+|---|---|---|---|
+| E2-T1 | E2-T3 | #374 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong |
+| E2-T2 | E2-T4 | #375 | llm_gateway v0: frozen types and OpenAI adapter through Kong |
+| E2-T3 | E2-T5 | #382 | Cost meter, llm_ledger appends and OpenAI replay cassettes |
+| E2-T4 | E2-T9 | #390 | Build the answer workflow and SSE mapper with the eight events |
+| E2-T5 | E2-T10 | #376 | Circuit breaker, terra to luna to retrieval-only, concurrency slot |
+| E2-T6 | E2-T11 | #383 | Per-tenant monthly budgets and ledger export |
+| E2-T8 | E2-T13 | #378 | Add the langfuse-tracer Kong plugin for one generation per model call |
+| E2-T9 | E2-T1 | #473 | Spike S-K1: Kong 3.9.5 model egress without a licence |
+| E2-T10 | E2-T2 | #474 | Add Kong model egress routes /llm/* to the compose stack |
+| E2-T11 | E2-T6 | #475 | Replace Voyage embeddings with OpenAI embeddings through Kong |
+| E2-T12 | E2-T7 | #476 | Replace Voyage rerank with luna scoring through Kong |
+| E2-T13 | E2-T8 | none yet | Add Valkey to compose and CI, and move the answer cache to it |
+| E2-T14 | E2-T12 | none yet | Limit requests per user and tenant in the api |
+| E3-T1 | E3-T2 | #433 | Cognito managed login with PKCE, tokens in memory |
+| E3-T2 | E3-T3 | #434 | fetch-based SSE client with sentence-gated rendering |
+| E3-T3 | E3-T4 | #435 | Cited answer UI: sanitized markdown, citation panels |
+| E3-T4 | E3-T5 | #437 | Degraded and refusal UI, disclaimer and licence footers |
+| E3-T5 | E3-T6 | #438 | Playwright specs: login, streamed cited answer, refusal, 401 |
+| E3-T6 | E3-T1 | #190 | Scaffold Vite + React 19 + TS frontend |
+| E4-T10 | E7-T17 | #403 | Erasure ledger, erase_subject, proof and drill |
+| E4-T11 | E4-T10 | #394 | Three synthetic firms overlay: tier, jurisdiction, honeytokens |
+| E4-T12 | E7-T19 | none yet | Replay erasures from S3 after a database restore |
+| E4-T13 | E4-T11 | none yet | Delete old messages and published outbox rows in batches |
+| E5-T11 | E7-T14 | #417 | Add release gate, eval-run workflow and deterministic CI gate |
+| E5-T12 | E5-T11 | #418 | Add online sampling and judge scoring on messages |
+| E5-T13 | E5-T12 | #406 | Make prompts Git-canonical with best-effort Langfuse mirror |
+| E7-T6 | E7-T8 | #368 | Terraform app: one ECS service, kong/api/worker task, ALB |
+| E7-T7 | E7-T9 | #369 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client |
+| E7-T8 | E7-T10 | #370 | env-up workflows 1a-1g: preflight to frontend and smoke hook |
+| E7-T9 | E7-T11 | #372 | env-down and sweep: destroy in order, prove zero leftovers |
+| E7-T10 | E7-T6 | #363 | PR CI v3 deltas: PG17 service, IaC checks, no Kafka |
+| E7-T11 | E7-T13 | #436 | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) |
+| E7-T12 | E7-T15 | #373 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed |
+| E7-T13 | E7-T18 | #404 | reindex-drill and erasure-drill workflows |
+| E7-T14 | E7-T16 | #371 | Release and rollback: tagged release, task-definition rollback |
+| E7-T15 | E7-T7 | #43 | Kong edge routes and plugins in the DB-less kong.yml |
+| E7-T16 | E7-T20 | none yet | Create the prod AWS account stack and block destroy tools |
+| E7-T17 | E7-T21 | none yet | Terraform prod data: RDS Multi-AZ with backups and ElastiCache Valkey |
+| E7-T18 | E7-T22 | none yet | Terraform prod app: tasks in 2 zones, autoscaling, scheduled floor |
+| E7-T19 | E7-T23 | none yet | Prod edge: own domain, HTTPS to the origin and a WAF rate rule |
+| E7-T20 | E8-T9 | none yet | Add the deploy-prod workflow with approval and alarm rollback |
+| E7-T21 | E7-T24 | none yet | Add the restore drill: point-in-time restore and erasure replay |
+| E7-T22 | E8-T10 | none yet | Load test prod with a stub OpenAI, a task kill and a Valkey failover |
+| E8-T8 | E7-T12 | #207 | Structured JSON logging with redaction processor |
+| E8-T9 | E8-T8 | none yet | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling |

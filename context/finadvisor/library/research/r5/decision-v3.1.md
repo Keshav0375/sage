@@ -1,4 +1,5 @@
 # Decision record v3.1: OpenAI + Ollama, all model calls through Kong
+> Ticket keys in this file are the old numbers (before 2026-12-27). Old to new: `context/finadvisor/epic/ticket-renumber.md`.
 
 Date: 2026-12-24. Amends `context/finadvisor/library/research/r5/decision-v3.md` (D1-D28). Numbering continues at D29.
 "Keshav" = decided by Keshav in chat on 2026-12-24. "boss" = design consequence decided by the boss.

@@ -14,15 +14,19 @@
   "policy_version": 7,
   "session": "9ac5236d-20f6-4deb-9d88-018aaefb561d",
   "created": "2026-12-27T04:58:19.464Z",
-  "updated": "2026-12-27T05:06:02.252Z",
+  "updated": "2026-12-27T05:19:09.600Z",
   "steps": [
     {
       "id": "research",
       "title": "Evidence: Kubernetes adoption, EKS and ECS facts, costs, Kong topologies, security",
       "owner": "boss:researcher",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-27T04:58:43.207Z"
+      "status": "done",
+      "artifacts": [
+        "context/finadvisor/library/research/r6/adoption.md",
+        "context/finadvisor/library/research/r6/platform-facts.md"
+      ],
+      "verified_by": "aef6b892676cff675",
+      "updated": "2026-12-27T05:13:01.801Z"
     },
     {
       "id": "design",
@@ -35,9 +39,20 @@
       "id": "rag",
       "title": "Evidence: different RAG system designs on AWS, compared with FinAdvisor",
       "owner": "boss:researcher",
+      "status": "done",
+      "artifacts": [
+        "context/finadvisor/library/research/r6/rag-on-aws.md"
+      ],
+      "verified_by": "abbef45c1212ae42c",
+      "updated": "2026-12-27T05:15:22.963Z"
+    },
+    {
+      "id": "delivery",
+      "title": "Evidence: Kong behind the backend, Docker images and rollback in production",
+      "owner": "boss:researcher",
       "status": "running",
       "artifacts": [],
-      "updated": "2026-12-27T04:59:00.328Z"
+      "updated": "2026-12-27T05:12:22.779Z"
     }
   ],
   "agents": {
@@ -53,10 +68,10 @@
       "started": 1798347523252,
       "deadline": 1798358323252,
       "status": "completed",
-      "usd": 0.7003315999999999,
-      "tokens": 625363,
-      "ended": 1798347862651,
-      "verdict": "failed"
+      "usd": 1.1803822,
+      "tokens": 891571,
+      "ended": 1798348385081,
+      "verdict": "done"
     },
     "a3b5cd97f67956048": {
       "id": "a3b5cd97f67956048",
@@ -70,10 +85,10 @@
       "started": 1798347523259,
       "deadline": 1798358323259,
       "status": "completed",
-      "usd": 0.8534883999999999,
-      "tokens": 917460,
-      "ended": 1798347777131,
-      "verdict": "failed"
+      "usd": 1.0066668,
+      "tokens": 1196400,
+      "ended": 1798348184717,
+      "verdict": "done"
     },
     "ac780c5cc3545a140": {
       "id": "ac780c5cc3545a140",
@@ -87,9 +102,9 @@
       "started": 1798347540270,
       "deadline": 1798358340270,
       "status": "completed",
-      "usd": 1.4043677999999997,
-      "tokens": 1650788,
-      "ended": 1798347889165,
+      "usd": 2.6312004,
+      "tokens": 2835929,
+      "ended": 1798348483403,
       "verdict": "failed"
     },
     "a422b6d3719f4ace2": {
@@ -123,10 +138,10 @@
       "started": 1798347571323,
       "deadline": 1798352971323,
       "status": "completed",
-      "usd": 0.42322619999999994,
-      "tokens": 559862,
-      "ended": 1798347819932,
-      "verdict": "failed"
+      "usd": 1.0456313999999998,
+      "tokens": 1895171,
+      "ended": 1798348378326,
+      "verdict": "done"
     },
     "aa8eebde0d9897151": {
       "id": "aa8eebde0d9897151",
@@ -141,10 +156,10 @@
       "started": 1798347571828,
       "deadline": 1798352971828,
       "status": "completed",
-      "usd": 0.31882439999999995,
-      "tokens": 663057,
-      "ended": 1798347832418,
-      "verdict": "claim"
+      "usd": 0.6480182999999999,
+      "tokens": 1090697,
+      "ended": 1798348514066,
+      "verdict": "done"
     },
     "a5148dbbc8e25f171": {
       "id": "a5148dbbc8e25f171",
@@ -302,9 +317,11 @@
       "attempt": 1,
       "started": 1798347896021,
       "deadline": 1798349096021,
-      "status": "running",
-      "usd": 0.5590968,
-      "tokens": 1293548
+      "status": "completed",
+      "usd": 0.7264799,
+      "tokens": 1635840,
+      "ended": 1798348025230,
+      "verdict": "claim"
     },
     "ab44c85b42f86af67": {
       "id": "ab44c85b42f86af67",
@@ -336,9 +353,11 @@
       "attempt": 1,
       "started": 1798347903357,
       "deadline": 1798349103357,
-      "status": "running",
-      "usd": 0.12727549999999999,
-      "tokens": 138584
+      "status": "completed",
+      "usd": 0.7450672999999999,
+      "tokens": 2002467,
+      "ended": 1798348331728,
+      "verdict": "done"
     },
     "a376f704fb55d7baa": {
       "id": "a376f704fb55d7baa",
@@ -352,12 +371,191 @@
       "attempt": 2,
       "started": 1798347962252,
       "deadline": 1798349162252,
+      "status": "completed",
+      "usd": 0.5816788999999999,
+      "tokens": 1218453,
+      "ended": 1798348127966,
+      "verdict": "done"
+    },
+    "abbef45c1212ae42c": {
+      "id": "abbef45c1212ae42c",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "ac780c5cc3545a140",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "high",
+      "step": "rag",
+      "attempt": 2,
+      "started": 1798348054517,
+      "deadline": 1798349254517,
+      "status": "completed",
+      "usd": 1.8437801,
+      "tokens": 5385081,
+      "ended": 1798348455480,
+      "verdict": "claim"
+    },
+    "a348d4a462c6ff02b": {
+      "id": "a348d4a462c6ff02b",
+      "type": "boss:coordinator",
+      "role": "coordinator",
+      "parent": "a3b5cd97f67956048",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "research",
+      "attempt": 2,
+      "started": 1798348136811,
+      "deadline": 1798353536811,
+      "status": "completed",
+      "usd": 0.1371187,
+      "tokens": 121909,
+      "ended": 1798348177334,
+      "verdict": "done"
+    },
+    "abcd8e8d059969470": {
+      "id": "abcd8e8d059969470",
+      "type": "general-purpose",
+      "role": "worker",
+      "parent": "a348d4a462c6ff02b",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "research",
+      "attempt": 1,
+      "started": 1798348142534,
+      "deadline": 1798349342534,
+      "status": "completed",
+      "usd": 0.2182568,
+      "tokens": 179915,
+      "ended": 1798348170955,
+      "verdict": "done"
+    },
+    "ab90adfef8036108b": {
+      "id": "ab90adfef8036108b",
+      "type": "boss:researcher",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "delivery",
+      "attempt": 1,
+      "started": 1798348342348,
+      "deadline": 1798359142348,
+      "status": "completed",
+      "usd": 0.6038943999999999,
+      "tokens": 550566,
+      "ended": 1798348553181,
+      "verdict": "failed"
+    },
+    "af6f1124be4525d48": {
+      "id": "af6f1124be4525d48",
+      "type": "boss:coordinator",
+      "role": "coordinator",
+      "parent": "ab90adfef8036108b",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "delivery",
+      "attempt": 1,
+      "started": 1798348395717,
+      "deadline": 1798353795717,
+      "status": "completed",
+      "usd": 0.2171713,
+      "tokens": 538660,
+      "ended": 1798348555507,
+      "verdict": "failed"
+    },
+    "a90960da1febb322f": {
+      "id": "a90960da1febb322f",
+      "type": "researcher:docs-reader",
+      "role": "worker",
+      "parent": "af6f1124be4525d48",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "delivery",
+      "attempt": 1,
+      "started": 1798348405889,
+      "deadline": 1798349605889,
+      "status": "completed",
+      "usd": 0.6277278000000001,
+      "tokens": 1210345,
+      "ended": 1798348640317,
+      "verdict": "done"
+    },
+    "aa888546bff797d58": {
+      "id": "aa888546bff797d58",
+      "type": "researcher:docs-reader",
+      "role": "worker",
+      "parent": "af6f1124be4525d48",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "delivery",
+      "attempt": 1,
+      "started": 1798348405897,
+      "deadline": 1798349605897,
+      "status": "completed",
+      "usd": 0.7018291999999999,
+      "tokens": 1184955,
+      "ended": 1798348522201,
+      "verdict": "done"
+    },
+    "a06d4ea726452c57c": {
+      "id": "a06d4ea726452c57c",
+      "type": "general-purpose",
+      "role": "worker",
+      "parent": "aa8eebde0d9897151",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "rag",
+      "attempt": 2,
+      "started": 1798348481169,
+      "deadline": 1798349681169,
+      "status": "completed",
+      "usd": 0.2521927,
+      "tokens": 247310,
+      "ended": 1798348507279,
+      "verdict": "claim"
+    },
+    "aba3d547cb32fda72": {
+      "id": "aba3d547cb32fda72",
+      "type": "general-purpose",
+      "role": "worker",
+      "parent": "af6f1124be4525d48",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "delivery",
+      "attempt": 2,
+      "started": 1798348658937,
+      "deadline": 1798349858937,
+      "status": "completed",
+      "usd": 0.4610623,
+      "tokens": 768598,
+      "ended": 1798348743587,
+      "verdict": "claim"
+    },
+    "ae24442c737dedacc": {
+      "id": "ae24442c737dedacc",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "af6f1124be4525d48",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "high",
+      "step": "delivery",
+      "attempt": 2,
+      "started": 1798348749600,
+      "deadline": 1798349949600,
       "status": "running",
-      "usd": 0.23789339999999998,
-      "tokens": 461022
+      "usd": 0.6316451999999999,
+      "tokens": 557647
     }
   },
-  "usd": 10.971258659999998,
+  "usd": 23.118621959999988,
   "approvals": [],
-  "next": "step research: brief boss:researcher"
+  "next": "wait for step delivery, then brief boss:designer"
 }
