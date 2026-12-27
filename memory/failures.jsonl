@@ -141,3 +141,12 @@
 {"ts":"2026-12-27T14:21:41.786Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"researcher:ticket-writer","model":"sonnet","attempt":1,"reason":"failed"}
 {"ts":"2026-12-27T14:21:43.858Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"researcher:ticket-writer","model":"sonnet","attempt":1,"reason":"failed"}
 {"ts":"2026-12-27T14:21:44.091Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"boss:coordinator","model":"sonnet","attempt":1,"reason":"failed"}
+{"ts":"2026-12-27T14:21:45.358Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"researcher:ticket-writer","model":"sonnet","attempt":1,"reason":"failed"}
+{"ts":"2026-12-27T14:21:45.560Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"boss:coordinator","model":"sonnet","attempt":1,"reason":"failed"}
+{"ts":"2026-12-27T14:21:45.630Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"researcher:arch-writer","model":"haiku","attempt":1,"reason":"failed"}
+{"ts":"2026-12-27T14:21:49.165Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"researcher:ticket-writer","model":"sonnet","attempt":1,"reason":"failed"}
+{"ts":"2026-12-27T14:21:49.372Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"boss:coordinator","model":"sonnet","attempt":1,"reason":"failed"}
+{"ts":"2026-12-27T14:21:49.590Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"boss:planner","model":"opus","attempt":3,"reason":"failed"}
+{"ts":"2026-12-27T14:21:52.379Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"researcher:ticket-writer","model":"sonnet","attempt":1,"reason":"failed"}
+{"ts":"2026-12-27T14:21:52.621Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"boss:coordinator","model":"sonnet","attempt":1,"reason":"failed"}
+{"ts":"2026-12-27T14:21:52.830Z","type":"worker.failed","workflow":"wf-20261227-0400-6515","step":"tickets","agent_type":"boss:planner","model":"opus","attempt":3,"reason":"failed: I'll read the inputs first."}
