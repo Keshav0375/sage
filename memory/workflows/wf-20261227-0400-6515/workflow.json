@@ -1837,9 +1837,11 @@
       "attempt": 3,
       "started": 1798381098496,
       "deadline": 1798391898496,
-      "status": "running",
+      "status": "failed",
       "usd": 1.1407884,
-      "tokens": 455132
+      "tokens": 455132,
+      "ended": 1798381312819,
+      "verdict": "claim"
     },
     "a741783a1bd222456": {
       "id": "a741783a1bd222456",
@@ -1852,9 +1854,11 @@
       "attempt": 3,
       "started": 1798381098505,
       "deadline": 1798391898505,
-      "status": "running",
+      "status": "failed",
       "usd": 0.9443181999999999,
-      "tokens": 259148
+      "tokens": 259148,
+      "ended": 1798381309577,
+      "verdict": "claim"
     },
     "ac307947e861253ba": {
       "id": "ac307947e861253ba",
@@ -1868,9 +1872,11 @@
       "attempt": 1,
       "started": 1798381242924,
       "deadline": 1798386642924,
-      "status": "running",
+      "status": "failed",
       "usd": 0.2892844,
-      "tokens": 215224
+      "tokens": 215224,
+      "ended": 1798381309362,
+      "verdict": "claim"
     },
     "a6b2892595e569b2d": {
       "id": "a6b2892595e569b2d",
@@ -1884,9 +1890,11 @@
       "attempt": 1,
       "started": 1798381242930,
       "deadline": 1798386642930,
-      "status": "running",
+      "status": "failed",
       "usd": 0.12205450000000001,
-      "tokens": 72198
+      "tokens": 72198,
+      "ended": 1798381305550,
+      "verdict": "claim"
     },
     "a5da851a2132ab5c3": {
       "id": "a5da851a2132ab5c3",
@@ -1918,9 +1926,11 @@
       "attempt": 1,
       "started": 1798381262833,
       "deadline": 1798386662833,
-      "status": "running",
+      "status": "failed",
       "usd": 0.053258400000000004,
-      "tokens": 26443
+      "tokens": 26443,
+      "ended": 1798381312609,
+      "verdict": "claim"
     },
     "af599a037ee8459ee": {
       "id": "af599a037ee8459ee",
@@ -1934,9 +1944,11 @@
       "attempt": 1,
       "started": 1798381268736,
       "deadline": 1798383068736,
-      "status": "running",
-      "usd": 0.10571180000000001,
-      "tokens": 82243
+      "status": "failed",
+      "usd": 0.23192020000000002,
+      "tokens": 155701,
+      "ended": 1798381312369,
+      "verdict": "claim"
     },
     "a8d1b27939a249d3a": {
       "id": "a8d1b27939a249d3a",
@@ -1968,9 +1980,11 @@
       "attempt": 1,
       "started": 1798381283078,
       "deadline": 1798383683078,
-      "status": "running",
-      "usd": 0.0049053249999999994,
-      "tokens": 38286
+      "status": "failed",
+      "usd": 0.009555049999999999,
+      "tokens": 96480,
+      "ended": 1798381305623,
+      "verdict": "claim"
     },
     "af783a9156fdc7cd4": {
       "id": "af783a9156fdc7cd4",
@@ -1984,12 +1998,14 @@
       "attempt": 1,
       "started": 1798381283085,
       "deadline": 1798383083085,
-      "status": "running",
-      "usd": 0.13442130000000002,
-      "tokens": 136341
+      "status": "failed",
+      "usd": 0.20907350000000002,
+      "tokens": 209694,
+      "ended": 1798381309155,
+      "verdict": "claim"
     }
   },
-  "usd": 86.90330522000004,
+  "usd": 87.21358384500003,
   "approvals": [],
   "next": "Part 1: renumber and create stubs (one planner). Then part 2: content, one planner each for E2-E6, E7, E8."
 }
