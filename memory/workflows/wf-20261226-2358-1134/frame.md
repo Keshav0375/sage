@@ -44,3 +44,11 @@ Reading of this (boss):
   Retention must keep every image that a rollback needs (ECR keeps only 5 now: check it).
 - K5. Kubernetes stays a serious candidate (he prefers it). ECS or EKS must be decided with evidence.
 The gate "no arch, ticket or code change" holds for this workflow. The arch and ticket change is the next workflow.
+- K6 (Keshav, 2026-12-27, binding): "make sure we are maintaining everything as code: docker, kubernetes, kong, backend,
+  all infra, all tracing logic, all database logic, everything". So: no console or hand change in any environment. For
+  each item the design names the file or folder in the repo, the tool, the CI check, how it is applied, how drift is
+  found, and how it rolls back. Cover at least: Dockerfiles and build, platform manifests (ECS task definitions or
+  Kubernetes manifests), Kong config and plugins, all AWS resources, network and IAM, WAF rules, database schema, roles,
+  grants, RLS policies, indexes and seed data, tracing (OpenTelemetry, Langfuse, X-Ray), dashboards, alarms, budgets,
+  prompts, model ids, eval sets and gates, CI/CD workflows, GitHub settings (branch rules, environments), runbooks.
+  Secrets: the definition and access rules are code; the value never is. List each unavoidable manual step.

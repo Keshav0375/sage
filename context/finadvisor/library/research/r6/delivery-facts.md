@@ -1,7 +1,7 @@
 # Delivery facts: edge, internal Kong, images, rollback
 
 Merged from D1-edge.md, D2-internal-gateway.md, D3-images-rollback.md. No new web research.
-All web facts were read 2026-12-27. "npd" = no page date. "(inference)" = reasoning, not a source. "UNCONF" = UNCONFIRMED.
+All web facts were read 2026-12-27. Checked by ae24442c737dedacc (D5-skeptic.md). "npd" = no page date. "(inference)" = reasoning, not a source. "UNCONF" = UNCONFIRMED.
 Method limit: D1, D2, D3 mostly did not use Chrome. D2 WebFetch quotes are small-model extracts; check them live first.
 URL short forms: CF = https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide ; ELB = https://docs.aws.amazon.com/elasticloadbalancing/latest/application ;
 ECS = https://docs.aws.amazon.com/AmazonECS/latest/developerguide ; ECR = https://docs.aws.amazon.com/AmazonECR/latest/userguide ;
@@ -10,14 +10,17 @@ WAF = https://docs.aws.amazon.com/waf/latest/developerguide ; KONG = https://dev
 ## 0. Short answers
 **Q1, edge without Kong.** Each of the 10 jobs has a proposed owner: ALB rules, CloudFront, WAF, api code or security groups.
 ALB has no documented way to remove a client request header. WAF can only add headers.
+With default oversize handling (Continue), a 16 KB WAF size rule never blocks (inference).
 No managed per-task rate fuse was found. SSE through CloudFront and ALB is not named by AWS, so test it (inference).
 
 **Q2, internal Kong.** Five named sources use a central gateway service, not a per-app sidecar.
 Service Connect has a 15 s default per-request timeout for HTTP. It would cut a 30-60 s stream (inference).
+Service Connect does not support standalone tasks, so run-task jobs cannot use it.
 Kong OSS 3.9.1 bundles only the `env` vault. The AWS vault needs Enterprise.
 
-**Q3, images.** ECS signature checks are documented as a Lambda lifecycle hook. A native check for plain Fargate is UNCONF.
-The ECR lifecycle page lists no protection for images in use. So "keep 5" may drop the last good image (inference).
+**Q3, images.** ECS signature checks are documented as a Lambda lifecycle hook. A native check for plain Fargate is UNCONF. The hook does not check run-task jobs (inference).
+The ECR lifecycle page lists no protection for images in use. AWS says a purged image can cause pull errors on redeploy or scale-out.
+So "keep 5" may drop the last good image (inference).
 
 **Q4, rollback.** ECS circuit breaker returns to the last COMPLETED deployment. A first deploy stalls.
 Kubernetes does not roll back a stalled Deployment by itself. No rollback restores data or a shut-down model.
@@ -28,21 +31,22 @@ Page date is npd unless the cell says otherwise. Read 2026-12-27.
 | # | Job | Best new owner | Second layer | Documented limit | Evidence URL | What is lost |
 |---|---|---|---|---|---|---|
 | 1 | Path allowlist, 404 | ALB path rules, default fixed 404 | FastAPI router | 100 rules per ALB; 5 condition values per rule | ELB/rule-condition-types.html ; ELB/load-balancer-limits.html (npd) | One route file becomes IaC rules (inference) |
-| 2 | Strip X-User-Id, X-Tenant-Id, X-Forwarded-User | CloudFront viewer-request Function or origin request policy | api middleware; identity from token only | ALB cannot do it (inference) | https://docs.aws.amazon.com/cloudfront/latest/APIReference/API_OriginRequestPolicyHeadersConfig.html ; CF/edge-function-restrictions-all.html (npd) | A direct ALB caller skips it (inference) |
+| 2 | Strip X-User-Id, X-Tenant-Id, X-Forwarded-User | CloudFront viewer-request Function or origin request policy | api middleware; identity from token only | ALB cannot do it (inference) | https://docs.aws.amazon.com/cloudfront/latest/APIReference/API_OriginRequestPolicyHeadersConfig.html ; CF/edge-function-restrictions-all.html (npd) | A direct ALB caller skips it (inference); the design covers this with the CloudFront prefix list and secret header (14.4 `edge`) |
 | 3 | Strip inbound X-FA-* | CloudFront Function deleting each `x-fa-` header (inference) | api middleware | prefix match in origin request policy UNCONF | CF/edge-function-restrictions-all.html ; CF/cloudfront-function-restrictions.html (npd) | New code and tests at the edge |
-| 4 | 16 KB body on /v1/* | WAF size constraint rule, scope /v1/ | Starlette `max_body_size` (>= 1.6.0, 2026-08-08) | CloudFront inspects 16 KB default, 64 KB max | WAF/web-acl-setting-body-inspection-limit.html (npd) ; https://github.com/Kludex/starlette/pull/3431 | Little; custom 413 possible |
+| 4 | 16 KB body on /v1/* | WAF size constraint rule, scope /v1/, oversize handling Match (or inspection limit above 16 KB) | Starlette `max_body_size` (>= 1.6.0, 2026-08-08) | CloudFront inspects 16 KB default, 64 KB max | WAF/web-acl-setting-body-inspection-limit.html (npd) ; https://github.com/Kludex/starlette/pull/3431 | Little; custom 413 possible. With WAF off only Starlette remains |
 | 5 | Fuse: chat 600, resume 600, rest 1,200 per min per task | api in-process per-task counter (inference) | WAF rate rules (not per task); uvicorn `--limit-concurrency` (503) | WAF windows 60/120/300/600 s; minimum 10 | WAF/waf-rule-statement-type-rate-based-high-level-settings.html ; https://www.uvicorn.org/settings/ (npd) | No managed per-task fuse; we own the code |
 | 6 | X-Request-Id set and returned | api middleware (inference) | ALB `X-Amzn-Trace-Id`, CloudFront `X-Amz-Cf-Id` | none found | ELB/load-balancer-request-tracing.html (npd) | Blocked requests get no X-Request-Id (inference) |
 | 7 | SSE, no buffering on chat | api with `: ping` 15 s, plus CloudFront and ALB timeouts | no buffering switch found | CloudFront 30 s between packets; ALB idle 60 s (design: 300 s) | CF/DownloadDistValuesOrigin.html ; RP/elb-fix-high-latency-on-alb (npd) | Explicit per-route switch; no AWS SSE statement |
 | 8 | Access log whitelist to CloudWatch and S3 | api structured access log (inference) | CloudFront logging v2 field selection; WAF redaction | WAF redacts only UriPath, QueryString, SingleHeader, Method | CF/standard-logging.html ; https://docs.aws.amazon.com/sdk-for-cpp/latest/api/aws-cpp-sdk-wafv2/html/class_aws_1_1_w_a_f_v2_1_1_model_1_1_logging_configuration.html (npd) | ALB log has no documented field selection; it logs the full URL |
 | 9 | /healthz, /readyz | ALB path rule to api target group | ALB health check calls api (inference) | counts in rule quota | ELB/rule-condition-types.html (npd) | Nothing |
-| 10 | /llm/* not reachable from internet | Security groups: public ALB has no Kong target; Kong SG allows api, worker, jobs | key-auth stays; ALB default 404 | loopback ip-restriction stops working | https://aws.amazon.com/blogs/compute/introducing-cloud-native-networking-for-ecs-containers/ (npd) ; P3-security.md gap b (SG rule set is derived, not quoted) | Loopback rule, replaced by SG rules |
+| 10 | /llm/* not reachable from internet | Security groups: public ALB has no Kong target; Kong SG allows api, worker, jobs; network only, run-task jobs cannot use Service Connect (inference) | key-auth stays; ALB default 404 (inference) | loopback ip-restriction stops working | https://aws.amazon.com/blogs/compute/introducing-cloud-native-networking-for-ecs-containers/ (npd) ; P3-security.md gap b (SG rule set is derived, not quoted) | Loopback rule, replaced by SG rules |
 
 ### Limits and facts behind the table
 - WAF body: ALB default 8 KB, CloudFront 16 KB, both up to 64 KB. Extra charge above default. WAF/web-acl-setting-body-inspection-limit.html (npd).
   - Conflict: RP/waf-explicit-allow-file-uploads and https://aws.amazon.com/blogs/networking-and-content-delivery/protect-mcp-endpoints-at-the-edge-with-amazon-cloudfront-and-aws-waf/ (both npd) say ALB is fixed at 8 KB. D1 takes the guide as current (inference).
-- WAF price changes 2027-02-01: capacity and body inspection charges go; $0.01 per hour per resource, $0.60 per 1M requests. https://aws.amazon.com/waf/pricing/ (change date 2027-02-01).
+- WAF price changes 2027-02-01: capacity and body inspection charges go; $0.01 per hour per resource, $0.60 per 1M requests; premium rule groups $5 per 1M requests. https://aws.amazon.com/waf/pricing/ (change date 2027-02-01).
 - Oversize body: only contents within the limit are forwarded to WAF; rules have oversize handling. WAF/waf-oversize-request-components.html (npd).
+  - Outside the console the default is Continue, so a "size > 16384" rule at the default limit never blocks (inference). Use Match, or raise the limit.
 - Rate rules: "not intended for precise request-rate limiting"; delay usually below 30 s, can be minutes. WAF/waf-rule-statement-type-rate-based-caveats.html (npd).
 - Rate keys: IP, header, cookie, query, method, ASN and combinations. WAF/waf-rule-statement-type-rate-based-aggregation-options.html (npd).
 - Custom status 200-599 including 429. WAF/customizing-the-response-status-codes.html (npd).
@@ -50,7 +54,7 @@ Page date is npd unless the cell says otherwise. Read 2026-12-27.
 - CloudFront Functions cannot read the body. CF/cloudfront-function-restrictions.html (npd). Size and compute limits UNCONF.
 - CloudFront request path, query and headers max 32,768 bytes; URL 8,192. `Transfer-Encoding: chunked` is passed on as received. CF/RequestAndResponseBehaviorCustomOrigin.html (npd).
 - CloudFront response timeout: 30 s default, also between packets. Completion timeout is unset by default. Origin keep-alive 5 s. CF/DownloadDistValuesOrigin.html (npd).
-  - Maximum: RP/cloudfront-custom-origin-response says quota up to 180 s, and a default of 120 s, which conflicts. Current maximum UNCONF.
+  - Maximum UNCONF: AWS sources conflict (60 s CDK CfnDistribution, 120 s Kotlin SDK, 180 s with quota CDK v1 and RP/cloudfront-custom-origin-response). No design effect while the 15 s ping holds.
 - SSE is probably not compressed (inference). CF/ServingCompressedFiles.html (npd).
 - Authorization forwarding with origin request policies is UNCONF. RP/cloudfront-authorization-header (npd).
 - VPC origins allow an internal ALB. RP/cloudfront-vpc-origins (npd).
@@ -58,6 +62,7 @@ Page date is npd unless the cell says otherwise. Read 2026-12-27.
 - ALB `drop_invalid_header_fields` drops invalid names only. RP/elb-alb-drop-not-valid-headers (npd).
 - ALB X-Forwarded-For modes: append (default), preserve, remove. ELB/x-forwarded-headers.html (npd).
 - ALB limits: request line 16 K, one header 16 K, all headers 64 K. ELB/load-balancer-limits.html (npd). Body limit and buffering UNCONF.
+- ALB idle timeout 1-4000 s, default 60. ELB/edit-load-balancer-attributes.html (npd).
 - ALB can verify JWTs and do Cognito auth (an option, not one of the 10 jobs). ELB/listener-verify-jwt.html (npd).
 - uvicorn `--forwarded-allow-ips` default 127.0.0.1; behind ALB use ALB subnets (inference). https://www.uvicorn.org/settings/ (npd).
 - uvicorn keep-alive 5 s must exceed ALB idle (inference from RP/elb-fix-high-latency-on-alb, npd).
@@ -84,6 +89,8 @@ Page date is npd unless the cell says otherwise. Read 2026-12-27.
 | Internal ALB | round robin or least outstanding; deregistration 300 s | idle 60 s default, 1-4000 s | listener | ELB/edit-target-group-attributes.html ; ELB/edit-load-balancer-attributes.html |
 | K8s ClusterIP | random backend per connection; no retries (inference) | none (inference) | app's own or mesh | https://kubernetes.io/docs/reference/networking/virtual-ips/ |
 
+- Service Connect does not support standalone tasks (same page, npd). Jobs run by `ecs run-task` (migrate, ingest, eval-probe, drills) need Cloud Map DNS, an internal ALB or a kept Kong sidecar (inference).
+- To keep long streams, set `perRequestTimeoutSeconds` on the Kong service to 0 or above the 60 s turn deadline. The appProtocol of a created Service Connect service cannot be changed.
 - `perRequestTimeout` 0 turns it off. It applies only for HTTP/HTTP2/GRPC appProtocol. ECS/service-connect-concepts-deploy.html (npd). The proxy adds 256 CPU units and at least 64 MiB.
 - If idle timeout is below per-request timeout, idle wins. https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_TimeoutConfiguration.html (npd).
 - Long connections can load pods unevenly, mainly on HTTP/2. https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/ (2018-11-07, old).
@@ -107,7 +114,7 @@ Page date is npd unless the cell says otherwise. Read 2026-12-27.
 - Upgrade: rolling, back up config first. KONG/gateway/upgrade/ (npd).
 
 ### Provider key and protection
-- Only `env` vault bundled in OSS 3.9.1. https://raw.githubusercontent.com/Kong/kong/3.9.1/kong/constants.lua (npd).
+- Only `env` vault bundled in OSS 3.9.1 and 3.9.5. https://raw.githubusercontent.com/Kong/kong/3.9.5/kong/constants.lua (npd).
 - AWS Secrets Manager vault requires Enterprise. KONG/how-to/configure-aws-secrets-manager-as-a-vault-backend-with-vault-entity/ (npd).
 - 3.9.1 rotates vault secrets (default 60 s). https://raw.githubusercontent.com/Kong/kong/3.9.1/kong/pdk/vault.lua (npd). With `env`, a new key still needs a new task (inference; P3-security.md).
 - OpenAI: new key, update apps, then revoke old; separate projects and service accounts. https://developers.openai.com/api/docs/guides/production-best-practices (npd).
@@ -136,13 +143,14 @@ Page date is npd unless the cell says otherwise. Read 2026-12-27.
 - GitHub attestations: SLSA L2 (https://docs.github.com/en/actions/concepts/security/artifact-attestations, npd). Plan for private repos UNCONF.
 - ECR managed signing is the recommended path. ECR/image-signing.html (npd).
 - ECS verification: Lambda lifecycle hook at PRE_SCALE_UP. ECR/image-signing-verification.html ; https://aws.amazon.com/blogs/containers/streamline-container-image-signatures-with-amazon-ecr-managed-signing/ (npd).
+  The hooks are for service deployments, so run-task jobs are not checked (inference; ECS/deployment-lifecycle-hooks.html, npd). `PRE_SCALE_UP` also works with rolling update (https://aws.amazon.com/blogs/containers/extending-deployment-pipelines-with-amazon-ecs-blue-green-deployments-and-lifecycle-hooks/, npd).
   A native check is documented only for Nitro confidential policy (ECS/ict-confidential-policy-configuration.html, npd).
 - EKS: Kyverno or Gatekeeper with Ratify (https://docs.aws.amazon.com/eks/latest/userguide/image-verification.html, npd); sigstore policy-controller (https://docs.sigstore.dev/policy-controller/overview/, npd).
 - Tag immutability with exclusion filters. ECR/image-tag-mutability.html (npd; the page contradicts itself on mixed tags).
 - ECS resolves tags to digests for a deployment. ECS/deployment-type-ecs.html (npd).
 - Replication: cross-account and cross-region; only new pushes; policies and immutability not copied. ECR/replication.html (npd). Same digest is inference; copy-by-digest UNCONF.
 - Lifecycle: count, days since push, pull or transition; expire or archive within 24 h; count sorts by push time. ECR/LifecyclePolicies.html (npd).
-- In-use images: no exception listed; explicit statement UNCONF. RP/older-container-image-ecs (npd) tells how to recover from CannotPullContainer after a delete.
+- In-use images: no exception listed; a purged image can cause pull errors on redeploy or scale-out (https://docs.aws.amazon.com/eks/latest/best-practices/image-security.html, npd, EKS page). On ECS an expired digest breaks rollback and scale-out (inference).
 - arm64: native runners `ubuntu-24.04-arm` (https://docs.github.com/en/actions/reference/runners/github-hosted-runners, npd); QEMU is much slower (https://docs.docker.com/build/building/multi-platform/, npd).
 
 ## 4. Rollback (ECS and EKS)
@@ -157,7 +165,7 @@ Page date is npd unless the cell says otherwise. Read 2026-12-27.
 | prompts and model ids | revert pinned version (inference) | same; Argo CD auto-sync refuses rollback, revert Git | UNCONF | a shut-down model |
 | vector index | switch back to old generation (inference) | same | UNCONF | documents only in the new generation (inference) |
 
-- Circuit breaker: threshold 50% of desired count, min 3, max 200; no COMPLETED deployment = stalled. ECS/deployment-circuit-breaker.html (npd).
+- Circuit breaker: threshold 50% of desired count, min 3, max 200 (defaults, changeable); no COMPLETED deployment = stalled. ECS/deployment-circuit-breaker.html (npd).
 - Alarms go to last completed deployment; a throttled DescribeAlarms can miss one; ECS computes bake time. ECS/deployment-alarm-failure.html (npd).
 - Blue/green keeps blue until bake ends. ECS/deployment-type-blue-green.html (npd). StopServiceDeployment ROLLBACK: ongoing deployments only. ECS/stop-service-deployment.html (npd).
 - Secrets are read at container start (ECS/secrets-envvar-secrets-manager.html, npd). A plain ARN gets the latest value; version id or stage pins it (https://aws.amazon.com/blogs/containers/latest-updates-to-aws-fargate-for-amazon-ecs/, npd). So an old task definition reads the current value (inference). SSM version selector UNCONF.
@@ -173,20 +181,27 @@ Page date is npd unless the cell says otherwise. Read 2026-12-27.
 ## 5. Conflicts with the current design text (facts only)
 These apply if the design moves to the split above. Some are not conflicts today. Files are in arch/deep-dive/.
 - 06 6.5, 08 8.6, 11.4: Kong serves the user edge `/v1/*`. Q1 studies an edge without Kong.
-- 06 6.5, 08 8.3, 11.6, 14.1: Kong runs on localhost or as a sidecar. Service Connect adds a hop with a 15 s default per-request timeout; 06 6.2 expects long SSE turns.
+- 06 6.5, 08 8.3, 11.5, 14.4: Kong runs on localhost or as a sidecar. Service Connect adds a hop with a 15 s default per-request timeout; 06 6.2 expects long SSE turns.
+- 06 6.5, 11.5: migrate, ingest, eval-probe and drills are run-task. They cannot use Service Connect.
 - 06 6.5, 08 8.3: `/llm/*` protection uses `ip-restriction` on loopback. It fails when Kong is a separate service (inference).
 - 08 8.3: status listener on localhost. An outside probe of `/status/ready` needs another address (inference).
 - 08 8.3: task SG inbound from ALB only. A separate Kong service needs api, worker and job access to Kong (inference).
-- 14.4 and 14.6: ECR repos "keep 5". The lifecycle page lists no protection for images in use (inference).
+- 14.4 and 14.5a: ECR repos "keep 5". The lifecycle page lists no protection for images in use (inference).
 - 14.8: code, SPA and Kong config roll back by circuit breaker and alarm. The breaker covers ECS deployments, not S3 SPA files (inference).
 - 14.8: demo redeploys an old image digest. Old task definitions still read current parameter values (inference; SSM behaviour UNCONF).
 - 14.8 says no blue/green for `deploy-prod`; drain 120 s and stop timeout 120 s match the Fargate maximum (no conflict).
 
 ## 6. UNCONFIRMED
-- Edge: CloudFront Function limits; CloudFront timeout maximum; ALB idle maximum (D1: not read; D2 reads 1-4000 s), buffering, body limit; SSE support statement; header prefix match; Authorization forwarding; FastAPI `max_body_size` support; API Gateway validation and streaming.
+- Edge: CloudFront Function limits; CloudFront timeout maximum; ALB buffering, body limit; SSE support statement; header prefix match; Authorization forwarding; FastAPI `max_body_size` support; API Gateway validation and streaming.
 - Kong: topology advice; current K8s doc on long connections; /config worker and memory behaviour; DB-less rollback doc; `deck file lint`; worker_shutdown_timeout; ECS STOPSIGNAL; POST retry; caller view when down; named bypass user; incident postmortem.
-- Images: in-use protection statement; native Fargate signature check; replication digest and copy-by-digest; python slim support; basic scan price; attestation plan.
+- Images: native Fargate signature check; replication digest and copy-by-digest; python slim support; basic scan price; attestation plan.
 - Rollback: all rollback times; SSM version selector; RDS "no way back" wording and restore time; Alembic downgrade wording; SPA recipe; index generation pattern.
 
 ## 7. Skeptic verdicts and corrections
-Not run yet. D5-skeptic.md does not exist at the time of writing.
+Checked by ae24442c737dedacc. File: D5-skeptic.md. 15 claims: OK 10, WRONG 4, UNSUPPORTED 0, UNCONFIRMED 1.
+- W1: added that Service Connect does not serve run-task jobs (sections 0, 1 row 10, 2, 5).
+- W2: the WAF 16 KB rule needs oversize Match or a higher inspection limit (sections 0, 1).
+- W3: section 5 cites corrected to 11.5, 14.4 and 14.5a.
+- W4: row 10 owner and second layer marked "(inference)".
+- U1: CloudFront timeout maximum stays UNCONFIRMED (sections 1, 6).
+- Additions to OK items: hook does not cover run-task (inference); ALB idle range resolved; ECR purge statement added; row 2, WAF price, Kong 3.9.5 and breaker defaults.
