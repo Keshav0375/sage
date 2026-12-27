@@ -33,8 +33,8 @@ Request path ([ADR-070](../decision-logs.md#adr-070-the-api-is-the-edge-and-kong
 
 | Surface | Control |
 |---|---|
-| Internet | CloudFront only (demo: HTTPS on `*.cloudfront.net`; prod: own domain); WAF managed rules on CloudFront, flag `waf_enabled` default on. Demo fallback if CloudFront is blocked: ALB HTTPS with an imported self-signed certificate |
-| Public ALB | demo: HTTP listener (CloudFront to ALB is not encrypted). prod: HTTPS only, ACM certificate (CloudFront [does not accept a self-signed one](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html)). Both: security group allows only the CloudFront origin-facing prefix list; a listener rule requires the secret header from CloudFront (header value in SSM); path rules allow only the public paths, default fixed 404; idle timeout 300 s (api keep-alive 305 s) |
+| Internet | CloudFront only (demo: HTTPS on `*.cloudfront.net`; prod: own domain); WAF managed rules on CloudFront, flag `waf_enabled` default on: `AWSManagedRulesCommonRuleSet` (ASSUMPTION) with `SizeRestrictions_BODY` in count mode (our size rule, row 4 below, limits the body). Demo fallback only, if CloudFront is blocked: the public ALB's HTTPS listener with an imported self-signed certificate (in `core`) accepts the addresses of `demo_allowed_cidrs` (empty by default) on 443, with no secret-header rule |
+| Public ALB | demo: HTTP listener (CloudFront to ALB is not encrypted). prod: HTTPS only, ACM certificate (CloudFront [does not accept a self-signed one](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html)). Both: security group allows only the CloudFront origin-facing prefix list (exception: the demo fallback above); a listener rule requires the secret header from CloudFront (`core` makes the value and stores it in SSM; `edge` reads it); path rules allow only the public paths, default fixed 404; idle timeout 300 s (api keep-alive 305 s) |
 | Prod network | public subnets: public ALB and one NAT gateway per zone (2 zones). Private app subnets: services, jobs, internal ALB. Private data subnets: RDS and Valkey. S3 gateway endpoint. No task has a public IP. No interface endpoints |
 | Demo network | public subnets with public IPs, no NAT; one task `[api, worker, valkey]` and a `kong` service behind the internal ALB ([ADR-075](../decision-logs.md#adr-075-demo-runs-the-real-kong-path)). Fallback if the destroy cap fails: a Kong sidecar in the one task and no internal ALB |
 | Internal ALB | HTTPS with a certificate for our domain in prod, HTTP :80 in demo (no domain); ALB to Kong is HTTP inside the VPC (ASSUMPTION: acceptable); idle 120 s |
@@ -51,7 +51,7 @@ Security groups:
 
 | Security group | Inbound | Outbound |
 |---|---|---|
-| public ALB | 443 (demo 80) from the CloudFront prefix list | api:8000 |
+| public ALB | 443 (demo 80) from the CloudFront prefix list; demo fallback only: 443 from `demo_allowed_cidrs` | api:8000 |
 | api | 8000 from the public ALB | internal ALB 443 (demo 80), RDS 5432, Valkey 6379, 443 |
 | worker and jobs | none | as api; ingest and eval-probe also 443 to OpenAI through their sidecar |
 | internal ALB | 443 (demo 80) from api, worker, jobs | Kong 8000 and 8100 |
@@ -68,35 +68,43 @@ Edge jobs and their owners ([ADR-070](../decision-logs.md#adr-070-the-api-is-the
 | 2 | Strip `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User` | api middleware | identity comes from the token only |
 | 3 | Strip inbound `X-FA-*` | api middleware; the api builds `/llm` headers from scratch | test: a forged `X-FA-Tenant-Hash` does not reach the tracer |
 | 4 | 16 KB body limit on `/v1/*` | WAF size rule with oversize handling `Match` (`Continue` never blocks) | Starlette `max_body_size` >= 1.6.0; FastAPI support UNCONFIRMED |
-| 5 | Fuse: `chat` 600, `chat-resume` 600, all other `/v1/` routes together 1,200 per minute per task (ESTIMATE; E8-T10 checks them) | api in-process counter; each process limits to the per-task value / `API_WORKERS` | WAF 2,000 per 5 min per IP, not precise |
+| 5 | Fuse: `chat` 600, `chat-resume` 600, all other `/v1/` routes together 1,200 per minute per task (ESTIMATE; E8-T10 checks them) | api in-process counter; each process limits to the per-task value / `API_WORKERS` | prod only: WAF 2,000 per 5 min per IP, not precise |
 | 6 | `X-Request-Id` | api middleware | requests that the edge blocks get none |
 | 7 | SSE without buffering | api sends `: ping` every 15 s | CloudFront 30 s between packets, public ALB idle 300 s. AWS names no SSE support: test end to end |
-| 8 | Access log whitelist | api structured log | CloudFront logging v2 field selection; ALB access log off (it logs the full URL) |
+| 8 | Access log whitelist | api structured log | CloudFront standard logs v2 with field selection, no query strings if the log format permits it, to an S3 log bucket of `core`, kept 30 days (ASSUMPTION); ALB access log off (it logs the full URL) |
 | 9 | `/healthz`, `/readyz` | public ALB rule to the api target group | ALB health check on the api |
 | 10 | `/llm/*` not reachable from the internet | security groups: the public ALB has no Kong target, the Kong ALB is internal | `key-auth` stays; there is no loopback `ip-restriction` rule |
 
+The api also drops inbound `traceparent` ([09 9.1](09-observability.md#91-tracing)). The CloudFront `/v1/*` policy forwards `Authorization`, `Idempotency-Key`, `Last-Event-ID` and `CloudFront-Viewer-Address`.
+
 Header removal is plain ASGI middleware in the api, not a CloudFront Function and not `BaseHTTPMiddleware`. The same code runs in compose, `kind`, demo and prod. Cost of this design: the route and limit rules are split between Terraform (ALB, WAF) and api code, and local compose has no ALB or WAF.
 
-IAM roles (least privilege). Each service (`api`, `kong`, `worker`) has its own task role, execution role, security group and deploy. The demo runs `api` and `worker` in one task, so it does not test separate roles.
+IAM roles (least privilege). All task and execution roles are in `core` ([14.4](14-delivery-workflows.md#144-environments-and-iac)). Each service (`api`, `kong`, `worker`) has its own task role, execution role, security group and deploy. The demo runs `api` and `worker` in one task, so it does not test separate roles.
 
 | Role | Grants |
 |---|---|
-| task execution role (one per service) | ECR pull, CloudWatch Logs write to `/fa/<env_id>/*`, read of the SSM parameters named in that task definition's `secrets` |
+| task execution role (one per service and job family) | ECR pull, CloudWatch Logs write to `/fa/<env_id>/*`, read of the SSM parameters named in that task definition's `secrets` |
 | `kong` task role | no AWS API grants |
 | `api` task role | S3 read on `silver/`; `xray:PutTraceSegments` (X-Ray write), `cloudwatch:PutMetricData` (EMF is via logs, so likely none); no S3 write |
-| `worker` / ingest run-task role | `xray:PutTraceSegments` (X-Ray write, `worker` task role); S3 read/write on `bronze/`, `silver/`, `quarantine/`, `events/`; write of erasure tombstones under `erasure/tombstones/` ([07](07-scaling-failure-modes-and-recovery.md#backup-restore-and-tombstone-replay)); Athena and Glue on the env workgroup; read/write on the persist caches |
+| `worker` task role; `ingest` job task role (same grants) | `xray:PutTraceSegments` (X-Ray write, `worker` only); S3 read/write on `bronze/`, `silver/`, `quarantine/`, `events/`; write of erasure tombstones under `erasure/tombstones/` ([07](07-scaling-failure-modes-and-recovery.md#backup-restore-and-tombstone-replay)); Athena and Glue on the env workgroup; read/write on the persist caches |
 | erasure run-task role | the worker grants plus S3 `DeleteObjectVersion` on the env buckets |
-| `eval-rw` (OIDC) | write `evals/` in the bootstrap bucket; invoke nothing else |
+| job roles (`migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger import) | each job family has its own task role and execution role; only `migrate`, `seed`, `tenant-create` and `user-create` read the `fa_owner` password ([05 5.4](05-data-model-and-storage.md#54-roles-d13)) |
+| `seed` task role | `cognito-idp:AdminCreateUser` and `cognito-idp:AdminSetUserPassword` on the env pool |
+| `ops-prod` job roles | the ops jobs have their own task role; `tenant-create` and `user-create` follow the `seed` rules (DB roles: [05 5.4](05-data-model-and-storage.md#54-roles-d13)); `restore` grants: E7-T24; `user-create` has `cognito-idp:AdminCreateUser` and `cognito-idp:AdminSetUserPassword` on the prod pool |
+| demo shared task role | the union of `api` and `worker` |
+| `eval-rw` (OIDC) | `ecs:RunTask` and `ecs:DescribeTasks` for the `eval-probe` and ledger-import definitions of the env, `iam:PassRole` for their roles, read of their logs, env outputs and the smoke user; write `evals/` and the ledger export |
+| `plan-ro` (OIDC) | read only, plus state read; `ecr:StartImageScan` for `weekly-digest` (ASSUMPTION, [15.4](15-images-and-rollback.md#154-retention-and-weekly-check)) |
+| `prod-deploy` (OIDC) | apply `dns-prod`, `core`, `edge`, `jobs`, `app`; run the prod jobs; `iam:PassRole` for the named roles; demo ECR read; prod ECR push, sign and verify; state, manifest and SPA objects; CloudFront invalidation; read of the smoke user password in SSM |
 | `env-admin` (OIDC) | create and destroy resources tagged `env=<id>`; scoped by a tag condition where the service supports it (ASSUMPTION: not all services do; the sweep is the backstop) |
 
 ### 8.4 Secrets and keys (D23)
 
-SSM Parameter Store SecureString holds the OpenAI keys (separate projects with their own limits for chat, ingest and evals, [ADR-067](../decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals)), `VALKEY_URL` (one SecureString with user and password), the Kong consumer key, the Langfuse keys, the DB password per role and the CloudFront secret header. An OpenAI key lives only in Kong containers, the service and the job sidecars (Kong `env` vault reference); `api`, `worker` and jobs have no provider key, only the Kong consumer key `KONG_LLM_API_KEY`. Demo values are written at `env-up` from GitHub environment secrets and removed with the env; prod values come from the GitHub `prod` environment secrets; both are injected by the ECS `secrets` field. No Secrets Manager (D23). Terraform marks them sensitive; state lives in the encrypted bootstrap bucket. The Settings class has no secret defaults and refuses to boot on a missing value (E0-T3, done). Gitleaks runs in CI.
+SSM Parameter Store SecureString holds the OpenAI keys (separate projects with their own limits for chat, ingest and evals, [ADR-067](../decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals)), `VALKEY_URL` (one SecureString with user and password), the Kong consumer key, the Langfuse keys, the DB password per role, the CloudFront secret header and the smoke user password. An OpenAI key lives only in Kong containers, the service and the job sidecars (Kong `env` vault reference); `api`, `worker` and jobs have no provider key, only the Kong consumer key `KONG_LLM_API_KEY`. Except the secret header, which `core` makes (8.3), demo values are written at `env-up` from GitHub environment secrets and removed with the env; prod values (same exception) come from the GitHub `prod` environment secrets; both are injected by the ECS `secrets` field. No Secrets Manager (D23). Terraform marks them sensitive; state lives in the encrypted bootstrap bucket. The Settings class has no secret defaults and refuses to boot on a missing value (E0-T3, done). Gitleaks runs in CI.
 
 **Key rotation** ([ADR-071](../decision-logs.md#adr-071-kong-as-its-own-service-behind-an-internal-alb)). A new key needs new tasks, because Kong OSS has only the `env` vault.
 - OpenAI key: write the new key under a new SSM parameter name (for example `.../openai/v2`), register a new task definition, start new tasks, verify. An old task definition reads the current value of its parameter, so it still reads its old key.
-- Revoke the old key only after the 7-day rollback window (ASSUMPTION). A leaked key is revoked at once; old task definition revisions then no longer work, and that is accepted.
-- Consumer key (`KONG_LLM_API_KEY`): Kong accepts two credentials for one consumer. Deploy Kong, then the callers, then remove the old one. It uses a new parameter name too (inference; test in compose).
+- A rotation adds the `v2` parameter. `v1` stays in Terraform, and the execution role may read both, for the 7-day rollback window (ASSUMPTION). A second change then removes `v1`, and after it the old key is revoked. A leaked key skips the window: it is revoked at once; old task definition revisions then no longer work, and that is accepted.
+- Consumer key (`KONG_LLM_API_KEY`): Kong accepts two credentials for one consumer; the second is `KONG_LLM_API_KEY_NEXT` (kong containers, optional). Deploy Kong, then the callers, and remove the old one after the 7-day window. The same parameter rule holds for this key (inference; test in compose) and for the ingest and eval sidecar keys.
 
 KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureString uses the AWS-managed `aws/ssm` key, S3 uses SSE-S3, RDS storage encryption uses the AWS-managed key (ASSUMPTION: RDS free-plan encryption setting is on by default for new instances; verify in the `30-infra` plan). No per-subject keys, so crypto-shredding is not a v3 erasure mechanism (ADR-047). A customer-managed key costs money (R5), so it is deferred.
 
@@ -129,7 +137,7 @@ KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureStrin
 
 | Level | Limit | Purpose |
 |---|---|---|
-| WAF | value in 8.3 row 5 | stops one abusive source |
+| WAF (prod only) | value in 8.3 row 5 | stops one abusive source |
 | api, in-process fuse | per task and route group, values in 8.3 row 5 (ESTIMATE; E8-T10 checks them) | a fuse |
 | api, after the token check | `RATE_LIMIT_USER_PER_MIN=6`; `RATE_LIMIT_TENANT_PER_MIN=120` (default); counted in Valkey (`fa:rl:`) | the real user and tenant limit; 429 with `Retry-After` |
 
@@ -179,10 +187,12 @@ Config keys (typed `Settings`, no secret defaults; values set in the owning tick
 | Key | Meaning |
 |---|---|
 | `waf_enabled` (Terraform var; env `WAF_ENABLED`) | WAF on CloudFront, default on (D22) |
-| `rate_limit_per_min`, `request_max_bytes` | api fuse (8.3 row 5) and body limit (value in [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9)) |
+| `RATE_LIMIT_FUSE_CHAT_PER_MIN`, `RATE_LIMIT_FUSE_RESUME_PER_MIN`, `RATE_LIMIT_FUSE_OTHER_PER_MIN` | api fuse: 600, 600, 1,200 per task (8.3 row 5) |
+| `request_max_bytes` | body limit, 16 KB (8.3 row 4) |
+| `demo_allowed_cidrs` (Terraform var) | source addresses of the demo CloudFront fallback; empty by default (8.3) |
 | `VALKEY_URL` (one SSM SecureString, user and password) | `rediss://` in prod, `redis://localhost` in demo (8.3) |
 | `RATE_LIMIT_USER_PER_MIN`, `RATE_LIMIT_TENANT_PER_MIN` | api request limits, 6 and 120 (8.6) |
-| `KONG_LLM_API_KEY` (secret, api, worker, jobs and kong), `OPENAI_API_KEY` (secret, kong only) | model egress keys ([12.10](12-ai-system.md#1210-config-keys-v31-target)) |
+| `KONG_LLM_API_KEY` (secret, api, worker, jobs and kong), `KONG_LLM_API_KEY_NEXT` (secret, kong only, optional), `OPENAI_API_KEY` (secret, kong only) | model egress keys ([12.10](12-ai-system.md#1210-config-keys-v31-target)) |
 | `home_cell` | `use1-a`; 421 on mismatch (D27) |
 | `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `COGNITO_REGION`, `COGNITO_JWKS_URL`; `JWKS_CACHE_TTL_S`, `JWKS_STALE_TTL_S`, `JWKS_REFRESH_COOLDOWN_S`, `JWKS_TIMEOUT_S`, `JWKS_FETCH_ATTEMPTS`, `JWKS_RETRY_BACKOFF_S`; `PRINCIPAL_CACHE_TTL_S`, `PRINCIPAL_CACHE_MAX_ENTRIES` | JWT verification (8.2) |
 | `presidio_fail_mode` | `closed` for input and ingest (8.6) |
@@ -210,6 +220,6 @@ Done-checks (for the planner):
 - Sweep finds no public RDS, no open public ALB SG rule beyond the CloudFront prefix list.
 - Prod: Valkey is private and refuses a connection without TLS and the RBAC user; destroy tools refuse the prod account id.
 - The `cache.purge` row gets `published_at` only when a scan finds no key; the erasure proof waits for it; a restore drill replays the tombstones.
-- `/llm/answer` through the public ALB returns 404; a forged `X-FA-Tenant-Hash` does not reach the tracer; the `api` and `worker` containers have no `OPENAI_API_KEY`.
+- Plan test: the public ALB has no Kong target and its default action is a fixed 404; a forged `X-FA-Tenant-Hash` does not reach the tracer; the `api` and `worker` containers have no `OPENAI_API_KEY`.
 - Injection and PII sets run in the eval harness and report ASR and PII recall ([13](13-evaluation-and-llmops.md)).
 - gitleaks, trivy and pip-audit green; `model_retirement_days` check green.

@@ -11,7 +11,7 @@
 - v3.2 decided 2026-12-26: `library/research/r5/decision-v3.2.md` (D41-D50, ADR-058 to ADR-067). Two profiles (demo, prod), Valkey, per-tenant budgets, token control, no rerank score = passages only, recovery and prod delivery. Where older text differs, v3.2 rules. The decision passed its skeptic check.
 
 ## Stage reached
-- Status: **v3.3**. Arch text is updated to decision-v3.3. Nothing is built or measured from it.
+- Status: **v3.3**. Arch text is updated to decision-v3.3. The first arch check failed; its fixes follow `rules.md` (third set) of wf-20261227-0400-6515 and are not checked again yet. Nothing is built or measured from it.
 - Next step: the epic and ticket update (decision-v3.3 sections 10c and 10d, [../epic/plan.md](../epic/plan.md)). Merged E1 code still uses the removed providers and must be replaced.
 - Build is paused until Keshav says go.
 

@@ -4,7 +4,7 @@ flowchart LR
   UP --> EV["evals job"] --> RP["report"]
   RP --> DN["env-down"] --> SW["sweep"]
   EV -- "gate passed" --> AP{"approval"} --> PD["deploy-prod (separate account):<br/>copy same digest, sign, verify"]
-  PD --> O["migration, kong,<br/>api, worker, SPA"]
-  O -. "breaker or alarm" .-> RB["automatic rollback<br/>(ECS services)"]
+  PD --> O["jobs, migrate, schema-check,<br/>kong, api, worker, SPA"]
+  O -. "breaker or alarm" .-> RB["automatic rollback<br/>(services changed in the run)"]
   TTL["TTL reaper (cron + Lambda)"] --> DN
   UP -. "failure" .-> DN

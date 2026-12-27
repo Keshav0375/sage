@@ -15,10 +15,16 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 **Decision.** No console or hand change in any environment, except the manual steps in [deep-dive/16](deep-dive/16-everything-as-code.md). That file holds, per object, the path, tool, CI check, apply, drift check, rollback and ticket. The paths marked new there are a design, not built.
 
 - Terraform owns the task definition and the service. The deploy workflow supplies the image digest. No `ignore_changes` on either, and no registration by hand or by another tool.
-- After a deploy passes, the workflow writes a release manifest (api and kong digests, SPA sha) to `releases/<env>.json` in the versioned persist bucket (ASSUMPTION). Every apply and the scheduled plan read it. Rollback by hand applies an older manifest.
+- Stacks, in apply order: `bootstrap`, `dns-prod` (prod only), `core`, `edge`, `jobs`, `app`. `jobs` holds the job task definitions only and takes the `fa-api` and `fa-kong` digests. State keys and contents: [14](deep-dive/14-delivery-workflows.md), [16](deep-dive/16-everything-as-code.md).
+- After a deploy passes, the workflow writes a release manifest (`kong`, `api` and `worker` digests, SPA sha) to `releases/<env>.json` in the versioned persist bucket (ASSUMPTION). `env-up` writes the first demo manifest after a green `80-smoke`. Every apply and the scheduled plan read it; before the first prod manifest the drift plan covers no `jobs` and `app`.
+- `migrate` and `schema-check` stay on the image of the last migration, also in a rollback. After `migrate` passes, the job writes that digest to `releases/<env>-schema.json` (ASSUMPTION), and `jobs` reads it.
+- Deploy and rollback by hand use one reusable workflow `_deploy` (inputs `env`, `manifest` = `new`, `current` or a version id that passed before, `scope` = `all`, `data`, one service or `spa`). Callers: `deploy-prod` and `deploy-demo`.
+- `ops-prod` (approval, role `prod-deploy`) starts the prod run-tasks `tenant-create`, `user-create`, `ingest`, `index-flip` and `restore`.
+- Task definitions have `skip_destroy = true`, so old revisions stay ACTIVE. `env-down` deregisters the revisions of the env by family name, and `sweep` ignores INACTIVE ones (ASSUMPTION; E7-T16 proves it).
+- `bootstrap` and `github`: the first apply and each later change run from a laptop, with the plan in the PR. The drift job finds differences.
 - A scheduled `terraform plan` (daily is an ASSUMPTION) checks drift on `bootstrap`, `github` and the prod stacks. Demo stacks are destroyed after use.
 - Secret values are not in git. The workflows write them to SSM from GitHub environment secrets.
-- Langfuse datasets, score configs and model prices, and prod Cognito users, get a code path (new ticket: ops scripts as code).
+- Langfuse datasets, score configs and model prices, and prod Cognito users, get a code path (new ticket: ops scripts as code). The first prod tenants, users and corpus go through `ops-prod` (new ticket: prod tenants, users and first corpus).
 - Other new work: new ticket: api edge middleware; new ticket: terraform/github and scheduled drift workflow; new ticket: kustomize base and kind CI job; new ticket: terraform/dns-prod; new ticket: infra-prod.yml workflow; new ticket: jobs schema-check.
 - No console exception, also not for incidents. Keshav can grant one later.
 
@@ -67,7 +73,7 @@ See [deep-dive/13](deep-dive/13-evaluation-and-llmops.md).
 - The demo does not test private subnets, NAT, TLS to the internal ALB, or separate api and worker roles. In prod the post-deploy smoke test and the load test cover them.
 - Cost: $30.08 per 160 h (ESTIMATE), accepted as "about $30". The `env-up` preflight spend stop rises from $22 to $28: $30 less one 10 h session at about $1.9 (ASSUMPTION). $28 is reached after about 149 h (ESTIMATE).
 - Create <= 60 min takes about 3-5 min more (ESTIMATE). Destroy <= 25 min: today 20-25 min (ESTIMATE), so the margin is thin. Measure it in the first skeleton.
-- Fallback: if the 25 min destroy cap fails in the first skeleton, use a Kong sidecar `[kong | api | worker | valkey]` with no internal ALB, about $22.3. The demo then does not test the internal ALB path.
+- Fallback: if the 25 min destroy cap fails in the first skeleton, use a Kong sidecar `[kong | api | worker | valkey]` with no internal ALB, about $22.3. Kong then listens on 8001 (`KONG_LLM_BASE_URL=http://localhost:8001/llm`). The demo then does not test the internal ALB path.
 - The TTL reaper stops all ECS services and deletes all ALBs of the env.
 - ECS and Fargate on the free plan: UNCONFIRMED.
 
@@ -91,9 +97,11 @@ See [deep-dive/14](deep-dive/14-delivery-workflows.md).
 
 **Decision.** Rolling deploy (100% / 200%) with circuit breaker and alarm rollback stays (ADR-066). The trigger, steps, time and limits for each object are in [deep-dive/15](deep-dive/15-images-and-rollback.md); times are ESTIMATE and documented times are UNCONFIRMED.
 
-- Deploy order: migration, kong, api, worker, SPA. Rollback in reverse: SPA, worker, api, kong. The workflow changes one service per apply.
+- Deploy order (`_deploy`, scope `all`): `jobs` apply, `migrate`, `schema-check`, `kong` and the smoke check, `api` and the smoke check, `worker`, SPA. Rollback in reverse: SPA, worker, api, kong. The workflow changes one service per apply. Detail: [15.6](deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits).
+- When a step fails, all services changed in the run go back to the last good manifest, and so do the `jobs` definitions, except `migrate` and `schema-check`.
 - The migration stays on rollback (expand-only). Data damage needs a point-in-time restore and erasure replay.
-- First prod deploy: deploy a baseline, pass `/readyz` and a smoke test, and only then point DNS at prod.
+- First prod deploy: `infra-prod`, `deploy-prod` scope `data`, `ops-prod` (`tenant-create`, `user-create`, `ingest`), then `deploy-prod` scope `all` with the smoke check. That run is the baseline manifest; only then the cutover points DNS at prod. The tenants include the smoke tenant and its user. The WAF, with its prod rate rule, is on from the first `edge` apply.
+- Smoke check: one fixed question through CloudFront as the smoke user; it needs a `citation` and `done`, not `degraded`, and a new ledger row.
 - A rollback drill is part of the prod launch gate.
 
 **Dissent.** None recorded.
@@ -115,9 +123,10 @@ See [deep-dive/14](deep-dive/14-delivery-workflows.md).
 **Decision.** Two arm64 images: `fa-api` (api, worker, `run-task` jobs) and `fa-kong` (kong service, job sidecars). The SPA is not an image; it is a zip by git sha in S3.
 
 - Build once. Tags are immutable (`sha-<git>`); deploy by `repo@sha256`. CI runs Trivy and pip-audit; ECR basic scan on push; SBOM and provenance.
+- The gate report holds the image digests and the git sha. `deploy-prod` takes the run id of a green report.
 - At `deploy-prod`, copy the digest that passed the demo release gate to prod ECR. Fail if the prod digest differs; a copy that keeps the digest is UNCONFIRMED, so the check fails closed. The prod registry signs it and the deploy job verifies the signature.
 - Retention: prod keeps the last 30 `prod-*` images, demo keeps 30, untagged images expire after 14 days.
-- A weekly job scans the deployed digests again and fails if a digest of the last 3 task definition revisions is missing.
+- A weekly job scans the deployed digests again. It fails on a new HIGH or CRITICAL that has a fix, or if a digest of the last 3 task definition revisions is missing. It reports and blocks nothing.
 
 Detail: [deep-dive/15](deep-dive/15-images-and-rollback.md).
 
@@ -167,13 +176,13 @@ See [deep-dive/07 section 7.0](deep-dive/07-scaling-failure-modes-and-recovery.m
 
 **Decision.** Kong serves `/llm/*` only, in private subnets behind an internal ALB. api, worker and drills set `KONG_LLM_BASE_URL` to `https://<internal name>/llm` (demo `http://`). ALB to Kong is HTTP inside the VPC (ASSUMPTION: acceptable). Ingest and eval-probe keep a Kong sidecar with their own OpenAI project key. Migrate needs none.
 
-- Replicas: L1 2 x 0.5 vCPU / 1 GB, L2 2 x 1/2, L3 min 2, about 3 on average, max 6 x 1/2, over 2 zones (sizes ESTIMATE). Target tracking on CPU 50% (ESTIMATE).
+- Prod replicas: L1 2 x 0.5 vCPU / 1 GB, L2 2 x 1/2, L3 min 2, about 3 on average, max 6 x 1/2, over 2 zones (sizes ESTIMATE). Target tracking on CPU 50% (ESTIMATE).
 - Streams: internal ALB idle 120 s, Kong read and write 65,000 ms, retries 0, keep-alive 125 s, api deadline 60 s.
 - Health: port 8100 `/status/ready`, `KONG_STATUS_LISTEN=0.0.0.0:8100`, admin API off. Drain: deregistration 90 s; SIGTERM becomes `kong quit`. Whether ECS honours `STOPSIGNAL` is UNCONFIRMED.
 - Config is in the image; a change is a new digest and a rolling deploy. No `/config` push.
 - `/llm` rate limit is `local`, per replica, a loop guard only: 6000 a minute per route (ESTIMATE).
-- Key rotation: each new key goes under a new SSM parameter name and a new task definition. Revoke the old key after the 7-day rollback window (ASSUMPTION). Revoke a leaked key at once; old revisions then stop working.
-- If all Kong tasks fail, every question gets passages only; exact answer-cache hits are still served. Kong is on the 99.5% full-answer path, not on the 99.9% "answer or passages" path. Keep minimum 2 tasks and alarm on healthy < 2. No direct call to OpenAI bypasses Kong. The full-text-only fallback needs OR-word search, which is planned in E2-T6 and not merged.
+- Key rotation: each new key goes under a new SSM parameter name and a new task definition. The old parameter stays in Terraform, readable, for the 7-day rollback window (ASSUMPTION); revoke the old key after it ([08 8.4](deep-dive/08-security-and-privacy.md)). Revoke a leaked key at once; old revisions then stop working.
+- If all Kong tasks fail, every question gets passages only; exact answer-cache hits are still served. Kong is on the 99.5% full-answer path, not on the 99.9% "answer or passages" path. In prod keep minimum 2 tasks and alarm on healthy < 2. No direct call to OpenAI bypasses Kong. The full-text-only fallback needs OR-word search, which is planned in E2-T6 and not merged.
 
 **Dissent.** None recorded.
 
@@ -198,7 +207,7 @@ The edge jobs move to these owners:
 - Public ALB: path allowlist with a default fixed 404; `/healthz` and `/readyz` rules.
 - api middleware (plain ASGI, not `BaseHTTPMiddleware`): strip `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User` and inbound `X-FA-*`; `X-Request-Id`; a `: ping` every 15 s for SSE; a structured access log with a field whitelist. The same code runs in compose, `kind`, demo and prod. New ticket: api edge middleware.
 - api in-process fuse: chat 600, resume 600, rest 1,200 per minute per task, divided by `API_WORKERS`.
-- WAF: 16 KB body limit on `/v1/*` with oversize handling Match, and 2,000 per 5 min per IP. FastAPI support for Starlette `max_body_size` is UNCONFIRMED.
+- WAF: 16 KB body limit on `/v1/*` with oversize handling Match, and prod only: WAF 2,000 per 5 min per IP. FastAPI support for Starlette `max_body_size` is UNCONFIRMED.
 - Security groups: the public ALB has no Kong target and the Kong ALB is internal. `key-auth` stays; the loopback `ip-restriction` rule goes.
 
 AWS names no SSE support for this path, so test it end to end. See [deep-dive/08](deep-dive/08-security-and-privacy.md).
@@ -219,7 +228,7 @@ AWS names no SSE support for this path, so test it end to end. See [deep-dive/08
 
 **Options.** (1) No Kubernetes. (2) EKS in the release path (rejected in ADR-068). (3) One plain kustomize base run on `kind` in CI (chosen). No Helm, no operator, no GitOps.
 
-**Decision.** `deploy/k8s/` holds one kustomize base: `api`, `worker`, `kong`, `postgres`, `valkey`. CI runs it on a local `kind` cluster. It is not in the release path and gates no merge of product code. It is the last ticket of E7 or E8 and blocks nothing (new ticket: kustomize base and kind CI job). If the job is red for 30 days, fix it or delete it. Effort about 3 days, upkeep about 0.5 day a month (ESTIMATE).
+**Decision.** `deploy/k8s/` holds one kustomize base: `api`, `worker`, `kong`, `postgres`, `valkey`. CI runs it on a local `kind` cluster. It is not in the release path and gates no merge of product code. It is the last ticket of E8, after the production tickets, and blocks nothing (new ticket: kustomize base and kind CI job). If the job is red for 30 days, fix it or delete it. Effort about 3 days, upkeep about 0.5 day a month (ESTIMATE).
 
 **Dissent.** None recorded.
 

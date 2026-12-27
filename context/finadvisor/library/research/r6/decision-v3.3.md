@@ -509,3 +509,4 @@ No console or hand change in any environment, except the manual steps below. "ex
 3. **Demo cost:** $30.08 per 160 h is accepted as "about $30"; the spend stop is $28.
 4. **No console exception,** also not for incidents. Keshav can grant one later.
 5. **Ticket size:** the planner splits each ticket that no longer fits one pull request. E8-T9 is the first candidate (image promotion, deploy with rollback, weekly digest job). NEW-G comes in build step 5, after NEW-E, before E8-T10.
+6. **Stacks:** the third set of boss answers in `memory/workflows/wf-20261227-0400-6515/rules.md` changed the stacks after this file. The order is `bootstrap`, `dns-prod` (prod only), `core`, `edge`, `jobs`, `app`, with deploys through `_deploy` and prod run-tasks through `ops-prod`. Where this file differs, that set wins.

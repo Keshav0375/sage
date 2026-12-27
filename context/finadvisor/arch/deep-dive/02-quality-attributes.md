@@ -38,7 +38,7 @@ Two open latency and capacity risks ([10](10-open-questions.md)):
 | Users | <= 20 | TBD (not in decision-v3) |
 | QPS | <= 2 sustained, 10 burst; 100 LLM slots per process (memory guard only), 2 s queue | frame, D9, D43 |
 | Corpus | S1-S4 ~2,000-2,600 chunks | 100k chunks on one HNSW index; partitions deferred, re-size RDS (1 GB RAM) before 100k (05) |
-| Rate limits | OpenAI account rate tier UNCONFIRMED (S-L1); gateway sheds load from `x-ratelimit-*` headers (UNCONFIRMED through Kong, S-K1); request limits: WAF per IP, an api fuse per task ([08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)), api 6/min per user and default 120/min per tenant; Kong on `/llm/*` is a high loop guard | D33, D43, D47 |
+| Rate limits | OpenAI account rate tier UNCONFIRMED (S-L1); gateway sheds load from `x-ratelimit-*` headers (UNCONFIRMED through Kong, S-K1); request limits: WAF per IP (prod), an api fuse per task ([08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)), api 6/min per user and default 120/min per tenant; Kong on `/llm/*` is a high loop guard | D33, D43, D47 |
 
 **Prod load steps** (ASSUMPTION; questions per second at peak; monthly = QPS x 0.25 average-to-peak x 22 days x 10 h x 3,600 s; an open turn lasts 12.3 s):
 
@@ -113,7 +113,7 @@ Unit prices, $ per 1M tokens in / cached / out (D31): `gpt-6.1-terra` 1.00 / 0.0
 - What moves the total (L1 / L2 / L3): 30 rerank candidates +$193 / +$1,931 / +$9,653; default prompt caching +$257 / +$2,574 / +$12,870; regional processing +10% of OpenAI [K61]; each 10% of real cache hits about -10% of OpenAI.
 - Platform lines alone (Fargate, IPv4, both ALBs, NAT): 222.85 / 395.03 / 714.26, or 9.9% / 2.0% / 0.8% of the total.
 - NAT data: 150 KB a question (ASSUMPTION).
-- Not priced: S3, Athena, ECR (storage $0.10 per GB-month; basic scan price UNCONFIRMED), SSM, SNS, cross-zone traffic, domain, Route 53 (also the internal ALB name), the `open_streams` metric and the two new alarms, snapshots, tax, history summaries, online judge.
+- Not priced: S3, Athena, ECR (storage $0.10 per GB-month; basic scan price UNCONFIRMED), SSM, SNS, cross-zone traffic, domain, Route 53 (also the internal ALB name), the two new alarms, snapshots, tax, history summaries, online judge.
 - The two Kong alarms cost about $0.20 a month more and are not in the table (ESTIMATE).
 
 ### 2.6 Other attributes
