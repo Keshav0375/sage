@@ -26,7 +26,7 @@ Build:
 
 Failure: a failed stack makes the job red and later stacks do not run. Fix and run again.
 
-Out of scope: the `cutover` input, the `app.<domain>` alias and record and the Cognito callback (E8-T22), `jobs` and `app` (E8-T18), the zone and certificates (E8-T11).
+Out of scope: the `cutover` input, the `app.<domain>` alias and record and the Cognito callback (E8-T21), `jobs` and `app` (E8-T18), the zone and certificates (E8-T11).
 
 ## Acceptance criteria
 - [ ] Given `actionlint`, then it passes; the only trigger is `workflow_dispatch`, there is no digest input, `apply` has `environment: prod` and `prod-deploy`, `plan` uses `plan-ro` without secrets, and the stack order is `dns-prod`, `core`, `edge` (`tests/infra/test_infra_prod.py::test_workflow_shape`).

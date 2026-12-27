@@ -27,11 +27,11 @@ Build `terraform/edge/` (state key `envs/<env_id>/edge.tfstate`), variable `edge
    - Size rule: body of a `/v1/*` request over 16,384 bytes, oversize handling `MATCH`, custom response 413 `application/json`: `{"error":{"code":"INPUT_TOO_LONG","message":"Input is too long","retryable":false}}`, no `request_id`.
    - `AWSManagedRulesKnownBadInputsRuleSet`.
 4. CloudFront standard logs v2 to the log bucket of `core` (30 days, set on that bucket, ASSUMPTION). Select the fields: no `cs-uri-query`, `cs(Referer)` or `cs(Cookie)`.
-5. Cognito app client: authorization code with PKCE, no secret; callback `https://<public domain>/callback` and logout URL. Explicit auth flows include `ALLOW_ADMIN_USER_PASSWORD_AUTH` and `ALLOW_REFRESH_TOKEN_AUTH` (the smoke login of E7-T18). Also `aws_cognito_user_pool_domain` on the `core` pool, prefix `fa-<env_id>` (ASSUMPTION), for the managed login.
+5. Cognito app client: authorization code with PKCE, no secret; callback `https://<public domain>/callback` and logout URL. Explicit auth flows include `ALLOW_ADMIN_USER_PASSWORD_AUTH` and `ALLOW_REFRESH_TOKEN_AUTH` (the smoke login of E9-T2). Also `aws_cognito_user_pool_domain` on the `core` pool, prefix `fa-<env_id>` (ASSUMPTION), for the managed login.
 6. `edge_mode=alb_https` (only if S-A1 failed): no distribution, WAF or SPA bucket; the app client uses the public ALB DNS name from `core`; and the api serves the built SPA (a static mount in `backend/src/main.py`, built into `fa-api`).
 7. Outputs: `public_url`, distribution id, SPA bucket name, app client id (read by `jobs` and `app`), Cognito domain (read by `70-frontend`).
 
-Out of scope: the SPA build and upload (E3, E7-T13), the WAF rate rule and the own domain (E8-T22), the ALB and its listeners (E7-T10).
+Out of scope: the SPA build and upload (E3, E7-T13), the WAF rate rule and the own domain (E8-T21), the ALB and its listeners (E7-T10).
 
 ## Acceptance criteria
 - [ ] `terraform validate`, tflint and checkov pass for both `edge_mode` values.

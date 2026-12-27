@@ -32,13 +32,12 @@ Tickets (see plan.md section 3):
 - E7-T15 `jobs schema-check`
 - E7-T16 `env-down` and `sweep`
 - E7-T17 structured JSON logging with redaction
-- E7-T18 skeleton smoke `80-smoke` (phase 1 gate)
-- E7-T19 release gate, `eval-run` workflow and the deterministic CI gate (the eval harness itself is E5)
-- E7-T20 TTL reaper
-- E7-T21 `_deploy` and `deploy-demo` with rollback per object
-- E7-T22 the smoke check step and the live rollback drill
-- E7-T23 erasure ledger, proof and drill
-- E7-T24 `reindex-drill`, `erasure-drill` and the `index-flip` job
+- E7-T18 release gate, `eval-run` workflow and the deterministic CI gate (the eval harness itself is E5)
+- E7-T19 TTL reaper
+- E7-T20 `_deploy` and `deploy-demo` with rollback per object
+- E7-T21 the smoke check step and the live rollback drill
+- E7-T22 erasure ledger, proof and drill
+- E7-T23 `reindex-drill`, `erasure-drill` and the `index-flip` job
 
 Out of scope: application code and its tests (other lanes), CloudWatch alarms and dashboards (E8), the eval harness (E5), the whole prod profile (E8), real clients, a second region, any paid plan upgrade of the demo account.
 

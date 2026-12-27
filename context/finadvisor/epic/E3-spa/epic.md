@@ -1,6 +1,6 @@
 ---
 key: "E3"
-title: "SPA: login, streamed cited answer, Playwright"
+title: "Frontend: React app, separate from the backend"
 phase: 1
 phase_name: "Walking skeleton"
 repo: "FinAdvisor"
@@ -16,11 +16,18 @@ Lane L-UI: the Vite + React 19 + TypeScript SPA (scaffolded from scratch in E3-T
 ## Scope
 Tickets (see plan.md section 3):
 - E3-T1 Scaffold Vite + React 19 + TS frontend (from scratch on the pruned master, with the `frontend` CI job)
-- E3-T2 Cognito managed login with PKCE, tokens in memory
-- E3-T3 fetch-based SSE client with sentence-gated rendering
-- E3-T4 cited answer UI: sanitized markdown, citation panels
-- E3-T5 `degraded` / `refusal` UI, disclaimer and licence footers
-- E3-T6 Playwright specs: login, streamed cited answer, refusal, 401
+- E3-T2 API contract: OpenAPI and SSE schemas, typed client, breaking-change check, mock api
+- E3-T3 Design system: tokens, base components, accessibility tests
+- E3-T4 App shell: routes, layout, error boundary, config.json at run time
+- E3-T5 Cognito managed login with PKCE, tokens in memory
+- E3-T6 API client layer: token, error codes, retry rules, query cache
+- E3-T7 fetch-based SSE client with sentence-gated rendering
+- E3-T8 cited answer UI: sanitized markdown, citation panels
+- E3-T9 `degraded` / `refusal` UI, disclaimer and licence footers
+- E3-T10 Conversations: list, open, delete; feedback on an answer
+- E3-T11 Frontend monitoring: errors, page speed, request id link to backend traces
+- E3-T12 Frontend container and compose service
+- E3-T13 Playwright specs: login, streamed cited answer, refusal, 401
 
 Out of scope: S3/CloudFront deploy and Cognito app client (E7), the api and SSE producer (E2, E1), admin, escalation and quarantine screens (TBD in the arch, not planned).
 
@@ -28,7 +35,7 @@ Out of scope: S3/CloudFront deploy and Cognito app client (E7), the api and SSE 
 ADR-041 (SPA on S3 + CloudFront), ADR-070 (the SPA calls the api through CloudFront only), ADR-042 (Cognito, one pool), ADR-044 (answer contract, SSE, sentence gating).
 
 ## Exit criteria
-- A built env: login, ask, tokens stream sentence by sentence with citations. Proof: the E3-T6 login and answer specs, run by hand with `E2E_BASE_URL` against that env.
+- A built env: login, ask, tokens stream sentence by sentence with citations. Proof: the E3-T13 login and answer specs, run by hand with `E2E_BASE_URL` against that env.
 - An edge error body (413 `INPUT_TOO_LONG`, 404 `NOT_FOUND`, no `request_id`) and a body that cannot be read each show an error notice, not a blank or stuck screen.
 - No token in localStorage, sessionStorage or cookies; no raw HTML from model text reaches the DOM.
 - Playwright specs for login, streamed cited answer, refusal and 401 pass against the stub api and in CI.

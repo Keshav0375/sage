@@ -1,11 +1,11 @@
 ---
 key: "E3-T1"
-title: "Scaffold Vite + React 19 + TS frontend"
+title: "Scaffold the React app with modules, import rules, coverage and its own CI job"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E0-T16"]
+depends_on: ["E0-T16", "E2-T2"]
 arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/11-tech-stack.md#111-runtime-and-application", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":190,"id":6263565998,"node_id":"I_kwDOSfd6OM8AAAABdVZurg","url":"https://github.com/Keshav0375/FinAdvisor/issues/190"}
 branch: "feat/E3-T6-replace-next-js-14-with-a-vite-react-19"
@@ -20,14 +20,14 @@ A new `frontend/` Vite + React 19 + TypeScript app builds, lints, type-checks an
 Implements deep-dive/04-components-and-responsibilities.md §4.4 ("Vite + React 19 + TypeScript single-page app ... static files in S3 behind CloudFront") and the "SPA build" row of arch 16.2 (`frontend/`, Vite, CI check: vitest and build). The SPA calls the api through CloudFront only (ADR-070). E0-T16 deleted all v2 frontend code, vitest wiring and the `frontend` CI job, so this ticket scaffolds from scratch; nothing in `frontend/` exists on master.
 
 Create in `frontend/`:
-- `package.json` (+ committed `package-lock.json`) with pinned vite, `@vitejs/plugin-react`, react and react-dom 19, typescript, vitest, jsdom, `@testing-library/react`, eslint (flat config). Scripts: `dev`, `build`, `preview`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`). Add zustand, react-markdown and eventsource-parser here (E3-T3 and E3-T4 use them); no `next`.
+- `package.json` (+ committed `package-lock.json`) with pinned vite, `@vitejs/plugin-react`, react and react-dom 19, typescript, vitest, jsdom, `@testing-library/react`, eslint (flat config). Scripts: `dev`, `build`, `preview`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`). Add zustand, react-markdown and eventsource-parser here (E3-T7 and E3-T8 use them); no `next`.
 - `index.html`, `src/main.tsx`, `src/App.tsx` (renders a placeholder shell), `src/App.test.tsx` (smoke test rendering `<App/>`), `vite.config.ts` (dev server proxies `/v1` to `process.env.VITE_DEV_PROXY_TARGET`, default `http://localhost:8000`, so the SPA stays same-origin; SPA fallback so deep links work in dev and `vite preview`), `tsconfig.json`, `eslint.config.js`, `.gitignore` entries for `node_modules` and `dist`.
 
 CI in `.github/workflows/ci.yml` (match the pinned-SHA, read-only-token style of the existing jobs; update `tests/ci/test_ci_workflow.py` to expect the new job):
 - Add the `frontend` job (working-directory `frontend`, `actions/setup-node` with the npm cache, `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`) and a `NODE_VERSION` env.
 - Add `frontend` to the required status checks of `master` (branch protection; needs repo admin, do it after the PR is green and note it in the PR).
 
-Out of scope: auth, SSE, screens (E3-T2..T5), Playwright (E3-T6), S3/CloudFront deploy (E7).
+Out of scope: auth, SSE, screens (E3-T5, E3-T7..T9), Playwright (E3-T13), S3/CloudFront deploy (E7).
 
 ## Acceptance criteria
 - [ ] Given a clean checkout, when `npm ci && npm run build` runs in `frontend/`, then it exits 0 and `dist/index.html` plus hashed assets exist (fails before: no `frontend/`).

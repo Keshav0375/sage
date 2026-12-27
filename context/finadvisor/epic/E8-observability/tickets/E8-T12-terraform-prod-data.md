@@ -35,7 +35,7 @@ Remove the precondition of E7-T6 on `profile=prod` and the `profile=prod` case o
 
 Failure: Valkey down never fails a turn (04 4.13); a zone loss fails over to the standby (RTO target 1 to 2 min, not measured).
 
-Out of scope: the secrets, roles, jobs and the `schema-check` schedule (E8-T13), the services (E8-T15), alias records, HTTPS listeners and the workflow that applies this (E8-T14), restore grants and the drill (E8-T23). Trigger to re-plan: connections over 60% of the maximum outside a deploy.
+Out of scope: the secrets, roles, jobs and the `schema-check` schedule (E8-T13), the services (E8-T15), alias records, HTTPS listeners and the workflow that applies this (E8-T14), restore grants and the drill (E8-T22). Trigger to re-plan: connections over 60% of the maximum outside a deploy.
 
 ## Acceptance criteria
 - [ ] Given `terraform validate`, tflint and checkov with `profile=prod`, then they pass, and the demo test `test_core_plan.py::test_demo_profile_unchanged` still passes.

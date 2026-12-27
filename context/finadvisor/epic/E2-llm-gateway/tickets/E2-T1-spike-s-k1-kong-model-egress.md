@@ -50,7 +50,7 @@ Each question must have a row in the note: `| question | command or check | resu
 
 The note ends with `## ADR-054 addendum` holding the text to paste into the decision log of the sage repo: `Addendum S-K1 (<date>): <one line per failed or changed item, or "model egress confirmed">`. A FAIL whose fallback is TBD: finish the other rows, then report to the boss.
 
-Out of scope: `kong/` product files (E2-T2), the Langfuse plugin (E2-T13), trace export.
+Out of scope: `kong/` product files (E2-T3), the Langfuse plugin (E2-T14), trace export.
 
 ## Acceptance criteria
 - [ ] Given docker and no OpenAI key, when `env -u OPENAI_API_KEY bash backend/scripts/spikes/s_k1/run.sh` runs, then it prints one PASS or FAIL per table row (14 rows), leaves no container, and exits non-zero only if a check could not run.

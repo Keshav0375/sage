@@ -5,7 +5,7 @@ epic: "E6"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E0-T13", "E2-T9"]
+depends_on: ["E0-T13", "E2-T10"]
 arch_refs: ["deep-dive/12-ai-system.md#127-guardrails-d6-adr-045", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "deep-dive/08-security-and-privacy.md#86-edge-without-kong-ingest-scan-and-the-numeric-gate", "deep-dive/08-security-and-privacy.md#811-config-keys-failure-modes-and-done-checks", "decision-logs.md#adr-045-guardrails-on-aws", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":420,"id":7043498414,"node_id":"I_kwDOSfd6OM8AAAABo9NBrg","url":"https://github.com/Keshav0375/FinAdvisor/issues/420"}
 branch: null
@@ -18,17 +18,17 @@ Implement `check_input(text, request_as_of) -> GuardResult` (stage 4 of the requ
 ## Description
 Why: stage 4 "`guard_in` (size cap, Presidio, injection heuristics, as_of resolve) 40 / 90 ms; Presidio error: reject `GUARD_ERROR` (fail closed); heuristic hit: refusal `POLICY`, $0 LLM" (12.2). "Input: size cap; Presidio pseudonymize (fail closed); injection heuristics (pattern set); as_of resolve" and "passages `S1`..`S6` spotlighted as data, not instructions" (12.7). All guards run in-app.
 
-`check_input` replaces the pass-through `guard_in` hook that E2-T9 leaves in the chat pipeline: its refusal `POLICY` and `GUARD_ERROR` results reach `POST /v1/chat`.
+`check_input` replaces the pass-through `guard_in` hook that E2-T10 leaves in the chat pipeline: its refusal `POLICY` and `GUARD_ERROR` results reach `POST /v1/chat`.
 
 Build in `backend/src/guard_in/`:
-1. `check_input`: (a) size cap from `request_max_bytes` (16 KB), before Presidio; over it returns `GuardResult(error="INPUT_TOO_LONG")`, which the api answers with 413 (06 6.1; the WAF size rule and the api body limit of E2-T14 come first, this checks the message); (b) Presidio `AnalyzerEngine` + `AnonymizerEngine` with spaCy `en_core_web_sm`, pseudonymize (replace by stable placeholders per request, no mapping stored), `presidio_fail_mode=closed`: any Presidio exception returns `GuardResult(error="GUARD_ERROR")`; (c) injection heuristics: a pattern list in `guard_in/patterns.yaml` (instruction-override phrases, role markers, tool-call syntax, exfiltration phrases); a hit returns `refusal POLICY`; (d) `as_of` resolve: date parsed from the question, else the request `as_of`, else DB `current_date`; passed on, never given to the model as an argument. The pseudonymized text is what the embed call, the answer call and the cache key use.
+1. `check_input`: (a) size cap from `request_max_bytes` (16 KB), before Presidio; over it returns `GuardResult(error="INPUT_TOO_LONG")`, which the api answers with 413 (06 6.1; the WAF size rule and the api body limit of E2-T15 come first, this checks the message); (b) Presidio `AnalyzerEngine` + `AnonymizerEngine` with spaCy `en_core_web_sm`, pseudonymize (replace by stable placeholders per request, no mapping stored), `presidio_fail_mode=closed`: any Presidio exception returns `GuardResult(error="GUARD_ERROR")`; (c) injection heuristics: a pattern list in `guard_in/patterns.yaml` (instruction-override phrases, role markers, tool-call syntax, exfiltration phrases); a hit returns `refusal POLICY`; (d) `as_of` resolve: date parsed from the question, else the request `as_of`, else DB `current_date`; passed on, never given to the model as an argument. The pseudonymized text is what the embed call, the answer call and the cache key use.
 2. `spotlight(passages)`: renders up to 6 passages, labelled `S1`..`S6` (title, section path, chunk text), as delimited data for the user message (12.4). Retrieved content never goes into `system`, and passage text cannot close its own block or open a new label (ASSUMPTION: delimiter and escaping form are chosen here). `llm_gateway` renders passages with `spotlight()` (in `openai_adapter.py`; update the expected body in `backend/tests/llm_gateway/test_payload.py`).
 3. `STANDING_DISCLAIMER` constant: "informational only, no personalised advice; not an authorised firm" (dd/08 section 8.7). The static policy prompt `prompts/static_policy/<hash>.md` (E5-T13) holds exactly this disclaimer text; a test asserts it. The edit renames the file to its new content hash and refreshes the cassettes.
 4. Latency: record per-call ms in a histogram so the 150 ms p95 rule can be checked (E6-T6 reports it). Presidio runs in a process pool, off the event loop ("Presidio runs in a process pool, off the event loop", 07 7.0): `PRESIDIO_POOL_SIZE` processes per api process (default 1, ASSUMPTION; prod has one api process per vCPU). Each process loads spaCy and Presidio once, at startup. A dead or broken pool returns `GUARD_ERROR`.
 
 ASSUMPTION: the pattern list is a starting set; its recall is measured by E6-T6, not tuned here. Presidio DE/FR recall is unmeasured (EN model only).
 
-Out of scope: PII-out (T4), ingest scan (T5), eval sets (T6), WAF size rule (E7-T12), api body limit and request limits (E2-T14).
+Out of scope: PII-out (T4), ingest scan (T5), eval sets (T6), WAF size rule (E7-T12), api body limit and request limits (E2-T15).
 
 ## Acceptance criteria
 - [ ] Given text containing an email and a phone number, when checked, then the returned text contains placeholders and neither original value (`backend/tests/guard_in/test_presidio.py::test_pii_pseudonymized`).

@@ -63,11 +63,11 @@ Date 2026-12-15. Maps every old v2 ticket to its v3 fate (plan.md P9, ADR-053). 
 | v2-E2-T14 | Rate limits per IP and per session on Valkey | todo | merge-into | E7-T8 | Kong image and DB-less kong.yml (no Valkey, header strip, rate limit) |
 | v2-E2-T15 | Observability plugins and file-log audit whitelist | todo | merge-into | E7-T8 | Kong image and DB-less kong.yml (no Valkey, header strip, rate limit) |
 | v2-E2-T16 | CI: kong config parse, deck validation, forbidden-plugin guard | todo | merge-into | E7-T5 | kong config parse/validation in PR CI deltas |
-| v2-E2-T17 | Gateway smoke tests (curl/deck) in compose and CI | todo | merge-into | E7-T18 | gateway smoke through ALB in skeleton smoke |
+| v2-E2-T17 | Gateway smoke tests (curl/deck) in compose and CI | todo | merge-into | E9-T2 | gateway smoke through ALB in skeleton smoke |
 | v2-E2-T18 | Terraform: Cloud Armor policy on the ALB backend service | todo | close | - | GCP-only, no AWS equivalent (run.app DNS, serverless auth, Cloud Armor, Logging sink) |
 | v2-E2-T19 | Cloud Logging sink to BigQuery gateway_audit | todo | close | - | GCP-only, no AWS equivalent (run.app DNS, serverless auth, Cloud Armor, Logging sink) |
 | v2-E2-T20 | llm-egress route (conditional on the egress spike) | todo | close | - | Kong ai-* egress route not planned (plan s8) |
-| v2-E2-T21 | Cloud acceptance: full gateway through the ALB | todo | merge-into | E7-T18 | gateway smoke through ALB in skeleton smoke |
+| v2-E2-T21 | Cloud acceptance: full gateway through the ALB | todo | merge-into | E9-T2 | gateway smoke through ALB in skeleton smoke |
 | v2-E2-T22 | Spike: ALB host rules for per-cell hostnames | todo | close | - | per-cell hostnames: cells runtime not planned |
 | v2-E3-T1 | Spike: Voyage rerank latency, TPM and tier | todo | merge-into | E1-T1 | Voyage spike (rerank folded in) |
 | v2-E3-T2 | Spike: pgvector iterative scan with RLS and partitions | todo | merge-into | E1-T6 | hybrid retrieval SQL, as_of filter and Retriever schema |
@@ -77,7 +77,7 @@ Date 2026-12-15. Maps every old v2 ticket to its v3 fate (plan.md P9, ADR-053). 
 | v2-E3-T6 | Rerank with timeout and RRF fallback | todo | merge-into | E1-T7 | rerank with RRF fallback |
 | v2-E3-T7 | CRAG-style confidence gate | todo | merge-into | E1-T8 | confidence gate |
 | v2-E3-T8 | Parent expansion, fetch_chunks and server-side staleness | todo | merge-into | E1-T6 | hybrid retrieval SQL, as_of filter and Retriever schema |
-| v2-E3-T9 | retrieve pipeline (as_of), search_firm_kb tool and metrics | todo | merge-into | E2-T9 | retrieve step of the fixed answer workflow |
+| v2-E3-T9 | retrieve pipeline (as_of), search_firm_kb tool and metrics | todo | merge-into | E2-T10 | retrieve step of the fixed answer workflow |
 | v2-E3-T10 | Reimplement lookup_product_factsheet on RetrievalService | todo | close | - | agent tools (factsheet, suitability lookup) not planned; agentic arm is later lane |
 | v2-E3-T11 | Reimplement lookup_suitability_rule on RetrievalService | todo | close | - | agent tools (factsheet, suitability lookup) not planned; agentic arm is later lane |
 | v2-E3-T12 | Enforce RetrievalService as sole content-table accessor | todo | merge-into | E1-T6 | hybrid retrieval SQL, as_of filter and Retriever schema |
@@ -89,31 +89,31 @@ Date 2026-12-15. Maps every old v2 ticket to its v3 fate (plan.md P9, ADR-053). 
 | v2-E3-T18 | As-of boundary-day test (#9) for retrieve | todo | merge-into | E1-T6 | hybrid retrieval SQL, as_of filter and Retriever schema |
 | v2-E4-T1 | Spike: Model Armor latency from Cloud Run region, fallback rates | todo | close | - | Model Armor not planned (plan s8) |
 | v2-E4-T2 | Spike: Presidio latency and recall on synthetic corpus | todo | merge-into | E6-T2 | Presidio input guard |
-| v2-E4-T3 | Spike: Sonnet 5.5 prompt-cache hit behaviour with versioned tools | todo | merge-into | E2-T4 | llm_gateway streaming adapter and cache_control |
-| v2-E4-T4 | v2-E4 settings keys and the stable error-code mapping | todo | merge-into | E2-T9 | answer workflow and SSE mapper |
-| v2-E4-T5 | LLMClient: streaming, timeouts, jittered retries, config-only models | todo | merge-into | E2-T4 | llm_gateway streaming adapter and cache_control |
-| v2-E4-T6 | LLMClient: breaker, fallback gating, model-retirement guard | todo | merge-into | E2-T10 | breaker, tier degrade, concurrency and rate limits |
-| v2-E4-T7 | LLMClient: prompt caching, versioned tools, model retirement check | todo | merge-into | E2-T4 | llm_gateway streaming adapter and cache_control |
+| v2-E4-T3 | Spike: Sonnet 5.5 prompt-cache hit behaviour with versioned tools | todo | merge-into | E2-T5 | llm_gateway streaming adapter and cache_control |
+| v2-E4-T4 | v2-E4 settings keys and the stable error-code mapping | todo | merge-into | E2-T10 | answer workflow and SSE mapper |
+| v2-E4-T5 | LLMClient: streaming, timeouts, jittered retries, config-only models | todo | merge-into | E2-T5 | llm_gateway streaming adapter and cache_control |
+| v2-E4-T6 | LLMClient: breaker, fallback gating, model-retirement guard | todo | merge-into | E2-T11 | breaker, tier degrade, concurrency and rate limits |
+| v2-E4-T7 | LLMClient: prompt caching, versioned tools, model retirement check | todo | merge-into | E2-T5 | llm_gateway streaming adapter and cache_control |
 | v2-E4-T8 | Guard-in: input cap and Presidio pseudonymization | todo | merge-into | E6-T2 | Presidio input guard |
 | v2-E4-T9 | Model Armor client behind a flag with in-process fallback | todo | close | - | Model Armor not planned (plan s8) |
 | v2-E4-T10 | Tool dispatcher: JSON tool_result, validation, max iterations | todo | close | - | agent tool loop/tools not planned; fixed answer workflow in v3 |
 | v2-E4-T11 | CitationVerifier with original-text compare and as-of check | todo | merge-into | E6-T1 | citation verifier |
 | v2-E4-T12 | Sentence-buffered output PII redaction | todo | merge-into | E6-T4 | sentence-buffered PII-out scan |
-| v2-E4-T13 | turn_events store and SSE v2 event encoding | todo | merge-into | E2-T9 | answer workflow and SSE mapper |
-| v2-E4-T14 | POST /v1/chat with Idempotency-Key and replay | todo | merge-into | E2-T9 | answer workflow and SSE mapper |
+| v2-E4-T13 | turn_events store and SSE v2 event encoding | todo | merge-into | E2-T10 | answer workflow and SSE mapper |
+| v2-E4-T14 | POST /v1/chat with Idempotency-Key and replay | todo | merge-into | E2-T10 | answer workflow and SSE mapper |
 | v2-E4-T15 | GET /v1/chat/{turn_id}/events resume and TURN_INTERRUPTED | todo | close | - | not in v3 scope (resume events, condensation, admin/ACL APIs, entitlement re-read) |
 | v2-E4-T16 | Conversations and messages persistence with history window | todo | merge-into | E1-T2 | messages table in v3 migrations |
 | v2-E4-T17 | Follow-up condensation with Haiku | todo | close | - | not in v3 scope (resume events, condensation, admin/ACL APIs, entitlement re-read) |
-| v2-E4-T18 | Orchestrator pre-LLM stages: as_of, cache, screen+embed, gate | todo | merge-into | E2-T9 | answer workflow and SSE mapper |
-| v2-E4-T19 | Orchestrator LLM loop: streaming, tools, release checks, nonce | todo | merge-into | E2-T9 | answer workflow and SSE mapper |
+| v2-E4-T18 | Orchestrator pre-LLM stages: as_of, cache, screen+embed, gate | todo | merge-into | E2-T10 | answer workflow and SSE mapper |
+| v2-E4-T19 | Orchestrator LLM loop: streaming, tools, release checks, nonce | todo | merge-into | E2-T10 | answer workflow and SSE mapper |
 | v2-E4-T20 | escalate_to_compliance persistence and GET /v1/escalations | todo | merge-into | E6-T7 | refusal, role policy and licence footers |
 | v2-E4-T21 | Outbox writer and turn-persist transaction (no text events) | todo | merge-into | E4-T7 | outbox relay |
-| v2-E4-T22 | Per-tenant token budget and concurrency limits | todo | merge-into | E2-T10 | breaker, tier degrade, concurrency and rate limits |
+| v2-E4-T22 | Per-tenant token budget and concurrency limits | todo | merge-into | E2-T11 | breaker, tier degrade, concurrency and rate limits |
 | v2-E4-T23 | Admin: PATCH /v1/admin/advisors/{id} | todo | close | - | not in v3 scope (resume events, condensation, admin/ACL APIs, entitlement re-read) |
 | v2-E4-T24 | Admin: ACL change requests with status endpoint | todo | close | - | not in v3 scope (resume events, condensation, admin/ACL APIs, entitlement re-read) |
 | v2-E4-T25 | Leak tests: PII never reaches Voyage, Anthropic, logs, Langfuse | todo | merge-into | E6-T6 | PII leak eval sets |
-| v2-E4-T26 | Integration tests: resume, idempotency, fallback, guard flag | todo | merge-into | E2-T10 | breaker, tier degrade, concurrency and rate limits |
-| v2-E4-T27 | TTFT benchmark to first complete sentence, 10k-chunk corpus | todo | merge-into | E7-T19 | latency in release gate / eval-run |
+| v2-E4-T26 | Integration tests: resume, idempotency, fallback, guard flag | todo | merge-into | E2-T11 | breaker, tier degrade, concurrency and rate limits |
+| v2-E4-T27 | TTFT benchmark to first complete sentence, 10k-chunk corpus | todo | merge-into | E7-T18 | latency in release gate / eval-run |
 | v2-E4-T28 | Numeric grounding gate per sentence, locale-aware | todo | merge-into | E6-T3 | numeric gate |
 | v2-E4-T29 | Compliance checks: licence footer, jurisdiction label, staleness | todo | merge-into | E6-T7 | refusal, role policy and licence footers |
 | v2-E4-T30 | Role policy table policy.py with default deny and CI matrix | todo | merge-into | E6-T7 | refusal, role policy and licence footers |
@@ -165,12 +165,12 @@ Date 2026-12-15. Maps every old v2 ticket to its v3 fate (plan.md P9, ADR-053). 
 | v2-E7-T6 | Implement L1 retrieval metrics: recall@k, MRR and nDCG | todo | merge-into | E5-T10 | ladder run A0-A3 |
 | v2-E7-T7 | Spike: run the four confirmatory ablation arms with Holm | todo | merge-into | E5-T10 | ladder run A0-A3 |
 | v2-E7-T8 | Implement L2 Ragas runner with CI lower bounds | todo | merge-into | E5-T10 | ladder run A0-A3 |
-| v2-E7-T9 | Implement L3 refusal, tier, jurisdiction and cross-tenant runner | todo | merge-into | E7-T19 | release gate and eval-run workflow |
-| v2-E7-T10 | Add the gate evaluator with thresholds and recall baseline | todo | merge-into | E7-T19 | release gate and eval-run workflow |
+| v2-E7-T9 | Implement L3 refusal, tier, jurisdiction and cross-tenant runner | todo | merge-into | E7-T18 | release gate and eval-run workflow |
+| v2-E7-T10 | Add the gate evaluator with thresholds and recall baseline | todo | merge-into | E7-T18 | release gate and eval-run workflow |
 | v2-E7-T11 | Wire the path-filtered PR eval job in CI | todo | merge-into | E5-T1 | replay harness and PR smoke |
-| v2-E7-T12 | Prove the gate with four deliberate-regression test PRs | todo | merge-into | E7-T19 | release gate and eval-run workflow |
-| v2-E7-T13 | Add the weekly full eval run with CI lower bounds | todo | merge-into | E7-T19 | release gate and eval-run workflow |
-| v2-E7-T14 | Full eval on the fallback model gates LLM_FALLBACK_ENABLED | todo | merge-into | E7-T19 | release gate and eval-run workflow |
+| v2-E7-T12 | Prove the gate with four deliberate-regression test PRs | todo | merge-into | E7-T18 | release gate and eval-run workflow |
+| v2-E7-T13 | Add the weekly full eval run with CI lower bounds | todo | merge-into | E7-T18 | release gate and eval-run workflow |
+| v2-E7-T14 | Full eval on the fallback model gates LLM_FALLBACK_ENABLED | todo | merge-into | E7-T18 | release gate and eval-run workflow |
 | v2-E7-T15 | Add the promptfoo red-team job | todo | merge-into | E6-T6 | injection ASR and PII eval sets |
 | v2-E7-T16 | Emit eval.sample.v1 outbox rows and thumbs feedback events | todo | merge-into | E5-T12 | online sampling and judge |
 | v2-E7-T17 | Implement the eval-judge worker role | todo | merge-into | E5-T12 | online sampling and judge |
@@ -180,25 +180,25 @@ Date 2026-12-15. Maps every old v2 ticket to its v3 fate (plan.md P9, ADR-053). 
 | v2-E7-T21 | Keshav labels tranche 2 (140 items) and the intra-rater check | todo | merge-into | E5-T7 | human judge labels |
 | v2-E7-T22 | Add the golden_stats cluster-rule and split check | todo | merge-into | E5-T3 | golden schema, validator, golden-gen |
 | v2-E7-T23 | Cluster-level statistics: permutation, exact McNemar and Holm | todo | merge-into | E5-T8 | stats module (paired, cluster, Holm) |
-| v2-E7-T24 | Freeze the pre-registration of the four confirmatory arms | todo | merge-into | E7-T19 | release gate and eval-run workflow |
+| v2-E7-T24 | Freeze the pre-registration of the four confirmatory arms | todo | merge-into | E7-T18 | release gate and eval-run workflow |
 | v2-E7-T25 | PII guardrail eval: openpii-1.5m and Gretel finance sets | todo | merge-into | E6-T6 | injection ASR and PII eval sets |
 | v2-E7-T26 | Injection guardrail eval: gandalf, deepset smoke and LLMail-Inject | todo | merge-into | E6-T6 | injection ASR and PII eval sets |
 | v2-E7-T27 | Compute and record the detectable effect from the pilot | todo | merge-into | E5-T8 | stats module (paired, cluster, Holm) |
 | E3-T1 | Replace Next.js 14 with a Vite React 19 TS scaffold | done | keep | E3-T1 | carried into v3 plan section 3 (E0/E7/E8/E3) |
 | v2-E8-T2 | Add tenant discovery at /t/<slug> | todo | close | - | tenant discovery / firm switcher: multi-login not planned |
-| v2-E8-T3 | Add Identity Platform tenant sign-in with in-memory token | todo | merge-into | E3-T2 | Cognito PKCE login |
-| v2-E8-T4 | Map API error codes to UI states with 401 and 429 handling | todo | merge-into | E3-T5 | degraded/refusal UI and footers |
-| v2-E8-T5 | Build fetch-based SSE client with resume and idempotency | todo | merge-into | E3-T3 | SSE client |
-| v2-E8-T6 | Render the streamed turn with meta notice and refusal | todo | merge-into | E3-T4 | cited answer UI |
-| v2-E8-T7 | Render sanitized markdown, citations with excerpts and stale badges | todo | merge-into | E3-T4 | cited answer UI |
+| v2-E8-T3 | Add Identity Platform tenant sign-in with in-memory token | todo | merge-into | E3-T5 | Cognito PKCE login |
+| v2-E8-T4 | Map API error codes to UI states with 401 and 429 handling | todo | merge-into | E3-T9 | degraded/refusal UI and footers |
+| v2-E8-T5 | Build fetch-based SSE client with resume and idempotency | todo | merge-into | E3-T7 | SSE client |
+| v2-E8-T6 | Render the streamed turn with meta notice and refusal | todo | merge-into | E3-T8 | cited answer UI |
+| v2-E8-T7 | Render sanitized markdown, citations with excerpts and stale badges | todo | merge-into | E3-T8 | cited answer UI |
 | v2-E8-T8 | Add conversation history list, load and delete | todo | close | - | history, feedback, as-of chip, quarantine UI not in v3 (plan s8) |
 | v2-E8-T9 | Add thumbs feedback on assistant messages | todo | close | - | history, feedback, as-of chip, quarantine UI not in v3 (plan s8) |
-| v2-E8-T10 | Set up Playwright and an auditable test harness for the SPA | todo | merge-into | E3-T6 | Playwright specs |
-| v2-E8-T11 | Add Playwright specs for sign-in, streamed cited answer and feedback | todo | merge-into | E3-T6 | Playwright specs |
-| v2-E8-T12 | Add Playwright specs for resume, 429, 401 and XSS safety | todo | merge-into | E3-T6 | Playwright specs |
+| v2-E8-T10 | Set up Playwright and an auditable test harness for the SPA | todo | merge-into | E3-T13 | Playwright specs |
+| v2-E8-T11 | Add Playwright specs for sign-in, streamed cited answer and feedback | todo | merge-into | E3-T13 | Playwright specs |
+| v2-E8-T12 | Add Playwright specs for resume, 429, 401 and XSS safety | todo | merge-into | E3-T13 | Playwright specs |
 | v2-E8-T13 | Add the as-of chip and the echoed parsed date | todo | close | - | history, feedback, as-of chip, quarantine UI not in v3 (plan s8) |
 | v2-E8-T14 | Add the firm switcher with one session per firm | todo | close | - | tenant discovery / firm switcher: multi-login not planned |
-| v2-E8-T15 | Render licence footers and label private_demo sources | todo | merge-into | E3-T5 | degraded/refusal UI and footers |
+| v2-E8-T15 | Render licence footers and label private_demo sources | todo | merge-into | E3-T9 | degraded/refusal UI and footers |
 | v2-E8-T16 | Add Playwright specs for firm switching, 421, as-of and footers | todo | close | - | tenant discovery / firm switcher: multi-login not planned |
 | v2-E8-T17 | Add the quarantine summary view for the compliance role | todo | close | - | history, feedback, as-of chip, quarantine UI not in v3 (plan s8) |
 | E7-T12 | Structured JSON logging with redaction processor | blocked | keep | E7-T17 | carried into v3 plan section 3 (E0/E7/E8/E3) |
@@ -235,14 +235,14 @@ Date 2026-12-15. Maps every old v2 ticket to its v3 fate (plan.md P9, ADR-053). 
 | v2-E10-T9 | Terraform fa-worker Cloud Run worker pool | todo | merge-into | E7-T11 | ECS app stack |
 | v2-E10-T10 | Terraform Cloud Run jobs with per-job SAs and DB roles | todo | merge-into | E7-T11 | ECS app stack |
 | v2-E10-T11 | Terraform SPA bucket and ALB backend bucket wiring | todo | merge-into | E7-T12 | edge stack (SPA bucket) |
-| v2-E10-T12 | Terraform Cloud Scheduler triggers and paused-state drift | todo | merge-into | E7-T20 | TTL reaper |
+| v2-E10-T12 | Terraform Cloud Scheduler triggers and paused-state drift | todo | merge-into | E7-T19 | TTL reaper |
 | v2-E10-T13 | Terraform Identity Platform tenant provisioning | todo | close | - | GCP-only, no AWS equivalent (Cloud SQL, worker pool, ALB/Armor, org policy, IdP) |
 | v2-E10-T14 | WIF and Terraform plan/apply pipeline | todo | merge-into | E7-T3 | bootstrap: state, OIDC roles |
 | v2-E10-T15 | Add deploy workflow: migrate, tagged revision, smoke test, shift | todo | merge-into | E7-T13 | env-up workflow |
 | v2-E10-T16 | Implement demo-down script and make demo-down | todo | merge-into | E7-T16 | env-down and sweep |
 | v2-E10-T17 | Implement demo-prewarm Cloud Run job | todo | merge-into | E7-T13 | env-up workflow |
 | v2-E10-T18 | Implement demo-up script, Valkey lifecycle and make demo-up | todo | merge-into | E7-T13 | env-up workflow |
-| v2-E10-T19 | Implement demo-ttl job to bring a forgotten demo down | todo | merge-into | E7-T20 | TTL reaper |
+| v2-E10-T19 | Implement demo-ttl job to bring a forgotten demo down | todo | merge-into | E7-T19 | TTL reaper |
 | v2-E10-T20 | Add security and connection budget invariant checks | todo | merge-into | E7-T5 | terraform checkov/tflint checks |
 | v2-E10-T21 | Verify no Terraform drift across a down and up cycle | todo | merge-into | E7-T16 | env-down and sweep |
 | v2-E10-T22 | Add prod profile (HA flag, min instances) and plan test | todo | close | - | prod profile and 10 QPS load test not in v3 (demo-scale only) |
@@ -251,7 +251,7 @@ Date 2026-12-15. Maps every old v2 ticket to its v3 fate (plan.md P9, ADR-053). 
 | v2-E10-T25 | Terraform the v2-E12 jobs, the receipt KMS key and the ledger export bucket | todo | close | - | receipt KMS, retention, canary drill not planned (plan s8) |
 | v2-E10-T26 | Terraform retention settings and the retention check | todo | close | - | receipt KMS, retention, canary drill not planned (plan s8) |
 | v2-E10-T27 | Add the canary drill and model preflight stages to demo-up | todo | close | - | receipt KMS, retention, canary drill not planned (plan s8) |
-| v2-E10-T28 | Add the cloud restore drill with erasure-replay before traffic | todo | merge-into | E7-T24 | reindex/erasure drill workflows |
+| v2-E10-T28 | Add the cloud restore drill with erasure-replay before traffic | todo | merge-into | E7-T23 | reindex/erasure drill workflows |
 | v2-E11-T1 | Spike: FCA Handbook API format and rate limit | done | close | - | done in v2; spike result is history only |
 | v2-E11-T2 | Spike: CELLAR rate behaviour and formats | done | close | - | done in v2; spike result is history only |
 | v2-E11-T3 | Spike: eCFR terms page and API limits | done | close | - | done in v2; spike result is history only |
@@ -284,26 +284,26 @@ Date 2026-12-15. Maps every old v2 ticket to its v3 fate (plan.md P9, ADR-053). 
 | v2-E12-T2 | Spike: BigQuery time-travel probe and observable windows | done | close | - | done in v2; spike result is history only |
 | v2-E12-T3 | Spike: Langfuse trace delete behaviour against a stub | done | close | - | done in v2; spike result is history only |
 | v2-E12-T4 | Spike: Voyage batch throughput under the 25% RPM cap | todo | merge-into | E1-T1 | Voyage throughput in Voyage spike |
-| v2-E12-T5 | Migration: deletion queue, steps, receipts and ledger tables | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
+| v2-E12-T5 | Migration: deletion queue, steps, receipts and ledger tables | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
 | v2-E12-T6 | Migration: source_purges and reconciliation tables | todo | close | - | reconciliation job and purge pull model not planned (plan s8) |
-| v2-E12-T7 | erasure-worker role: poll, claim and request state machine | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
-| v2-E12-T8 | Tombstone-first deletion under the document lock; operator release | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
-| v2-E12-T9 | Postgres erasure step: ordered DELETE, counts, VACUUM, cache purge | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
-| v2-E12-T10 | Advisor-scope erasure and subject unlink via pseudonym_map | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
-| v2-E12-T11 | Admin API: advisor erasure, status read, document delete queue | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
-| v2-E12-T12 | GCS erasure step: bronze, silver and quarantine objects | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
-| v2-E12-T13 | BigQuery erasure step: batched DML and settings check | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
+| v2-E12-T7 | erasure-worker role: poll, claim and request state machine | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
+| v2-E12-T8 | Tombstone-first deletion under the document lock; operator release | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
+| v2-E12-T9 | Postgres erasure step: ordered DELETE, counts, VACUUM, cache purge | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
+| v2-E12-T10 | Advisor-scope erasure and subject unlink via pseudonym_map | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
+| v2-E12-T11 | Admin API: advisor erasure, status read, document delete queue | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
+| v2-E12-T12 | GCS erasure step: bronze, silver and quarantine objects | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
+| v2-E12-T13 | BigQuery erasure step: batched DML and settings check | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
 | v2-E12-T14 | Kafka erasure step: wait out retention and topic-scan probe | todo | close | - | Kafka / Langfuse erasure steps not planned |
 | v2-E12-T15 | Langfuse erasure step: batch delete, retry and 24 h alert | todo | close | - | Kafka / Langfuse erasure steps not planned |
 | v2-E12-T16 | Receipt phase 1: erasure_steps to signed JSON receipt | todo | close | - | signed receipts and canary drill not planned (plan s8) |
-| v2-E12-T17 | erasure-verify: end-of-window re-sweeps and phase-2 receipt | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
-| v2-E12-T18 | Document the deletion promise wording | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
+| v2-E12-T17 | erasure-verify: end-of-window re-sweeps and phase-2 receipt | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
+| v2-E12-T18 | Document the deletion promise wording | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
 | v2-E12-T19 | purge_source pull model: tenant erasure-worker polls source_purges | todo | close | - | reconciliation job and purge pull model not planned (plan s8) |
-| v2-E12-T20 | erasure-replay and the daily ledger export | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
+| v2-E12-T20 | erasure-replay and the daily ledger export | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
 | v2-E12-T21 | Canary drill at demo start | todo | close | - | signed receipts and canary drill not planned (plan s8) |
 | v2-E12-T22 | reconcile job: framework, manifests, source-bronze-silver-chunks | todo | close | - | reconciliation job and purge pull model not planned (plan s8) |
 | v2-E12-T23 | reconcile: ANN canary, BigQuery, tombstones, BQ settings | todo | close | - | reconciliation job and purge pull model not planned (plan s8) |
-| v2-E12-T24 | Replay twice after a parser bump: zero resurrection | todo | merge-into | E7-T23 | erasure ledger, proof and drill |
+| v2-E12-T24 | Replay twice after a parser bump: zero resurrection | todo | merge-into | E7-T22 | erasure ledger, proof and drill |
 | v2-E12-T25 | embed_generations schema, active_embed_model and model allow-list | todo | merge-into | E1-T10 | embedding generations with active pointer |
 | v2-E12-T26 | embed-backfill job with dual write while building | todo | merge-into | E1-T10 | embedding generations with active pointer |
 | v2-E12-T27 | Generation validation and per-tenant flip, eval tenant first | todo | merge-into | E1-T10 | embedding generations with active pointer |

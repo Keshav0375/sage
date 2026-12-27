@@ -28,7 +28,7 @@ Build in the E7 `app` stack (`terraform/app/alarms.tf`). All 4 alarms exist only
 
 Why 20: "at 25 it would fire only when every tenant is at its limit" (9.4). It only alarms; the tenant budgets are the stop.
 
-Spend gauge (new `backend/src/observability/spend_gauge.py`, started by the `worker`): every 60 s, list the tenant ids, then for each tenant one short transaction with `app.tenant_id` set, and read `tenant_budget.used_usd` of the current UTC month. Emit `llm_spend_mtd_usd` = the sum (open reservations included; it never reads the ledger). Also emit `budget_used_ratio` (highest `used_usd` / `monthly_budget_usd`; dropped in demo by E8-T3). No policy lets one role see all tenants. A failure logs one line and the loop goes on. Uses the `fa_worker` budget grants of E2-T11.
+Spend gauge (new `backend/src/observability/spend_gauge.py`, started by the `worker`): every 60 s, list the tenant ids, then for each tenant one short transaction with `app.tenant_id` set, and read `tenant_budget.used_usd` of the current UTC month. Emit `llm_spend_mtd_usd` = the sum (open reservations included; it never reads the ledger). Also emit `budget_used_ratio` (highest `used_usd` / `monthly_budget_usd`; dropped in demo by E8-T3). No policy lets one role see all tenants. A failure logs one line and the loop goes on. Uses the `fa_worker` budget grants of E2-T12.
 
 Each alarm action is the SNS topic ARN read by data source from the bootstrap stack (the topic survives destroy, created by bootstrap, 9.7); `treat_missing_data = notBreaching`. Add `scripts/slo_check.py`: reads a latency report (from E5 `eval-run --target env`) and exits 1 if any SLO line is breached. Breaker open, retrieval-only and `degraded_total` spikes stay dashboard-only (no paging).
 

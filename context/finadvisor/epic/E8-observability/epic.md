@@ -37,17 +37,15 @@ Production (after the phase 1 to 4 gates; the demo works without them):
 - E8-T18 `deploy-prod` with approval and alarm rollback
 - E8-T19 `weekly-digest`: rescan deployed images, check that digests exist
 - E8-T20 `ops-prod`: ops jobs and the workflow
-- E8-T21 the first prod deploy (runbook and real run)
-- E8-T22 cutover to `app.<domain>` and edge tests
-- E8-T23 `ops-prod` restore and the restore drill
-- E8-T24 Langfuse datasets, score configs and model prices from git
-- E8-T25 load test with a stub OpenAI
-- E8-T26 rollback drill (launch gate)
+- E8-T21 cutover to `app.<domain>` and edge tests
+- E8-T22 `ops-prod` restore and the restore drill
+- E8-T23 Langfuse datasets, score configs and model prices from git
+- E8-T24 load test with a stub OpenAI
 
 Kubernetes (last):
-- E8-T27 kustomize base and `kind` CI job
+- E8-T25 kustomize base and `kind` CI job
 
-Out of scope: the Langfuse SDK wrapper itself (E0-T8), the gateway ledger and tenant budgets (E2-T5, E2-T11), the `langfuse-tracer` Kong plugin (E2-T13), Terraform of the demo stacks and the bootstrap SNS topic (E7), the online judge (E5), AWS Budgets definitions (E7 bootstrap), real clients, a second region.
+Out of scope: the Langfuse SDK wrapper itself (E0-T8), the gateway ledger and tenant budgets (E2-T6, E2-T12), the `langfuse-tracer` Kong plugin (E2-T14), Terraform of the demo stacks and the bootstrap SNS topic (E7), the online judge (E5), AWS Budgets definitions (E7 bootstrap), real clients, a second region.
 
 ## ADRs
 ADR-051 (observability and spend control on AWS), amended by ADR-054 (model generations come from the Kong plugin `langfuse-tracer`), ADR-062 (budget per tenant) and ADR-066 (prod delivery, alarms and load tests). Production: ADR-059 (demo and prod), ADR-064 (request limits, HTTPS origin), ADR-065 (recovery), ADR-072 (three services), ADR-073 (images), ADR-074 (rollback and deploy order), ADR-077 (everything as code). Kubernetes: ADR-069.

@@ -26,7 +26,7 @@ Build, per 05 5.3 (quote: "All tenant tables: first key column `tenant_id uuid N
 - Composite FKs begin with `tenant_id`.
 - `0001` still creates the v2 tables; no v2 code that reads them remains on master. If a v2 table collides with a v3 name, rename it in the same revision and say so in the PR (ASSUMPTION; the arch does not list a v2 teardown).
 
-Out of scope: roles, grants, `ENABLE/FORCE RLS` and policies (E1-T3); seed data other than generation 1; erasure function (E7-T23); partitions.
+Out of scope: roles, grants, `ENABLE/FORCE RLS` and policies (E1-T3); seed data other than generation 1; erasure function (E7-T22); partitions.
 
 ## Acceptance criteria
 - [ ] Given an empty pgvector 0.8 PG17 container, when `python -m src.entrypoint jobs migrate` runs, then it exits 0, `alembic_version` is the new head, and all 5.3 tables exist: `backend/tests/integration/test_v3_schema.py::test_all_tables_exist` (fails before the revisions).

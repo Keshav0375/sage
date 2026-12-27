@@ -31,7 +31,7 @@ The first apply waits for validation. It fails on timeout when delegation is mis
 
 Failure: a certificate that is not issued stops the apply before `core` changes.
 
-Out of scope: every alias record (`origin.` and the internal Kong name: E8-T14, in `core`; `app.`: E8-T22, in `edge`), the workflow that applies the stack (E8-T14), buying the domain.
+Out of scope: every alias record (`origin.` and the internal Kong name: E8-T14, in `core`; `app.`: E8-T21, in `edge`), the workflow that applies the stack (E8-T14), buying the domain.
 
 ## Acceptance criteria
 - [ ] Given `terraform fmt -check`, `validate`, tflint and checkov in `terraform/dns-prod/`, then they pass (commands in the PR).
