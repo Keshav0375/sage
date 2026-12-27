@@ -35,11 +35,16 @@ Arch 06 6.1: "api, after the token check | 6/min per user (`RATE_LIMIT_USER_PER_
 **Failure:** any Valkey error or timeout (50 ms) allows the request and logs `rate_limit_unavailable` with the error class only. This log line is what the alarm builds on (E8).
 
 Out of scope: the api fuse per process before the token check (E2-T15), WAF (prod), `BUSY` (E2-T11), tenant budgets (E2-T12), the UI message (E3-T9), metrics and alarms (E8).
+Live run: E9-T3 (the alarm on the env).
+
+## Tests
+- Unit: `backend/tests/unit/test_rate_limit.py`, `backend/tests/test_settings.py`
+- Integration: `backend/tests/integration/test_rate_limit.py` (Valkey, Postgres)
 
 ## Acceptance criteria
 - [ ] Given 6 requests of one user in one minute, then the 7th gets 429 with code `RATE_LIMITED`, `retryable: true`, a JSON body (not `text/event-stream`) and `Retry-After` from 1 to 60; no `turn_events` row and no gateway call come from it; the next minute it passes (`backend/tests/integration/test_rate_limit.py::test_user_limit`, fixed clock).
 - [ ] Given `RATE_LIMIT_TENANT_PER_MIN=3` and two users of one tenant, then the 4th request of the tenant gets 429 and a user of another tenant passes (`::test_tenant_limit_isolated`).
 - [ ] Given a user over the limit, then more requests of that user do not raise the tenant counter; both keys have the names above and a TTL from 1 to 120 s (`::test_keys`).
 - [ ] Given Valkey is not reachable, then the request is allowed and `rate_limit_unavailable` is logged (`backend/tests/unit/test_rate_limit.py::test_fails_open`).
-- [ ] Given no token, then the answer is 401 and no `fa:rl:` key is written (`test_rate_limit.py::test_limit_after_auth`).
+- [ ] Given no token, then the answer is 401 and no `fa:rl:` key is written (`backend/tests/integration/test_rate_limit.py::test_limit_after_auth`).
 - [ ] The defaults are 6 and 120 and a value of 0 fails at boot (`backend/tests/test_settings.py::test_rate_limit_settings`).

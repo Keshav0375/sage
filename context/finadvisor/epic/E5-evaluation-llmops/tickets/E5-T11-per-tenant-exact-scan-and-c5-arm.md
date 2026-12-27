@@ -26,6 +26,10 @@ The harness, the exploratory guard and the summary are those of E5-T10.
 
 Out of scope: a fix for a miss (this ticket measures), a new threshold or gate change, answer/judge metrics other than the C3 count.
 
+## Tests
+- Unit: `backend/tests/eval/test_unsupported_quote.py` (stub judge), `backend/tests/eval/test_ladder.py`.
+- Integration: `backend/tests/eval/test_tenant_recall.py` (marker `integration`, Postgres with pgvector).
+
 ## Acceptance criteria
 - [ ] Given the fixture, then 25% to 35% of its chunk rows are superseded and the exact-scan query plan uses no HNSW index (`backend/tests/eval/test_tenant_recall.py::test_fixture_and_exact_plan`).
 - [ ] Given a stubbed HNSW leg that drops one row of the smallest firm, when `--tenant-recall` runs, then the report lists every firm for the tier 1 and past `as_of` cases, that firm has recall below 1.0, and no row of another firm appears (`test_tenant_recall.py::test_miss_is_reported_per_tenant`).

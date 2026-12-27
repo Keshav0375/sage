@@ -23,15 +23,30 @@ Build, under `backend/src/eval/` (new package, built from scratch: the v2 eval r
 - Replay store: committed cassettes plus fixed vectors under `eval/replay/`, one file per fixture item, each carrying a hash of the prompt (`prompt_version`) it was recorded with. `llm_gateway` (E2-T6) runs in `llm_mode=replay`: cassettes replay inside the gateway, so the smoke needs no Kong and no provider key, and any attempt to reach the network fails the run.
 - Smoke checks over the `local` target (GitHub-hosted runner + pgvector service container): SSE event order, verifier behaviour, refusal and `sufficient=false` paths, retrieval filters, leak probes (cross-tenant, tier, jurisdiction must be 0), plus the `fa_worker` cross-tenant case (worker role run as a firm tenant reads and writes zero rows of another firm).
 - Cassette hash mismatch fails the run (13.9: "PR smoke fails on cassette hash mismatch; re-record by manual dispatch"). `record` mode is a manual input only, never default.
-- Add the `eval-smoke` job of 14.3 PR CI to `.github/workflows/ci.yml` (it does not exist on the pruned master; update `tests/ci/test_ci_workflow.py` to expect it): `eval run --suite smoke --target local --llm-mode replay`, <= 5 min.
+- Create the new workflow `.github/workflows/eval-smoke.yml` for the `eval-smoke` check of 14.3 PR CI (ADR-079: one workflow for one job; update `tests/ci/test_ci_workflow.py` to expect the file). It only evaluates: no deploy, no indexing.
+  - Starts on every pull request to `master` and `main`. No path filter on the workflow itself.
+  - Job `eval-smoke` (pgvector service container, no secrets): `eval run --suite smoke --target local --llm-mode replay`, `timeout-minutes: 5`. A changed-paths step lets it be skipped when nothing in `backend/`, `eval/`, `prompts/` or this file changed (path list is an ASSUMPTION).
+  - Last job `eval-smoke-gate`: `needs` every other job of the file, `if: always()`, passes when each needed job passed or was skipped by path, fails on a failed or cancelled job.
+  - Least-privilege `permissions`, a `concurrency` group and a time limit on each job.
+  - After one green run, add `eval-smoke-gate` to the required checks of `master` and `main` with the script of E2-T2 (GitHub only, no AWS).
 - Config keys used: `EVAL_TARGET`, `LLM_MODE`, `REPLAY_FIXTURES`.
 
-Out of scope: report schema and `env` target (E5-T2), golden set, stats, judge, ladder, release gate.
+Out of scope: report schema and `env` target (E5-T2), `eval-run.yml` (E7-T18), golden set, stats, judge, ladder, release gate.
+
+## Tests
+- Unit: none. Every smoke case runs against the database, so all are in the integration file.
+- Integration: `backend/tests/eval/test_smoke_replay.py` (marker `integration`, pgvector service container).
+- Plan / workflow: `tests/ci/test_workflow_rules.py` (made by E2-T2), `tests/ci/test_ci_workflow.py`.
 
 ## Acceptance criteria
 - [ ] Given a clean checkout with the pgvector service container and no network or API keys, when `eval run --suite smoke --target local --llm-mode replay` runs, then it exits 0, covers 40 items and reports 0 live calls (`backend/tests/eval/test_smoke_replay.py::test_smoke_passes_offline`).
 - [ ] Given the network socket is patched to raise, when the smoke suite runs, then no socket is opened by `llm_gateway` (`test_smoke_replay.py::test_replay_makes_no_network_call`).
 - [ ] Given one cassette whose recorded prompt hash differs from the current prompt, when the suite runs, then it exits non-zero naming the fixture (`test_smoke_replay.py::test_cassette_hash_mismatch_fails`).
 - [ ] Given a firm-A principal and a honeytoken of firm B in the fixture corpus, when the leak probes and the `fa_worker` cross-tenant case run, then each returns 0 rows (`test_smoke_replay.py::test_leak_probes_zero`).
-- [ ] Given a PR, when CI runs, then job `eval-smoke` is present, required and finishes in <= 5 min (`.github/workflows/ci.yml` job `eval-smoke`; check on the PR run).
+- [ ] Given `.github/workflows/eval-smoke.yml`, when parsed, then job `eval-smoke` runs `eval run --suite smoke --target local --llm-mode replay` with `timeout-minutes: 5` and no secret (`tests/ci/test_ci_workflow.py::test_eval_smoke_workflow`); the PR run shows it finished in <= 5 min.
+- [ ] Given `eval-smoke.yml`, then job `eval-smoke-gate` needs every other job of the file (`tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs`).
+- [ ] Given `eval-smoke.yml`, then the workflow has no path filter and starts on every PR (`tests/ci/test_workflow_rules.py::test_no_workflow_path_filter`).
+- [ ] Given needed jobs that are success or skipped by path, then `eval-smoke-gate` (`if: always()`) passes; given failure or cancelled, it fails (`tests/ci/test_workflow_rules.py::test_gate_results`).
+- [ ] Given `eval-smoke.yml`, then it has least-privilege permissions, a concurrency group and time limits (`tests/ci/test_workflow_rules.py::test_workflow_basics`).
+- [ ] Given one green run, when the required-check script of E2-T2 runs, then `eval-smoke-gate` is a required check on `master` and `main` (command output in the PR).
 - [ ] Given `eval/replay/`, then it holds 40 fixture files, each with a cassette, its fixed vectors and a `prompt_version` (`backend/tests/eval/test_smoke_replay.py::test_replay_store_layout`).

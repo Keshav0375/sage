@@ -26,6 +26,10 @@ Time box: half a day. Work in `spikes/s-o1/` (throwaway, not imported by `backen
 
 Out of scope: production tracing code (E8-T2), Terraform for the sidecar.
 
+## Tests
+- Unit: none. The spike is throwaway code in `spikes/s-o1/`, and `backend/` does not import it.
+- Integration: none. The spike only measures the X-Ray endpoint of a sandbox account. E8-T2 tests the production code.
+
 ## Acceptance criteria
 - [ ] Given the spike script run against a sandbox account, when 10 spans with parent links are exported, then all 10 appear in X-Ray with names and attributes, recorded in `library/research/r5/s-o1-result.md` with screenshots or CLI output.
 - [ ] Given the result, then the note `library/research/r5/s-o1-result.md` states the chosen path (direct SigV4, ADOT sidecar, or logs-only) and the measured export overhead in ms at p95 and sidecar memory if used.

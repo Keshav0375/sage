@@ -24,7 +24,11 @@ Build in `backend/src/guard_out/pii_out.py`, called from `verify_sentence` (E2-T
 3. Presidio error: fail closed, the sentence is dropped (not released unverified).
 4. Per-sentence latency histogram; the 10 / 30 ms per-sentence budget (12.2 stage 12) is checked in E6-T6.
 
-Out of scope: input-side pseudonymization (T2), measuring recall (T6).
+Out of scope: input-side pseudonymization (T2), measuring recall (T6). Live run: E9-T1.
+
+## Tests
+- Unit: `backend/tests/guard_out/test_pii_out.py`
+- Integration: none. The scan runs in process; it touches no Postgres, Valkey, Kong or S3.
 
 ## Acceptance criteria
 - [ ] Given a sentence containing an email address, when scanned, then `ok=False, reason=pii_out` and the email never appears in logs (`backend/tests/guard_out/test_pii_out.py::test_email_dropped`, `::test_no_value_in_logs`).

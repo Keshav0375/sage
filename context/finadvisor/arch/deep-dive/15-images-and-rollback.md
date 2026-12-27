@@ -11,12 +11,12 @@ Source: R9, P3 section 5, DF section 3.
 |---|---|---|
 | `fa-api` (arm64) | `api`, `worker`, `run-task` jobs | multi-stage `python:3.12-slim` pinned by digest, non-root, read-only root (then ECS Exec does not work). `backend/Dockerfile` exists with pinned base and user 10001; the build context is the repository root, because `prompts/`, `warehouse/dbt/` and `eval/judge-status.json` go into the image |
 | `fa-kong` (arm64) | `kong` service, job sidecars | official Kong 3.9.5 Ubuntu pinned by digest, `USER kong`, writable `/tmp` and `/var/run/kong` volumes, `langfuse-tracer` plugin and `kong.yml` template. New |
-| SPA | not an image | zip by git sha in S3, copied to the CloudFront bucket. Cognito settings are build-time (`VITE_*`), so it is built per environment from the certified sha. Prod keeps `releases/spa/<sha>.zip` in its persist bucket |
+| SPA | not an image in AWS | one zip per git sha, built once for all environments ([ADR-078](../decision-logs.md#adr-078-frontend-and-backend-are-two-separate-systems)); environment values come from `config.json` ([17.10](17-frontend.md#1710-configjson-build-once-cache-rules)); prod keeps the zip in its persist bucket. The frontend container image is for local use and CI only and never goes to ECR ([17.13](17-frontend.md#1713-local-container-and-compose)) |
 
 ### 15.2 Build and checks
 
 - **Build once.** arm64 runner, actions pinned by SHA, tags immutable (`sha-<git>`), deploy by `repo@sha256`.
-- **Checks in CI:** Trivy and pip-audit. Both jobs exist in `.github/workflows/ci.yml`. Trivy scans only the api image today, so E2-T3 adds a `kong/` build and a `trivy image` scan of `fa-kong`.
+- **Checks in CI:** Trivy and pip-audit. Both jobs exist in `.github/workflows/ci.yml` and move to `ci-security.yml` (E2-T2). Trivy scans only the api image today, so E2-T3 adds a `kong/` build and a `trivy image` scan of `fa-kong`.
 - **Gate input.** The release gate report holds the image digests and the git sha. `deploy-prod` takes the run id of a green report ([14.8](14-delivery-workflows.md#148-release-and-rollback)); the certified sha for the SPA comes from the same report.
 - ECR **basic** scan on push. SBOM and provenance (`sbom: true`). The design does not use the enhanced (Inspector) scan.
 
@@ -24,6 +24,7 @@ Source: R9, P3 section 5, DF section 3.
 
 - At `deploy-prod`, copy the digests named in the green gate report from demo ECR to prod ECR. Skip a digest that prod already has. Fail if the digest in prod differs.
 - Then the prod registry signs it (ECR managed signing) and the deploy job verifies the signature. Tool and trust policy file for the check: E8-T17 decides (UNCONFIRMED).
+- The frontend zip is copied from the demo to prod by sha and its SHA-256 is compared. There is no build in prod.
 - No replication rule.
 - Copy by digest keeping the same digest is UNCONFIRMED (DF section 3), so the check fails closed.
 - The `prod-<sha>` tag keeps the image in the retention set.
@@ -53,7 +54,7 @@ The rolling deploy (100% / 200%) with circuit breaker and alarm rollback stays (
 | `api` | circuit breaker (at least 3 failures) or 5xx or TTFT alarm | automatic to the last COMPLETED deployment; else apply an older manifest | 5-10 min | database writes |
 | `worker` | circuit breaker or outbox-age alarm (no load balancer health) | as `api` | 5-10 min | jobs already done |
 | Kong image or config | circuit breaker or `/llm` error alarm (internal ALB `HTTPCode_Target_5XX_Count` of the kong target group, and `HTTPCode_ELB_5XX`) | automatic; by hand: apply an older manifest | 5-10 min, drain up to 2 min more | `local` counters |
-| SPA | smoke test or manual | copy the previous sha zip, invalidate `index.html` | 5 min | browser caches |
+| SPA | smoke check or manual | `deploy-frontend` with an older manifest version writes the old `index.html` and `config.json` again; hashed files are still there | 5 min | open browser tabs |
 | Database schema | migration or data bug | expand-only migrations: roll back the image, keep the schema. Data damage: point-in-time restore to a new instance, erasure replay, switch (E8-T22 defines the switch as code: import, apply) | 0 / 2 h | writes after the restore point (RPO about 5 min) |
 | Prompts, model ids | release gate or quality alarm | git revert, new image, same pipeline | 30 min | a model that OpenAI shut down |
 | Index generation | reindex drill or recall drop | point the active pointer back (generation 1 is deleted only after verify) | 1 min | documents only in the new generation |
@@ -62,8 +63,8 @@ The rolling deploy (100% / 200%) with circuit breaker and alarm rollback stays (
 
 ### 15.6 Deploy order and limits
 
-- **Order** (`_deploy`, scope `all`): `jobs`, migrate, schema-check, `kong` + smoke check, `api` + smoke check, `worker`, SPA. The job writes the schema image after `migrate` passes ([16.3](16-everything-as-code.md#163-who-owns-the-image-digest)).
-- **Rollback order:** SPA, `worker`, `api`, `kong`, then `jobs` (ASSUMPTION: last). A failed step rolls back every service that the run changed, and the `jobs` definitions. The migration stays (expand-only); `migrate` and `schema-check` stay on the image of the last migration.
+- **Order** (`deploy-prod` or `deploy-demo`, scope `all`): the backend (`jobs`, migrate, schema-check, `kong` + smoke check, `api` + smoke check, `worker`), then the frontend. Each side can run alone. The job writes the schema image after `migrate` passes ([16.3](16-everything-as-code.md#163-who-owns-the-image-digest)).
+- **Rollback order** (backend): `worker`, `api`, `kong`, then `jobs` (ASSUMPTION: last). A failed step rolls back every service that the run changed, and the `jobs` definitions. The migration stays (expand-only); `migrate` and `schema-check` stay on the image of the last migration. A failed frontend deploy rolls back the frontend only, and a failed backend deploy stops before the frontend.
 - The workflow changes one service per apply, because one apply cannot keep an order.
 - **Smoke check** (prod and `_deploy` in the demo). In the demo it uses the seeded demo firm user of `80-smoke`; the tenant `smoke` is prod only (ASSUMPTION). Prod: tenant `smoke` with a $5 monthly budget (ASSUMPTION), one Cognito user, the login method of `80-smoke`, password in SSM. E8-T18 names the login method and the grant that `prod-deploy` needs. It asks one fixed question through CloudFront. The question holds the run id, so the answer cache cannot serve it (E7 proves that the cache key changes). It needs a `citation` and `done`, not `degraded`, and a new ledger row. The job checks the row with the read-only `smoke-ledger-check` run-task from `jobs`, by `turn_id`, as `fa_app`, with the tenant context of the smoke user's tenant (ASSUMPTION). Host: the CloudFront default domain until the cutover, then `app.`. A failure fails the job. With no manifest (first deploy), the first `app` apply makes all three services, and the smoke check runs once, after it (ASSUMPTION).
 - **First prod deploy** has nothing to return to. The baseline passes the smoke check before DNS points at prod (R10). Steps: [14.4.1](14-delivery-workflows.md#1441-prod-environment-d42-adr-059).

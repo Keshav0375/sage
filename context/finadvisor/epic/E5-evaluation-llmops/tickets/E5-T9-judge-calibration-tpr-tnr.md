@@ -24,9 +24,14 @@ Implements the judge gate (13.3) as `eval run --suite judge-calib` (analysis hal
 - The report records `cross_vendor: skipped`. The cross-vendor audit (~50 items, Cohen kappa >= 0.6 informational) is an open question (vendor OPEN, 10.2), not part of this ticket.
 Out of scope: relabelling, rubric rewrites.
 
+## Tests
+- Unit: `backend/tests/eval/test_calibration.py`.
+- Integration: `backend/tests/eval/test_calibration.py::test_luna_rerun_uses_aux_route` (stubbed Kong).
+
 ## Acceptance criteria
 - [ ] Given a synthetic label/judge set with known confusion matrix (TPR 0.85, TNR 0.82), when calibration runs, then `judge_passed` is true and TPR/TNR/phi equal the hand-computed values (`backend/tests/eval/test_calibration.py::test_pass_case`).
 - [ ] Given TPR 0.79 or TNR 0.79, when calibration runs, then `judge_passed` is false and disagreeing item ids are listed (`test_calibration.py::test_fail_below_bar_either_axis`).
 - [ ] Given a report, when inspected, then it contains Wilson CI, phi and Lee-corrected rates (`test_calibration.py::test_report_fields`).
 - [ ] Given `gpt-6-luna` clears 0.8/0.8, when status is written, then `ONLINE_JUDGE_MODEL` is `gpt-6-luna`; given it fails either axis, then `gpt-6.1-terra` (`test_calibration.py::test_online_judge_selection`).
 - [ ] Given the committed 150 labels and judge outputs, when `eval run --suite judge-calib` is run, then `eval/judge-status.json` is committed with the real verdict (recorded in the PR).
+- [ ] Given a stubbed Kong, when the 150 labels are re-run with `gpt-6-luna`, then every call goes to `/llm/aux` (`backend/tests/eval/test_calibration.py::test_luna_rerun_uses_aux_route`).

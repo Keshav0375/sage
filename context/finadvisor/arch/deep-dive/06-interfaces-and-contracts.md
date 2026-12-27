@@ -13,8 +13,9 @@ All `/v1` routes require `Authorization: Bearer <Cognito ID token>` (D21). The a
 | `GET /v1/me` | any | none | `{user_id, tenant_id, display_name, role, tier, jurisdictions}` (carried from v2; `licenses` TBD) |
 | `POST /v1/chat` | any | header `Idempotency-Key` (required); body `{conversation_id?, message, as_of?}` | `text/event-stream` (6.2); 409 `IDEMPOTENCY_KEY_REUSED` on a different body (insert `turn_events` seq 0 `ON CONFLICT DO NOTHING`, 12.2 stage 3); while the turn runs, a POST retry returns its resume stream; 429 `RATE_LIMITED` with `Retry-After` (Request limits below) |
 | `GET /v1/chat/{turn_id}/events` | owner | header `Last-Event-ID` | resume from `Last-Event-ID` (6.2) |
-| `GET /v1/conversations`, `GET /v1/conversations/{id}`, `GET /v1/conversations/{id}/messages`, `DELETE /v1/conversations/{id}` | owner | `?cursor` | own conversations, messages with redacted citations; delete = 204 (carried from v2) |
-| `POST /v1/messages/{id}/feedback` | owner | `{score: -1 or 1, comment?}` | 204 (carried from v2) |
+| `GET /v1/conversations`, `GET /v1/conversations/{id}`, `GET /v1/conversations/{id}/messages`, `DELETE /v1/conversations/{id}` | owner | `?cursor` | own conversations, messages with redacted citations; delete = 204 (carried from v2). List: `{items: [{id, title, created_at, updated_at}], next_cursor}`, 20 per page. Messages: `{items: [{id, turn_id, role, content, status, citations, refusal_code, retrieval_degraded, created_at, feedback_score}], next_cursor}`. Another user's id = 404. ASSUMPTION for the field names; E2-T16 fixes them in the contract |
+| `POST /v1/messages/{id}/feedback` | owner | `{score: -1 or 1, comment?}` | 204 (carried from v2). One row per user and message; the last one wins (ASSUMPTION) |
+| `POST /v1/client-events` | any | body of [17.12](17-frontend.md#1712-frontend-errors-page-speed-link-to-backend-traces) | 204; 422 unknown field; 429 |
 | `GET /healthz` | none | none | liveness; ALB health check (09.6) |
 | `GET /readyz` | none | none | readiness checks of [9.6](09-observability.md#96-health) |
 
@@ -31,6 +32,10 @@ Error codes (from 12.2 and 12.12): `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `INPU
 | api fuse, per task | values and owner in [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22) row 5 | 429 |
 | api, after the token check | 6/min per user (`RATE_LIMIT_USER_PER_MIN`), default 120/min per tenant (`RATE_LIMIT_TENANT_PER_MIN`); one-minute windows (up to 2x at a window edge, accepted); if Valkey is down, allow and alarm | 429 `RATE_LIMITED` with `Retry-After` |
 
+The 6/min user limit counts `POST /v1/chat` only. Client events have their own limit of 10/min ([17.12](17-frontend.md#1712-frontend-errors-page-speed-link-to-backend-traces)).
+
+**Contract files.** `docs/contracts/openapi.json`, `docs/contracts/sse-events.json` and the examples are made from the api. The owner text is in [17.4](17-frontend.md#174-api-contract). `openapi_url` is off outside local use.
+
 Counter keys: [04 4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058). In prod CloudFront reaches the public ALB over HTTPS only (own domain, ACM certificate).
 
 ### 6.2 SSE event contract (D5)
@@ -39,7 +44,7 @@ Counter keys: [04 4.13](04-components-and-responsibilities.md#413-valkey-contain
 
 | Event | Notes |
 |---|---|
-| `meta` | turn id, `as_of` applied, `retrieval_degraded` flag |
+| `meta` | turn id, `message_id`, `conversation_id`, `as_of` applied, `retrieval_degraded` flag |
 | `status` | stage progress (retrieving, reranking, answering) |
 | `delta` | output text, released sentence by sentence after the verifiers pass |
 | `citation` | emitted after the sentence verifies; chunk id and range; the api computes the range from where the model's quote matches the chunk |
@@ -47,6 +52,8 @@ Counter keys: [04 4.13](04-components-and-responsibilities.md#413-valkey-contain
 | `degraded` | a lower model tier or retrieval-only mode is serving |
 | `error` | code and `retryable`; stream ends |
 | `done` | last event, `finish_reason` |
+
+The event schemas are exported to `docs/contracts/sse-events.json`. Clients ignore unknown events and unknown fields.
 
 Ping and timeouts: [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22) row 7; retry only before the first token (D5). The `citation` fields no longer depend on a spike (D37, [12.4](12-ai-system.md)); the 8 events are unchanged. The v2 `tool`, `notice`, `footer` and `turn` events are not in D5: TBD (not in decision-v3).
 
@@ -119,7 +126,7 @@ Kong serves the model egress `/llm/*` only (ADR-070, ADR-071); it has no user ro
 ### 6.6 Configuration keys
 
 Names and defaults are owned by the component files: AI gateway, cache, SSE, retrieval and cost keys in [12.10](12-ai-system.md); eval keys in [13.8](13-evaluation-and-llmops.md); observability keys in [09](09-observability.md). Secrets come from SSM SecureString through ECS `secrets` (D23), split by container:
-- `api`: `KONG_LLM_API_KEY`, Langfuse keys, DB password. No provider key. Fuse limits (not secrets): `RATE_LIMIT_FUSE_CHAT_PER_MIN`, `RATE_LIMIT_FUSE_RESUME_PER_MIN`, `RATE_LIMIT_FUSE_OTHER_PER_MIN` ([08 8.11](08-security-and-privacy.md#811-config-keys-failure-modes-and-done-checks)).
+- `api`: `KONG_LLM_API_KEY`, Langfuse keys, DB password. No provider key. Fuse limits (not secrets): `RATE_LIMIT_FUSE_CHAT_PER_MIN`, `RATE_LIMIT_FUSE_RESUME_PER_MIN`, `RATE_LIMIT_FUSE_OTHER_PER_MIN` ([08 8.11](08-security-and-privacy.md#811-config-keys-failure-modes-and-done-checks)). `RATE_LIMIT_CLIENT_EVENTS_PER_MIN` (not a secret).
 - `worker`: `KONG_LLM_API_KEY`, Langfuse keys (ASSUMPTION: for the judge scores), DB password. No provider key.
 - jobs that call models: `KONG_LLM_API_KEY`. No provider key.
 - `migrate` only, optional: `DB_ADMIN_USER` (environment) and `DB_ADMIN_PASSWORD` (secret), used only while the role `fa_owner` does not exist ([05 5.4](05-data-model-and-storage.md#54-roles-d13)). `ingest`, `erase`, `erasure-replay` and the erasure drill: `ERASURE_HASH_SALT`.

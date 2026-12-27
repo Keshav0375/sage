@@ -24,6 +24,10 @@ Out of scope: injection and PII rules (E6-T5), quarantine UI, the operator relea
 
 Grant: migration 0003 gives `fa_worker` only SELECT and UPDATE on `quarantine_items`. A new migration in this ticket grants INSERT, with a policy if one is missing ("each grant is in the migration of its ticket", 05 5.4). Update the expected grants in `backend/tests/integration/test_rls_roles.py`.
 
+## Tests
+- Unit: none. The Pandera contract runs inside the quarantine path, which the integration tests cover.
+- Integration: `backend/tests/integration/test_quarantine.py`, `backend/tests/integration/test_roles_quarantine.py`, `backend/tests/integration/test_rls_roles.py` (real Postgres container; moto S3)
+
 ## Acceptance criteria
 - [ ] Given a silver frame with an empty section path, when validated, then a `contract` quarantine row is written, the version status is `quarantined`, no chunk exists for it (`backend/tests/integration/test_quarantine.py::test_contract_failure_quarantined`).
 - [ ] Given a stubbed scan returning one finding, then a `scan` row with that `rule` exists and the object is under `quarantine/` (moto S3) (`test_quarantine.py::test_scan_hit_quarantined`).
@@ -33,3 +37,4 @@ Grant: migration 0003 gives `fa_worker` only SELECT and UPDATE on `quarantine_it
 - [ ] Given a migrated DB and a connection as `fa_worker` with `app.tenant_id` set, then an insert of a `quarantine_items` row for that tenant succeeds and one for another firm is refused (`backend/tests/integration/test_roles_quarantine.py::test_worker_inserts_own_tenant`).
 - [ ] Given a new quarantine row, then `decision`, `decided_by` and `decided_at` are NULL, and a `decision` other than `release` or `reject` is refused (`backend/tests/integration/test_quarantine.py::test_decision_columns`).
 - [ ] Given a stubbed scan that returns a finding and two quarantined versions, one with `decision` `release` and one with `reject`, when ingest runs again on the same bytes, then the released version has chunks and the scan is not called for it, the rejected version has none, and `quarantine_items` gets no new row (`backend/tests/integration/test_quarantine.py::test_release_indexes_reject_never`).
+- [ ] Given the new migration, then grants and policies on a migrated database equal the updated expected lists (`backend/tests/integration/test_rls_roles.py::test_grants_are_exact`, `::test_policies_are_exactly_the_expected_ones`).

@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 # finadvisor: tech stack (v3, AWS)
 
-Binding. Source: [decision-v3](../../library/research/r5/decision-v3.md), [decision-v3.1](../../library/research/r5/decision-v3.1.md) and [decision-v3.2](../../library/research/r5/decision-v3.2.md) (D1-D50, with D41-D50 = ADR-058 to ADR-067), [decision-v3.3](../../library/research/r6/decision-v3.3.md) (ADR-068 to ADR-077; ADR-040 to ADR-077) and the AWS docs research [r5b synthesis](../../library/research/r5b/synthesis.md). The v2 GCP stack (Cloud Run, Cloud SQL, BigQuery, Identity Platform, GCS, Cloud Armor, Model Armor, Secret Manager, Confluent, Memorystore, Dagster) is history; it is superseded by ADR-040 to ADR-053 and lives in git.
+Binding. Source: [decision-v3](../../library/research/r5/decision-v3.md), [decision-v3.1](../../library/research/r5/decision-v3.1.md) and [decision-v3.2](../../library/research/r5/decision-v3.2.md) (D1-D50, with D41-D50 = ADR-058 to ADR-067), [decision-v3.3](../../library/research/r6/decision-v3.3.md) (ADR-068 to ADR-077; ADR-040 to ADR-077), [decision-v3.4](../../library/research/r6/decision-v3.4-build-first-demo-last.md) (ADR-078, ADR-079) and the AWS docs research [r5b synthesis](../../library/research/r5b/synthesis.md). The v2 GCP stack (Cloud Run, Cloud SQL, BigQuery, Identity Platform, GCS, Cloud Armor, Model Armor, Secret Manager, Confluent, Memorystore, Dagster) is history; it is superseded by ADR-040 to ADR-053 and lives in git.
 
 Conventions. "Pin at implementation" = decision-v3 gives no version; the implementing ticket pins it in the lockfile or image digest and updates this table. No version here is guessed: versions in the column come from decision-v3, the v2 table (carried where the library is unchanged) or r5b. Everything installs from lockfiles; images are referenced by digest. Region us-east-1. Two profiles ([ADR-059](../decision-logs.md#adr-059-two-profiles-demo-and-prod)): **demo** on the AWS free plan and Langfuse Hobby, nothing paid beyond them (R5); **prod** on a paid, separate AWS account (cost: [2.5](02-quality-attributes.md#25-cost-monthly-us-east-1)). A row without a profile holds for both.
 
@@ -10,7 +10,7 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 | Layer | Technology | Version / tag | Why (ADR) | Official docs |
 |---|---|---|---|---|
 | Language (backend) | Python | 3.12 (as built); image by digest | ADR-040 | https://docs.python.org/3.12/ |
-| Backend framework | FastAPI | 0.168.1 | ADR-040 | https://fastapi.tiangolo.com/ |
+| Backend framework | FastAPI | 0.168.1 | ADR-040. Native SSE uses `itemSchema` in OpenAPI ([17.4](17-frontend.md#174-api-contract)) | https://fastapi.tiangolo.com/ |
 | SSE | `fastapi.sse` `EventSourceResponse`; 8 event types, `: ping` 15 s | with FastAPI 0.168.1 (alt: sse-starlette 3.6) | ADR-044, ADR-063 (resume from a Valkey stream) | https://fastapi.tiangolo.com/ |
 | Edge jobs in the api | plain ASGI middleware (not `BaseHTTPMiddleware`): header strip, per-task request fuse, request id, access log; body limit by WAF plus Starlette `max_body_size` | Starlette >= 1.6.0 (FastAPI support UNCONFIRMED) | ADR-070 | https://www.starlette.io/ |
 | ASGI server | uvicorn; demo: one process per container; prod: one api process per vCPU | pin at implementation | ADR-040 | https://www.uvicorn.org/ |
@@ -23,8 +23,22 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 | AWS SDK | boto3 (S3 embedding cache) | 1.45.8 | ADR-046 | https://boto3.amazonaws.com/v1/documentation/api/latest/index.html |
 | AWS mocks (test only) | moto with the `s3` extra | 5.2.7 | ADR-052 | https://docs.getmoto.org/ |
 | Signature checks | cryptography (Ed25519 for the cell directory); imported directly, but only a transitive dependency (not declared in `pyproject.toml`) | 51.0.1 (lockfile) | ADR-049 | https://cryptography.io/ |
-| Frontend | Vite + React 19 + TypeScript SPA on S3 behind CloudFront (OAC) | React 19 (19.3.1 seen in v2 evidence); Vite, TypeScript pin at implementation | ADR-041 | https://vite.dev/ , https://react.dev/ |
-| Frontend tests | vitest, Playwright, eslint, tsc | pin at implementation | ADR-052 | https://vitest.dev/ , https://playwright.dev/ |
+| Frontend: build runtime | Node.js LTS | 26 | ADR-078 | https://nodejs.org/dist/index.json |
+| Frontend: UI library | React | 19.3.1 | ADR-078 | https://www.npmjs.com/package/react |
+| Frontend: language | TypeScript (not 7: `openapi-typescript` needs ^5, `typescript-eslint` needs < 6.1) | 5.9.3 | ADR-078 | https://www.npmjs.com/package/typescript |
+| Frontend: build | Vite with `@vitejs/plugin-react` | 8.4.6; 6.4.0 | ADR-078 | https://www.npmjs.com/package/vite , https://www.npmjs.com/package/@vitejs/plugin-react |
+| Frontend: routing | `react-router` | 8.5.5 | ADR-078 | https://www.npmjs.com/package/react-router |
+| Frontend: server data | `@tanstack/react-query` | 5.108.11 | ADR-078 | https://www.npmjs.com/package/@tanstack/react-query |
+| Frontend: API types and client | `openapi-typescript`; `openapi-fetch` | 7.13.0; 0.17.0 | ADR-078 | https://www.npmjs.com/package/openapi-typescript , https://www.npmjs.com/package/openapi-fetch |
+| Frontend: SSE parser | `eventsource-parser` | 4.1.4 | ADR-078 | https://www.npmjs.com/package/eventsource-parser |
+| Frontend: markdown | `react-markdown` | 10.1.0 | ADR-078 | https://www.npmjs.com/package/react-markdown |
+| Frontend: page speed | `web-vitals` | 6.2.3 | ADR-078 | https://www.npmjs.com/package/web-vitals |
+| Frontend: lint | ESLint with `typescript-eslint` | 10.17.0; 8.77.0 | ADR-078 | https://www.npmjs.com/package/eslint , https://www.npmjs.com/package/typescript-eslint |
+| Frontend: unit and integration tests | vitest, `@vitest/coverage-v8`, `@testing-library/react` | 5.1.2; 5.1.2; 16.3.3 | ADR-078 | https://www.npmjs.com/package/vitest , https://www.npmjs.com/package/@testing-library/react |
+| Frontend: accessibility tests | `axe-core`; `@axe-core/playwright` | pin at implementation; 4.14.1 | ADR-078 | https://www.npmjs.com/package/axe-core , https://www.npmjs.com/package/@axe-core/playwright |
+| Frontend: browser tests | `@playwright/test` | 1.66.1 | ADR-078 | https://www.npmjs.com/package/@playwright/test |
+| Contract check | oasdiff | 1.46.0 | ADR-078 | https://github.com/oasdiff/oasdiff/releases |
+| Frontend: local container | `nginx/nginx-unprivileged`, local and CI only | stable 1.30, by digest | ADR-078 | https://github.com/nginx/docker-nginx-unprivileged |
 
 ## 11.2 Data
 
@@ -64,7 +78,7 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 
 | Layer | Technology | Version / tag | Why (ADR) | Official docs |
 |---|---|---|---|---|
-| CDN / TLS | Amazon CloudFront (OAC to the SPA bucket). demo: HTTPS on `*.cloudfront.net`; fallback ALB HTTPS with imported self-signed cert if blocked (S-A1). prod: own domain and ACM certificate | managed | ADR-041 (D22) | https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/ |
+| CDN / TLS | Amazon CloudFront (OAC to the SPA bucket). demo: HTTPS on `*.cloudfront.net`; fallback ALB HTTPS with imported self-signed cert if blocked (S-A1). prod: own domain and ACM certificate. A CloudFront Function for deep links and a response headers policy ([17](17-frontend.md)) | managed | ADR-041 (D22) | https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/ |
 | WAF | AWS WAF on CloudFront, 1 ACL, flag default on. Both profiles have a 16 KB body size rule on `/v1/*` (oversize handling Match). prod also has a rate rule of 2,000 per 5 min per IP | managed | ADR-041, ADR-064, ADR-070 | https://docs.aws.amazon.com/waf/ |
 | Load balancer | Public ALB to the api only: CloudFront prefix list + secret header, path allowlist with a fixed 404 default, idle 300 s; demo HTTP, prod HTTPS only, 2 zones. Internal ALB to Kong only: idle 120 s; demo HTTP :80, prod HTTPS with a certificate for our domain | managed | ADR-064, ADR-070, ADR-071 | https://docs.aws.amazon.com/elasticloadbalancing/latest/application/ |
 | API gateway | Kong Gateway OSS, DB-less, its own internal service; `/llm/*` only, no user route (the api sends `X-FA-Trace-Sample: 1` or `0`, absent = 1; `key-auth`, `rate-limiting`, `ai-proxy`, custom Lua `langfuse-tracer`); no Enterprise plugins; does not verify JWTs ([06](06-interfaces-and-contracts.md)) | `kong:3.9.5` (bump from 3.9.4 in E7-T8; S-K1 confirms `ai-proxy` and plugin loading) | ADR-054, ADR-070, ADR-071 | https://developer.konghq.com/gateway/ , https://developer.konghq.com/plugins/ai-proxy/ |
@@ -112,5 +126,9 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 | Secrets Manager, RDS Proxy | Cost on the free plan (NAT: none in demo, see 11.5) | ADR-040 |
 | EKS | One person on call; more operating work and cost for this load | ADR-068 |
 | ECS Service Connect, Cloud Map for Kong | Default 15 s request timeout and no `run-task`; the app would have to retry itself | ADR-071 |
+| MSW | A stream with delays must also work in Playwright, so the Node mock server is needed anyway ([17.14](17-frontend.md#1714-tests-and-coverage)) | ADR-078 |
+| `eslint-plugin-jsx-a11y` | No support for ESLint 10 ([17.8](17-frontend.md#178-design-system-and-accessibility)) | ADR-078 |
+| TypeScript 7 | `openapi-typescript` and `typescript-eslint` do not accept it | ADR-078 |
+| zustand (global store) | The query cache and one reducer are enough ([17.15](17-frontend.md#1715-left-out-and-why)) | ADR-078 |
 
 Unverified items and spikes: see [10](10-open-questions.md) and [architecture part 6](../architecture.md#6-risks-and-unconfirmed-spikes).

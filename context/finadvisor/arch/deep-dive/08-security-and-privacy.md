@@ -20,7 +20,7 @@ Rewrite for AWS per D6, D13, D18-D23, D27 and ADR-040, 041, 042, 045, 047, 049, 
 
 ### 8.2 Authentication and identity (D21, ADR-042)
 
-1. One Cognito user pool. Users are admin-created (no self sign-up). Immutable custom attributes `custom:tenant_id` and `custom:role` (`advisor`, `compliance`, `admin`, mirrored to `users.role`, [05](05-data-model-and-storage.md)). The app client is created or updated in the `edge` stack because its callback URLs need the CloudFront domain ([14.4](14-delivery-workflows.md#144-environments-and-iac)). Managed login with Authorization-code + PKCE; the SPA holds no client secret.
+1. One Cognito user pool. Users are admin-created (no self sign-up). Immutable custom attributes `custom:tenant_id` and `custom:role` (`advisor`, `compliance`, `admin`, mirrored to `users.role`, [05](05-data-model-and-storage.md)). The app client is created or updated in the `edge` stack because its callback URLs need the CloudFront domain ([14.4](14-delivery-workflows.md#144-environments-and-iac)). Managed login with Authorization-code + PKCE; the SPA holds no client secret. Login and tokens in the browser: [17.7](17-frontend.md#177-login-and-tokens). Refresh token rotation is on; the refresh token life is 1 day (ASSUMPTION). Callback and logout addresses are registered for each environment.
 2. The `api` verifies `iss`, `aud`, `token_use`, `exp` (required, no leeway; `iat` is not checked) and signature against a cached JWKS (https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-token.html). Kong gets no user request and verifies no JWT (D21). The cache has a refresh on unknown `kid`.
 3. Middleware reads `custom:tenant_id`, maps `sub` to `users.idp_sub`, loads tier, jurisdictions and role from `users` (short cache; the TTL bounds revocation; `custom:role` never authorizes), compares `tenants.home_cell` with `use1-a` (421 on mismatch, D27), then sets transaction-local settings ([05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security)). Tokens carry identity only; entitlements come from the DB.
 4. Unknown tenant or user is `UNAUTHENTICATED`; no tenant-discovery endpoint exists in v3 (single pool, claim-based).
@@ -34,6 +34,7 @@ Request path ([ADR-070](../decision-logs.md#adr-070-the-api-is-the-edge-and-kong
 | Surface | Control |
 |---|---|
 | Internet | CloudFront only (demo: HTTPS on `*.cloudfront.net`; prod: own domain); WAF managed rules on CloudFront, flag `waf_enabled` default on: `AWSManagedRulesCommonRuleSet` with `SizeRestrictions_BODY` in count mode and `AWSManagedRulesKnownBadInputsRuleSet` (both ASSUMPTION); with the size rule the demo has 3 rules, and prod adds the rate rule (our size rule, row 4 below, limits the body). Demo fallback only, if CloudFront is blocked: the public ALB's HTTPS listener with an imported self-signed certificate (in `core`) accepts the addresses of `demo_allowed_cidrs` (empty by default) on 443, with no secret-header rule |
+| Browser | A CloudFront response headers policy with a CSP on the default behavior and `/v1/*` (values in [17.9](17-frontend.md#179-security-headers-csp-sanitizing)). No custom error responses |
 | Public ALB | demo: HTTP listener (CloudFront to ALB is not encrypted). prod: HTTPS only, ACM certificate (CloudFront [does not accept a self-signed one](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html)). Both: security group allows only the CloudFront origin-facing prefix list (exception: the demo fallback above); a listener rule requires the secret header from CloudFront (`core` makes the value and stores it in SSM; `edge` reads it); path rules allow only the public paths, default fixed 404; idle timeout 300 s (api keep-alive 305 s) |
 | Prod network | public subnets: public ALB and one NAT gateway per zone (2 zones). Private app subnets: services, jobs, internal ALB. Private data subnets: RDS and Valkey. S3 gateway endpoint. No task has a public IP. No interface endpoints |
 | Demo network | public subnets with public IPs, no NAT; one task `[api, worker, valkey]` and a `kong` service behind the internal ALB ([ADR-075](../decision-logs.md#adr-075-demo-runs-the-real-kong-path)). Fallback if the destroy cap fails: a Kong sidecar in the one task and no internal ALB |
@@ -96,7 +97,7 @@ IAM roles (least privilege). All task and execution roles are in `core` ([14.4](
 | `eval-rw` (OIDC) | `ecs:RunTask` and `ecs:DescribeTasks` for the `eval-probe` and ledger-import definitions of the env, `iam:PassRole` for their roles, read of their logs, of `envs/*/env-report.json` (it holds the env outputs that `eval-run` needs, no secret) and of the smoke user; `cognito-idp:AdminInitiateAuth` on env user pools and `ssm:GetParameter` on the smoke user password (the eval run logs in); no read of Terraform state, because it holds secrets; write `evals/` and the ledger export |
 | `plan-ro` (OIDC) | read only, plus state read; `ecr:StartImageScan` for `weekly-digest` (ASSUMPTION, [15.4](15-images-and-rollback.md#154-retention-and-weekly-check)) |
 | `prod-deploy` (OIDC) | apply `dns-prod`, `core`, `edge`, `jobs`, `app`; run the prod jobs; `iam:PassRole` for the named roles; demo ECR read; prod ECR push, sign and verify; state, manifest and SPA objects; CloudFront invalidation; read of the smoke user password in SSM |
-| `env-admin` (OIDC) | create and destroy resources tagged `env=<id>`; scoped by a tag condition where the service supports it (ASSUMPTION: not all services do; the sweep is the backstop); also writes state, the manifest and the ledger in the bootstrap bucket, and pushes to ECR |
+| `env-admin` (OIDC) | create and destroy resources tagged `env=<id>`; scoped by a tag condition where the service supports it (ASSUMPTION: not all services do; the sweep is the backstop); also writes state, the manifest and the ledger in the bootstrap bucket, pushes to ECR, writes to the SPA bucket and invalidates CloudFront |
 
 ### 8.4 Secrets and keys (D23)
 
@@ -108,7 +109,7 @@ SSM Parameter Store SecureString holds the OpenAI keys (separate projects with t
 - Consumer key (`KONG_LLM_API_KEY`): Kong accepts two credentials for one consumer; the second is `KONG_LLM_API_KEY_NEXT` (kong containers, optional). Deploy Kong, then the callers, and remove the old one after the 7-day window. The same parameter rule holds for this key (inference; test in compose) and for the ingest and eval sidecar keys.
 - Workflow of a rotation: `infra-prod` adds the parameter (`core`), then `_deploy` with `current`. For the consumer key, Kong accepts both keys first, then the callers change.
 
-KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureString uses the AWS-managed `aws/ssm` key, S3 uses SSE-S3, RDS storage encryption uses the AWS-managed key (ASSUMPTION: RDS free-plan encryption setting is on by default for new instances; verify in the `30-infra` plan). No per-subject keys, so crypto-shredding is not a v3 erasure mechanism (ADR-047). A customer-managed key costs money (R5), so it is deferred.
+KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureString uses the AWS-managed `aws/ssm` key, S3 uses SSE-S3, RDS storage encryption uses the AWS-managed key (ASSUMPTION: RDS free-plan encryption setting is on by default for new instances; verify in the `infra.yml` plan). No per-subject keys, so crypto-shredding is not a v3 erasure mechanism (ADR-047). A customer-managed key costs money (R5), so it is deferred.
 
 ### 8.5 Leak-path controls
 
@@ -128,6 +129,7 @@ KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureStrin
 | Prompt, passage or answer text in model traces | the `langfuse-tracer` plugin exports ids, token counts, cost, latency, status and a hashed tenant; it never exports prompt, passage or answer text (D34) |
 | Browser forges `X-FA-*` headers; internal headers reach OpenAI | the api strips inbound `X-FA-*` and builds `/llm` headers from scratch (8.3 row 3); `langfuse-tracer` removes them before the call goes upstream |
 | Athena or gold bypass of RLS | gold tables hold counts, hashes and redacted fields only; the dbt role has no access to Postgres; workgroup scan cap 1 GB |
+| Browser error reports hold user text | only the fields of the whitelist in [17.12](17-frontend.md#1712-frontend-errors-page-speed-link-to-backend-traces) are sent; no message text |
 | Tampered or poisoned ingest | bronze immutable with sha256; quarantine path (8.6) |
 | Honeytoken surfacing across firms | per-firm honeytoken strings; any cross-firm appearance fails the release gate (D10, [13.6](13-evaluation-and-llmops.md#136-release-gate)) |
 
@@ -194,6 +196,7 @@ Config keys (typed `Settings`, no secret defaults; values set in the owning tick
 | `demo_allowed_cidrs` (Terraform var) | source addresses of the demo CloudFront fallback; empty by default (8.3) |
 | `VALKEY_URL` (one SSM SecureString, user and password) | `rediss://` in prod, `redis://localhost` in demo (8.3) |
 | `RATE_LIMIT_USER_PER_MIN`, `RATE_LIMIT_TENANT_PER_MIN` | api request limits, 6 and 120 (8.6) |
+| `RATE_LIMIT_CLIENT_EVENTS_PER_MIN` | client events per user per minute, 10 (ASSUMPTION; [17.12](17-frontend.md#1712-frontend-errors-page-speed-link-to-backend-traces)) |
 | `KONG_LLM_API_KEY` (secret, api, worker, jobs and kong), `KONG_LLM_API_KEY_NEXT` (secret, kong only, optional), `OPENAI_API_KEY` (secret, kong only) | model egress keys ([12.10](12-ai-system.md#1210-config-keys-v31-target)) |
 | `home_cell` | `use1-a`; 421 on mismatch (D27) |
 | `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `COGNITO_REGION`, `COGNITO_JWKS_URL`; `JWKS_CACHE_TTL_S`, `JWKS_STALE_TTL_S`, `JWKS_REFRESH_COOLDOWN_S`, `JWKS_TIMEOUT_S`, `JWKS_FETCH_ATTEMPTS`, `JWKS_RETRY_BACKOFF_S`; `PRINCIPAL_CACHE_TTL_S`, `PRINCIPAL_CACHE_MAX_ENTRIES` | JWT verification (8.2) |
@@ -225,3 +228,4 @@ Done-checks (for the planner):
 - Plan test: the public ALB has no Kong target and its default action is a fixed 404; a forged `X-FA-Tenant-Hash` does not reach the tracer; the `api` and `worker` containers have no `OPENAI_API_KEY`.
 - Injection and PII sets run in the eval harness and report ASR and PII recall ([13](13-evaluation-and-llmops.md)).
 - gitleaks, trivy and pip-audit green; `model_retirement_days` check green.
+- The headers of [17.9](17-frontend.md#179-security-headers-csp-sanitizing) are present on `/`, on a deep link and on a missing asset.

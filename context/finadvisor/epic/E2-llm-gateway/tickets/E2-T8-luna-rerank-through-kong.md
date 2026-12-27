@@ -58,7 +58,11 @@ Arch (12.2): "one call scores 15 candidates (`RERANK_CANDIDATES=15`) with struct
 - `backend/tests/test_settings.py`: delete the Voyage key and URL tests; rename `test_voyage_key_loaded` (replace it with `test_env_example_keys_are_read`, without the old key in its set); add the equal-model boot case.
 - `0002_v3_schema.py` and the seed row in `test_v3_schema.py` stay: they describe the replaced generation 1.
 
-Out of scope: rerank latency and score stability on the live model (spike S-E1, E2-T4), the check of 15 against 30 candidates, the second call of D44 (only if the pass rule of E2-T4 or E5-T10 fails), the gate branch for "no score" (E2-T10), fitting on the golden set (E5-T10), PII redaction and `llm_egress_ack` before the call (E2-T10).
+Out of scope: rerank latency and score stability on the live model (spike S-E1, E2-T4), the check of 15 against 30 candidates, the second call of D44 (only if the pass rule of E2-T4 or E5-T10 fails), the gate branch for "no score" (E2-T10), fitting on the golden set (E5-T10), PII redaction and `llm_egress_ack` before the call (E2-T10). Live run with real OpenAI: E9-T1.
+
+## Tests
+- Unit: `backend/tests/unit/test_rerank.py`, `backend/tests/unit/test_gate.py`, `backend/tests/test_settings.py`, `backend/tests/test_model_lifecycle.py`, `backend/tests/test_probes.py`, `backend/tests/test_service_gate.py`
+- Integration: `backend/tests/integration/test_rerank_stub_kong.py`
 
 ## Acceptance criteria
 - [ ] Given 30 passages, then the request holds exactly the first 15 in RRF order and one call is made, also after a 500 (`test_rerank.py::test_sends_first_15_once`).
@@ -68,4 +72,5 @@ Out of scope: rerank latency and score stability on the live model (spike S-E1, 
 - [ ] Given `RERANK_MODEL` different from `AUX_MODEL`, then boot fails naming both keys (`tests/test_settings.py::test_rerank_model_must_equal_aux_model`).
 - [ ] From `backend/`, `python scripts/fit_gate.py --check` and `python scripts/check_gate_committed.py` exit 0, and `gate_thresholds.json` has `rerank_model: gpt-6-luna` and `demo_set: true` (`tests/unit/test_gate.py::test_committed_config_loads_and_is_labelled_demo`).
 - [ ] `git grep -niE 'voyage|rerank-3' -- backend/src backend/scripts .env.example docker-compose.yml .github backend/pyproject.toml` prints nothing (all removed); `make test-unit` passes.
-- [ ] From `backend/`, `pytest tests/unit/test_gate.py tests/test_model_lifecycle.py tests/test_probes.py` passes with the boot check in place.
+- [ ] From `backend/`, `pytest tests/unit/test_gate.py tests/test_model_lifecycle.py tests/test_probes.py` passes with the boot check in place (`test_gate.py::test_stale_thresholds_detected`, `test_model_lifecycle.py::test_default_models_are_clean`, `test_probes.py::test_readyz_ok_with_stub_db_and_default_models`).
+- [ ] Given a stub Kong on localhost (a real HTTP server in the test) on `/llm/aux`, then `LunaRerankClient` over a real `KongTransport` returns the stub's scores, and a stub slower than `RERANK_TIMEOUT_MS` raises `RerankUnavailable` (`backend/tests/integration/test_rerank_stub_kong.py::test_rerank_through_stub_kong`, marker `integration`; add its count to `ADDED_INTEGRATION`; `backend/tests/test_service_gate.py::test_integration_selection_lists_every_former_requires_db_test` passes).

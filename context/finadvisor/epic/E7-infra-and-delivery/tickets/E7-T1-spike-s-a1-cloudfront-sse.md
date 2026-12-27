@@ -28,6 +28,10 @@ The fallback that E7-T12 builds if the spike fails ([14.4](../../../arch/deep-di
 
 Out of scope: the production `edge` stack (E7-T12) and the real api. The model path (Kong) is not part of this spike.
 
+## Tests
+- Unit: none. A throwaway spike: `measure.py` is itself the measurement, and its output goes into the note.
+- Integration: none. The measure needs the deployed distribution in the sandbox account.
+
 ## Acceptance criteria
 - [ ] Given the spike run, then `grep -cE '^(plan_allowed|buffering_observed|survived_90s|waf_attached): (yes|no)$' docs/spikes/S-A1.md` prints `4`, and the note lists the arrival time of every event and ping.
 - [ ] Given `survived_90s: yes`, then in the recorded timestamps no gap between two received chunks is above 30 s and each `delta` arrives within 2 s of its send time, measured by the command `python terraform/spikes/s-a1/measure.py <url>` (exit 0; output pasted in the note).

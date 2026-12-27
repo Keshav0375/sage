@@ -26,7 +26,12 @@ Build:
 
 Failure: a failed stack makes the job red and later stacks do not run. Fix and run again.
 
-Out of scope: the `cutover` input, the `app.<domain>` alias and record and the Cognito callback (E8-T21), `jobs` and `app` (E8-T18), the zone and certificates (E8-T11).
+Out of scope: the `cutover` input, the `app.<domain>` alias and record and the Cognito callback (E8-T21), `jobs` and `app` (E8-T18), the zone and certificates (E8-T11). Live run: E9-T7.
+
+## Tests
+- Unit: none. The change is Terraform, a workflow and a runbook.
+- Integration: none. No runtime code changes.
+- Plan / workflow: `tests/infra/test_infra_prod.py`, `tests/infra/test_core_prod_plan.py`, `tests/infra/test_edge_prod_plan.py`
 
 ## Acceptance criteria
 - [ ] Given `actionlint`, then it passes; the only trigger is `workflow_dispatch`, there is no digest input, `apply` has `environment: prod` and `prod-deploy`, `plan` uses `plan-ro` without secrets, and the stack order is `dns-prod`, `core`, `edge` (`tests/infra/test_infra_prod.py::test_workflow_shape`).
@@ -35,7 +40,4 @@ Out of scope: the `cutover` input, the `app.<domain>` alias and record and the C
 - [ ] Given the prod `edge` plan JSON, then the ALB origin is `origin.<domain>` and `https-only` (`tests/infra/test_edge_prod_plan.py::test_https_origin`).
 - [ ] Given the prod `edge` plan JSON, then the ACL has 3 rules and the rate rule blocks at 2000 per IP; with `edge_mode=alb_https` or `waf_enabled=false` validation fails (`test_edge_prod_plan.py::test_waf_rate_rule`, `::test_no_self_signed_no_waf_off`).
 - [ ] Given the demo profile, then the plan tests of E7-T10 and E7-T12 still pass.
-- [ ] Given the first real run, then it pauses for approval and ends green (run link in the PR), and `aws acm describe-certificate` shows `ISSUED` for the three certificates (output in the PR).
-- [ ] Given a second run with no change, then every stack shows 0 changes (run link in the PR).
-- [ ] Given the applied stack, then `terraform show -json` of the state holds no secret value except the header, and `terraform plan` with `plan-ro` and no secret variables shows 0 changes (both checks in the PR).
-- [ ] Given the real apply, then `aws rds describe-db-instances` shows `MultiAZ: true` and `aws elasticache describe-replication-groups` shows automatic failover `enabled` (outputs in the PR).
+- [ ] Given the `.tf` files of `dns-prod`, `core` and `edge`, then none calls a function that changes on each run (`timestamp()`, `plantimestamp()`, `uuid()`, `bcrypt()`), so a second apply with no change has no difference from them (`tests/infra/test_infra_prod.py::test_no_changing_values`).

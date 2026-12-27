@@ -26,9 +26,15 @@ The security groups come from E7-T7. Build in `terraform/core/` (16.2):
 5. Variable `edge_mode` (declared in E7-T7; result of E7-T1, default `cloudfront`). With `alb_https` the public ALB has an HTTPS :443 listener with an imported self-signed certificate and no secret-header rule; the source ranges are `demo_allowed_cidrs` (empty by default, on the security group). It forwards the API paths and the SPA paths `/`, `/index.html`, `/assets/*`, `/callback` to `api` (ASSUMPTION); the default stays the 404.
 6. Outputs: both ALB DNS names, target group ARNs.
 
-Out of scope: services and task definitions (E7-T11), CloudFront and WAF (E7-T12), the HTTPS listeners of prod (E8-T14).
+Out of scope: services and task definitions (E7-T11), CloudFront and WAF (E7-T12), the HTTPS listeners of prod (E8-T14). The first apply on AWS; live run: E9-T2.
+
+## Tests
+- Unit: none. Terraform only.
+- Integration: none. ALBs, listeners and target groups only; no code connects to Postgres, Valkey, Kong or S3.
+- Plan / workflow: `tests/infra/test_alb_plan.py`.
 
 ## Acceptance criteria
 - [ ] Given the `core` plan JSON, then there are two ALBs; the public listener is HTTP :80 with idle 300 and a default fixed 404 with the `NOT_FOUND` JSON; every forward rule needs `X-Origin-Verify` and matches only `/v1/*`, `/healthz`, `/readyz`; no public target group or rule leads to Kong (`tests/infra/test_alb_plan.py::test_public_alb`).
 - [ ] Given the `core` plan JSON, then the internal ALB has `internal=true`, HTTP :80, idle 120, health check 8100 `/status/ready`, deregistration 90, and the public target group has `/healthz` and 120 (`test_alb_plan.py::test_internal_alb`).
 - [ ] Given `edge_mode=alb_https`, then the public listener is 443 with an imported certificate, has no header condition and keeps the default 404 (`test_alb_plan.py::test_alb_https_mode`).
+- [ ] Given `terraform -chdir=terraform/core validate`, then it exits 0.

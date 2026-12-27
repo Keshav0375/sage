@@ -20,11 +20,15 @@ Implements the `env` target (13.1) and the report format (13.7). This is the fro
 
 Report JSON, `schema_version: 1`, fields: `schema_version`, `run_id`, git sha, `image_digests` (`fa-api` and `fa-kong` digests, given by the caller; empty on `local`, ASSUMPTION), `prompt_version`, `models` (answer, degrade, judge), `corpus_epoch`, `embed_gen`, `suite`, `target`, `arms`, per-metric values (Lee-corrected, with raw value kept), CIs, sign-flip flags, `unsupported_quote` (count and number of sentences checked; null when the run does not check it), `gate` verdict (per-row pass/fail plus overall), `cost` (usd, live calls). Implement as a pydantic model in `backend/src/eval/report.py` plus an exported JSON Schema committed at `eval/report.schema.json`; changes after merge require a `schema_version` bump.
 Writers: Markdown job summary; S3 `evals/<run_id>/report.json` in the bootstrap bucket (boto3, bucket from config, skipped with a log line when no bucket is configured so `local` stays offline); Langfuse dataset-run scores via the E0-T8 wrapper, best-effort.
-`env` target: `--target env --base-url URL`, runs the smoke suite against the live API with a test principal; needs the ingested corpus. Config: `EVAL_TARGET`, `EVAL_BUDGET_USD`.
+`env` target: `--target env --base-url URL`, runs the smoke suite against the API at that URL with a test principal; the API needs the ingested corpus. This ticket proves it against a stub server. Config: `EVAL_TARGET`, `EVAL_BUDGET_USD`.
 
 Unsupported-quote class (ADR-076): "the quote is real but the sentence is not supported" is its own failure class, report only. It has no release threshold and never changes the `gate` verdict. This ticket defines the field; E5-T11 fills it.
 
-Out of scope: gate computation (E7-T18), the `eval-run` workflow (E7-T18), stats (E5-T8).
+Out of scope: gate computation (E7-T18), the `eval-run` workflow (E7-T18), stats (E5-T8); live run: E9-T4.
+
+## Tests
+- Unit: `backend/tests/eval/test_report.py`, `backend/tests/eval/test_env_target.py` (stub HTTP server).
+- Integration: `backend/tests/eval/test_report.py::test_s3_write_and_skip` (moto S3).
 
 ## Acceptance criteria
 - [ ] Given a smoke run on `local`, when it finishes, then `report.json` validates against `eval/report.schema.json` and contains every field above (`backend/tests/eval/test_report.py::test_report_matches_schema`).
@@ -34,3 +38,4 @@ Out of scope: gate computation (E7-T18), the `eval-run` workflow (E7-T18), stats
 - [ ] Given a stub HTTP server speaking the SSE contract, when `--target env --base-url` runs smoke, then it exits 0 and the report records `target: "env"` (`backend/tests/eval/test_env_target.py::test_env_target_against_stub`).
 - [ ] Given a report with `unsupported_quote` count 3 of 40, then it validates, the Markdown summary shows the class, and `gate` is the same as with count 0 (`test_report.py::test_unsupported_quote_report_only`).
 - [ ] Given `--target env` with image digests passed in, then the report holds them for `fa-api` and `fa-kong` (`test_report.py::test_image_digests`).
+- [ ] Given a stub Langfuse, when a `--target env` run writes its report, then the dataset-run scores are pushed; given a Langfuse error, then it only logs a warning and the run succeeds (`backend/tests/eval/test_report.py::test_langfuse_scores_best_effort`).

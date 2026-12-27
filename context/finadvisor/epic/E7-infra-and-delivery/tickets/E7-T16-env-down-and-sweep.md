@@ -32,18 +32,27 @@ Build `.github/workflows/env-down.yml` (inputs `env_id`, `force`, `skip_ledger_e
 
 Add to `env-up.yml` (E7-T13) a last job, with `preflight` in its `needs`, `if: failure() && !inputs.keep_on_fail && needs.preflight.result == 'success'`, that calls `env-down.yml`. So a failed preflight never destroys an env that already exists.
 
-Time limit 25 min ([ADR-075](../../../arch/decision-logs.md#adr-075-demo-runs-the-real-kong-path): "the margin is thin", two services and two ALBs). If the first measured destroy is over it, first move the RDS delete into the parallel group (14.6). If it is still over, use the Kong sidecar fallback of 14.4 and say so in the PR.
+The target for a destroy is 25 min ([ADR-075](../../../arch/decision-logs.md#adr-075-demo-runs-the-real-kong-path): "the margin is thin", two services and two ALBs). E9-T2 measures it from `down-report.json` and applies the fallback of 14.6 and 14.4 if needed.
 
 Out of scope: the TTL reaper (E7-T19), the Lambda layer (E7-T19).
 
+live run: E9-T2 (destroy, timing, sweep = 0, `cost-check`), E9-T5 (forced failure with auto destroy, `skip_destroy` proof).
+
+## Tests
+- Unit: none. The helpers run only against a stubbed or mocked AWS, listed below.
+- Integration: `tests/infra/test_sweep.py` (S3 and ECS with moto, recorded responses). The ledger export with Postgres is tested in E2-T12.
+- Plan / workflow: `tests/infra/test_workflows.py`, `tests/infra/test_env_down_order.py`, `tests/infra/test_guard.py`
+
 ## Acceptance criteria
-- [ ] Given a built env, when `gh workflow run env-down.yml -f env_id=<id>` ends, then `down-report.json` shows <= 25 min total with a time per step (both ALBs and both services gone), `sweep-report.json` shows 0 env-tagged and 0 untagged billable resources, and the registry status is `destroyed` (run link in the PR).
+- [ ] Given a stubbed `aws` CLI and `terraform`, when `env-down` ends, then `down-report.json` has a time for each step, both ALBs and both services are in the destroyed stacks, and the registry status is `destroyed` (`tests/infra/test_env_down_order.py::test_down_report`).
+- [ ] Given recorded responses for the checks (a) to (d), then `sweep_checks.py` writes `sweep-report.json` with 0 env-tagged and 0 untagged billable resources and exits 0; one hit in any check makes it exit non-zero; `aws-nuke` is called only as a dry run at the pinned version (`tests/infra/test_sweep.py::test_recorded_responses`).
+- [ ] Given a recorded Cost Explorer response grouped by tag `env`, then `cost-check` reports the cost of the env, and with an empty (late) response it only informs and does not fail (`tests/infra/test_sweep.py::test_cost_check`).
 - [ ] Given a second `env-down` on the same env, then it exits 0 and changes nothing (`tests/infra/test_workflows.py::test_env_down_idempotent`, moto).
 - [ ] Given a stubbed `aws` and `terraform`, then the order is export, desired count 0 on every service, `app`+`jobs` with `edge` in parallel, deregister, S3 versions, `core`, registry, sweep, and each `terraform destroy` of `app` and `jobs` gets all required variables, `cognito_app_client_id` and the image digests included (`tests/infra/test_env_down_order.py::test_order`).
 - [ ] Given two families of the env and one of another env with ACTIVE revisions (moto), then only the env revisions are deregistered, and `sweep_checks.py` ignores INACTIVE ones (`tests/infra/test_sweep.py::test_task_definitions`).
 - [ ] Given a planted untagged RDS-like fixture, when `sweep_checks.py` runs, then it exits non-zero and names it; with the item in the allowlist it exits 0 (`tests/infra/test_sweep.py::test_flags_leftover`, `::test_allowlist`).
 - [ ] Given an S3 bucket with 3 object versions and 1 delete marker, then `empty_buckets` leaves it empty (`tests/infra/test_sweep.py::test_versioned_bucket_emptied`, moto).
-- [ ] Given `gh workflow run env-up.yml -f fail_at=50-ingest-index -f keep_on_fail=false`, then `env-down` runs by itself and `sweep` is green; with `keep_on_fail=true` it does not run (both run links in the PR).
+- [ ] Given `env-up.yml`, then its last job needs `preflight`, has the condition `failure() && !inputs.keep_on_fail && needs.preflight.result == 'success'` and calls `env-down.yml`, so `keep_on_fail=true` does not destroy (`tests/infra/test_workflows.py::test_env_down_on_failure`).
 - [ ] Given a stubbed `get-caller-identity` that returns the prod account id, when `env-down` (also with `force=true`), `sweep` or `cost-check` runs, then it exits non-zero and makes no other AWS call (`tests/infra/test_guard.py::test_destroy_workflows_refuse_prod`).
 - [ ] Given a stubbed `aws` CLI, then step 1 calls `run-task` on `ledger-import` with `export`; exit code 1 stops before any destroy; with no RDS instance, `skip_ledger_export=true` or no `"migrated": true`, it is skipped and destroy goes on (`tests/infra/test_env_down_order.py::test_export_is_run_task`).
 - [ ] Given `env-up.yml` for an existing `env_id`, when `preflight` fails, then `env-down` is not called (`tests/infra/test_workflows.py::test_no_env_down_on_failed_preflight`).

@@ -1,7 +1,7 @@
 flowchart LR
-  PR["PR CI (hosted runner)"] --> M["merge to main"]
+  PR["PR CI (hosted runner)"] --> M["merge to master"]
   M --> UP["env-up (dispatch):<br/>build images once"]
-  UP --> EV["evals job"] --> RP["report"]
+  UP --> EV["eval-run"] --> RP["report"]
   RP --> DN["env-down"] --> SW["sweep"]
   EV -- "gate passed" --> AP{"approval"} --> PD["deploy-prod (separate account):<br/>copy same digest, sign, verify"]
   PD --> O["jobs, migrate, schema-check,<br/>kong, api, worker, SPA"]

@@ -20,7 +20,11 @@ Why: "Phase 2 adds S3 (EUR-Lex, committed) ... Sizes of S1/S3/S4 unmeasured; tar
 
 Build in `backend/src/ingest/`: `eurlex.py` parser (Formex or HTML to sections with `section_path`) over a committed document set under `corpus/s3_eurlex/` (a small named list of EU instruments relevant to advice and fund rules; the list is a file `corpus/s3_eurlex/manifest.json` with CELEX ids, fetch date and licence note). Documents get `source_id` `s3`, `jurisdiction` `EU`, `tier_required` 1, `licence_class` and `attribution_text` per EUR-Lex reuse notice. Run `python -m src.ingest run --source s3` through the T3 pipeline. Record the measured document count and chunk count in the ticket's PR and in `docs/corpus-sizes.md` (the arch marks sizes UNMEASURED).
 
-Out of scope: S4, S1, the golden set (E5-T3), translation (English only, ASSUMPTION: arch is silent on language).
+Out of scope: S4, S1, the golden set (E5-T3), translation (English only, ASSUMPTION: arch is silent on language). Live run: E9-T4.
+
+## Tests
+- Unit: `backend/tests/ingest/test_eurlex_parser.py`, `backend/tests/ingest/test_corpus_sizes_doc.py`
+- Integration: `backend/tests/integration/test_ingest_s3.py` (real Postgres; stub OpenAI; committed fixtures, no web call)
 
 ## Acceptance criteria
 - [ ] Given the committed manifest, when `python -m src.ingest run --source s3` runs, then every document has `jurisdiction` = `EU`, tenant `public`, chunks <= 512 tokens (`backend/tests/integration/test_ingest_s3.py::test_s3_end_state`).

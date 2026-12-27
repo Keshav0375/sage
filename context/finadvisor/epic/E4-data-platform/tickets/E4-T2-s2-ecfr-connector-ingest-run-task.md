@@ -27,9 +27,13 @@ Build in `backend/src/ingest/`:
 6. Grants: the run embeds through the `llm_gateway` transport, which writes `llm_ledger`. E2-T12's migration grants `fa_worker` `SELECT, INSERT` on `llm_ledger` and adds its two RLS policies; this ticket adds no `llm_ledger` grant or policy. A new migration grants `fa_worker` INSERT on `ingest_jobs` and `outbox` if a policy and grant are missing ("each grant is in the migration of its ticket", 05 5.4). Update the expected grants in `backend/tests/integration/test_rls_roles.py`.
 7. Budget: "Each batch reserves budget with its own uuid as `turn_id` and runs at most 2 min" (05 5.6, 09 9.5). Cut the embeds into batches that end within 2 min; each batch has its own uuid `turn_id`, passed to the gateway with the tenant (`public`), and goes through the `Budget` protocol of `backend/src/llm_gateway/budget.py` (`reserve`, `settle`; this is the reserve seam). E2-T12 provides the real reserve and settle, and the `fa_worker` budget grants. A refused reserve makes no paid call and leaves the job `queued`, and does not count as an attempt.
 
-Out of scope: connector protocol and HTTP base (T3), relay (T7), quarantine (T8), synthetic firms (E4-T10).
+Out of scope: connector protocol and HTTP base (T3), relay (T7), quarantine (T8), synthetic firms (E4-T10). Live run: E9-T2.
 
 From E1: `fa_worker` has only SELECT and UPDATE on `ingest_jobs` and `outbox` (migration 0003); step 6 adds INSERT.
+
+## Tests
+- Unit: none. The parser and the chunker run end to end in the integration file.
+- Integration: `backend/tests/integration/test_ingest_s2.py`, `backend/tests/integration/test_rls_roles.py`, `tests/compose/check_compose.sh` (real Postgres; stub OpenAI)
 
 ## Acceptance criteria
 - [ ] Given the committed S2 file on a migrated DB, when `python -m src.ingest run --source s2` finishes, then every chunk has <= 512 tokens, `embed_gen` = the tenant's `active_embed_gen` (model `text-embedding-3-small`), the `ingest_jobs` row is `done` and one `outbox` row `IngestPublished` exists (`backend/tests/integration/test_ingest_s2.py::test_s2_ingest_end_state`).
@@ -45,3 +49,4 @@ From E1: `fa_worker` has only SELECT and UPDATE on `ingest_jobs` and `outbox` (m
 - [ ] Given a corpus that needs two batches, then each batch has its own `turn_id`, its ledger rows carry it, and the reserve seam is called before the first embed of each batch; a refusing seam makes no embed call (`test_ingest_s2.py::test_batch_reservation_seam`).
 - [ ] Given a migrated DB with the `llm_ledger` grant of E2-T12, when an ingest run as `fa_worker` embeds, then its `llm_ledger` rows exist and `fa_worker` can read them; `UPDATE` and `DELETE` on `llm_ledger` are refused (`backend/tests/integration/test_ingest_s2.py::test_worker_writes_ledger`).
 - [ ] Given the built `fa-api` image, then `corpus/s2_ecfr_part275.xml` (or its gzip) is in its work directory and `python -m src.ingest run --source s2` reads it from there (`tests/compose/check_compose.sh`, corpus step).
+- [ ] Given the new migration, then grants and policies on a migrated database equal the updated expected lists (`backend/tests/integration/test_rls_roles.py::test_grants_are_exact`, `::test_policies_are_exactly_the_expected_ones`).

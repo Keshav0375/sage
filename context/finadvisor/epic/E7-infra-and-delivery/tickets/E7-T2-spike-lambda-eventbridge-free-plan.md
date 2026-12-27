@@ -22,6 +22,10 @@ Do (under 1 h of work, throwaway Terraform in `terraform/spikes/lambda/`, tag `s
 
 Out of scope: the reaper logic (E7-T19).
 
+## Tests
+- Unit: none. A throwaway Lambda that only logs one line; the reaper logic and its tests are E7-T19.
+- Integration: none. The spike checks the free plan itself, so only the sandbox account can answer.
+
 ## Acceptance criteria
 - [ ] Given the spike, then `grep -cE '^(create_allowed|manual_invoke_ok|scheduled_invoke_seen): (yes|no)$' docs/spikes/lambda-eventbridge.md` prints `3`, and the note holds the timestamp of the scheduled log line.
 - [ ] Given the note, then `grep -cE '^reaper_layer2 = (enabled|disabled)$' docs/spikes/lambda-eventbridge.md` prints `1`, and ADR-052 has an addendum with the same line (fallback: layer-1 GitHub cron and 2 Budgets only).

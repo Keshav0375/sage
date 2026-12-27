@@ -24,7 +24,11 @@ Build:
 3. `backend/src/policy/footers.py`: `footer_for(licence_class)` for `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`; wording written here from arch 8.8 (the v2 wording lived in `docs/adr`, deleted from master by E0-T16, and is only in git history; ASSUMPTION: `us_gov` text says "unofficial compilation, not an authentic legal text", the other three carry a short attribution line, all four strings are constants in `footers.py` and are under test); unknown or missing class raises, which blocks release of that answer (the citation set must carry a footer for every cited document). `chat_pipeline` calls `footer_for` for each cited `licence_class` before release; on a raise the sentence is dropped (ASSUMPTION).
 4. `backend/tests/policy/test_owasp_map.py`: one test per LLM01-LLM10 row of 8.1 that imports or exercises the named control (e.g. LLM01 asserts spotlighting and heuristic exist; LLM05 asserts error codes carry no exception text; LLM06 asserts the default path registers zero tools); rows whose control lives in another lane assert the contract (config key, function present) and name the owning ticket.
 
-Out of scope: building controls owned by other lanes (RLS, Kong, spend); `ogl_fca`, `publisher`, `private_demo` classes (dropped).
+Out of scope: building controls owned by other lanes (RLS, Kong, spend); `ogl_fca`, `publisher`, `private_demo` classes (dropped). Live run: E9-T1.
+
+## Tests
+- Unit: `backend/tests/policy/test_roles.py`, `backend/tests/policy/test_footers.py`, `backend/tests/policy/test_refusal.py`, `backend/tests/policy/test_owasp_map.py`
+- Integration: `backend/tests/integration/test_chat_footers.py`
 
 ## Acceptance criteria
 - [ ] Given every role x endpoint x output-field combination, when the generated matrix test runs, then only the combinations in the policy table are allowed (`backend/tests/policy/test_roles.py::test_matrix_deny_by_default`).

@@ -27,7 +27,13 @@ Build in `backend/src/observability/langfuse_budget.py`, called by the wrapper f
 
 Open (TBD in 9.3 and 10.2): how the degrade order and the cap stop the `langfuse-tracer` export. The sampler above acts only on what the wrapper sends, so at the cap the plugin still exports. The arch names no owner of this decision: Keshav decides it before E8 closes (ASSUMPTION) and records it as an ADR-054 addendum in `decision-logs.md`. Do not build a plugin stop before that.
 
-Out of scope: wrapper creation (E0-T8), the `langfuse-tracer` plugin (E2-T14), the online judge (E5), measuring units per request (the measurement note is `docs/spikes/langfuse-units.md`).
+Out of scope: wrapper creation (E0-T8), the `langfuse-tracer` plugin (E2-T14), the online judge (E5), measuring units per request on real traffic.
+
+Live run: E9-T3.
+
+## Tests
+- Unit: `backend/tests/observability/test_langfuse_budget.py` (`test_degrade_order`, `test_cap_stops_sending`, `test_failure_isolated`, `test_hash_sampling`, `test_sample_header_matches_sdk`, `test_model_calls_counted`, `test_units_per_turn_under_budget`)
+- Integration: `backend/tests/observability/test_langfuse_budget.py`, Postgres container (`test_persist_and_month_reset`, `test_fa_app_grant`, `test_fa_worker_grant`)
 
 ## Acceptance criteria
 - [ ] Given a counter at 0.81 x cap, when an online judge score is offered, then `allow` is false while a refusal trace is still allowed; at 0.91 cache-hit detail is refused, at 0.96 non-error traces too (`backend/tests/observability/test_langfuse_budget.py::test_degrade_order`).
@@ -36,7 +42,7 @@ Out of scope: wrapper creation (E0-T8), the `langfuse-tracer` plugin (E2-T14), t
 - [ ] Given a counter restored by `import_state` after a simulated env restart, then the count equals the exported value, and a new month key starts at 0 (`::test_persist_and_month_reset`, Postgres test container).
 - [ ] Given rate 0.10 and 10,000 trace ids, then `is_sampled` keeps 10% +/- 1 point and gives the same answer twice for one id; rate 1.0 keeps all (`backend/tests/observability/test_langfuse_budget.py::test_hash_sampling`).
 - [ ] Given a stub Kong, when a sampled and an unsampled turn run, then every `/llm/*` call of each carries `X-FA-Trace-Sample: 1` or `0` to match, and the unsampled turn sends nothing from the SDK (`::test_sample_header_matches_sdk`).
-- [ ] Given 20 smoke requests, then `docs/spikes/langfuse-units.md` is committed with the measured units per request, plugin generations included, against the ~100 per request budget (`test -s docs/spikes/langfuse-units.md`).
+- [ ] Given a full turn with every traced step and every model call, through a stub Kong and the stub Langfuse, then the units counted for that turn, model calls included, are at most 100 (the per-request budget) (`backend/tests/observability/test_langfuse_budget.py::test_units_per_turn_under_budget`).
 - [ ] Given a turn that makes 3 model calls through a stub Kong, then the counter rises by 3 for those calls, and a cache hit with no model call adds none for calls (`backend/tests/observability/test_langfuse_budget.py::test_model_calls_counted`).
 - [ ] Given a migrated DB, when connected as `fa_app`, then `export_state()` and `import_state()` succeed and `DELETE` on `langfuse_usage` is refused (`backend/tests/observability/test_langfuse_budget.py::test_fa_app_grant`).
 - [ ] Given a migrated DB, when connected as `fa_worker`, then one flush and `export_state()` succeed and `DELETE` on `langfuse_usage` is refused (`backend/tests/observability/test_langfuse_budget.py::test_fa_worker_grant`).

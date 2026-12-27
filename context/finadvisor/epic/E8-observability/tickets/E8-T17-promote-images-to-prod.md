@@ -32,12 +32,17 @@ No ECR replication rule. ECS does not check signatures, so no task definition is
 
 Failure: any failed copy, compare or verify stops the run before the `jobs` apply. Nothing in prod changes except images in ECR. A rerun is safe.
 
-Out of scope: the repositories, retention, repository policy and signing setup (E8-T9), the gate report check (E8-T18), the SPA build (E8-T18), the weekly scan (E8-T19).
+Out of scope: the repositories, retention, repository policy and signing setup (E8-T9), the gate report check (E8-T18), the SPA build (E8-T18), the weekly scan (E8-T19). Live run: E9-T7.
+
+## Tests
+- Unit: none. The script tests are under Plan / workflow.
+- Integration: none. The code touches ECR only; a stubbed registry and a stubbed verify tool stand in.
+- Plan / workflow: `tests/infra/test_promote.py`
 
 ## Acceptance criteria
 - [ ] Given a stubbed registry that has one of the two digests, then only the other is copied and both get `prod-<sha>` (`tests/infra/test_promote.py::test_skip_present`).
 - [ ] Given a prod digest that differs from the report after the copy, then the script exits non-zero and verifies and deploys nothing (`test_promote.py::test_digest_mismatch_fails`).
 - [ ] Given a missing signature or one of another signer, then the script exits non-zero; with a good signature it exits 0 (`test_promote.py::test_signature`).
 - [ ] Given `_deploy.yml`, then the step runs only for prod with `new`, comes before the first `terraform apply`, and no step in it runs `docker build` (`tests/infra/test_promote.py::test_workflow_order`); `actionlint` passes.
-- [ ] Given an image in a prod repository outside the signing filter (throwaway `fa-unsigned-test`, deleted after), when the verify command runs, then it fails (command and output in the PR).
+- [ ] Given the trust policy file under `infra/`, then it names only the prod signer and the two repos `fa-api` and `fa-kong`, and it rejects an unsigned image; given a stubbed verify tool that reports no signature for `fa-unsigned-test`, the script exits non-zero (`tests/infra/test_promote.py::test_unsigned_image_fails`).
 - [ ] Given the tag `prod-<sha>` already points to the same digest, when the step runs again, then it succeeds (`tests/infra/test_promote.py::test_rerun`).

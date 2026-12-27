@@ -23,7 +23,7 @@ Build in `terraform/core/` (state key `envs/<env_id>/core.tfstate`, `default_tag
 Variable `profile` (`demo` | `prod`, default `demo`; another value fails validation). This ticket builds `demo`. The `prod` values are E8-T12 and E8-T13. Until then a plan with `profile=prod` fails a precondition.
 
 1. VPC: 2 public subnets (tasks with public IPs), 2 private subnets for RDS only, no NAT, S3 gateway endpoint.
-2. RDS PostgreSQL 17.12 `db.t4g.micro`, single-AZ, private subnets, `backup_retention_period=0`, `skip_final_snapshot=true`, `delete_automated_backups=true`, `deletion_protection=false`, encrypted, not public, no Proxy, no log exports. Parameter group with `rds.force_ssl=1`; if the free plan rejects it, use `sslmode=require` in the client and say so in the PR (UNCONFIRMED). pgvector floor 0.8.1. The master user name is `fa_admin` (ASSUMPTION), a `core` output; it has CREATEROLE and can create the `vector` extension. E7-T7 makes the `rds` security group and attaches it; until then nothing can reach the instance. The instance has the database `finadvisor` (`db_name`, ASSUMPTION), owned by `fa_admin`; its name is a `core` output and is the value of `DB_NAME`.
+2. RDS PostgreSQL 17.12 `db.t4g.micro`, single-AZ, private subnets, `backup_retention_period=0`, `skip_final_snapshot=true`, `delete_automated_backups=true`, `deletion_protection=false`, encrypted, not public, no Proxy, no log exports. Parameter group with `rds.force_ssl=1`. Whether the free plan accepts it is UNCONFIRMED; the fallback is `sslmode=require` in the client. pgvector floor 0.8.1. The master user name is `fa_admin` (ASSUMPTION), a `core` output; it has CREATEROLE and can create the `vector` extension. E7-T7 makes the `rds` security group and attaches it; until then nothing can reach the instance. The instance has the database `finadvisor` (`db_name`, ASSUMPTION), owned by `fa_admin`; its name is a `core` output and is the value of `DB_NAME`.
 3. One env data bucket with the prefixes `bronze/`, `silver/`, `quarantine/`, `events/`, `gold/`, `athena-results/`: versioned, encrypted, Block Public Access, TLS-deny. Its name is the value of `BRONZE_BUCKET`. A separate CloudFront log bucket (objects expire after 30 days, ASSUMPTION; Block Public Access, TLS-deny). `PERSIST_BUCKET` is the bootstrap bucket (E7-T3), not made here.
 4. Cognito user pool: admin-created users, immutable `custom:tenant_id` and `custom:role`, no app client (E7-T12).
 5. SSM SecureString parameters with the AWS-managed key, marked sensitive:
@@ -34,7 +34,12 @@ Variable `profile` (`demo` | `prod`, default `demo`; another value fails validat
 6. ECS cluster. The Glue database and the Athena workgroup are in `terraform/core/warehouse.tf` (E4-T9). Keep that file, do not define them again, and add only the providers, variables and outputs around it. Pass it the name of the data bucket (result location `athena-results/`).
 7. Outputs (`core-outputs.json`): subnets, the data bucket name (`BRONZE_BUCKET`), the CloudFront log bucket name, the RDS master user name, the database name, the Athena workgroup name, `secret_versions`, `secret_current`, pool id, parameter ARNs (built from names, so they are known in the plan JSON), cluster, RDS address.
 
-Out of scope: IAM roles, security groups and log groups (E7-T7) and ALBs, listeners, target groups, rules and the secret header (E7-T10), all also in `terraform/core/`; task definitions (`jobs` E7-T9, `app` E7-T11 and E7-T23); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8).
+Out of scope: IAM roles, security groups and log groups (E7-T7) and ALBs, listeners, target groups, rules and the secret header (E7-T10), all also in `terraform/core/`; task definitions (`jobs` E7-T9, `app` E7-T11 and E7-T23); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8). The first apply and destroy on AWS; live run: E9-T2.
+
+## Tests
+- Unit: none. Terraform only.
+- Integration: none. No code here connects to Postgres, Valkey, Kong or S3; the stack only declares them.
+- Plan / workflow: `tests/infra/test_core_plan.py`.
 
 ## Acceptance criteria
 - [ ] Given `terraform -chdir=terraform/core validate`, `tflint` and `checkov -d terraform/core`, then each passes; each checkov skip has a reason in the PR.
@@ -44,4 +49,5 @@ Out of scope: IAM roles, security groups and log groups (E7-T7) and ALBs, listen
 - [ ] Given the plan, then there are exactly two S3 buckets in `core` (the data bucket, with versioning and encryption, and the CloudFront log bucket), both with Block Public Access and TLS-deny (`tests/infra/test_core_plan.py::test_env_buckets`).
 - [ ] Given the plan with a second OpenAI version listed in `secret_versions`, then both parameters exist, the outputs hold `secret_versions` and `secret_current`, and `VALKEY_URL` is a SecureString (`test_core_plan.py::test_secret_versions`).
 - [ ] Given the plan with `profile` unset and with `profile=demo`, then the two are equal; `profile=qa` and `profile=prod` fail (`test_core_plan.py::test_demo_profile_unchanged`).
-- [ ] Given `terraform destroy` of the scratch env, then the tagging API returns no resource with that `env` (output pasted).
+- [ ] Given the plan, then RDS has `skip_final_snapshot=true`, `delete_automated_backups=true` and `deletion_protection=false`, so a destroy leaves no database or backup (`tests/infra/test_core_plan.py::test_destroy_leaves_no_rds`).
+- [ ] Given the plan, then the RDS parameter group sets `rds.force_ssl=1` and the instance uses it (`tests/infra/test_core_plan.py::test_rds_force_ssl`).

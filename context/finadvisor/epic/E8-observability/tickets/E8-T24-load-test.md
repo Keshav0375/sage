@@ -13,7 +13,7 @@ pr: null
 updated: "2026-12-27"
 ---
 ## Summary
-Each load step is proven at 1.5x its peak, with failures, before real users get it.
+A stub OpenAI and a load script can prove each load step at 1.5x its peak, with failures, and a short run on the local compose stack tests them.
 
 ## Description
 For: prod profile. The demo works without this ticket. Why (07 7.0): "1.5x the peak for 30 min against a stub OpenAI ($0 of tokens), with one task killed and one Valkey failover. It also checks the api fuse, that Kong answers no 429 on `/llm/*`, and `open_streams` with `API_WORKERS=2`. Then 10 min live at 1 QPS: 600 x $0.00937 = $5.62 (ESTIMATE)." Peaks L1 / L2 / L3 = 1 / 10 / 50 questions a second (ASSUMPTION).
@@ -25,24 +25,30 @@ Build:
 4. For the run only, the stub, `OPENAI_UPSTREAM_URL`, `waf_rate_limit` (E8-T14; one load generator has one IP), `RATE_LIMIT_USER_PER_MIN` and `RATE_LIMIT_TENANT_PER_MIN` are committed variables (`load_test=true`) merged by PR and applied with `infra-prod` and `deploy-prod manifest=current`. A second PR reverts them and the same two runs restore, also after a failed test. Run `infra-prod` first to start, and `deploy-prod` first to revert, because the security group cannot be deleted while the stub runs. No hand change (16.1). The values are in the Terraform rows of 16.2: "Task definitions, services, autoscaling" (`terraform/app/`) and "CloudFront, WAF rules" (`terraform/edge/`). Write these steps in `docs/runbooks/launch-gate.md`. While `load_test=true` the stub is the only upstream of prod Kong, so every user gets stub answers, and during the revert `/llm/*` calls fail until the new `kong` tasks run. Announce a maintenance window for both (ASSUMPTION); `docs/runbooks/launch-gate.md` says this first. At start the `kong` service `depends_on` the stub service, which has `wait_for_steady_state = true`.
 5. Fuse check (08 8.3 row 5, ESTIMATE): `chat` 600, `chat-resume` 600, other `/v1/` 1,200 per minute per task, each process limits to the value / `API_WORKERS`. Change the values if the test shows they are wrong.
 6. 502 and keep-alive test: leave connections idle longer than the ALB idle timeouts (public 300 s, api keep-alive 305 s; internal 120 s, Kong 125 s), then send the next request.
-7. Task sizes and scaling (all ESTIMATE): check the sizes of 07, the `open_streams` target (60 per 2 vCPU task, 30 per process) with `API_WORKERS=2`, and write the final value. For this check run `api` with 2 vCPU (`load_step=L2` in `terraform/app/` only), committed and reverted in the PR pair of item 4. CPU over 250 ms per turn means the L3 floor is 18 tasks.
-8. Live check: stub removed, 10 min at 1 QPS.
-9. CI: the `compose` job runs `tests/load/test_stub_openai.py` and `test_run.py`.
+7. Task sizes and scaling (all ESTIMATE): `run.py` and `docs/runbooks/launch-gate.md` must support a check of the sizes of 07 and of the `open_streams` target (60 per 2 vCPU task, 30 per process) with `API_WORKERS=2`, and a place for the final value. The check runs `api` with 2 vCPU (`load_step=L2` in `terraform/app/` only), committed and reverted in the PR pair of item 4. CPU over 250 ms per turn means the L3 floor is 18 tasks. Live run: E9-T10.
+8. Live check: `run.py` and `docs/runbooks/launch-gate.md` must support a run with the stub removed, 10 min at 1 QPS. Live run: E9-T10.
+9. CI: the `compose` job of `ci-compose.yml` runs `tests/load/test_stub_openai.py` and `test_run.py`. No new job.
 Pass of the load test (ASSUMPTION thresholds): full answers >= 99.5%, TTFT p95 < 3.5 s, full answer p95 < 8 s, DB connections <= 60% of the maximum, no turn failed only because of the Valkey failover, no saved message lost, no fuse 429 from the api, no 429 from Kong on `/llm/*`, no 502. Report CPU per turn, budget-row lock time, `api` memory with 2 Presidio processes, and search time.
 
-Run it before launch (L1) and before each later step.
+The runbook says: run it before launch (L1) and before each later step. The real test, the 2 vCPU check and the 10-minute live check are E9-T10; `run.py` does them and records them.
 
-Out of scope: tuning work after a fail (new tickets), the rollback drill (E9-T11), the restore drill (E8-T22).
+Out of scope: tuning work after a fail (new tickets), the rollback drill (E9-T11), the restore drill (E8-T22). Live run: E9-T10.
+
+## Tests
+- Unit: `tests/load/test_stub_openai.py` (`test_replies_parse_and_verify`), `tests/load/test_run.py` (`test_thresholds`, `test_user_passwords`, `test_faults_and_report_fields`, `test_idle_502`, `test_cost_from_ledger`, `test_runbook_restore_step`).
+- Integration: `tests/load/test_run.py` (`test_report_on_compose`, `test_fuse_429_on_compose`), on the compose stack with Postgres, Valkey and Kong.
+- Plan / workflow: `tests/infra/test_load_stub_plan.py` (`test_stub_off_and_on`, `test_l2_scaling`, `test_keepalive_over_idle`), `tests/ci/test_ci_workflow.py` (`test_compose_runs_load_tests`).
 
 ## Acceptance criteria
-- [ ] Given the stub, then its chat, rerank and embeddings replies parse with the gateway clients and carry `usage` and rate-limit headers; the chat reply cites the first source of the prompt with a quote from it and the verifier accepts its answer (`tests/load/test_stub_openai.py`).
+- [ ] Given the stub, then its chat, rerank and embeddings replies parse with the gateway clients and carry `usage` and rate-limit headers; the chat reply cites the first source of the prompt with a quote from it and the verifier accepts its answer (`tests/load/test_stub_openai.py::test_replies_parse_and_verify`).
 - [ ] Given compose with Kong pointed at the stub, when `run.py` runs at 1 QPS for 1 minute, then `load-report.json` has QPS, error rate, TTFT and total p95 and a verdict, with no call to OpenAI (`tests/load/test_run.py::test_report_on_compose`).
 - [ ] Given recorded results below a threshold, then the verdict is fail and the exit code is not 0; the runbook has the revert PR and the two runs, also for a failed or stopped test (`test_run.py::test_thresholds`, `::test_runbook_restore_step`).
 - [ ] Given a stubbed `aws` CLI, then each test user is enabled before the run and gets its own random password, no password is written to a file or log, and all test users are disabled after the run, also a failed one (`test_run.py::test_user_passwords`).
-- [ ] Given the real L1 test (1.5 QPS, 30 minutes, one task stopped, one failover), then the report is pass and records all values above; more requests than the fuse value per task get 429 (report in the PR).
-- [ ] Given `api` at 2 vCPU with `API_WORKERS=2`, then CloudWatch shows `open_streams` per process and the service scales out on it; the final target value is in the report.
-- [ ] Given connections idle past both ALB timeouts, then the next requests give no 502 (`HTTPCode_ELB_502_Count` = 0 on both ALBs, in the report).
-- [ ] Given the load test and a later `infra-prod` and `drift` run, then both show 0 changes: the stub and the raised limits are gone (run links in the PR).
-- [ ] Given the prod plan with `load_test=false`, then there is no stub resource, no extra rule and no `OPENAI_UPSTREAM_URL`; with `true`, all are there (`tests/infra/test_load_stub_plan.py`).
+- [ ] Given a stubbed `aws` CLI and recorded results, then `run.py` stops one task and calls `aws elasticache test-failover` during the run, and the report has every value of the pass rule and of the report list above (`tests/load/test_run.py::test_faults_and_report_fields`).
+- [ ] Given compose with a low fuse value, when requests go over it, then the api answers 429 and the report counts it (`tests/load/test_run.py::test_fuse_429_on_compose`).
+- [ ] Given the prod plan with `load_step=L2`, then `api` has 2 vCPU, `API_WORKERS=2` and scales on `open_streams` with target 60 (`tests/infra/test_load_stub_plan.py::test_l2_scaling`).
+- [ ] Given the prod plan, then the public ALB idle timeout is 300 s with api keep-alive 305 s, and the internal one 120 s with Kong 125 s (`tests/infra/test_load_stub_plan.py::test_keepalive_over_idle`); given `run.py` with the idle wait set short in the test, then it sends the next request after the wait and a 502 gives verdict fail (`tests/load/test_run.py::test_idle_502`).
+- [ ] Given `docs/runbooks/launch-gate.md`, then it has the maintenance window first, the two PRs with their `infra-prod` and `deploy-prod` order, the `drift` check with 0 changes after the revert, and the 10-minute live check at 1 QPS with its cost from `llm_ledger` (`tests/load/test_run.py::test_runbook_restore_step`).
+- [ ] Given the prod plan with `load_test=false`, then there is no stub resource, no extra rule and no `OPENAI_UPSTREAM_URL`; with `true`, all are there (`tests/infra/test_load_stub_plan.py::test_stub_off_and_on`).
 - [ ] Given a failing test in `tests/load/test_stub_openai.py` or `test_run.py`, then the CI `compose` job fails (`tests/ci/test_ci_workflow.py::test_compose_runs_load_tests`).
-- [ ] Given the live check, then 10 minutes at 1 QPS passes and its cost from `llm_ledger` is in the report.
+- [ ] Given recorded ledger rows of a run, then the report has its cost from `llm_ledger` (`tests/load/test_run.py::test_cost_from_ledger`).

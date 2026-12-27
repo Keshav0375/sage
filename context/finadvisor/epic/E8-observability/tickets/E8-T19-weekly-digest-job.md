@@ -19,9 +19,11 @@ A weekly job scans the deployed prod images again and fails when a digest that a
 For: prod profile. The demo works without this ticket. Why (15.4): "ECR has no protection for images in use". "**Weekly job:** workflow `weekly-digest`, scheduled, role `plan-ro` plus `ecr:StartImageScan` (ASSUMPTION). It scans the deployed digests again. It fails on a new HIGH or CRITICAL finding that has a fix, or if a digest of the last 3 task definition revisions is missing. It reports; it blocks nothing."
 
 Build:
+First step: find in the ECR scan findings API reference the field that tells that a fix exists, and the basic scan price on the ECR pricing page (UNCONFIRMED in 15.4). Write both in the docstring of the script. If basic scan has no such field, stop and report.
+
 1. `.github/workflows/weekly-digest.yml` (file name ASSUMPTION): weekly `schedule` and `workflow_dispatch`, prod account only (ASSUMPTION: the demo is destroyed after use), role `plan-ro`, actions pinned by SHA. It must run without a reviewer approval.
 2. `scripts/infra/weekly_digest.py`:
-   - deployed digests = the images of the task definitions that the three services run now, and of the latest revision of each `jobs` family. Find images through the `jobs` definitions too, not only through services: after the `scope=data` run of E8-T18 only the `jobs` definitions exist, and a service that does not exist is skipped;
+   - deployed digests = the images of the task definitions that the three services run now, and of the latest revision of each `jobs` family. Find images through the `jobs` definitions too, not only through services: after a `scope=data` deploy only the `jobs` definitions exist, and a service that does not exist is skipped;
    - for each: start a basic scan; if ECR refuses a second scan in the same period, read the last findings;
    - for each task definition family: every image of the last 3 revisions must exist in prod ECR;
    - fail on a HIGH or CRITICAL finding that has a fix (ASSUMPTION: "new" means every such finding in this scan), or on a missing digest. List family, revision, digest and finding in the job summary.
@@ -29,7 +31,11 @@ Build:
 
 Failure: a red job is the report. No deploy, service or image changes. With no prod task definition yet, the job passes and says so. A scan or AWS error makes the job red.
 
-Out of scope: enhanced (Inspector) scan, automatic fix or redeploy, the retention rules (E8-T9), the demo registry.
+Out of scope: enhanced (Inspector) scan, automatic fix or redeploy, the retention rules (E8-T9), the demo registry. Live run: E9-T7.
+
+## Tests
+- Unit: `tests/infra/test_weekly_digest.py` (`test_workflow_shape`, `test_last_three_revisions`, `test_findings`, `test_scan_errors`, `test_empty_account`, `test_jobs_definitions_only`, `test_fix_field_and_price`), with stubbed and recorded responses.
+- Integration: none. The job touches only ECR and ECS, no Postgres, Valkey, Kong or S3.
 
 ## Acceptance criteria
 - [ ] Given `actionlint`, then it passes, the triggers are `schedule` and `workflow_dispatch`, the role is `plan-ro`, and no job waits for approval (`tests/infra/test_weekly_digest.py::test_workflow_shape`).
@@ -37,4 +43,5 @@ Out of scope: enhanced (Inspector) scan, automatic fix or redeploy, the retentio
 - [ ] Given a HIGH finding with a fix, then exit non-zero; given MEDIUM findings or a HIGH without a fix, exit 0 (`test_weekly_digest.py::test_findings`).
 - [ ] Given a scan that ECR refuses because of the scan limit, then the last findings are used; another error exits non-zero (`test_weekly_digest.py::test_scan_errors`).
 - [ ] Given no task definition, then exit 0 with a message (`test_weekly_digest.py::test_empty_account`).
-- [ ] Given a real dispatch after the `scope=data` run of E8-T18 (both images are in the prod ECR then), then the job finds them through the `jobs` definitions and reads the findings of both images; the PR shows one real finding record with the field that tells that a fix exists, and the basic scan price from the ECR pricing page (UNCONFIRMED in 15.4; run link in the PR).
+- [ ] Given recorded ECR and ECS responses where only the `jobs` task definitions exist and no service exists, then the script finds both images through them and reads the findings of both (`tests/infra/test_weekly_digest.py::test_jobs_definitions_only`).
+- [ ] Given a recorded findings response in the API reference shape, then the script reads the fix field that its docstring names, and the docstring has the basic scan price with its page (`tests/infra/test_weekly_digest.py::test_fix_field_and_price`).

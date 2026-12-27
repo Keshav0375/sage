@@ -26,11 +26,15 @@ Build:
 
 Failure: an API error or a schema error makes the run red; it never touches traces or the request path.
 
-Out of scope: the Langfuse wrapper and masking (E2-T14, E8-T5), prompts (git is canonical, E5-T13), eval runs.
+Out of scope: the Langfuse wrapper and masking (E2-T14, E8-T5), prompts (git is canonical, E5-T13), eval runs. Live run: E9-T3 (demo project), E9-T7 (prod project).
+
+## Tests
+- Unit: `tests/ci/test_langfuse_sync.py` (`test_schema`, `test_idempotent_and_dry_run`, `test_check`, `test_prices_match_table`, `test_recorded_endpoints`), with a stub Langfuse and recorded responses.
+- Integration: none. The script touches only the Langfuse API, no Postgres, Valkey, Kong or S3.
 
 ## Acceptance criteria
 - [ ] Given the three files, then they pass the schema, and a bad file fails before any HTTP call (`tests/ci/test_langfuse_sync.py::test_schema`).
 - [ ] Given a stub Langfuse, when the script runs twice, then the second run makes no write; with `--dry-run` there is no write at all (`test_langfuse_sync.py::test_idempotent_and_dry_run`).
 - [ ] Given a stub where one price or score config differs or is missing, then `--check` exits 1 and names it; with no difference it exits 0 (`test_langfuse_sync.py::test_check`).
 - [ ] Given `models.json` and the price table of the gateway, then every model id and price is equal (`test_langfuse_sync.py::test_prices_match_table`).
-- [ ] Given the real demo project, then one sync and one `--check` pass, and the confirmed endpoints are written down (run link in the PR).
+- [ ] Given recorded responses in the shape of the current Langfuse API docs for each list, create and update endpoint, then one sync and one `--check` pass, each request has the method and path that the script's docstring or `docs/runbooks/langfuse-sync.md` names, and an API error exits non-zero (`tests/ci/test_langfuse_sync.py::test_recorded_endpoints`).

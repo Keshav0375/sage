@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/1
 issue: {"repo":"Keshav0375/FinAdvisor","number":410,"id":7043488770,"node_id":"I_kwDOSfd6OM8AAAABo9McAg","url":"https://github.com/Keshav0375/FinAdvisor/issues/410"}
 branch: null
 pr: null
-updated: "2026-12-25"
+updated: "2026-12-27"
 ---
 ## Summary
 Provide a terminal CLI with a span-verify mode and a judge-label mode that write validated `labels/*.jsonl` files, plus the label validator the human tickets use.
@@ -25,6 +25,10 @@ Implements "Labelling tools" (13.1): a CLI for span verification, writing `label
 - Pure file I/O, no LLM calls, no network.
 
 Out of scope: the labelling itself (E5-T5, E5-T7), calibration math (E5-T9).
+
+## Tests
+- Unit: `backend/tests/eval/test_label_cli.py`.
+- Integration: none. The CLI and the check scripts do file I/O only.
 
 ## Acceptance criteria
 - [ ] Given scripted stdin answering 5 candidates, when span-verify runs, then 5 rows are written with verdict and labeller (`backend/tests/eval/test_label_cli.py::test_span_verify_writes_rows`).

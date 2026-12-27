@@ -51,6 +51,11 @@ The criteria that use `/v1/chat` build on E2-T10.
 Tests use `httpx.MockTransport` and a fake clock (the replay recorder drops headers whose name contains `token`). No live call.
 
 Out of scope: the tenant budget implementation (E2-T12), request limits per user and tenant (E2-T13), a shared token bucket in Valkey.
+Live run: E9-T1 (local, real OpenAI).
+
+## Tests
+- Unit: `backend/tests/llm_gateway/test_breaker.py`, `test_degrade.py`, `test_concurrency.py`, `test_shed.py`, `backend/tests/chat_pipeline/test_busy.py`
+- Integration: `backend/tests/integration/test_degrade_stub_kong.py` (stub Kong; add its count to `ADDED_INTEGRATION` of the service gate)
 
 ## Acceptance criteria
 - [ ] After 5 failures within 30 s the next call for that model makes no request; after 30 s one probe goes through and success closes the breaker; 5 failures spread over more than 30 s do not open it; ten 429 answers do not open it (`backend/tests/llm_gateway/test_breaker.py::test_opens_after_5_in_30s`, `::test_half_open_probe`, `::test_window`, `::test_429_does_not_open`).
@@ -62,3 +67,4 @@ Out of scope: the tenant budget implementation (E2-T12), request limits per user
 - [ ] A level ends when the clock passes `x-ratelimit-reset-tokens` or `retry-after`; with neither header one test call goes out after 10 s and not before (`test_shed.py::test_recovery_from_header`, `::test_recovery_after_10s`).
 - [ ] With a budget fake whose `top_up` returns False, terra 500, 500 gives `degraded` (`retrieval_only`), `done` and no `/llm/degrade` request (`test_degrade.py::test_fallback_needs_top_up`).
 - [ ] A transport error on terra and again on its retry gives `degraded (answer_model_unavailable)` and a `/llm/degrade` call (`backend/tests/llm_gateway/test_degrade.py::test_transport_error_degrades`).
+- [ ] With the real `KongTransport` over HTTP to a local stub of Kong, where `/llm/answer` returns 500 twice and `/llm/degrade` streams an answer, the turn gives `degraded`, `delta`, `done`; a stub `x-ratelimit-remaining-tokens` under 20% of the limit on a terra reply sends the next request to `/llm/degrade` (`backend/tests/integration/test_degrade_stub_kong.py::test_degrade_and_shed_headers`).

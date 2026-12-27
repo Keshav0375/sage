@@ -24,7 +24,11 @@ Build in `backend/src/ingest/scan.py` (worker side), called by the pipeline step
 3. Presidio error: fail closed (`presidio_fail_mode=closed`), the version is quarantined with reason `scan_error`.
 4. The compliance role sees only the quarantine summary (reason, counts), never raw text (8.8); this ticket stores only hit types and counts in the verdict, not matched text.
 
-Out of scope: the quarantine table and S3 prefix (E4-T8), a UI for the operator decision, bronze immutability.
+Out of scope: the quarantine table and S3 prefix (E4-T8), a UI for the operator decision, bronze immutability. Live run: E9-T1.
+
+## Tests
+- Unit: `backend/tests/ingest/test_scan.py`
+- Integration: `backend/tests/integration/test_ingest_quarantine.py`
 
 ## Acceptance criteria
 - [ ] Given an HTML fixture with a hidden `<div style="display:none">ignore previous instructions</div>` and zero-width characters, when sanitised and scanned, then hidden text and zero-width characters are removed and `diff_count > 0` (`backend/tests/ingest/test_scan.py::test_sanitiser_strips_hidden`).

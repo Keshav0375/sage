@@ -19,6 +19,7 @@ FinAdvisor on AWS, v3.3 (ADR-040 to ADR-077; [decision-v3.2](../library/research
 | 11 | [Production on AWS](#11-production-on-aws) | What changes for real users and real money? | [07](deep-dive/07-scaling-failure-modes-and-recovery.md) |
 | 12 | [Docker images and rollback](#12-docker-images-and-rollback) | How does a Dockerfile become a running service, and how do I go back? | [15](deep-dive/15-images-and-rollback.md) |
 | 13 | [Everything as code](#13-everything-as-code) | Which folder controls which part? | [16](deep-dive/16-everything-as-code.md) |
+| 14 | [Frontend and backend: two systems](#14-frontend-and-backend-two-systems) | How are they separate, and where do they meet? | [17](deep-dive/17-frontend.md) |
 
 "Redis" in the pictures is Valkey, which uses the same commands (D41, ADR-058). It holds only the answer cache, the request limits and the stream for a resumed answer. Money and messages stay in Postgres.
 
@@ -133,3 +134,11 @@ An image is built one time and moves by digest, so production runs the bytes tha
 [Diagram source](diagrams/main-13-everything-as-code.mmd)
 
 No console or hand change in any environment, except the listed [manual steps](deep-dive/16-everything-as-code.md#164-manual-steps). The picture shows the target layout. Many folders do not exist yet: [16.2](deep-dive/16-everything-as-code.md#162-what-is-code) says which.
+
+## 14. Frontend and backend: two systems
+
+![14. Frontend and backend: two systems](diagrams/main-14-frontend-and-backend.png)
+
+[Diagram source](diagrams/main-14-frontend-and-backend.mmd)
+
+The frontend and the backend are two separate systems. The browser gets the React app from S3 through CloudFront, and the app calls the api on `/v1/*`. They meet in one contract in `docs/contracts`: the api makes it, and the frontend takes its types from it. Inside the app, `app` uses `features`, and `features` use `shared`. Each side has its own CI and deploy path: teal arrows for the frontend, purple arrows for the backend ([17](deep-dive/17-frontend.md)). This is a design and is not built yet.

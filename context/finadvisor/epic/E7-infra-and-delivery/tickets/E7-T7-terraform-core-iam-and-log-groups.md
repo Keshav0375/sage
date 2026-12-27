@@ -50,11 +50,17 @@ Declare the variables `edge_mode` (default `cloudfront`, result of E7-T1) and `d
 3. CloudWatch log groups `/fa/<env_id>/<family>` for every service and job family (also `index-flip`), with `retention_in_days=3` in the demo.
 4. Outputs (added to `core-outputs.json`): security groups, role ARNs, log groups.
 
-Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T10, also in `terraform/core/`); task definitions (E7-T9, E7-T11, E7-T23); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8).
+Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T10, also in `terraform/core/`); task definitions (E7-T9, E7-T11, E7-T23); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8). The first apply and destroy on AWS; live run: E9-T2.
+
+## Tests
+- Unit: none. Terraform only.
+- Integration: none. IAM, security groups and log groups only; no code connects to Postgres, Valkey, Kong or S3.
+- Plan / workflow: `tests/infra/test_core_plan.py`.
 
 ## Acceptance criteria
 - [ ] Given the plan, then the security group rules equal the table of item 1, no group allows `0.0.0.0/0` inbound, and with `edge_mode=cloudfront` there is no 443 rule on `public_alb` (`test_core_plan.py::test_security_groups`).
 - [ ] Given the IAM plan, then `kong` task role has no policy, only `migrate` and `seed` execution roles can read the `fa_owner` parameter, only the erasure drill role has `s3:DeleteObjectVersion`, only the `migrate` execution role can read the RDS master password, the ledger import role can get and put `ledger/*`, and the shared role `fa-<env_id>-app-task` writes S3 only under the worker prefixes of item 2 (`test_core_plan.py::test_iam_least_privilege`).
 - [ ] Given the plan, then each family has a log group under `/fa/<env_id>/`, and the role names match `fa-<env_id>-<family>-(task|exec)` (`test_core_plan.py::test_names_and_logs`).
-- [ ] Given `terraform destroy` of a scratch env, then the tagging API returns no resource with that `env` (output pasted).
+- [ ] Given the plan, then every taggable role, security group and log group has the `env` tag, so the sweep finds it (`tests/infra/test_core_plan.py::test_tags_everywhere`).
 - [ ] Given the demo plan JSON, then every log group has `retention_in_days=3`, and `index-flip` has a task role, an execution role and a log group (`tests/infra/test_core_plan.py::test_log_retention_and_index_flip`).
+- [ ] Given `terraform -chdir=terraform/core validate`, then it exits 0.

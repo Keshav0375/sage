@@ -23,7 +23,11 @@ Build in `backend/src/guard_out/numeric_gate.py` and wire it into `verify_senten
 2. `numeric_gate(sentence, quotes) -> GateResult(ok, missing=[...])`, where `quotes` are only those of this sentence's citations (not the chunk text, not another sentence's quotes); failing returns `reason=number_not_in_citation` from `verify_sentence`.
 3. A counter `numeric_gate_reject_total` and a per-run `false_reject_rate` helper that E5 can call on golden answers known to be correct.
 
-Out of scope: unit conversion or arithmetic (a computed figure that is not in the quotes is rejected by design), word numbers ("five").
+Out of scope: unit conversion or arithmetic (a computed figure that is not in the quotes is rejected by design), word numbers ("five"). Live run: E9-T1.
+
+## Tests
+- Unit: `backend/tests/guard_out/test_numeric_gate.py`
+- Integration: none. The gate is pure logic on strings; it touches no Postgres, Valkey, Kong or S3.
 
 ## Acceptance criteria
 - [ ] Given sentence "The fee is 1,000 EUR" and quote "a fee of 1.000 EUR", then `ok=True` (`backend/tests/guard_out/test_numeric_gate.py::test_separator_normalisation`).

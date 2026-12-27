@@ -45,14 +45,17 @@ The demo alarm `fa-llm-spend` does not exist in prod; the tier-cap alarm replace
 
 **Failure behaviour.** An alarm only notifies (rollback: E8-T18). Missing data is `notBreaching`, except `fa-outbox-lag` (a dead worker sends no outbox age), `fa-healthy-tasks` and `fa-kong-healthy`, which are `breaching`. A Langfuse failure never affects a request.
 
-Out of scope: alarm rollback in ECS (E8-T18), metric emission (E8-T3, E8-T4), log retention, the SNS email confirmation (manual, 16.4).
+Out of scope: alarm rollback in ECS (E8-T18), metric emission (E8-T3, E8-T4), log retention, the SNS email confirmation (manual, 16.4). Live run: E9-T7.
+
+## Tests
+- Unit: none. The change is Terraform.
+- Integration: none. No runtime code changes; the sample rate is a setting of E8-T5.
+- Plan / workflow: `terraform/app/tests/alarms_prod.tftest.hcl`, `tests/infra/test_alarms.py`
 
 ## Acceptance criteria
-- [ ] Given `profile = prod`, when `terraform test` runs `terraform/app/tests/alarms_prod.tftest.hcl` (mocked AWS provider), then there are exactly 14 `aws_cloudwatch_metric_alarm` resources with the names above, each with the SNS topic as action and the missing-data rule above.
-- [ ] Given `profile = demo`, then the same test finds exactly the 4 alarms of E8-T4.
-- [ ] Given `profile = prod`, then the expressions of `fa-429-rate`, `fa-valkey` and `fa-llm-errors` and the thresholds of all 14 match the table (`alarms_prod.tftest.hcl`).
-- [ ] Given `load_step` L1, L2, L3, then the sample rate is 0.10, 0.10, 0.02 and the tier-cap threshold is 3500, 140000, 140000, and `api` and `worker` have `ENV_PROFILE=prod` and `LANGFUSE_UNIT_CAP=5000000` (`alarms_prod.tftest.hcl`).
+- [ ] Given `profile = prod`, when `terraform test` runs `terraform/app/tests/alarms_prod.tftest.hcl` (mocked AWS provider), then there are exactly 14 `aws_cloudwatch_metric_alarm` resources with the names above, each with the SNS topic as action and the missing-data rule above (run `prod_has_14_alarms`).
+- [ ] Given `profile = demo`, then `alarms_prod.tftest.hcl` finds exactly the 4 alarms of E8-T4 (run `demo_has_4_alarms`).
+- [ ] Given `profile = prod`, then the expressions of `fa-429-rate`, `fa-valkey` and `fa-llm-errors` and the thresholds of all 14 match the table (`alarms_prod.tftest.hcl`, run `prod_expressions_and_thresholds`).
+- [ ] Given `load_step` L1, L2, L3, then the sample rate is 0.10, 0.10, 0.02 and the tier-cap threshold is 3500, 140000, 140000, and `api` and `worker` have `ENV_PROFILE=prod` and `LANGFUSE_UNIT_CAP=5000000` (`alarms_prod.tftest.hcl`, run `load_steps`).
 - [ ] Given the code and the prod plan, then the custom names of namespace `FinAdvisor` are the 15 of 9.2, the alarms use only these names, and there is no `aws_cloudwatch_log_metric_filter` (`tests/infra/test_alarms.py::test_prod_metric_names`).
 - [ ] Given `terraform validate` on the `app` stack, then exit 0.
-
-The real checks run in E9-T7.
