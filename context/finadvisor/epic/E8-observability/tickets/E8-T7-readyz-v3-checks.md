@@ -18,7 +18,7 @@ Make `/readyz` assert the v3 dependencies (9.6), stay red during an erasure repl
 ## Description
 Why: "`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded). No provider key check (the `api` has none) and no live model call. The public ALB checks the `api` with `/healthz`" (9.6).
 
-Nothing calls `/healthz` or `/readyz` through CloudFront and no CloudFront behaviour is added for them: `/readyz` is read inside the env by the ECS container health check of `api` (E7-T11), and `80-smoke` reads the ALB target health and calls a `/v1/*` route (E7-T18).
+Nothing calls `/healthz` or `/readyz` through CloudFront and no CloudFront behaviour is added for them: `/readyz` is read inside the env by the ECS container health check of `api` (E7-T11), and `80-smoke` reads the ALB target health and calls a `/v1/*` route (E9-T2).
 
 Extend the kept `backend/src/api/probes.py` (E0-T5). It already has `/healthz` (liveness, no DB), `/readyz` with the `db` and `models` checks, the `ReadinessCache` (TTL `READINESS_CACHE_TTL_S`, default 5 s) and the response shape `{"status":"ready"|"not_ready","checks":{name:"ok"|"fail"}}` with status 200/503. Keep that shape and the two existing checks (ASSUMPTION: the kept probe contract and `tests/compose/check_compose.sh` win over the `{"ok":true}` shape in the original wording); add these checks to the same `probe()` dict:
 1. `/healthz`: unchanged, returns 200 without touching the DB.

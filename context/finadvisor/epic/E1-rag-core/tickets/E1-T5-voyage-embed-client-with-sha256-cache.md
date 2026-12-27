@@ -21,9 +21,9 @@ Existing (kept by E0-T16): `backend/src/config.py`, `.env.example`, `backend/tes
 Build:
 - `VoyageClient.embed(texts: list[str], input_type: Literal["query","document"]) -> list[list[float]]`; model from `EMBED_MODEL` (default `voyage-4`), dimension `EMBED_DIM=1024` (use the value E1-T1 confirmed); batch size and retry with backoff on 429/5xx (max 3 tries, jittered); timeout knob; the API key from env (`VOYAGE_API_KEY`, SSM at runtime). Verify returned length equals `EMBED_DIM` or raise.
 - Cache for `input_type="document"`: key `sha256(chunk_text)+":"+model`; a `EmbeddingCache` protocol with an S3 implementation (bucket `PERSIST_BUCKET`, prefix `embeddings/`) and an in-memory/filesystem one for tests and local. Query embeds are not cached.
-- Spend: each live call emits a record (provider, model, tokens) through a callback so E2-T5 can write `llm_ledger`; no ledger write here.
+- Spend: each live call emits a record (provider, model, tokens) through a callback so E2-T6 can write `llm_ledger`; no ledger write here.
 - On final failure raise `EmbedUnavailable` (the retrieval layer degrades to FTS-only, 12.12).
-- Record/replay: respects the cassette mode of E2-T5 if present; otherwise a plain injectable HTTP client so tests need no key.
+- Record/replay: respects the cassette mode of E2-T6 if present; otherwise a plain injectable HTTP client so tests need no key.
 
 Out of scope: chunking and ingest (E4-T2), generation switching (E1-T10), rerank (E1-T7).
 

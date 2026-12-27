@@ -5,7 +5,7 @@ epic: "E8"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T19", "E7-T21", "E8-T9"]
+depends_on: ["E7-T18", "E7-T20", "E8-T9"]
 arch_refs: ["deep-dive/15-images-and-rollback.md#153-promotion-and-signing", "deep-dive/15-images-and-rollback.md#151-images", "deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-073-images-are-built-once-promoted-by-digest-and-signed"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":502,"id":7315815441,"node_id":"I_kwDOSfd6OM8AAAABtA58EQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/502"}
 branch: null
@@ -18,8 +18,8 @@ A prod deploy with `manifest=new` copies the two images that passed the demo rel
 ## Description
 For: prod profile. The demo works without this ticket. Why (ADR-073): "Build once. Tags are immutable (`sha-<git>`); deploy by `repo@sha256`." "At `deploy-prod`, copy the digest that passed the demo release gate to prod ECR. Fail if the prod digest differs; a copy that keeps the digest is UNCONFIRMED, so the check fails closed. The prod registry signs it and the deploy job verifies the signature."
 
-Build a promotion step in `.github/workflows/_deploy.yml` (built by E7-T21). It runs only when `env` is prod and `manifest` is `new`, after the gate check (E8-T18) and before the first apply.
-1. `scripts/infra/promote_images.py`: input = the git sha and the `fa-api` and `fa-kong` digests of the green gate report (E7-T19). For each image:
+Build a promotion step in `.github/workflows/_deploy.yml` (built by E7-T20). It runs only when `env` is prod and `manifest` is `new`, after the gate check (E8-T18) and before the first apply.
+1. `scripts/infra/promote_images.py`: input = the git sha and the `fa-api` and `fa-kong` digests of the green gate report (E7-T18). For each image:
    - if prod ECR already has the digest, do not copy it;
    - else copy it from demo ECR (never build it again);
    - read the digest in prod ECR; exit non-zero if it differs from the report;

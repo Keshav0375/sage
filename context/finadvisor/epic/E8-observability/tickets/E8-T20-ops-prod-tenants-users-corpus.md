@@ -5,7 +5,7 @@ epic: "E8"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T9", "E7-T24", "E8-T18", "E4-T2", "E4-T10"]
+depends_on: ["E7-T9", "E7-T23", "E8-T18", "E4-T2", "E4-T10"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "decision-logs.md#adr-077-everything-as-code"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":505,"id":7315817592,"node_id":"I_kwDOSfd6OM8AAAABtA6EeA","url":"https://github.com/Keshav0375/FinAdvisor/issues/505"}
 branch: null
@@ -16,20 +16,20 @@ updated: "2026-12-27"
 An approved `ops-prod` run creates prod tenants and users and loads the public corpus.
 
 ## Description
-For: prod profile. The demo works without this ticket. Why (14.5 row 8d): "`ops-prod` (approval, role `prod-deploy`) | action | run-tasks: `tenant-create`, `user-create` (Cognito user and `users` row together), `ingest` (public corpus), `index-flip` (E7-T24), `restore` (E8-T23)".
+For: prod profile. The demo works without this ticket. Why (14.5 row 8d): "`ops-prod` (approval, role `prod-deploy`) | action | run-tasks: `tenant-create`, `user-create` (Cognito user and `users` row together), `ingest` (public corpus), `index-flip` (E7-T23), `restore` (E8-T22)".
 
 Build:
-1. `.github/workflows/ops-prod.yml`: `workflow_dispatch` only, input `action` (`tenant-create`, `user-create`, `ingest`, `index-flip`) and the inputs of that action. GitHub environment `prod` (required reviewer), role `prod-deploy`. It stops unless the account id is `prod_account_id` of `infra/accounts.json`. Each action is one `aws ecs run-task` of a job in the `jobs` stack; it waits and fails on a non-zero exit code. `restore` is added by E8-T23.
+1. `.github/workflows/ops-prod.yml`: `workflow_dispatch` only, input `action` (`tenant-create`, `user-create`, `ingest`, `index-flip`) and the inputs of that action. GitHub environment `prod` (required reviewer), role `prod-deploy`. It stops unless the account id is `prod_account_id` of `infra/accounts.json`. Each action is one `aws ecs run-task` of a job in the `jobs` stack; it waits and fails on a non-zero exit code. `restore` is added by E8-T22.
 2. `tenant-create` (command of the api image): inputs `slug`, `kind` (`firm`, `public`), `monthly_budget_usd`, `llm_egress_ack`. Runs as `fa_owner` with the same task role rules and RLS policy as `seed` (E4-T10). No migration creates the `public` row, so `kind=public` writes it with `PUBLIC_TENANT_ID` (`backend/src/db/rls.py`). A second run changes no row.
 3. `user-create` (`backend/src/ops/cognito_user.py`): inputs email, tenant slug, `role`, `tier`, `jurisdictions`. Creates the Cognito user (with `custom:tenant_id` and `custom:role`) and the `users` row together, as `fa_owner`. Its role has `AdminCreateUser`, `AdminSetUserPassword`, `AdminGetUser`, `ListUsers` on the prod pool (the last two ASSUMPTION, needed by 16.2). The email is an input and is never committed. It also lists pool users without a tenant claim (the drift check of 16.2). The run-task runs the api image, so the command must be inside that image.
-4. `ingest`: the `ingest` job (with its `kong` sidecar), as `fa_worker`, for the public corpus (E4-T2 and the other public sources that are built). With the input `fixture` it loads a copy of the committed synthetic document into tenant `smoke` instead, with a `doc_key` and one content line that hold the run id, so each drill has a new `doc_key` and `sha256`; it prints the `doc_key`. This is for the restore drill of E8-T23 (ASSUMPTION).
-5. `index-flip`: starts the job that E7-T24 builds, as `fa_worker`. `index-flip` takes `gen` or `rollback`.
+4. `ingest`: the `ingest` job (with its `kong` sidecar), as `fa_worker`, for the public corpus (E4-T2 and the other public sources that are built). With the input `fixture` it loads a copy of the committed synthetic document into tenant `smoke` instead, with a `doc_key` and one content line that hold the run id, so each drill has a new `doc_key` and `sha256`; it prints the `doc_key`. This is for the restore drill of E8-T22 (ASSUMPTION).
+5. `index-flip`: starts the job that E7-T23 builds, as `fa_worker`. `index-flip` takes `gen` or `rollback`.
 6. Job task definitions are in `terraform/jobs/` and task roles in `core` (14.4). Add the `tenant-create` and `user-create` definitions and roles if E7-T9 and E8-T13 did not. Add `jobs tenant-create` and `jobs user-create` to `backend/src/entrypoint.py`. Each definition has `command` `["jobs","<name>"]` on the image ENTRYPOINT; `ops-prod` overrides it with that list plus the input flags.
-7. Smoke tenant and user (15.6): "tenant `smoke` with a $5 monthly budget (ASSUMPTION), one Cognito user, the login method of `80-smoke`, password in SSM". The job reads the password from an SSM SecureString through the task `secrets`; it is never a workflow input or a log line. The `user-create` definition also has `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID` and `COGNITO_REGION`, and the secret `SMOKE_USER_PASSWORD`; the smoke user has tier 1, jurisdictions US. Add the read of that parameter to the `user-create` execution role in `core`; run `infra-prod` before the job (E8-T21 step 3).
+7. Smoke tenant and user (15.6): "tenant `smoke` with a $5 monthly budget (ASSUMPTION), one Cognito user, the login method of `80-smoke`, password in SSM". The job reads the password from an SSM SecureString through the task `secrets`; it is never a workflow input or a log line. The `user-create` definition also has `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID` and `COGNITO_REGION`, and the secret `SMOKE_USER_PASSWORD`; the smoke user has tier 1, jurisdictions US. Add the read of that parameter to the `user-create` execution role in `core`; run `infra-prod` before the job (E9-T7 step 3).
 
 Failure: a red action changes only what its job committed; run it again.
 
-Out of scope: the first real run (E8-T21), `restore` (E8-T23), the job behind `index-flip` (E7-T24).
+Out of scope: the first real run (E9-T7), `restore` (E8-T22), the job behind `index-flip` (E7-T23).
 
 ## Acceptance criteria
 - [ ] Given `actionlint`, then `ops-prod.yml` passes, the only trigger is `workflow_dispatch`, the job has `environment: prod`, every action is pinned by SHA and another account id stops before `run-task` (`tests/ci/test_ops_prod.py::test_workflow_shape`).

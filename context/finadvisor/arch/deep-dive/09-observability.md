@@ -115,18 +115,18 @@ Rule that is always true: `used_usd` = settled spend + open reservations. There 
 2. `SELECT ... FOR UPDATE` that row. This is the lock for every budget change.
 3. If `used_usd + :r` is over `tenants.monthly_budget_usd`: no paid call for this question. The api still looks in the answer cache; on a miss it searches with full text only (no embedding, OR words) and shows passages only. Other tenants are not affected. Else add `:r` to `used_usd` and insert the reservation row.
 
-Amount: `:r` = the larger of $0.015 and the worst case computed for this request. A normal turn at worst: 6.1k x $1.25/M + 1.2k x $5/M + luna $0.0011 = $0.0147 (ESTIMATE). A retry, a fallback, or the second rerank call (only if E2-T3 selects it, 12.2) after billed output needs a top-up: lock the month row of the existing reservation (not of today), check the limit, then add to its `amount_usd` and to `used_usd`. If the top-up is refused, that extra call is skipped.
+Amount: `:r` = the larger of $0.015 and the worst case computed for this request. A normal turn at worst: 6.1k x $1.25/M + 1.2k x $5/M + luna $0.0011 = $0.0147 (ESTIMATE). A retry, a fallback, or the second rerank call (only if E2-T4 selects it, 12.2) after billed output needs a top-up: lock the month row of the existing reservation (not of today), check the limit, then add to its `amount_usd` and to `used_usd`. If the top-up is refused, that extra call is skipped.
 
 **Settle**, one transaction at the end of the turn, also after an error or a client disconnect:
 1. Lock the budget row, delete the reservation and read its amount. No row = already settled, stop.
-2. If a ledger append failed or `usage` is missing, add an `estimated` ledger row for the missing part, up to the amount. Estimate only when the provider may have billed. A call that did not reach the provider (connect error, 502/503/504 from the internal ALB before any byte, Kong 401, 404 or 429), or that the provider refused with 429, costs 0 and adds no row. Every ledger row of a turn has the `month` of its reservation, also when it is written after midnight. If the gateway already wrote its own upper bound for an interrupted stream (E2-T5), that row counts, also when it is above the amount: real or bounded spend always wins over the reservation.
+2. If a ledger append failed or `usage` is missing, add an `estimated` ledger row for the missing part, up to the amount. Estimate only when the provider may have billed. A call that did not reach the provider (connect error, 502/503/504 from the internal ALB before any byte, Kong 401, 404 or 429), or that the provider refused with 429, costs 0 and adds no row. Every ledger row of a turn has the `month` of its reservation, also when it is written after midnight. If the gateway already wrote its own upper bound for an interrupted stream (E2-T6), that row counts, also when it is above the amount: real or bounded spend always wins over the reservation.
 3. `used_usd = used_usd + actual - amount`, where actual = SUM of the ledger rows of this `turn_id`.
 
 **Dead turn** (process died, or settle failed): the settle steps, but always add an `estimated` ledger row for amount minus ledger sum when that is above 0. Money is over-counted, never lost. A settle that comes later finds no reservation and does nothing.
 
-**Month and import.** A turn belongs to the month of its reservation. `used_usd` is never recomputed in normal work; only `ledger_export import` sets it. The import runs after a demo rebuild, and also in a live environment at the end of each eval run (E7-T19). It first inserts the file rows into `llm_ledger` by their `id` (`ON CONFLICT DO NOTHING`). Then, for each (tenant, month) in the file, in its own transaction with that tenant set for RLS and under the same row lock (Reserve steps 1 and 2, so the row exists): `used_usd` = SUM(ledger rows of that `month` whose `turn_id` has no open reservation) + SUM(open reservations of that month), so a running turn is counted once.
+**Month and import.** A turn belongs to the month of its reservation. `used_usd` is never recomputed in normal work; only `ledger_export import` sets it. The import runs after a demo rebuild, and also in a live environment at the end of each eval run (E7-T18). It first inserts the file rows into `llm_ledger` by their `id` (`ON CONFLICT DO NOTHING`). Then, for each (tenant, month) in the file, in its own transaction with that tenant set for RLS and under the same row lock (Reserve steps 1 and 2, so the row exists): `used_usd` = SUM(ledger rows of that `month` whose `turn_id` has no open reservation) + SUM(open reservations of that month), so a running turn is counted once.
 
-**Export.** Each row carries `tenant_id`, `turn_id`, `month` and `estimated`. The export reads the ledger and the reservations in one REPEATABLE READ transaction per tenant, so a turn that settles at that moment is not lost. It also writes one `estimated` row for each open reservation, for amount minus the ledger rows of that turn (id made from the `turn_id`, so a second import adds nothing). Runner files (E5-T3, E5-T10, E5-T11, E7-T19) use the same row with the `eval` tenant and the month of `ts`.
+**Export.** Each row carries `tenant_id`, `turn_id`, `month` and `estimated`. The export reads the ledger and the reservations in one REPEATABLE READ transaction per tenant, so a turn that settles at that moment is not lost. It also writes one `estimated` row for each open reservation, for amount minus the ledger rows of that turn (id made from the `turn_id`, so a second import adds nothing). Runner files (E5-T3, E5-T10, E5-T11, E7-T18) use the same row with the `eval` tenant and the month of `ts`.
 
 **Ingest and evals.** Ingest spends on the row of the tenant it loads (`public` for public documents), evals on the existing `eval` tenant. Same code, one reservation per batch with its own uuid as `turn_id`. The 5-min rule does not fit batches, so a batch is at most 2 min. At the `eval` budget an eval run aborts; it does not go on with passages only.
 
@@ -139,7 +139,7 @@ Amount: `:r` = the larger of $0.015 and the worst case computed for this request
 
 One full eval run needs about $3.75 for 400 answers plus judge calls (ESTIMATE), so $8 pays for one full run a month; raise `eval` for more. `budget_usd` still caps each run. The last stop is the OpenAI project hard limit; it is not instant.
 
-**Tests (E2-T11):** first turn of a new month; 20 parallel reserves near the limit never pass it; process death after reserve; settle twice; export and import keep each tenant's total; an import while a turn is open does not count it twice; a call that did not reach the provider, or that got 429, costs 0 and adds no row.
+**Tests (E2-T12):** first turn of a new month; 20 parallel reserves near the limit never pass it; process death after reserve; settle twice; export and import keep each tenant's total; an import while a turn is open does not count it twice; a call that did not reach the provider, or that got 429, costs 0 and adds no row.
 
 ### 9.6 Health
 
@@ -178,7 +178,7 @@ One full eval run needs about $3.75 for 400 answers plus judge calls (ESTIMATE),
 
 - A smoke request shows one Langfuse trace with generation usage from `langfuse-tracer` (one generation per `/llm/*` call, none from the `api` SDK), one X-Ray trace with the span names of 9.1.1 (or the documented fallback), and the same trace id in the log line.
 - Demo: at most 10 EMF metric names exist; exactly 4 alarms and 2 Budgets exist after `env-up`; none remain after `env-down` + `sweep` except the Budgets and the bootstrap SNS topic in bootstrap.
-- Test: a tenant at its budget gets passages only with `$0` LLM, other tenants are not affected; plus the E2-T11 tests of 9.5.
+- Test: a tenant at its budget gets passages only with `$0` LLM, other tenants are not affected; plus the E2-T12 tests of 9.5.
 - Prod: 15 custom metric names and 14 alarms exist.
 - Test: preflight fails with a ledger fixture of 20 USD.
 - Logs contain no prompt, question or answer text (grep test on the smoke run).

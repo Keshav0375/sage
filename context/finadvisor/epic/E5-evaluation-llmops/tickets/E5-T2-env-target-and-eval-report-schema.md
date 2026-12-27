@@ -24,7 +24,7 @@ Writers: Markdown job summary; S3 `evals/<run_id>/report.json` in the bootstrap 
 
 Unsupported-quote class (ADR-076): "the quote is real but the sentence is not supported" is its own failure class, report only. It has no release threshold and never changes the `gate` verdict. This ticket defines the field; E5-T11 fills it.
 
-Out of scope: gate computation (E7-T19), the `eval-run` workflow (E7-T19), stats (E5-T8).
+Out of scope: gate computation (E7-T18), the `eval-run` workflow (E7-T18), stats (E5-T8).
 
 ## Acceptance criteria
 - [ ] Given a smoke run on `local`, when it finishes, then `report.json` validates against `eval/report.schema.json` and contains every field above (`backend/tests/eval/test_report.py::test_report_matches_schema`).

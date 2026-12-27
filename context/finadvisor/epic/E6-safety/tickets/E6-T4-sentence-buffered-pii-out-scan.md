@@ -5,7 +5,7 @@ epic: "E6"
 repo: "FinAdvisor"
 size: "S"
 status: "todo"
-depends_on: ["E2-T9", "E6-T1", "E6-T2"]
+depends_on: ["E2-T10", "E6-T1", "E6-T2"]
 arch_refs: ["deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/12-ai-system.md#127-guardrails-d6-adr-045", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/08-security-and-privacy.md#81-owasp-llm-top-10-2025-mapping", "decision-logs.md#adr-045-guardrails-on-aws"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":422,"id":7043500396,"node_id":"I_kwDOSfd6OM8AAAABo9NJbA","url":"https://github.com/Keshav0375/FinAdvisor/issues/422"}
 branch: null
@@ -18,7 +18,7 @@ Add verifier step 4: a Presidio scan of each sentence before release, dropping a
 ## Description
 Why: "4. PII-out scan (Presidio) and footer/disclaimer check. A failed sentence is dropped and counted (`verifier_fail`)" (12.5); output layer "citation verifier, numeric gate, PII-out scan, disclaimer footer" (12.7). LLM02 control: "PII-out scan per sentence" (8.1).
 
-Build in `backend/src/guard_out/pii_out.py`, called from `verify_sentence` (E2-T9 buffers sentences and calls it):
+Build in `backend/src/guard_out/pii_out.py`, called from `verify_sentence` (E2-T10 buffers sentences and calls it):
 1. `scan_sentence(text) -> PiiResult(ok, entities)` with the same Presidio engine instance and `en_core_web_sm` as E6-T2 (import the shared factory; do not load a second copy). Entity set from `presidio_entities` config; ASSUMPTION default = PERSON-excluded set (EMAIL_ADDRESS, PHONE_NUMBER, IBAN_CODE, CREDIT_CARD, US_SSN, IP_ADDRESS), because PERSON would reject legitimate regulator and firm names in a public corpus.
 2. A hit returns `reason=pii_out` and the sentence is dropped by the caller; entity types are counted, values never logged.
 3. Presidio error: fail closed, the sentence is dropped (not released unverified).

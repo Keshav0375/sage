@@ -110,3 +110,59 @@ Before = key at commit 7449ce2 (the key on GitHub). Keys not listed did not chan
 | new | E8-T27 | none yet | Add the kustomize base and the kind CI job |
 
 E7-T2 (#364) is removed.
+
+## 2026-12-27 v3.4
+
+Before = key at commit 1d753c1. Keys not listed did not change.
+
+| Before | After | Issue | Title |
+|---|---|---|---|
+| E2-T2 | E2-T3 | #474 | Add Kong model egress routes /llm/* to the compose stack |
+| E2-T3 | E2-T4 | #374 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong |
+| E2-T4 | E2-T5 | #375 | llm_gateway v0: frozen types and OpenAI adapter through Kong |
+| E2-T5 | E2-T6 | #382 | Cost meter, llm_ledger appends and OpenAI replay cassettes |
+| E2-T6 | E2-T7 | #475 | Replace Voyage embeddings with OpenAI embeddings through Kong |
+| E2-T7 | E2-T8 | #476 | Replace Voyage rerank with luna scoring through Kong |
+| E2-T8 | E2-T9 | #481 | Add Valkey to compose and CI, and move the answer cache to it |
+| E2-T9 | E2-T10 | #390 | Build the answer workflow and SSE mapper with the eight events |
+| E2-T10 | E2-T11 | #376 | Circuit breaker, terra to luna to retrieval-only, concurrency slot |
+| E2-T11 | E2-T12 | #383 | Per-tenant monthly budgets and ledger export |
+| E2-T12 | E2-T13 | #482 | Limit requests per user and tenant in the api |
+| E2-T13 | E2-T14 | #378 | Add the langfuse-tracer Kong plugin for one generation per model call |
+| E2-T14 | E2-T15 | #483 | Add the api edge middleware: header strip, body limit, fuse, request id |
+| E3-T2 | E3-T5 | #433 | Cognito login with PKCE, tokens in memory |
+| E3-T3 | E3-T7 | #434 | SSE client with sentence-gated rendering |
+| E3-T4 | E3-T8 | #435 | Cited answer UI: sanitized markdown, citation panels |
+| E3-T5 | E3-T9 | #437 | Degraded, refusal and error UI, footers |
+| E3-T6 | E3-T13 | #438 | Playwright: login, streamed answer, refusal, 401, history, accessibility |
+| E7-T18 | E9-T2 | #436 | Bring up the demo on AWS, run the smoke test, destroy, prove nothing is left |
+| E7-T19 | E7-T18 | #417 | Add release gate, eval-run workflow and deterministic CI gate |
+| E7-T20 | E7-T19 | #373 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed |
+| E7-T21 | E7-T20 | #371 | Add _deploy and deploy-demo with rollback per object |
+| E7-T22 | E7-T21 | #492 | Add the 80-smoke script and the smoke check step of _deploy |
+| E7-T23 | E7-T22 | #403 | Erasure ledger, erase_subject, proof and drill |
+| E7-T24 | E7-T23 | #404 | reindex-drill and erasure-drill workflows |
+| E8-T21 | E9-T7 | #506 | Production, paid: first deploy from the runbook |
+| E8-T22 | E8-T21 | #507 | Prod cutover code: app domain, Cognito callback and edge test script |
+| E8-T23 | E8-T22 | #508 | Add the prod restore action: restore, replay, switch |
+| E8-T24 | E8-T23 | #509 | Sync Langfuse datasets, score configs and model prices from git |
+| E8-T25 | E8-T24 | #510 | Add the stub OpenAI and the load test script |
+| E8-T26 | E9-T11 | #511 | Production, paid: rollback drill |
+| E8-T27 | E8-T25 | #512 | Add the kustomize base and the kind CI job |
+| new | E2-T2 | none yet | Add the coverage gate to CI and E9 to the epic order |
+| new | E2-T16 | none yet | Add the api routes for conversations and feedback |
+| new | E3-T2 | none yet | API contract: OpenAPI and SSE schemas, typed client, breaking-change check, mock api |
+| new | E3-T3 | none yet | Design system: tokens, base components, accessibility tests |
+| new | E3-T4 | none yet | App shell: routes, layout, error boundary, config.json at run time |
+| new | E3-T6 | none yet | API client layer: token, error codes, retry rules, query cache |
+| new | E3-T10 | none yet | Conversations: list, open, delete; feedback on an answer |
+| new | E3-T11 | none yet | Frontend monitoring: errors, page speed, request id link to backend traces |
+| new | E3-T12 | none yet | Frontend container and compose service |
+| new | E9-T1 | none yet | Run the full stack locally: all tests, coverage and Playwright with real OpenAI |
+| new | E9-T3 | none yet | Check traces, metrics, logs, alarms, budgets and drift on the live demo |
+| new | E9-T4 | none yet | Run the full evaluation and the release gate on the live demo |
+| new | E9-T5 | none yet | Run the demo drills: rollback, reindex, erasure, TTL reaper |
+| new | E9-T6 | none yet | Record the end-to-end demo: login, cited answer, refusal, trace, deploy, rollback |
+| new | E9-T8 | none yet | Production, paid: domain cutover and edge tests |
+| new | E9-T9 | none yet | Production, paid: restore drill |
+| new | E9-T10 | none yet | Production, paid: load test |

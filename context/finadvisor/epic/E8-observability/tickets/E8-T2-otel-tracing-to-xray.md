@@ -20,14 +20,14 @@ Why: "It drops any inbound `traceparent`, creates the root span, sets `tracepare
 
 Build in a new module `backend/src/observability/otel.py` (the kept `observability/tracing.py` is the E0-T8 Langfuse wrapper: leave it unchanged, do not add OTel code there and do not reuse its `init_tracing(settings)` name):
 1. `init_otel(service_name)` (called from the `main.py` app factory next to the kept `init_tracing`, and at `worker` start): OTel `TracerProvider`, `ParentBased` sampler with `TRACE_SAMPLE_RATE` (ASSUMPTION default 0.25, to stay under 100k free X-Ray traces and the $0.75 per million span index), exporter chosen by `TRACE_EXPORTER={otlp_sigv4,adot,none}` from the E8-T1 result. `none` is the logs-only fallback. Exporter failure drops spans and never raises into the request ("X-Ray exporter fails: spans dropped; logs carry trace id", 9.9).
-2. Middleware in the FastAPI app: drop any inbound `traceparent`, start the root span `chat.turn` with a new trace id, set `traceparent` and bind it in the structlog context (the gateway of E2-T13 sends it from there), expose `current_trace_id()` for E7-T17 logging and the Langfuse wrapper metadata.
+2. Middleware in the FastAPI app: drop any inbound `traceparent`, start the root span `chat.turn` with a new trace id, set `traceparent` and bind it in the structlog context (the gateway of E2-T14 sends it from there), expose `current_trace_id()` for E7-T17 logging and the Langfuse wrapper metadata.
 3. A `span(name)` helper that only accepts the names of 9.1.1: `chat.turn`, `auth.verify`, `principal.load`, `guard.input`, `cache.lookup`, `embed.query`, `retrieval.hybrid_sql`, `retrieval.rerank`, `retrieval.gate`, `llm.stream` (an `api` span, not a Langfuse generation; attributes model, tokens, cached tokens), `verify.sentence`, `guard.output`, `persist.turn`, `outbox.relay`, `ingest.<stage>`, `connector.<source>`, `erasure.<store>`. Unknown names raise in tests. Instrument the call sites that exist at merge time; later lanes call the helper.
 4. Attribute allowlist: no request bodies, queries, prompts, SQL parameters.
 5. Every `/llm/*` call that the gateway makes inside a request carries the `traceparent` of the current span, also when the span is not sampled or `TRACE_EXPORTER=none`. Kong's `langfuse-tracer` reads it, so its generation joins the api's trace (9.1, 6.5). The Langfuse pipeline trace of the turn uses the same trace id. The `api` emits no generation spans.
 
 6. Only if E8-T1 chose the sidecar: add the ADOT collector container to the `api` and `worker` task definitions in `terraform/app/` (16.2: "ADOT in `terraform/app/`").
 
-Out of scope: the Langfuse wrapper (E0-T8), the `langfuse-tracer` plugin (E2-T13), enabling Transaction Search (`bootstrap` stack).
+Out of scope: the Langfuse wrapper (E0-T8), the `langfuse-tracer` plugin (E2-T14), enabling Transaction Search (`bootstrap` stack).
 
 ## Acceptance criteria
 - [ ] Given a request through the test client, when the in-memory exporter is read, then there is one `chat.turn` root and every other span is its descendant (`backend/tests/observability/test_otel.py::test_root_and_children`).

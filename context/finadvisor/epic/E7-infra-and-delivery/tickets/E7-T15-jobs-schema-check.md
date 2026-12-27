@@ -32,7 +32,7 @@ Why (16.2): the drift check of the database schema and of the roles is "`jobs sc
 
 It runs on the schema image, the image of the last migration (16.3).
 
-Out of scope: the daily EventBridge schedule and its SNS alert in prod (E8), the `/readyz` checks (E8-T7), writing the schema image file (E7-T21).
+Out of scope: the daily EventBridge schedule and its SNS alert in prod (E8), the `/readyz` checks (E8-T7), writing the schema image file (E7-T20).
 
 ## Acceptance criteria
 - [ ] Given an empty PG17 after `alembic upgrade head`, then the built fingerprint equals the committed file (`backend/tests/integration/test_schema_check.py::test_fingerprint_is_current`).

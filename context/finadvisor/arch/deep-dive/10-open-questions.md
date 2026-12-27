@@ -35,7 +35,7 @@ Added by v3.1, all UNCONFIRMED:
 
 Added by v3.3 (UNCONFIRMED unless marked):
 - Edge: FastAPI support for the Starlette `max_body_size` limit. AWS names no SSE support for CloudFront or the ALB, so test it end to end.
-- Kong service: whether ECS honours `STOPSIGNAL`. Not checked: the Kong 3.9.5 keep-alive default and whether `KONG_NGINX_HTTP_KEEPALIVE_TIMEOUT` overrides it cleanly; the uvicorn and ALB 502 cause is inference (test both in E7-T8 and E8-T25). ASSUMPTION: plain HTTP from the internal ALB to Kong inside the VPC is acceptable.
+- Kong service: whether ECS honours `STOPSIGNAL`. Not checked: the Kong 3.9.5 keep-alive default and whether `KONG_NGINX_HTTP_KEEPALIVE_TIMEOUT` overrides it cleanly; the uvicorn and ALB 502 cause is inference (test both in E7-T8 and E8-T24). ASSUMPTION: plain HTTP from the internal ALB to Kong inside the VPC is acceptable.
 - Kong OSS: no statement of support for OSS 3.9 was found.
 - Images: whether a copy by digest keeps the same digest (the check fails closed, [15](15-images-and-rollback.md)); the ECR basic scan price.
 - Rollback: documented rollback times; the times in [15](15-images-and-rollback.md) are ESTIMATE.
@@ -51,17 +51,17 @@ Source: proposal B "UNCONFIRMED list", `memory/workflows/wf-20261213-1421-3a8e/p
 
 | Question | Why it matters | Owner ticket |
 |---|---|---|
-| Should text search use an OR query or keywords instead of the current `websearch_to_tsquery`? (measure on the golden set) | a whole question must match all its words, so the FTS leg, also the only leg when degraded, can return nothing. The OR-word search is planned in E2-T6, not merged | E5-T10 |
+| Should text search use an OR query or keywords instead of the current `websearch_to_tsquery`? (measure on the golden set) | a whole question must match all its words, so the FTS leg, also the only leg when degraded, can return nothing. The OR-word search is planned in E2-T7, not merged | E5-T10 |
 | Which value should `SIMILARITY_FLOOR` have? (the no-score case itself is decided, [ADR-061](../decision-logs.md#adr-061-no-rerank-score-means-passages-only)) | while it is unset, every turn without a rerank score gets passages only | E5-T10 |
 | Should one parent be limited among the 6 rerank places? | children of one parent can fill several places with the same parent text | E5-T10 |
-| What if `doc_version` is later than `as_of`? | the citation can name a version that did not exist on that date | E2-T9 (E6-T1 re-reads by `doc_version`) |
+| What if `doc_version` is later than `as_of`? | the citation can name a version that did not exist on that date | E2-T10 (E6-T1 re-reads by `doc_version`) |
 | When does `fa_worker` get INSERT on `ingest_jobs` and `outbox`? | it has SELECT and UPDATE only, so it cannot create jobs or events | E4-T2 |
 | When does `fa_worker` get INSERT on `quarantine_items`? | it has SELECT and UPDATE only, so it cannot quarantine | E4-T8 |
 | Which policy lets `fa_owner` seed under FORCE RLS? | a data migration runs as `fa_owner` and needs its own policy | E4-T10 |
 | How is role creation run on RDS? | migration 0003 must run as an admin with CREATEROLE that owns the database | E7-T7 |
-| Should a client `X-Request-Id` be checked for length and format? CLOSED: yes, the api edge middleware validates it (E2-T14) | it goes to each log line and back in the response header | E7-T17 takes the id from the middleware |
-| Should the handlers in `src/main.py` stop logging exception text? | they log `str(exc)` and tracebacks; driver messages can hold values (`hide_parameters` hides only bound parameters) | E7-T17 (E2-T9 for its own route) |
-| Should `LANGFUSE_HOST` get the https and userinfo check of the other URLs? | it has no check, and the Langfuse keys are sent to that host | E2-T13 |
+| Should a client `X-Request-Id` be checked for length and format? CLOSED: yes, the api edge middleware validates it (E2-T15) | it goes to each log line and back in the response header | E7-T17 takes the id from the middleware |
+| Should the handlers in `src/main.py` stop logging exception text? | they log `str(exc)` and tracebacks; driver messages can hold values (`hide_parameters` hides only bound parameters) | E7-T17 (E2-T10 for its own route) |
+| Should `LANGFUSE_HOST` get the https and userinfo check of the other URLs? | it has no check, and the Langfuse keys are sent to that host | E2-T14 |
 | How should the static `valid_range @>` guard cover what it misses? | it misses comma joins, built strings, quoted names and files outside `src/retrieval`, and a predicate in a comment counts as present | E6-T1 (it adds the next chunk re-read SQL) |
 | Should `refetch_cited_chunks` key chunks by tenant and id? (theoretical) | the primary key is `(tenant_id, id)`, so the same UUID in the own and the public tenant would check the wrong row | E6-T1 |
 
@@ -74,7 +74,7 @@ Not done yet. The merged code and the tickets still describe the replaced provid
 | Merged E1 code | `backend/src/retrieval/embeddings.py` and `rerank.py`, config keys, cassette and `gate_thresholds.json` use Voyage and must be replaced |
 | `backend/src/main.py` | imports `anthropic` |
 | Gate thresholds | the committed thresholds are invalid for the luna reranker; fit them again |
-| Epics and tickets | mostly E2 (E2-T3, E2-T4, E2-T9, E2-T10, E2-T13 and the removed #377), E4 ingest, E5 arms and gate, E7 Kong |
+| Epics and tickets | mostly E2 (E2-T4, E2-T5, E2-T10, E2-T11, E2-T14 and the removed #377), E4 ingest, E5 arms and gate, E7 Kong |
 
 ### 10.5 Open questions for Keshav (v3.2)
 
@@ -95,10 +95,10 @@ Work continues with the recommendation.
 
 | Item | Why, and who decides |
 |---|---|
-| Real speed and CPU: terra tokens/s, CPU per turn, memory with 2 Presidio processes in 4 GB, search time | not measured. E2-T3 and E8-T25 decide; task counts can be wrong by 2x |
+| Real speed and CPU: terra tokens/s, CPU per turn, memory with 2 Presidio processes in 4 GB, search time | not measured. E2-T4 and E8-T24 decide; task counts can be wrong by 2x |
 | 15 rerank candidates and the similarity floor | need the golden set (E5-T10) |
 | Is partial text shown before a crash a legal record? | needs a lawyer. If yes, save each released sentence in Postgres |
-| SSE through CloudFront and the public ALB | not documented; E7-T1, E7-T18 (end to end) |
+| SSE through CloudFront and the public ALB | not documented; E7-T1, E9-T2 (end to end) |
 | VPC origin with a private ALB | free and safer, but a second network shape. Prefix list and secret header hold for now; decide at the first security review |
 | OpenAI ramp limit: per model or not | NOT documented; ask OpenAI before L2 |
 | Table partitions | needed near L3, when batch deletes fall behind (30M ledger rows a month) |

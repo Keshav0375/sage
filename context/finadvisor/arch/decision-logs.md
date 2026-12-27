@@ -20,12 +20,12 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 - `migrate` and `schema-check` stay on the image of the last migration, also in a rollback. After `migrate` passes, the job writes that digest to `releases/<env>-schema.json` (ASSUMPTION), and `jobs` reads it.
 - Deploy and rollback by hand use one reusable workflow `_deploy` (inputs `env`, `manifest` = `new`, `current` or a version id that passed before, `scope` = `all`, `data`, one service or `spa`). Callers: `deploy-prod` and `deploy-demo`.
 - `ops-prod` (approval, role `prod-deploy`) starts the prod run-tasks `tenant-create`, `user-create`, `ingest`, `index-flip` and `restore`.
-- Task definitions have `skip_destroy = true`, so old revisions stay ACTIVE. `env-down` deregisters the revisions of the env by family name, and `sweep` ignores INACTIVE ones (ASSUMPTION; E7-T22 proves it).
+- Task definitions have `skip_destroy = true`, so old revisions stay ACTIVE. `env-down` deregisters the revisions of the env by family name, and `sweep` ignores INACTIVE ones (ASSUMPTION; E7-T21 proves it).
 - `bootstrap` and `github`: the first apply and each later change run from a laptop, with the plan in the PR. The drift job finds differences.
 - A scheduled `terraform plan` (daily is an ASSUMPTION) checks drift on `bootstrap`, `github` and the prod stacks. Demo stacks are destroyed after use.
 - Secret values are not in git. The workflows write them to SSM from GitHub environment secrets.
-- Langfuse datasets, score configs and model prices, and prod Cognito users, get a code path (E8-T24 for the Langfuse part, E8-T20 for the Cognito users). The first prod tenants, users and corpus go through `ops-prod` (workflow E8-T20, first run E8-T21).
-- Other new work: E2-T14; E7-T4; E8-T27; E8-T11; E8-T14; E7-T15.
+- Langfuse datasets, score configs and model prices, and prod Cognito users, get a code path (E8-T23 for the Langfuse part, E8-T20 for the Cognito users). The first prod tenants, users and corpus go through `ops-prod` (workflow E8-T20, first run E9-T7).
+- Other new work: E2-T15; E7-T4; E8-T25; E8-T11; E8-T14; E7-T15.
 - No console exception, also not for incidents. Keshav can grant one later.
 
 **Dissent.** None recorded.
@@ -182,7 +182,7 @@ See [deep-dive/07 section 7.0](deep-dive/07-scaling-failure-modes-and-recovery.m
 - Config is in the image; a change is a new digest and a rolling deploy. No `/config` push.
 - `/llm` rate limit is `local`, per replica, a loop guard only: 6000 a minute per route (ESTIMATE).
 - Key rotation: each new key goes under a new SSM parameter name and a new task definition. The old parameter stays in Terraform, readable, for the 7-day rollback window (ASSUMPTION); revoke the old key after it ([08 8.4](deep-dive/08-security-and-privacy.md)). Revoke a leaked key at once; old revisions then stop working.
-- If all Kong tasks fail, every question gets passages only; exact answer-cache hits are still served. Kong is on the 99.5% full-answer path, not on the 99.9% "answer or passages" path. In prod keep minimum 2 tasks and alarm on healthy < 2. No direct call to OpenAI bypasses Kong. The full-text-only fallback needs OR-word search, which is planned in E2-T6 and not merged.
+- If all Kong tasks fail, every question gets passages only; exact answer-cache hits are still served. Kong is on the 99.5% full-answer path, not on the 99.9% "answer or passages" path. In prod keep minimum 2 tasks and alarm on healthy < 2. No direct call to OpenAI bypasses Kong. The full-text-only fallback needs OR-word search, which is planned in E2-T7 and not merged.
 
 **Dissent.** None recorded.
 
@@ -205,7 +205,7 @@ See [deep-dive/07 section 7.0](deep-dive/07-scaling-failure-modes-and-recovery.m
 The edge jobs move to these owners:
 
 - Public ALB: path allowlist with a default fixed 404; `/healthz` and `/readyz` rules.
-- api middleware (plain ASGI, not `BaseHTTPMiddleware`): strip `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User` and inbound `X-FA-*`; `X-Request-Id`; a `: ping` every 15 s for SSE; a structured access log with a field whitelist (built in E7-T17). The same code runs in compose, `kind`, demo and prod. Ticket E2-T14.
+- api middleware (plain ASGI, not `BaseHTTPMiddleware`): strip `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User` and inbound `X-FA-*`; `X-Request-Id`; a `: ping` every 15 s for SSE; a structured access log with a field whitelist (built in E7-T17). The same code runs in compose, `kind`, demo and prod. Ticket E2-T15.
 - api in-process fuse: chat 600, resume 600, rest 1,200 per minute per task, divided by `API_WORKERS`.
 - WAF: 16 KB body limit on `/v1/*` with oversize handling Match, and prod only: WAF 2,000 per 5 min per IP. FastAPI support for Starlette `max_body_size` is UNCONFIRMED.
 - Security groups: the public ALB has no Kong target and the Kong ALB is internal. `key-auth` stays; the loopback `ip-restriction` rule goes.
@@ -228,7 +228,7 @@ AWS names no SSE support for this path, so test it end to end. See [deep-dive/08
 
 **Options.** (1) No Kubernetes. (2) EKS in the release path (rejected in ADR-068). (3) One plain kustomize base run on `kind` in CI (chosen). No Helm, no operator, no GitOps.
 
-**Decision.** `deploy/k8s/` holds one kustomize base: `api`, `worker`, `kong`, `postgres`, `valkey`. CI runs it on a local `kind` cluster. It is not in the release path and gates no merge of product code. It is the last ticket of E8, after the production tickets, and blocks nothing (E8-T27). If the job is red for 30 days, fix it or delete it. Effort about 3 days, upkeep about 0.5 day a month (ESTIMATE).
+**Decision.** `deploy/k8s/` holds one kustomize base: `api`, `worker`, `kong`, `postgres`, `valkey`. CI runs it on a local `kind` cluster. It is not in the release path and gates no merge of product code. It is the last ticket of E8, after the production tickets, and blocks nothing (E8-T25). If the job is red for 30 days, fix it or delete it. Effort about 3 days, upkeep about 0.5 day a month (ESTIMATE).
 
 **Dissent.** None recorded.
 
@@ -386,9 +386,9 @@ AWS names no SSE support for this path, so test it end to end. See [deep-dive/08
 
 **Options.** (1) RRF order and an answer without a score check (rejected: an unchecked answer about money is worse than passages). (2) Passages only (chosen).
 
-**Decision.** With no rerank score the user gets passages only. When `SIMILARITY_FLOOR` is set (value from E5-T10), it is compared with the cosine similarity of the best vector hit: below it refuse, above it answer marked degraded. With no query vector there is no similarity: passages only. The reason code for passages only is the existing `retrieval_only`. Rerank is one call with no retry: target p95 < 700 ms, hard timeout `RERANK_TIMEOUT_MS=1500`. Pass rule in E2-T3 and E5-T10: timeouts plus errors <= 0.3% of at least 1,000 calls. If it fails, send a second equal call at 700 ms and use the first valid reply. If that also fails, tell Keshav the full-answer rate we can reach; do not switch the gate off. See [deep-dive/12](deep-dive/12-ai-system.md#1211-confidence-gate-d7).
+**Decision.** With no rerank score the user gets passages only. When `SIMILARITY_FLOOR` is set (value from E5-T10), it is compared with the cosine similarity of the best vector hit: below it refuse, above it answer marked degraded. With no query vector there is no similarity: passages only. The reason code for passages only is the existing `retrieval_only`. Rerank is one call with no retry: target p95 < 700 ms, hard timeout `RERANK_TIMEOUT_MS=1500`. Pass rule in E2-T4 and E5-T10: timeouts plus errors <= 0.3% of at least 1,000 calls. If it fails, send a second equal call at 700 ms and use the first valid reply. If that also fails, tell Keshav the full-answer rate we can reach; do not switch the gate off. See [deep-dive/12](deep-dive/12-ai-system.md#1211-confidence-gate-d7).
 
-**Dissent.** Each rerank timeout costs one full answer. The 1,500 ms timeout and the 0.3% rule keep the loss inside the target; both are unmeasured until E2-T3.
+**Dissent.** Each rerank timeout costs one full answer. The 1,500 ms timeout and the 0.3% rule keep the loss inside the target; both are unmeasured until E2-T4.
 
 **What it makes harder later.** The full-answer target depends on the luna failure rate. The similarity floor needs the golden set.
 

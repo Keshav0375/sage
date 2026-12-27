@@ -16,7 +16,7 @@ updated: "2026-12-24"
 A measured result shows how Cognito names the tenant claim in the token and whether one email can exist in two tenants.
 
 ## Description
-Why: 8.2 item 5: "The claim name and 'same email in two tenants' are checked in spike S-C2; the answer does not change v3 (one firm per user)". E1-T4 and E3-T2 read the claim; they need its exact name and token type.
+Why: 8.2 item 5: "The claim name and 'same email in two tenants' are checked in spike S-C2; the answer does not change v3 (one firm per user)". E1-T4 and E3-T5 read the claim; they need its exact name and token type.
 
 Build (script `backend/scripts/spikes/s_c2_cognito.py`, creating the directory since E0-T16 deleted v2 `backend/scripts/`, plus `docs/spikes/` likewise, and the test file `backend/tests/spikes/test_spike_result_files.py` if E1-T1 has not created it; plus notes, run against a throwaway user pool; in demo mode with no AWS account, record UNVERIFIED and use Cognito docs):
 1. Create a pool with immutable custom attributes `custom:tenant_id` and `custom:role`, admin-created users.
@@ -27,7 +27,7 @@ Pass threshold: `custom:tenant_id` and `custom:role` are readable from the token
 
 Fallback on fail (plan.md section 7): "one firm per email" (already the v3 rule, D27); if the claim is only in the id token, E1-T4 verifies the id token (`token_use=id`, `aud`) instead of the access token, and the result says so.
 
-Out of scope: building the pool in Terraform (E7), the SPA login (E3-T2).
+Out of scope: building the pool in Terraform (E7), the SPA login (E3-T5).
 
 ## Acceptance criteria
 - [ ] `docs/spikes/S-C2.md` records the exact claim names and which token (id/access) carries them, plus `token_use`, `iss` format and whether `aud` or `client_id` is present; test: `backend/tests/spikes/test_spike_result_files.py::test_s_c2_has_claim_names_and_verdict` (fails before the file exists).

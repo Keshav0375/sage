@@ -55,4 +55,4 @@ Out of scope: alarm rollback in ECS (E8-T18), metric emission (E8-T3, E8-T4), lo
 - [ ] Given the code and the prod plan, then the custom names of namespace `FinAdvisor` are the 15 of 9.2, the alarms use only these names, and there is no `aws_cloudwatch_log_metric_filter` (`tests/infra/test_alarms.py::test_prod_metric_names`).
 - [ ] Given `terraform validate` on the `app` stack, then exit 0.
 
-The real checks run in E8-T21.
+The real checks run in E9-T7.

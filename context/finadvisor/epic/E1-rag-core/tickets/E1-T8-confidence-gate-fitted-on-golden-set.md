@@ -24,9 +24,9 @@ Build:
 - `backend/scripts/fit_gate.py` (create `backend/scripts/`; the v2 directory was deleted by E0-T16): reads the golden set (E5-T3 format: question, answerable flag, retrieved candidates with rerank scores or runs retrieval via the Retriever), sweeps a (score, gap) grid, picks thresholds maximising answered-recall subject to refusal precision >= 0.9, and writes the JSON. Answer-must-be-refused (`sentinel`) questions are included in the refuse class.
 - Release check `scripts/check_gate_committed.py`: fails if `gate_thresholds.json.rerank_model` differs from the configured `RERANK_MODEL`.
 
-Out of scope: building the golden set (E5), the numeric gate (E6), refusal SSE mapping (E2-T9).
+Out of scope: building the golden set (E5), the numeric gate (E6), refusal SSE mapping (E2-T10).
 
-From E1 close (2026-12-24): the real-golden-set criterion below (issue #409) is met in E5-T10, not in E5-T3: the verified set is merged by E5-T5. Until then the committed thresholds are a demo fit (`demo_set: true`); E2-T7 refits the demo set and `rerank_model` for the `gpt-6-luna` reranker. E1-T8 does not block E5-T10: its other criteria are done, and issue #409 stays open until E5-T10 closes it.
+From E1 close (2026-12-24): the real-golden-set criterion below (issue #409) is met in E5-T10, not in E5-T3: the verified set is merged by E5-T5. Until then the committed thresholds are a demo fit (`demo_set: true`); E2-T8 refits the demo set and `rerank_model` for the `gpt-6-luna` reranker. E1-T8 does not block E5-T10: its other criteria are done, and issue #409 stays open until E5-T10 closes it.
 
 ## Acceptance criteria
 - [ ] Given passages with top score below `GATE_SCORE_MIN`, or a gap below `GATE_GAP_MIN`, when gated, then `answer=False` with reason `LOW_CONFIDENCE`; above both, `answer=True`: `backend/tests/unit/test_gate.py::test_refuse_and_answer_cases`.

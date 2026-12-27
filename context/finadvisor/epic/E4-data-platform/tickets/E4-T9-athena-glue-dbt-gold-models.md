@@ -30,7 +30,7 @@ Build `warehouse/dbt/` (dbt-athena adapter, pinned in the lockfile; profile read
 
 The wrapper inserts `quarantine_items` as `fa_worker`, with the grant of E4-T8.
 
-Out of scope: Terraform for buckets and the rest of `core` (E7); producing the eval and ledger export files (E5, E2-T11); Iceberg, Dagster, BigQuery.
+Out of scope: Terraform for buckets and the rest of `core` (E7); producing the eval and ledger export files (E5, E2-T12); Iceberg, Dagster, BigQuery.
 
 ## Acceptance criteria
 - [ ] Given a silver and events fixture with 2 tenants, when `dbt run --target test` executes with no AWS credentials, then `corpus_stats` has one row per tenant and source with counts equal to the fixture (`warehouse/dbt/tests/test_gold_corpus_stats.py::test_counts`).

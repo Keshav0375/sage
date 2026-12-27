@@ -21,7 +21,7 @@
 - 2026-12-24 ARCH v3.1 (Keshav): OpenAI (Ollama too, until D40), every model call through Kong with a custom Langfuse
   plugin, OpenAI embeddings, no Voyage or Anthropic. ADR-054..057, library/research/r5/decision-v3.1.md (D29..D39).
   It replaces the provider parts of the v3 lines above. Epics E2-E8, their tickets and board #7
-  are at v3.1 since 2026-12-25 (100 tickets; new: E2-T1, E2-T2, E2-T6, E2-T7 = #473..#476). The merged E1 Voyage code stays until E2-T6 and E2-T7.
+  are at v3.1 since 2026-12-25 (100 tickets; new: E2-T1, E2-T3, E2-T7, E2-T8 = #473..#476). The merged E1 Voyage code stays until E2-T7 and E2-T8.
 - 2026-12-25 D40 (Keshav): Ollama and the local model route are removed. OpenAI is the only model provider; Kong has five
   `/llm/*` routes. Ticket #377 is removed; E2 had 11 tickets, 99 in total. New diagrams: arch/architecture-diagram.md
   (one big picture + nine details).
@@ -29,7 +29,9 @@
 - 2026-12-27 ARCH v3.3 (Keshav): no user path to Kong (user -> CloudFront + WAF -> public ALB -> api -> internal ALB ->
   Kong -> OpenAI), ECS Fargate, Docker images in ECR with rollback, everything as code. ADR-068..077, deep-dives 15 and
   16, library/research/r6/decision-v3.3.md. 130 tickets (32 new issues); GitHub issues, epic order and board #7 match the
-  files. E8 is now "Observability and production"; Kubernetes files are the last ticket (E8-T27). Issue #364 is removed.
+  files. E8 is now "Observability and production"; Kubernetes files are the last ticket (E8-T25). Issue #364 is removed.
+- 2026-12-27 v3.4 DECIDED, NOT APPLIED YET (Keshav): all code with unit and integration tests in E2 to E8, the end-to-end demo as the
+  last epic E9. Map: library/research/r6/decision-v3.4-build-first-demo-last.md. Files and GitHub still show v3.3.
 - NEXT: E2 (LLM gateway), first ticket E2-T1 (#473). The build starts only when Keshav says so.
 - History (v1, v2, round 4) is in the git history of this file and in library/research/.
 

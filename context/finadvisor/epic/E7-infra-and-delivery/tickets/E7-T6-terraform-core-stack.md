@@ -34,7 +34,7 @@ Variable `profile` (`demo` | `prod`, default `demo`; another value fails validat
 6. ECS cluster. The Glue database and the Athena workgroup are in `terraform/core/warehouse.tf` (E4-T9). Keep that file, do not define them again, and add only the providers, variables and outputs around it. Pass it the name of the data bucket (result location `athena-results/`).
 7. Outputs (`core-outputs.json`): subnets, the data bucket name (`BRONZE_BUCKET`), the CloudFront log bucket name, the RDS master user name, the database name, the Athena workgroup name, `secret_versions`, `secret_current`, pool id, parameter ARNs (built from names, so they are known in the plan JSON), cluster, RDS address.
 
-Out of scope: IAM roles, security groups and log groups (E7-T7) and ALBs, listeners, target groups, rules and the secret header (E7-T10), all also in `terraform/core/`; task definitions (`jobs` E7-T9, `app` E7-T11 and E7-T24); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8).
+Out of scope: IAM roles, security groups and log groups (E7-T7) and ALBs, listeners, target groups, rules and the secret header (E7-T10), all also in `terraform/core/`; task definitions (`jobs` E7-T9, `app` E7-T11 and E7-T23); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8).
 
 ## Acceptance criteria
 - [ ] Given `terraform -chdir=terraform/core validate`, `tflint` and `checkov -d terraform/core`, then each passes; each checkov skip has a reason in the PR.
