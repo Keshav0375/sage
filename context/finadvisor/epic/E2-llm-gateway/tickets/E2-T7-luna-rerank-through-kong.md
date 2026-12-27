@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-
 issue: {"repo":"Keshav0375/FinAdvisor","number":476,"id":7280080742,"node_id":"I_kwDOSfd6OM8AAAABse03Zg","url":"https://github.com/Keshav0375/FinAdvisor/issues/476"}
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 `gpt-6-luna` scores the retrieval candidates through `/llm/aux`, the demo gate thresholds are refitted for it, and the last Voyage code and config are deleted.
@@ -22,7 +22,7 @@ Arch (12.2): "one call scores 15 candidates (`RERANK_CANDIDATES=15`) with struct
 - Add `LunaRerankClient(transport, settings)` with `rerank(query, docs) -> list[tuple[int, float]]` (index into `docs`, score / 100; ASSUMPTION, so `Passage.rerank_score`, `gate.py` and `passage.v1.json` keep their 0-1 scale). Empty `docs` makes no call.
 - `rerank_passages(query, passages, client, settings)`: search still returns 30 (`RETRIEVAL_CANDIDATE_LIMIT`); only the first `RERANK_CANDIDATES` in RRF order go to the client. It keeps the rest of its behaviour: top `RERANK_TOP_N`, stable order on ties, and on `RerankUnavailable` RRF order with `rerank_score=None` ("no score") and `degraded=True`. It decides nothing about answering: E2-T9 owns that gate branch, so do not edit `gate.py`. Move `RerankUnavailable` into this file.
 - `KongTransport(settings, http, ledger)` as E2-T5 made it. Catch `httpx.HTTPError` (status and transport errors) and `TimeoutError`.
-- One call, no retry: `KongTransport.post_json("aux", body, RERANK_TIMEOUT_MS / 1000)` (`backend/src/llm_gateway/transport.py`), also wrapped in `asyncio.timeout`. The transport records spend (E2-T5). A call cancelled at the timeout leaves no ledger row (known limit, put a `shortcut:` comment).
+- One call, no retry: `KongTransport.post_json("aux", body, RERANK_TIMEOUT_MS / 1000)` (`backend/src/llm_gateway/transport.py`), also wrapped in `asyncio.timeout`. The transport records spend (E2-T5). A call cancelled at the timeout writes no row here; `settle` adds the `estimated` row (E2-T11, 09 9.5 settle step 2).
 
 **Request** (chat completions)
 - `model` = `RERANK_MODEL`, `reasoning_effort` = `LLM_REASONING_EFFORT` (`none`), `store: false`, no stream.

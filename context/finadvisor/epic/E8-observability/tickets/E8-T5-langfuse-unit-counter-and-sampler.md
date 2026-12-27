@@ -30,7 +30,7 @@ Open (TBD in 9.3 and 10.2): how the degrade order and the cap stop the `langfuse
 Out of scope: wrapper creation (E0-T8), the `langfuse-tracer` plugin (E2-T13), the online judge (E5), measuring units per request (the measurement note is `docs/spikes/langfuse-units.md`).
 
 ## Acceptance criteria
-- [ ] Given a counter at 0.81 x cap, when an online judge score is offered, then `allow` is false while a refusal trace is still allowed (`backend/tests/observability/test_langfuse_budget.py::test_degrade_order`).
+- [ ] Given a counter at 0.81 x cap, when an online judge score is offered, then `allow` is false while a refusal trace is still allowed; at 0.91 cache-hit detail is refused, at 0.96 non-error traces too (`backend/tests/observability/test_langfuse_budget.py::test_degrade_order`).
 - [ ] Given a counter at the cap, when any event is offered, then `allow` is false and `langfuse_cap` is logged once, not per event (`::test_cap_stops_sending`).
 - [ ] Given the Langfuse client raises, when a request runs, then it returns normally and `langfuse_drop` is logged (`::test_failure_isolated`).
 - [ ] Given a counter restored by `import_state` after a simulated env restart, then the count equals the exported value, and a new month key starts at 0 (`::test_persist_and_month_reset`, Postgres test container).

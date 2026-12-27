@@ -25,7 +25,7 @@ Build in `frontend/e2e/` with `playwright.config.ts` (Chromium only, webServer =
 4. `unauth.spec.ts`: stub `/v1/chat` returns 401 `UNAUTHENTICATED`: session cleared and signed-out screen shown.
 5. CI: add a `frontend-e2e` job to the existing CI workflow (update `tests/ci/test_ci_workflow.py` to expect it) that runs `npx playwright install --with-deps chromium` and `npm run e2e`. If E7-T5 has already reshaped the workflow, add the job there. Upload the Playwright report as an artifact on failure.
 
-Out of scope: tests against a live env, visual regression, the injection and PII sets (E5/E6).
+Out of scope: live-env tests in CI (the by-hand `E2E_BASE_URL` mode is in scope), visual regression, the injection and PII sets (E5/E6).
 
 ## Acceptance criteria
 - [ ] Given `npm run e2e` in `frontend/`, when it runs, then the four spec files pass with 0 failures on a clean checkout (command exit 0).
@@ -33,3 +33,4 @@ Out of scope: tests against a live env, visual regression, the injection and PII
 - [ ] Given `unauth.spec.ts`, when the stub returns 401, then the signed-out screen is visible and a following request carries no token (`unauth.spec.ts::401_clears_session`).
 - [ ] Given a deliberate break (a rendered `<script>` in a stub sentence), then `answer.spec.ts::no_script_injection` fails if the script executes, and passes on the current build.
 - [ ] Given a CI run on a PR, then the job `frontend-e2e` is green and the Playwright report is uploaded on failure; `tests/ci/test_ci_workflow.py` passes with the `frontend-e2e` job expected.
+- [ ] Given `E2E_BASE_URL`, then `npx playwright test --list` shows only `login.spec.ts` and `answer.spec.ts` and no stub starts.

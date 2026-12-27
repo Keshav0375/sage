@@ -32,11 +32,12 @@ No ECR replication rule. ECS does not check signatures, so no task definition is
 
 Failure: any failed copy, compare or verify stops the run before the `jobs` apply. Nothing in prod changes except images in ECR. A rerun is safe.
 
-Out of scope: the repositories, retention, repository policy and signing setup (E8-T9), the gate report check (E8-T16), the SPA, the weekly scan (E8-T17).
+Out of scope: the repositories, retention, repository policy and signing setup (E8-T9), the gate report check (E8-T16), the SPA build (E8-T16), the weekly scan (E8-T17).
 
 ## Acceptance criteria
 - [ ] Given a stubbed registry that has one of the two digests, then only the other is copied and both get `prod-<sha>` (`tests/infra/test_promote.py::test_skip_present`).
 - [ ] Given a prod digest that differs from the report after the copy, then the script exits non-zero and verifies and deploys nothing (`test_promote.py::test_digest_mismatch_fails`).
 - [ ] Given a missing signature or one of another signer, then the script exits non-zero; with a good signature it exits 0 (`test_promote.py::test_signature`).
 - [ ] Given `_deploy.yml`, then the step runs only for prod with `new`, comes before the first `terraform apply`, and no step in it runs `docker build` (`tests/infra/test_promote.py::test_workflow_order`); `actionlint` passes.
-- [ ] Given an unsigned image pushed to a prod test tag, when the verify command runs, then it fails (command and output in the PR).
+- [ ] Given an image in a prod repository outside the signing filter (throwaway `fa-unsigned-test`, deleted after), when the verify command runs, then it fails (command and output in the PR).
+- [ ] Given the tag `prod-<sha>` already points to the same digest, when the step runs again, then it succeeds (`tests/infra/test_promote.py::test_rerun`).

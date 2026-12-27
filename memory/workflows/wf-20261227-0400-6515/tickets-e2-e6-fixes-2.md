@@ -1,0 +1,14 @@
+# Fix list 2 for the E2 to E6 tickets (writer input and checker input)
+Files under context/finadvisor/epic. Same rules as `tickets-e2-e6-fixes.md` ("## Rules"). dd = context/finadvisor/arch/deep-dive.
+
+1. E4-T9 step 5 (build context): add `docker-compose.override.yml` (`api.build.context: .`, `dockerfile: backend/Dockerfile`, `target: dev`). Criterion adds: neither compose file has `context: ./backend`, and `docker compose build api` with the override passes.
+2. E5-T11: this ticket adds `COPY prompts/` to the `fa-api` image, because the worker loads the judge prompt. Criterion: the built `fa-api` image holds the judge prompt that the worker loads (`tests/compose/check_compose.sh`). E4-T9 names E5-T11 as the ticket that adds `prompts/`; E5-T12 only refers to it.
+3. E5-T12: move `backend/src/llm_gateway/prompts/static_policy_v1.md` (E2-T4) to `prompts/static_policy/<hash>.md`; the gateway takes the text and `prompt_version` from `load_prompt`. Criterion: `GatewayRequest.prompt_version` for role `answer` equals the file hash, and no prompt file is left under `backend/src/`.
+   E6-T2 comes later and must name the new path in its description and criteria. E2-T4 keeps its own path. Any other E6 ticket that names the old path follows.
+4. E4 epic.md (Goal and Phase 4 exit): remove `erase_subject()`, tombstone, `erasure_proof` and the erasure probe. Out of scope: "erasure, tombstone, `erasure_proof` and the erasure drill (E7-T19)".
+5. E2-T11 settle (dd/09-observability.md:122): "If a ledger append failed for this turn, or a call of this turn that the provider may have billed returned no `usage` (rerank or embed timeout, dropped reply), `KongTransport` records the `turn_id` and settle adds an `estimated` row for amount minus the ledger sum when above 0."
+   Criterion: "Given a rerank call that times out after the request was sent, settle adds one `estimated` row; a connect error, Kong 401, 404 or 429, an internal ALB 502, 503 or 504 before any byte, or a provider 429 adds none (`test_budget.py::test_settle_usage_missing`)."
+   E2-T7: replace the "known limit" sentence with "A call cancelled at the timeout writes no row here; `settle` adds the `estimated` row (E2-T11, 09 9.5 settle step 2)."
+6. E2-T9 stages (dd/12-ai-system.md:36), after "`reserve` (see **Budget**).": "Then start the cache `get` and `Retriever.retrieve` (its first step is the query embed) together; a hit cancels the retrieval." Criterion: "With a cache `get` that blocks, the embed call has already started (`test_cache_rules.py::test_lookup_parallel_with_embed`)."
+7. depends_on: E4-T10 adds E4-T3 (its firm source uses the connector protocol); E5-T3 adds E4-T10 (its items use the firm documents).
+8. Update `memory/workflows/wf-20261227-0400-6515/tickets-e2-e6.md`: rows of the changed keys and "## frontmatter changes".

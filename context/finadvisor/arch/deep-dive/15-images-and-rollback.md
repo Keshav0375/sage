@@ -9,7 +9,7 @@ Source: R9, P3 section 5, DF section 3.
 
 | Image | Used by | Base and rules |
 |---|---|---|
-| `fa-api` (arm64) | `api`, `worker`, `run-task` jobs | multi-stage `python:3.12-slim` pinned by digest, non-root, read-only root (then ECS Exec does not work). `backend/Dockerfile` exists with pinned base and user 10001 |
+| `fa-api` (arm64) | `api`, `worker`, `run-task` jobs | multi-stage `python:3.12-slim` pinned by digest, non-root, read-only root (then ECS Exec does not work). `backend/Dockerfile` exists with pinned base and user 10001; the build context is the repository root, because `prompts/`, `warehouse/dbt/` and `eval/judge-status.json` go into the image |
 | `fa-kong` (arm64) | `kong` service, job sidecars | official Kong 3.9.5 Ubuntu pinned by digest, `USER kong`, writable `/tmp` and `/var/run/kong` volumes, `langfuse-tracer` plugin and `kong.yml` template. New |
 | SPA | not an image | zip by git sha in S3, copied to the CloudFront bucket. Cognito settings are build-time (`VITE_*`), so it is built per environment from the certified sha. Prod keeps `releases/spa/<sha>.zip` in its persist bucket |
 

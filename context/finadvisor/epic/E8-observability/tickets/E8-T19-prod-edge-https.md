@@ -22,10 +22,11 @@ The zone and certificates come from `terraform/dns-prod/` (E8-T10). The `origin.
 
 Build:
 1. `.github/workflows/infra-prod.yml`: input `cutover` (boolean, default false), passed to `terraform/edge/`.
-2. `terraform/edge/`, prod, with `cutover=true`: CloudFront alias `app.<domain>` with the `app.` certificate of `dns-prod`, the `app.` record, and the Cognito app client callback and logout URLs on `https://app.<domain>`.
+2. `terraform/edge/`, prod, with `cutover=true`: CloudFront alias `app.<domain>` with the `app.` certificate of `dns-prod`, the `app.` record, and the Cognito app client callback and logout URLs on `https://app.<domain>`. The `edge` output `public_url` is `https://app.<domain>`.
 3. A later `infra-prod` run must keep the cutover, also when the operator does not set the input. The drift plan (`drift`, role `plan-ro`) must then show no change.
 4. After the cutover the smoke check of `_deploy` uses `app.<domain>` (15.6). Change its host setting (E8-T16).
 5. Add the cutover step to `docs/runbooks/deploy-prod.md`. Run it only after the baseline deploy of E8-T18 passed.
+6. After the `infra-prod` cutover run, run `deploy-prod` with `manifest=current` and `scope=spa`. It rebuilds the SPA from the sha of the manifest with the present `edge` outputs, so with `https://app.<domain>` (the SPA step of E8-T16), and replaces the zip of that sha.
 
 Failure: a certificate that is not validated fails the apply before the alias exists; the CloudFront default domain keeps working.
 
@@ -37,3 +38,4 @@ Out of scope: certificates and zone (E8-T10), ALB listeners (E8-T12), a private 
 - [ ] Given the cutover is done, when `infra-prod` runs again without the input and `drift` runs, then both show 0 changes (run links in the PR).
 - [ ] Given the live stack, then `curl -si https://app.<domain>/v1/me` returns 401, `curl http://origin.<domain>` and `curl https://origin.<domain>` from a laptop get no answer, and the smoke user can log in and ask on `app.<domain>` (outputs in the PR).
 - [ ] Given more than 2,000 requests from one IP to `app.<domain>` within 5 minutes, then WAF blocks that IP (command and WAF metric in the PR).
+- [ ] Given stubbed `edge` outputs with `app.<domain>`, then the built bundle holds `https://app.<domain>/callback` and not the CloudFront domain (`test_deploy_prod.py::test_spa_redirect_uri`).

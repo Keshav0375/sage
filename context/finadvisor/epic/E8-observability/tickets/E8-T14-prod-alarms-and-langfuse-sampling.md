@@ -5,8 +5,8 @@ epic: "E8"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E8-T3", "E8-T4", "E8-T5", "E8-T13"]
-arch_refs: ["deep-dive/09-observability.md#92-metrics-and-logs", "deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests", "decision-logs.md#adr-072-three-services-and-scaling-on-open-streams"]
+depends_on: ["E7-T12", "E8-T3", "E8-T4", "E8-T5", "E8-T11", "E8-T13"]
+arch_refs: ["deep-dive/09-observability.md#92-metrics-and-logs", "deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/14-delivery-workflows.md#1482-recovery-and-restore-drill-d48", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests", "decision-logs.md#adr-072-three-services-and-scaling-on-open-streams"]
 issue: null
 branch: null
 pr: null
@@ -43,6 +43,8 @@ The demo alarm `fa-llm-spend` does not exist in prod; the tier-cap alarm replace
 
 **Sampling.** Variable `load_step` sets `LANGFUSE_TRACE_SAMPLE_RATE` (E8-T5) to 0.10, 0.10, 0.02 on `api` and `worker`, with `APP_PROFILE=prod`. The plugin follows the sample flag header of the api. The prod Langfuse keys are those of the Core project. `LANGFUSE_UNIT_CAP=5000000` (ASSUMPTION: the demo cap would stop sending; Core bills overage).
 
+**Daily schema check** (prod only, in `terraform/jobs/`): an EventBridge schedule runs `jobs schema-check` (E7-T12) daily with the run role from `core` (E8-T11) and the schema image. An EventBridge rule on ECS task STOPPED with a non-zero exit code of that family sends to the SNS topic of the prod `bootstrap` stack (ASSUMPTION on the mechanism).
+
 **Failure behaviour.** An alarm only notifies (rollback: E8-T16). Missing data is `notBreaching`, except `fa-outbox-lag` (a dead worker sends no outbox age), `fa-healthy-tasks` and `fa-kong-healthy`, which are `breaching`. A Langfuse failure never affects a request.
 
 Out of scope: alarm rollback in ECS (E8-T16), metric emission (E8-T3, E8-T4), log retention, the SNS email confirmation (manual, 16.4).
@@ -51,7 +53,9 @@ Out of scope: alarm rollback in ECS (E8-T16), metric emission (E8-T3, E8-T4), lo
 - [ ] Given `profile = prod`, when `terraform test` runs `terraform/app/tests/alarms_prod.tftest.hcl` (mocked AWS provider), then there are exactly 14 `aws_cloudwatch_metric_alarm` resources with the names above, each with the SNS topic as action and the missing-data rule above.
 - [ ] Given `profile = demo`, then the same test finds exactly the 4 alarms of E8-T4.
 - [ ] Given `profile = prod`, then the expressions of `fa-429-rate`, `fa-valkey` and `fa-llm-errors` and the thresholds of all 14 match the table (`alarms_prod.tftest.hcl`).
-- [ ] Given `load_step` L1, L2, L3, then the sample rate is 0.10, 0.10, 0.02 and the tier-cap threshold is 3500, 140000, 140000 (`alarms_prod.tftest.hcl`).
+- [ ] Given `load_step` L1, L2, L3, then the sample rate is 0.10, 0.10, 0.02 and the tier-cap threshold is 3500, 140000, 140000, and `api` and `worker` have `APP_PROFILE=prod` and `LANGFUSE_UNIT_CAP=5000000` (`alarms_prod.tftest.hcl`).
 - [ ] Given the code and the prod plan, then the custom names of namespace `FinAdvisor` are the 15 of 9.2, the alarms use only these names, and there is no `aws_cloudwatch_log_metric_filter` (`tests/infra/test_alarms.py::test_prod_metric_names`).
 - [ ] Given `terraform validate` on the `app` stack, then exit 0.
-- [ ] Given a built prod env, when `aws cloudwatch set-alarm-state` forces `fa-openai-tier-cap` to ALARM, then the subscriber gets one message (noted in the PR).
+- [ ] Given the `jobs` plan JSON, then prod has one daily schedule with its target and run role, and the failure rule with the SNS target; demo has none (`tests/infra/test_jobs_prod_plan.py::test_schema_check_schedule`).
+
+The real checks run in E8-T18.

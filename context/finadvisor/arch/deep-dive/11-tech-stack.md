@@ -10,8 +10,8 @@ Conventions. "Pin at implementation" = decision-v3 gives no version; the impleme
 | Layer | Technology | Version / tag | Why (ADR) | Official docs |
 |---|---|---|---|---|
 | Language (backend) | Python | 3.12 (as built); image by digest | ADR-040 | https://docs.python.org/3.12/ |
-| Backend framework | FastAPI | 0.162 | ADR-040 | https://fastapi.tiangolo.com/ |
-| SSE | `fastapi.sse` `EventSourceResponse`; 8 event types, `: ping` 15 s | with FastAPI 0.162 (alt: sse-starlette 3.6) | ADR-044, ADR-063 (resume from a Valkey stream) | https://fastapi.tiangolo.com/ |
+| Backend framework | FastAPI | 0.168.1 | ADR-040 | https://fastapi.tiangolo.com/ |
+| SSE | `fastapi.sse` `EventSourceResponse`; 8 event types, `: ping` 15 s | with FastAPI 0.168.1 (alt: sse-starlette 3.6) | ADR-044, ADR-063 (resume from a Valkey stream) | https://fastapi.tiangolo.com/ |
 | Edge jobs in the api | plain ASGI middleware (not `BaseHTTPMiddleware`): header strip, per-task request fuse, request id, access log; body limit by WAF plus Starlette `max_body_size` | Starlette >= 1.6.0 (FastAPI support UNCONFIRMED) | ADR-070 | https://www.starlette.io/ |
 | ASGI server | uvicorn; demo: one process per container; prod: one api process per vCPU | pin at implementation | ADR-040 | https://www.uvicorn.org/ |
 | Settings / schemas | pydantic, pydantic-settings | pin at implementation | ADR-040 | https://docs.pydantic.dev/latest/ |

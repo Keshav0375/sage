@@ -81,3 +81,13 @@ Apply every fix text of arch-check.md (B1-B12, M1-M32) with these decisions:
 - ADRs: add the new stack order, `_deploy` and `ops-prod` to the v3.3 ADR they belong to; no new ADR number. Say in decision-v3.3.md section 12 (one short paragraph) that rules.md third set changed the stacks.
 - **DB roles of the ops jobs.** `tenant-create` and `user-create` run as `fa_owner` with the same task role rules and RLS policy as `seed` (05:72, 10.3); they are the only other jobs that read that password. `ingest` and `index-flip` run as `fa_worker`, as ingest does today. `restore` is an AWS action first (new RDS instance); it needs no app role; E7's restore ticket sets its IAM grants. No new DB role.
 - Fuse keys: `RATE_LIMIT_FUSE_{CHAT,RESUME,OTHER}_PER_MIN` replaces `rate_limit_per_min` everywhere. WAF: `AWSManagedRulesCommonRuleSet` stays the only named group (ASSUMPTION).
+
+## Boss answers, fourth set: gaps found by the ticket writers (2026-12-27)
+- **Warehouse:** E4-T9 writes `terraform/core/warehouse.tf` (Glue database, Athena workgroup). E7-T6 keeps the file and does not define these resources again.
+- **Firm documents:** `seed` makes tenants and users only; the `ingest` job loads the firm documents with `--source firms`. E7-T11 runs it in `50-ingest-index`, after `seed`.
+- **Image build context:** the repository root with `-f backend/Dockerfile` and a `.dockerignore`, because `prompts/`, `warehouse/dbt/` and `eval/judge-status.json` go into `fa-api`. The first open ticket that needs one of these folders makes the change (compose, CI build and `trivy` together); E7-T11 builds the same way.
+- **Quarantine decision:** `quarantine_items` gets `decision` (`release` or `reject`), `decided_by`, `decided_at`, all empty until an operator decides. E4-T8 adds the columns in a migration; E6-T5 uses them. No UI.
+- **C1 "miss":** for a tenant, recall@6 of the index against an exact scan is below 0.95, or retrieval p95 is above its latency budget (both ASSUMPTION).
+- **C4:** the corpus is English, so the DE and FR arm does not run. Trigger: the first DE or FR document. Remove the C4 run from E5-T10.
+- **HTTP hosts for `KONG_LLM_BASE_URL`:** `localhost`, `kong` (compose), `kind` service names, and `internal-*.elb.amazonaws.com` (demo). Every other host needs `https`.
+- **E5-T10** is too large. I split it at the end in one pass with all other proposed splits: the ladder stays, the C1, C3 and C5 checks become the next ticket.

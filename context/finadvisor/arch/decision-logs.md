@@ -48,7 +48,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 - C1, accepted. An eval job compares HNSW + RLS results with an exact scan for each firm (smallest tenant, strictest tier, past `as_of`), on a build with about 30% superseded rows. The partition trigger becomes "recall or p95 miss for any tenant", next to the chunk count. Fix order: iterative scan (set), partial index on current rows, exact scan for small tenants, LIST partitions. About $0 a month (ESTIMATE).
 - C2, design text and trigger only, no build. Silo for a customer who needs hard isolation: own RDS and KMS key; compute, Valkey and S3 stay shared. It needs a `shard_id` column on `tenants`, connection routing, a copy of the PUBLIC corpus that receives every publish and erasure, and one migration run per silo. Trigger (ADR-002): CMEK or performance isolation required, real firm data, or more than 50 tenants. Cost at L1 size: $94.17 + $11.50 = $105.67 a month, plus $1 KMS, backup storage, CPU credits and alarms (ESTIMATE).
 - C3, accepted. "The quote is real but the sentence is not supported" is its own offline failure class, report only. About $0.18 per 400 answers with `gpt-6-luna` (ESTIMATE). The release gate thresholds do not change.
-- C4 and C5, test arms only, no new ticket. C4: language-aware text search config (EN, DE, FR) against `simple` in arm A1; adopt only on a win; no direct evidence. C5: one extra retrieval after a gate refusal, as a flagged arm; no measured gain.
+- C4 and C5, test arms only. C4: language-aware text search config (EN, DE, FR) against `simple` in arm A1; adopt only on a win; no direct evidence. The corpus is English, so C4 does not run now; trigger: the first DE or FR document. C5: one extra retrieval after a gate refusal, as a flagged arm; no measured gain.
 
 See [deep-dive/13](deep-dive/13-evaluation-and-llmops.md).
 
@@ -205,7 +205,7 @@ See [deep-dive/07 section 7.0](deep-dive/07-scaling-failure-modes-and-recovery.m
 The edge jobs move to these owners:
 
 - Public ALB: path allowlist with a default fixed 404; `/healthz` and `/readyz` rules.
-- api middleware (plain ASGI, not `BaseHTTPMiddleware`): strip `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User` and inbound `X-FA-*`; `X-Request-Id`; a `: ping` every 15 s for SSE; a structured access log with a field whitelist. The same code runs in compose, `kind`, demo and prod. Ticket E2-T14.
+- api middleware (plain ASGI, not `BaseHTTPMiddleware`): strip `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User` and inbound `X-FA-*`; `X-Request-Id`; a `: ping` every 15 s for SSE; a structured access log with a field whitelist (built in E7-T14). The same code runs in compose, `kind`, demo and prod. Ticket E2-T14.
 - api in-process fuse: chat 600, resume 600, rest 1,200 per minute per task, divided by `API_WORKERS`.
 - WAF: 16 KB body limit on `/v1/*` with oversize handling Match, and prod only: WAF 2,000 per 5 min per IP. FastAPI support for Starlette `max_body_size` is UNCONFIRMED.
 - Security groups: the public ALB has no Kong target and the Kong ALB is internal. `key-auth` stays; the loopback `ip-restriction` rule goes.

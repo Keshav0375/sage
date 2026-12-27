@@ -5,7 +5,7 @@ phase: 1
 phase_name: "Walking skeleton"
 repo: "FinAdvisor"
 status: "todo"
-depends_on: ["E0", "E1", "E2", "E4", "E7"]
+depends_on: ["E0", "E1", "E2", "E3", "E4", "E5", "E6", "E7"]
 arch_refs: ["deep-dive/09-observability.md#91-tracing", "deep-dive/09-observability.md#92-metrics-and-logs", "deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/09-observability.md#95-spend-control", "deep-dive/09-observability.md#96-health", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "decision-logs.md#adr-062-budget-per-tenant-with-reservations", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests", "deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin", "decision-logs.md#adr-065-recovery-backups-and-erasure-replay", "decision-logs.md#adr-059-two-profiles-demo-and-prod", "decision-logs.md#adr-069-kubernetes-manifests-outside-the-release-path", "decision-logs.md#adr-073-images-are-built-once-promoted-by-digest-and-signed", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order", "decision-logs.md#adr-077-everything-as-code"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":360,"id":7043432986,"node_id":"I_kwDOSfd6OM8AAAABo9JCGg","url":"https://github.com/Keshav0375/FinAdvisor/issues/360"}
 updated: "2026-12-27"

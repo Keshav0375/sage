@@ -30,6 +30,7 @@ Out of scope: ALB target group config and smoke job (E7), the verifier and JWKS 
 
 ## Acceptance criteria
 - [ ] Given a DB where one tenant table lacks FORCE RLS, when `/readyz` is called, then 503 and the body names `rls_forced` without table contents (`backend/tests/api/test_readyz.py::test_force_rls_asserted`, Postgres container).
+- [ ] Given a role with BYPASSRLS, when `/readyz` is called, then 503 naming `roles` (`backend/tests/api/test_readyz.py::test_bypassrls_role`, Postgres container).
 - [ ] Given pgvector 0.7.4 (stubbed), then 503 naming `pgvector`; given 0.8.0 it passes that check (`test_readyz.py::test_pgvector_min`).
 - [ ] Given an empty `KONG_LLM_API_KEY`, then 503 naming `kong_llm_api_key`; the response body never contains key values (`test_readyz.py::test_keys_presence_only`).
 - [ ] Given no `OPENAI_API_KEY` and an HTTP transport that raises on any outbound call, then `/readyz` still returns 200 with every check `ok` (`test_readyz.py::test_no_provider_call`).
