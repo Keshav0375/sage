@@ -1,0 +1,35 @@
+flowchart TB
+    subgraph SRC["Code in git"]
+        direction LR
+        D1["<b>backend/Dockerfile</b>"]
+        D2["<b>kong/Dockerfile</b><br/>config and plugin"]
+    end
+    CI["<b>Build one time</b> (arm64), scan<br/>images <b>fa-api</b> and <b>fa-kong</b>"]
+    DEMO["<b>Demo ECR + demo env</b><br/>deploy by digest, release gate"]
+    PROD["<b>Prod ECR</b><br/>copy the same digest,<br/>sign, verify"]
+    RUN["<b>ECS services</b><br/>kong (fa-kong),<br/>then api and worker (fa-api)"]
+    MAN["<b>Release manifest</b><br/>digests of the last good release"]
+    AUTO["<b>Automatic</b><br/>ECS goes back to the last<br/>completed deployment"]
+    HAND["<b>By hand</b><br/>apply an older manifest,<br/>one service per apply"]
+
+    D1 --> CI
+    D2 --> CI
+    CI ==> DEMO ==>|"gate passed, you approve"| PROD ==> RUN
+    RUN -->|"deploy passed"| MAN
+    RUN -.->|"circuit breaker or alarm"| AUTO
+    MAN -.-> HAND
+    AUTO -.-> RUN
+    HAND -.-> RUN
+
+    classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
+    classDef kong fill:#ffedd5,stroke:#c2410c,color:#0f172a
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
+    classDef data fill:#fef9c3,stroke:#a16207,color:#0f172a
+    classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
+    classDef bad fill:#fee2e2,stroke:#b91c1c,color:#0f172a
+    class D1,CI code
+    class D2 kong
+    class DEMO,PROD,MAN data
+    class RUN code
+    class AUTO,HAND bad

@@ -17,7 +17,7 @@ Two profiles come from one codebase ([ADR-059](../decision-logs.md#adr-059-two-p
 | Token shortage (remaining tokens < 20% or 429 `slow_down`) | OpenAI `x-ratelimit-*` headers (pass-through of Kong UNCONFIRMED), 429 rate | shed ladder, per model. luna short: stop the optional luna calls (history summaries, online judge), rerank goes on. terra short: answer with luna, marked degraded. Passages only on a real 429 from luna, or when both refuse ([ADR-060](../decision-logs.md#adr-060-control-openai-tokens-not-slots)) | at the time in `x-ratelimit-reset-tokens` or `retry-after`; with neither, one test call after 10 s |
 | OpenAI fully down (answer, degrade, rerank and embeddings together) | errors and stage timeouts on every `/llm/*` call | FTS only with OR words, retrieval-only passages ($0); `retrieval_degraded`. One vendor serves all four | automatic |
 | One Kong task fails (the demo has one, so see the next row) | internal ALB health check on 8100 `/status/ready`; prod alarm on healthy < 2 | the ALB removes it. A stream on it breaks; the client uses the resume route | ECS replaces the task |
-| All Kong tasks fail, or `/llm/*` fails (every model call) | call errors; prod `/llm` error alarm | no generated answer and no query embedding: **every question gets passages only** (full-text search, `retrieval_degraded`), not only questions with a cached embedding. Exact answer-cache hits are still served. Ingest jobs use their Kong sidecar and are not affected; a fault in the image itself also reaches the sidecar, and the job stays `queued`. No direct call to OpenAI (D29). Passages only needs the OR-word search of ticket E2-T6: do not count on it before that is merged | ECS replaces the tasks; a bad image or config rolls back ([15](15-images-and-rollback.md)) |
+| All Kong tasks fail, or `/llm/*` fails (every model call) | call errors; prod `/llm` error alarm | no generated answer and no query embedding: **every question gets passages only** (full-text search, `retrieval_degraded`), not only questions with a cached embedding. Exact answer-cache hits are still served. When only the `kong` service tasks are down, ingest jobs use their Kong sidecar and are not affected; a plugin, image or config fault also hits the job sidecars, because they run the same `fa-kong` image. No direct call to OpenAI (D29). Passages only needs the OR-word search of ticket E2-T6: do not count on it before that is merged | ECS replaces the tasks; a bad image or config rolls back ([15](15-images-and-rollback.md)) |
 | Embedding call down | stage timeout | FTS only with OR words, `retrieval_degraded` | automatic |
 | Rerank slow (over the 1,500 ms hard timeout; p95 target < 700 ms), failed or malformed | stage timeout, 429 | no score = passages only. When `SIMILARITY_FLOOR` is set (it is unset now): below it refuse, above it answer marked degraded ([ADR-061](../decision-logs.md#adr-061-no-rerank-score-means-passages-only)) | automatic |
 | Presidio error | `GUARD_ERROR` | fail closed | fix and redeploy |
@@ -68,9 +68,9 @@ ALB request count is not used: a 30 s stream counts as one request. At L3, 615 s
 | Prod, Multi-AZ | L1 | L2 | L3 |
 |---|---|---|---|
 | Class / storage (ESTIMATE) | db.t4g.medium 50 GB | db.m7g.large 100 GB | db.m7g.xlarge 400 GB |
-| Connections, pool 10 per process (demo: 5) | 2 x 20 = 40 | 4 x 30 = 120 | 12 x 30 = 360 (720 in a deploy); at 18 tasks 540 (1,080 in a deploy, 64%) |
+| Connections, `api` + `worker`, pool 10 per process (demo: 5) | 2 x 10 + 10 = 30 | 4 x 20 + 20 = 100 | 12 x 20 + 20 = 260; 380 at 18 tasks |
 
-- The connection counts were made for one combined task and are not recomputed for the split services.
+- A deploy can double each count. All counts stay below 60% of the maximum, also in a deploy.
 - L3 storage: 3 months x 79 GB = 237 GB plus indexes; 400 GB also gives 12,000 IOPS. Storage autoscaling is on, because message deletion stays off until [open question 5](10-open-questions.md#105-open-questions-for-keshav-v32) is answered.
 - Default `max_connections` on 16 GB is about 1,700 ([RDS limits](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Limits.html)). No RDS Proxy: our session setting pins connections ([pinning](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-pinning.html)).
 - No transaction is open during a model stream; a test asserts 0 checked-out connections while streaming.
@@ -127,7 +127,7 @@ Each is a new decision or step, not a default.
 | DB CPU > 60% at peak | read replica |
 | 3 stable months | Savings Plans |
 | Near L3, batch deletes fall behind (30M ledger rows a month) | table partitions |
-| Chunks approach 100k | demo: measure HNSW build memory (1 GB RAM); then bigger RDS class, LIST partitions (deferred, D12) |
+| Chunks approach 100k, or a recall or p95 miss for any tenant ([13.5](13-evaluation-and-llmops.md#135-offline-and-online-evaluation)) | demo: measure HNSW build memory (1 GB RAM); then bigger RDS class, LIST partitions (deferred, D12) |
 | Full answers miss 99.5% in 2 months of 3, or a contract asks | second model provider, a new ADR |
 | Need durable events | Kafka relay lane using the D28 outbox contract |
 | Real client data | new ADR: compliance, egress, retention; out of scope here |

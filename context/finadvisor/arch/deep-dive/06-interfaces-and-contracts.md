@@ -6,7 +6,7 @@ Source: decision-v3 D3, D5, D11, D21, D22, D27, D28 and [decision-v3.1](../../li
 <a id="61-http-api-v1-served-by-api-behind-kong-same-origin-as-the-spa-through-cloudfront"></a>
 ### 6.1 HTTP API v1 (served by `api`; same origin as the SPA through CloudFront)
 
-All `/v1` routes require `Authorization: Bearer <Cognito ID token>` (D21). The api verifies iss, aud, `token_use`, exp against cached JWKS and takes `custom:tenant_id` from the token; the role comes from `users`, and `custom:role` never authorizes (D21). Errors are JSON `{"error": {"code", "message", "request_id", "retryable"}}` with a stable code and a fixed message, never exception text. `X-Request-Id` is set by the api middleware and returned. A request that the WAF or the public ALB blocks gets no `X-Request-Id`.
+All `/v1` routes require `Authorization: Bearer <Cognito ID token>` (D21). The api verifies iss, aud, `token_use`, exp against cached JWKS and takes `custom:tenant_id` from the token; the role comes from `users`, and `custom:role` never authorizes (D21). Errors are JSON `{"error": {"code", "message", "request_id", "retryable"}}` with a stable code and a fixed message, never exception text. `X-Request-Id` is returned (edge jobs: [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)).
 
 | Method and path | Role | Request | Response |
 |---|---|---|---|
@@ -21,12 +21,14 @@ All `/v1` routes require `Authorization: Bearer <Cognito ID token>` (D21). The a
 Admin, escalation and quarantine routes: TBD (not in decision-v3). Tenant discovery by URL slug is not needed: Cognito has one pool and the tenant comes from the token claim (D21).
 Error codes (from 12.2 and 12.12): `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `INPUT_TOO_LONG` 413, `RATE_LIMITED` 429 with `Retry-After` (api per user or tenant, or the api fuse; Request limits below), `BUSY` 429 (queue full), `GUARD_ERROR` (Presidio failed, fail closed), `UNAVAILABLE` 503, `WRONG_CELL` 421 (D27), SSE `error UPSTREAM_INTERRUPTED`, retryable (the model provider or Kong fails after the first token, 12.4; or a resume cannot be completed, 6.2); the client retries with a new `Idempotency-Key`. A tenant over its budget gets the cached answer if there is one, else passages only, not an error ([9.5](09-observability.md#95-spend-control)).
 
+**Edge error bodies.** The WAF size rule answers a custom 413 and the ALB default rule answers a fixed 404, both as JSON in our error shape. The SPA shows its general error for any body that it cannot read. ESTIMATE of work: small; it belongs to the WAF, ALB and SPA error tickets.
+
 **Request limits** (D47, ADR-064):
 
 | Level | Limit | On excess |
 |---|---|---|
-| WAF, per IP | 2,000 per 5 min | blocked by WAF |
-| api fuse, per task (in-process counter; each process takes the value / `API_WORKERS`) | `chat` 600/min, `chat-resume` 600/min, all other `/v1/` routes together 1,200/min (ESTIMATE; E8-T10 checks them) | 429 |
+| WAF, per IP | value in [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22) row 5 | blocked by WAF |
+| api fuse, per task | values and owner in [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22) row 5 | 429 |
 | api, after the token check | 6/min per user (`RATE_LIMIT_USER_PER_MIN`), default 120/min per tenant (`RATE_LIMIT_TENANT_PER_MIN`); one-minute windows (up to 2x at a window edge, accepted); if Valkey is down, allow and alarm | 429 `RATE_LIMITED` with `Retry-After` |
 
 Counter keys: [04 4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058). In prod CloudFront reaches the public ALB over HTTPS only (own domain, ACM certificate).
@@ -46,7 +48,7 @@ Counter keys: [04 4.13](04-components-and-responsibilities.md#413-valkey-contain
 | `error` | code and `retryable`; stream ends |
 | `done` | last event, `finish_reason` |
 
-`: ping` comment every 15 s while waiting; public ALB idle timeout 300 s; CloudFront allows 30 s between packets; AWS names no SSE support, so test end to end; retry only before the first token (D5). The `citation` fields no longer depend on a spike (D37, [12.4](12-ai-system.md)); the 8 events are unchanged. The v2 `tool`, `notice`, `footer` and `turn` events are not in D5: TBD (not in decision-v3).
+Ping and timeouts: [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22) row 7; retry only before the first token (D5). The `citation` fields no longer depend on a spike (D37, [12.4](12-ai-system.md)); the 8 events are unchanged. The v2 `tool`, `notice`, `footer` and `turn` events are not in D5: TBD (not in decision-v3).
 
 **Resume** (`GET /v1/chat/{turn_id}/events`, D46, ADR-063; both profiles). Key, TTL (10 min), entry ids and Valkey timeouts: [04 4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058).
 1. Read the turn row in Postgres under RLS first (ownership), then the Valkey stream.
@@ -93,9 +95,9 @@ Kong serves the model egress `/llm/*` only (ADR-070, ADR-071); it has no user ro
 | `/llm/embeddings` | `text-embedding-3-small` | `route_type: preserve`, `upstream_path: /v1/embeddings` | always |
 
 - `ai-proxy` in 3.9 fixes one model per plugin and has no embeddings route type (`llm/v1/embeddings` needs 3.11), so each route has one model, and embeddings use `preserve` (UNCONFIRMED; fallback: a plain Kong service with `request-transformer` that adds the key). Balancing across models needs `ai-proxy-advanced` (licence), so `llm_gateway` picks the route. Evidence: https://developer.konghq.com/plugins/ai-proxy/ and Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`; read, not run on 3.9.5: UNCONFIRMED, S-K1).
-- **Access:** not reachable from the internet: the public ALB has no Kong target, the Kong ALB is internal and the security groups allow only api, worker and jobs ([08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)). `key-auth` requires the consumer key (held by api, worker and jobs), with `hide_credentials: true` so it is not sent to OpenAI. The header that carries the key is TBD. Test: `/llm/answer` on the public URL returns 404.
+- **Access:** not reachable from the internet ([08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)). `key-auth` requires the consumer key (held by api, worker and jobs), with `hide_credentials: true` so it is not sent to OpenAI. The header that carries the key is TBD. Test: `/llm/answer` on the public URL returns 404.
 - **Body size:** set `ai-proxy` `max_request_body_size` and the Kong body buffer to 1 MB (ASSUMPTION); plugin default UNCONFIRMED (S-K1).
-- **Limits:** Kong retries = 0 on `/llm/*`; retries ([12.4](12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057)), breaker, degrade, concurrency and the per-tenant budget ([9.5](09-observability.md#95-spend-control)) stay in `llm_gateway`; OpenAI token limits are in [12](12-ai-system.md). `rate-limiting` counts requests, not tokens; on `/llm/*` it stays `local`, per replica, a loop guard only, and must allow the ingest load. The `kong` service sets `KONG_LLM_RATE_LIMIT_PER_MINUTE=6000` per route (ESTIMATE).
+- **Limits:** Kong retries = 0 on `/llm/*`; retries ([12.4](12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057)), breaker, degrade, concurrency and the per-tenant budget ([9.5](09-observability.md#95-spend-control)) stay in `llm_gateway`; OpenAI token limits are in [12](12-ai-system.md). `rate-limiting` counts requests, not tokens; on `/llm/*` it stays `local`, per replica, a loop guard only, and must allow the ingest load. The `kong` service sets `KONG_LLM_RATE_LIMIT_PER_MINUTE=6000` per route (ESTIMATE); the job sidecars set 600.
 - **Keys and config:** the OpenAI key lives only in Kong (Kong `env` vault reference); chat, ingest and evals each use their own OpenAI project and key with a project limit (D50, ADR-067). `kong.yml` is a template in git, built into the arm64 image (D18, 14.1); the entrypoint renders the optional `/llm/offline` route and the consumer key from env. CI runs `kong config parse` on every rendered variant.
 - **Stream timeouts:** internal ALB idle 120 s; Kong service read and write 65,000 ms; retries 0; `response_buffering=false`; `KONG_NGINX_HTTP_KEEPALIVE_TIMEOUT=125s`, so Kong closes idle connections after the ALB does (the 3.9.5 default is not checked). The api deadline of 60 s is the real limit.
 - **Health and config:** ALB health check on port 8100 `/status/ready` (503 without a valid config), with `KONG_STATUS_LISTEN=0.0.0.0:8100`; admin API off. A config change is a new image digest and a rolling deploy, with no `/config` push ([15](15-images-and-rollback.md)). Drain and replicas: [07 7.0](07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery).
@@ -124,8 +126,9 @@ Names and defaults are owned by the component files: AI gateway, cache, SSE, ret
  No secret defaults in code: missing config fails boot (carried from v2).
 
 **Model endpoint and runtime keys** (v3.3):
-- `KONG_LLM_BASE_URL` (api, worker, drills): `https://<internal ALB name>/llm` in prod, `http://<internal ALB name>/llm` in the demo. Ingest and eval-probe jobs point at their own sidecar.
-- `kong`: `KONG_STATUS_LISTEN=0.0.0.0:8100`, `KONG_NGINX_HTTP_KEEPALIVE_TIMEOUT=125s`, `KONG_LLM_RATE_LIMIT_PER_MINUTE=6000`.
+- `KONG_LLM_BASE_URL` (api, worker, drills): `https://<internal ALB name>/llm` in prod, `http://<internal ALB name>/llm` in the demo. Ingest and eval-probe jobs point at their own sidecar: `http://localhost:8000/llm`.
+- `kong` listens on 8000 (proxy) and 8100 (status). In compose, host port 8100 maps to container port 8000: local only.
+- `kong`: `KONG_STATUS_LISTEN=0.0.0.0:8100`, `KONG_NGINX_HTTP_KEEPALIVE_TIMEOUT=125s`, `KONG_LLM_RATE_LIMIT_PER_MINUTE=6000` in the `kong` service, 600 in the job sidecars.
 - `api`: `API_WORKERS` = vCPU count (ASSUMPTION used by the scaling and fuse arithmetic).
 
 **Parameter names and rotation.** A rotated secret gets a **new** SSM parameter name (for example `.../openai/v2`), then a new task definition; an old task definition keeps reading its old key. This also holds for `KONG_LLM_API_KEY` (inference; test in compose), where Kong accepts two credentials for one consumer: deploy Kong, then the callers, then remove the old one. A new key needs new tasks, because Kong OSS has only the `env` vault. Revoke the old key after the 7-day rollback window (ASSUMPTION); revoke a leaked key at once. Owner of the procedure: [08 8.4](08-security-and-privacy.md#84-secrets-and-keys-d23).

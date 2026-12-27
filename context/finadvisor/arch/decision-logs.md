@@ -241,7 +241,7 @@ AWS names no SSE support for this path, so test it end to end. See [deep-dive/08
 
 **Dissent.** Keshav prefers Kubernetes. Its learning and job value was weighed and lost against operating work for one on-call person. The strongest case against:
 - EKS gives one mechanism for every internal call; ECS needs an internal ALB and job sidecars.
-- No documented ECS equivalent for NetworkPolicy (EKS on EC2 or Auto Mode nodes only), PodDisruptionBudget, hard zone spread, `preStop` or KEDA. Drain is capped at 120 s. Admission control cannot check jobs on ECS.
+- No documented ECS equivalent for NetworkPolicy (EKS on EC2 or Auto Mode nodes only), PodDisruptionBudget, hard zone spread, `preStop` or KEDA. Drain is capped at 120 s. Admission control on EKS can also check Jobs.
 - 82% of container users in the CNCF survey run Kubernetes in production (a cloud-native-leaning sample). Job postings ask for it mostly in SRE and DevOps roles (vendor data, weak).
 - "Every organization uses Kubernetes" is not true: named companies run production on ECS, and others moved to Kubernetes.
 
@@ -293,7 +293,7 @@ AWS names no SSE support for this path, so test it end to end. See [deep-dive/08
 
 **Status of earlier decisions.** Amends ADR-051 and ADR-052.
 
-**Amended 2026-12-27 (v3.3).** `open_streams` is one more scaling metric and Kong gets a health alarm (ADR-072). "Deploy the image that passed the demo gate" now means copy, compare the digest, sign and verify (ADR-073). Deploy order, a baseline before DNS and a rollback drill are added (ADR-074).
+**Amended 2026-12-27 (v3.3).** `open_streams` is one more scaling metric and Kong gets two alarms, healthy < 2 and `/llm` errors: 14 prod alarms, was 12 (ADR-072). "Deploy the image that passed the demo gate" now means copy, compare the digest, sign and verify (ADR-073). Deploy order, a baseline before DNS and a rollback drill are added (ADR-074).
 
 ## ADR-065: Recovery, backups and erasure replay
 

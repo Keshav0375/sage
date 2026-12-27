@@ -3,11 +3,12 @@ flowchart LR
     COG["<b>Cognito</b><br/>login"]
     CF["<b>CloudFront + WAF</b>"]
     S3SPA[("<b>S3</b><br/>SPA files")]
-    ALB["<b>ALB</b>"]
+    ALB["<b>Public ALB</b>"]
+    IALB["<b>Internal ALB</b><br/>private"]
 
-    subgraph TASK["ECS service app: equal Fargate tasks (demo 1, production 2 or more)"]
+    subgraph SVC["ECS Fargate: three services (demo: api, worker and Redis share one task)"]
         direction TB
-        KONG["<b>kong</b> 3.9.5, no database<br/>/v1 user routes and /llm model routes"]
+        KONG["<b>kong</b> 3.9.5, no database<br/>/llm model routes only"]
         API["<b>api</b> (FastAPI)<br/>chat pipeline, llm_gateway"]
         WORKER["<b>worker</b><br/>outbox relay, cache purge,<br/>sampled online judge"]
     end
@@ -29,10 +30,9 @@ flowchart LR
     SPA -.->|login| COG
     SPA ==> CF
     CF --> S3SPA
-    CF ==> ALB ==> KONG
-    KONG ==>|"/v1"| API
-    API ==>|"/llm"| KONG
-    WORKER -->|"/llm, judge only"| KONG
+    CF ==>|"/v1"| ALB ==> API
+    API ==>|"/llm"| IALB ==> KONG
+    WORKER -->|"/llm, judge only"| IALB
     KONG ==> OAI
     KONG -.->|model call traces| LF
     API -.->|"check login keys"| COG
@@ -57,7 +57,7 @@ flowchart LR
     classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
     classDef data fill:#fef9c3,stroke:#a16207,color:#0f172a
     classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
-    class SPA,CF,ALB,COG user
+    class SPA,CF,ALB,IALB,COG user
     class API,WORKER,RUN code
     class KONG,KSC kong
     class OAI ai

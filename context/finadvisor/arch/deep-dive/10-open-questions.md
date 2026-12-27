@@ -51,7 +51,7 @@ Source: proposal B "UNCONFIRMED list", `memory/workflows/wf-20261213-1421-3a8e/p
 
 | Question | Why it matters | Owner ticket |
 |---|---|---|
-| Should text search use an OR query or keywords instead of the current `websearch_to_tsquery`? (measure on the golden set) | a whole question must match all its words, so the FTS leg, also the only leg when degraded, can return nothing | E5-T10 |
+| Should text search use an OR query or keywords instead of the current `websearch_to_tsquery`? (measure on the golden set) | a whole question must match all its words, so the FTS leg, also the only leg when degraded, can return nothing. The OR-word search is planned in E2-T6, not merged | E5-T10 |
 | Which value should `SIMILARITY_FLOOR` have? (the no-score case itself is decided, [ADR-061](../decision-logs.md#adr-061-no-rerank-score-means-passages-only)) | while it is unset, every turn without a rerank score gets passages only | E5-T10 |
 | Should one parent be limited among the 6 rerank places? | children of one parent can fill several places with the same parent text | E5-T10 |
 | What if `doc_version` is later than `as_of`? | the citation can name a version that did not exist on that date | E2-T9 (E6-T1 re-reads by `doc_version`) |
@@ -59,7 +59,7 @@ Source: proposal B "UNCONFIRMED list", `memory/workflows/wf-20261213-1421-3a8e/p
 | When does `fa_worker` get INSERT on `quarantine_items`? | it has SELECT and UPDATE only, so it cannot quarantine | E4-T8 |
 | Which policy lets `fa_owner` seed under FORCE RLS? | a data migration runs as `fa_owner` and needs its own policy | E4-T10 |
 | How is role creation run on RDS? | migration 0003 must run as an admin with CREATEROLE that owns the database | E7-T5 |
-| Should a client `X-Request-Id` be checked for length and format? | it goes to each log line and back in the response header with no check | E7-T12 |
+| Should a client `X-Request-Id` be checked for length and format? CLOSED: yes, the api edge middleware validates it (new ticket: api edge middleware) | it goes to each log line and back in the response header | E7-T12 takes the id from the middleware |
 | Should the handlers in `src/main.py` stop logging exception text? | they log `str(exc)` and tracebacks; driver messages can hold values (`hide_parameters` hides only bound parameters) | E7-T12 (E2-T9 for its own route) |
 | Should `LANGFUSE_HOST` get the https and userinfo check of the other URLs? | it has no check, and the Langfuse keys are sent to that host | E2-T13 |
 | How should the static `valid_range @>` guard cover what it misses? | it misses comma joins, built strings, quoted names and files outside `src/retrieval`, and a predicate in a comment counts as present | E6-T1 (it adds the next chunk re-read SQL) |
@@ -98,7 +98,7 @@ Work continues with the recommendation.
 | Real speed and CPU: terra tokens/s, CPU per turn, memory with 2 Presidio processes in 4 GB, search time | not measured. E2-T3 and E8-T10 decide; task counts can be wrong by 2x |
 | 15 rerank candidates and the similarity floor | need the golden set (E5-T10) |
 | Is partial text shown before a crash a legal record? | needs a lawyer. If yes, save each released sentence in Postgres |
-| SSE through CloudFront and header pass-through in Kong | not documented; spikes E7-T1, E2-T1 |
+| SSE through CloudFront and the public ALB | not documented; E7-T1, E7-T13 (end to end) |
 | VPC origin with a private ALB | free and safer, but a second network shape. Prefix list and secret header hold for now; decide at the first security review |
 | OpenAI ramp limit: per model or not | NOT documented; ask OpenAI before L2 |
 | Table partitions | needed near L3, when batch deletes fall behind (30M ledger rows a month) |

@@ -2,11 +2,11 @@
 
 > Part of [architecture](architecture.md) · deep-dive index: [deep-dive/README.md](deep-dive/README.md)
 
-FinAdvisor on AWS, v3.2 (D1-D50, ADR-040 to ADR-067; [decision-v3.1](../library/research/r5/decision-v3.1.md), [decision-v3.2](../library/research/r5/decision-v3.2.md)). Start with diagram 1: it shows the full path from the user to the response. Each later diagram opens one part of it.
+FinAdvisor on AWS, v3.3 (ADR-040 to ADR-077; [decision-v3.2](../library/research/r5/decision-v3.2.md), [decision-v3.3](../library/research/r6/decision-v3.3.md)). Users never reach Kong: it is a private service that only our code calls. Start with diagram 1: it shows the full path from the user to the response. Each later diagram opens one part of it.
 
 | # | Diagram | It answers | Detail |
 |---|---|---|---|
-| 1 | [Big picture](#1-big-picture-from-the-user-to-the-response) | How does a question become an answer? | [12](deep-dive/12-ai-system.md) |
+| 1 | [Big picture](#1-big-picture-from-the-user-to-the-response) | How does a question become an answer? | [12](deep-dive/12-ai-system.md), [12-1](deep-dive/12-1-token-limits-and-cost.md) |
 | 2 | [Containers and data stores](#2-containers-and-data-stores) | What runs, and what does it talk to? | [04](deep-dive/04-components-and-responsibilities.md) |
 | 3 | [Chat request, step by step](#3-chat-request-step-by-step) | In what order do the calls happen? | [04-1](deep-dive/04-1-key-flows.md) |
 | 4 | [Document pipeline](#4-document-pipeline-from-the-source-to-the-index) | How does a document get into the index? | [05](deep-dive/05-data-model-and-storage.md) |
@@ -17,6 +17,8 @@ FinAdvisor on AWS, v3.2 (D1-D50, ADR-040 to ADR-067; [decision-v3.1](../library/
 | 9 | [Traces, metrics and cost](#9-traces-metrics-and-cost) | Where do I see what happened? | [09](deep-dive/09-observability.md) |
 | 10 | [Delivery workflows](#10-delivery-workflows) | How is it built, tested, deployed and destroyed? | [14](deep-dive/14-delivery-workflows.md) |
 | 11 | [Production on AWS](#11-production-on-aws) | What changes for real users and real money? | [07](deep-dive/07-scaling-failure-modes-and-recovery.md) |
+| 12 | [Docker images and rollback](#12-docker-images-and-rollback) | How does a Dockerfile become a running service, and how do I go back? | [15](deep-dive/15-images-and-rollback.md) |
+| 13 | [Everything as code](#13-everything-as-code) | Which folder controls which part? | [16](deep-dive/16-everything-as-code.md) |
 
 "Redis" in the pictures is Valkey, which uses the same commands (D41, ADR-058). It holds only the answer cache, the request limits and the stream for a resumed answer. Money and messages stay in Postgres.
 
@@ -27,11 +29,11 @@ Colours: blue = user and edge, green = our code, orange = Kong, purple = OpenAI,
 ![FinAdvisor big picture: user, edge, api steps 1 to 8, Postgres, Kong, OpenAI, Langfuse and the document pipeline](diagrams/big-picture.svg)
 
 How to read it:
-1. The question goes through CloudFront, the ALB and Kong to the api.
+1. The question goes through CloudFront with its firewall and the public load balancer (ALB) to the api. The response returns on the same path.
 2. The api does steps 1 to 8 in order. There is no agent loop. If the answer is in the cache, the api goes from step 3 to step 8.
-3. Each model call goes through Kong. Our code never calls OpenAI directly, and only Kong has the OpenAI key.
+3. Each model call goes from the api through the internal ALB to Kong, then to OpenAI. Our code never calls OpenAI directly, and only Kong has the OpenAI key.
 4. The user gets a sentence only after step 8 verifies it. If the evidence is weak, the user gets a refusal, not a guess. The picture shows only the refusal of step 6. Steps 2, 7 and 8 can also refuse ([diagram 6](#6-retrieval-and-answer-decisions)).
-5. Kong is the API gateway. It appears two times on the question path because it does two jobs: API gateway for users, and AI gateway for model calls. In AWS it is one container. CloudFront and the ALB come first because they are the public HTTPS entry and the load balancer. The document pipeline runs its own Kong next to the job.
+5. Kong is the AI gateway only. It has no user route, and no user request reaches it. The jobs of a user gateway (headers, limits, request id, access log) are in the api, the firewall and the public ALB. The document pipeline runs its own Kong next to the job.
 6. The document pipeline fills Postgres before the questions come. The api only reads that index.
 
 To change a diagram, edit its source file (this picture: [big-picture.py](diagrams/big-picture.py), the others: the `.mmd` file below each image). Then run [render.py](diagrams/render.py).
@@ -42,7 +44,7 @@ To change a diagram, edit its source file (this picture: [big-picture.py](diagra
 
 [Diagram source](diagrams/main-02-containers-and-data-stores.mmd)
 
-The containers in one task talk on localhost. The secrets come from SSM Parameter Store. The migrate job and the drill jobs run without a Kong sidecar, because they call no model.
+There are three services: `api`, `kong` and `worker`. The api and the worker call Kong through the internal ALB. In the demo the api, the worker and Redis share one task, and Kong is its own service. The secrets come from SSM Parameter Store. The ingest and eval-probe jobs run a Kong sidecar. The migrate job calls no model and has none.
 
 ## 3. Chat request, step by step
 
@@ -66,7 +68,7 @@ A publish changes all data for a document in one transaction, so a search sees t
 
 [Diagram source](diagrams/main-05-aws-deployment.mmd)
 
-You apply the bootstrap stack one time from your computer. A scheduled GitHub workflow runs env-down when the time limit is reached. The Reaper Lambda is the second safety layer, and it depends on a spike.
+The demo uses the real Kong path: the api task calls the Kong service through the internal ALB ([ADR-075](decision-logs.md)). The demo has no NAT gateway and no private app subnets. You apply the bootstrap stack one time from your computer. A scheduled GitHub workflow runs env-down when the time limit is reached. The Reaper Lambda is the second safety layer, and it depends on a spike.
 
 ## 6. Retrieval and answer decisions
 
@@ -82,7 +84,7 @@ The checks run on each sentence during the stream, so good sentences reach the u
 
 [Diagram source](diagrams/main-07-inside-kong.mmd)
 
-Kong sends each call one time only. `llm_gateway` in the api owns retry, fallback and the tenant budget. The limits per user and per tenant are in the api, after the token check, because Kong cannot verify the token. Spike S-K1 must still prove this Kong design on version 3.9.5 without a licence.
+Kong serves only the `/llm/*` routes. Only the internal ALB (or localhost, for a job sidecar) reaches it. Kong sends each call one time only. `llm_gateway` in the api owns retry, fallback and the tenant budget. The limits per user and per tenant are in the api, after the token check. Spike S-K1 must still prove this Kong design on version 3.9.5 without a licence.
 
 ## 8. When OpenAI fails or the budget ends
 
@@ -98,7 +100,7 @@ OpenAI is the only provider. If all of OpenAI is down, search uses full text onl
 
 [Diagram source](diagrams/main-09-traces-metrics-and-cost.mmd)
 
-One trace id connects all of them. If Langfuse or X-Ray is down, the user request continues.
+One trace id connects all of them. The api writes the access log. The logs of Kong show model calls only. If Langfuse or X-Ray is down, the user request continues.
 
 ## 10. Delivery workflows
 
@@ -106,7 +108,7 @@ One trace id connects all of them. If Langfuse or X-Ray is down, the user reques
 
 [Diagram source](diagrams/main-10-delivery-workflows.mmd)
 
-You start `env-up`, `eval-run`, `report` and `env-down` by hand in GitHub Actions. `env-down` also runs `sweep`. `keep_on_fail` stops the automatic env-down after a failure. Production gets only an image that passed the release gate in the demo and that you approved.
+You start `env-up`, `eval-run`, `report` and `env-down` by hand in GitHub Actions. `env-down` also runs `sweep`. `keep_on_fail` stops the automatic env-down after a failure. Production gets only the image digests that passed the release gate in the demo and that you approved. The SPA is not an image: it is built for each environment from the same commit. The automatic rollback covers the ECS services, not the SPA, the database schema or the index ([15.6](deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits)).
 
 ## 11. Production on AWS
 
@@ -114,4 +116,20 @@ You start `env-up`, `eval-run`, `report` and `env-down` by hand in GitHub Action
 
 [Diagram source](diagrams/main-11-production-on-aws.mmd)
 
-The picture shows two tasks. More tasks start when the load increases. All tasks are equal, so the service continues when one task or one zone fails. If Redis fails, answers continue without the cache. If Postgres fails, the standby takes over in 1 to 2 minutes.
+`api`, `kong` and `worker` are separate services with their own roles and deploys. The api and Kong have tasks in both zones and add tasks when the load increases, so the service continues when one task or one zone fails. All outbound calls leave through the NAT gateways (the picture shows the calls to OpenAI only). If Kong fails fully, users get source passages only. If Redis fails, answers continue without the cache. If Postgres fails, the standby takes over in 1 to 2 minutes.
+
+## 12. Docker images and rollback
+
+![12. Docker images and rollback](diagrams/main-12-docker-images-and-rollback.png)
+
+[Diagram source](diagrams/main-12-docker-images-and-rollback.mmd)
+
+An image is built one time and moves by digest, so production runs the bytes that the demo tested. The SPA, the database schema and the search index have their own way back ([15.5](deep-dive/15-images-and-rollback.md#155-rollback-per-object)). This is a design and is not built yet, except `backend/Dockerfile`.
+
+## 13. Everything as code
+
+![13. Everything as code](diagrams/main-13-everything-as-code.png)
+
+[Diagram source](diagrams/main-13-everything-as-code.mmd)
+
+No console or hand change in any environment, except the listed [manual steps](deep-dive/16-everything-as-code.md#164-manual-steps). The picture shows the target layout. Many folders do not exist yet: [16.2](deep-dive/16-everything-as-code.md#162-what-is-code) says which.

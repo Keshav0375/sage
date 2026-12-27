@@ -3,12 +3,13 @@ flowchart LR
     tadm["Tenant admin (browser)"]
     op["Operator (Keshav)"]
     subgraph sys["FinAdvisor v3 (AWS us-east-1, one cell use1-a)"]
-        fa["Platform: CloudFront, ALB, ECS app (kong, api, worker), RDS, Redis (Valkey), S3"]
+        fa["Platform: CloudFront, public ALB, ECS api and worker, RDS, Redis (Valkey), S3"]
+        kg["Kong: internal ALB only, no user route"]
     end
     cog["Cognito (in account)"]
     lf["Langfuse (demo Hobby, production Core)"]
     gh["GitHub Actions"]
-    subgraph egress["External model processor (reached only through Kong)"]
+    subgraph egress["External model processor (called through Kong)"]
         oai["OpenAI API (chat, rerank, embeddings)"]
     end
     subgraph srcs["Public sources (read only)"]
@@ -23,8 +24,10 @@ flowchart LR
     op -->|"dispatch workflows"| gh
     gh -->|"OIDC, terraform, run-task"| fa
     fa -->|"verify ID tokens (JWKS)"| cog
-    fa -->|"Kong /llm routes"| oai
-    fa -->|"traces, scores, datasets (api); generations (Kong)"| lf
+    fa -->|"/llm"| kg
+    kg --> oai
+    kg -->|"generations"| lf
+    fa -->|"traces, scores, datasets"| lf
     fa -->|"HTTPS fetch, throttled"| ecfr
     fa --> sec
     fa --> eur

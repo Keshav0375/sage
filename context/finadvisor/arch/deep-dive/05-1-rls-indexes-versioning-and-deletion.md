@@ -29,7 +29,7 @@ Leak matrix (runs on the pgvector service container in PR CI and on the `env` ta
 
 ### 5.12 Vector index, FTS and the hybrid statement (D12)
 
-Single table `chunks`, no partitions (deferred; 2.5k chunks; trigger: HNSW build or p95 miss near 100k chunks, to measure). Indexes:
+Single table `chunks`, no partitions (deferred; 2.5k chunks; trigger: HNSW build or p95 miss near 100k chunks, to measure, or a recall or p95 miss for any tenant, [13.5](13-evaluation-and-llmops.md#135-offline-and-online-evaluation)). Indexes:
 - HNSW on `embedding halfvec_cosine_ops`, `m = 16`, `ef_construction = 64`, partial `WHERE kind = 'child' AND embed_gen = <n>` (one index per embedding generation).
 - GIN on `tsv` (`to_tsvector('simple', section_path || ' ' || content)`, generated stored).
 - btree `(tenant_id, document_id)`, `(tenant_id, parent_id)`, `(tenant_id, tier_required, jurisdiction)`, `(tenant_id, chunk_hash, embed_gen)` (vector reuse), GiST on `valid_range` from the EXCLUDE constraint (5.13).

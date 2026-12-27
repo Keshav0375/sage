@@ -29,7 +29,7 @@ Fixed retrieve-first workflow as plain async functions; no tool loop on the defa
 
 | # | Stage | p50 / p95 ms | Failure handling |
 |---|---|---|---|
-| 1 | CloudFront + WAF + public ALB + api edge middleware (strip ids, per-task request fuse, size limit 16 KB, corr-id; [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)) | 15 / 40 | 429 `RATE_LIMITED` with Retry-After |
+| 1 | CloudFront + WAF + public ALB + api edge ([edge jobs, 08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)) | 15 / 40 | 429 `RATE_LIMITED` with Retry-After |
 | 2 | JWT verify (cached JWKS) + principal (tenant, role, tiers, home_cell), then request limits per user and tenant in the api | 5 / 15 | 401; wrong cell 421; JWKS fetch fails: keep last good keys 1 h; over a limit: 429 |
 | 3 | Insert `turn_events` seq 0 (`ON CONFLICT DO NOTHING` on Idempotency-Key) | 20 / 60 | duplicate replays stored result; DB down: 503 `UNAVAILABLE` |
 | 4 | `guard_in` (size cap, Presidio, injection heuristics, as_of resolve) | 40 / 90 | Presidio error: reject `GUARD_ERROR` (fail closed); heuristic hit: refusal `POLICY`, $0 LLM |
@@ -50,7 +50,7 @@ Time to first visible token p50 ~ 1.57 s (sum of stage p50s, ESTIMATE). The naiv
 Latency risks of v3.1 (all UNCONFIRMED until S-L1 / S-E1; the stage budgets stay as budgets):
 - Sentence gating (350 / 700 ms) was estimated for native citations. Now the quote tokens of the first sentence arrive before release, so it is measured again in S-L1.
 - Full answer p95 < 8 s is at risk: 800 output tokens at the earlier ~80 tok/s assumption is 10 s. With TTFT 1.57 s, 800 tokens inside 8 s needs about 800 / 6.43 = ~124 tok/s. Terra's rate is not known. If S-L1 shows less: shorten quotes, or Keshav accepts a new target ([10](10-open-questions.md)).
-- Token limits per tier can cap the load before the server does: [12.15](#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060).
+- Token limits per tier can cap the load before the server does: [12.15](12-1-token-limits-and-cost.md#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060).
 - Whether luna reranks in time is not measured. The time rule is below (D44).
 
 Rerank contract (D36, D43): one call scores 15 candidates (`RERANK_CANDIDATES=15`) with structured output, `{id, score 0-100}` per candidate, effort `none`; keep 6. It runs for every uncached question and writes no prompt cache. Ids not in the candidate set are ignored; missing or malformed scores count as a rerank failure. The wrapper object and schema name are TBD. OpenAI has no rerank endpoint. 15 candidates are released only if the check of [13.12](13-evaluation-and-llmops.md#1312-rerank-and-gate-checks-d43-d44) passes; else 30 candidates cut to 300 tokens each.
@@ -78,7 +78,7 @@ All model ids come from config (12.10). Each Kong route has one model: `ai-proxy
 - Anthropic, Voyage and the Bedrock stub are removed (D30). Offline work runs at the standard rate: OpenAI Batch is not used in v3.1.
 - Golden-gen: sol generates, terra answers closed-book x3, luna is the entailment filter. Judge: sol for calibration; it differs from the answer model where possible.
 - Circuit breaker, per process: opens after 5 failures in 30 s for 30 s (proposal B stage 10). A 429 does not open it.
-- Token limits, tiers and the shed ladder: [12.15](#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060).
+- Token limits, tiers and the shed ladder: [12.15](12-1-token-limits-and-cost.md#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060).
 - Spend: a budget per tenant and month, reserved before and settled after each turn ([09 9.5](09-observability.md#95-spend-control)).
 
 <a id="124-answer-call-citations-and-structured-output-d3-adr-044"></a>
@@ -148,7 +148,7 @@ Replaces the v2 (GCP, superseded) request screening services. Presidio is free a
 
 | Layer | Mechanism | On hit |
 |---|---|---|
-| Edge | api middleware: header strip, fuse, 16 KB body limit; WAF size rule and managed rule set on CloudFront (flag `waf_enabled`, default on); owners in [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22) | 429 / 413 / WAF block |
+| Edge | the edge jobs of [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22); managed rule set on CloudFront (flag `waf_enabled`, default on) | 429 / 413 / WAF block |
 | Input | size cap; Presidio pseudonymize (fail closed); injection heuristics (pattern set); as_of resolve | refusal `POLICY`, $0 LLM |
 | Retrieval | passages `S1`..`S6` spotlighted as data, not instructions; ingest scan + `quarantine/` before indexing | quarantined version never indexed |
 | Output | citation verifier, numeric gate, PII-out scan, disclaimer footer | sentence dropped / `refusal UNVERIFIED` |
@@ -158,28 +158,11 @@ Not used: any classifier call per request; `ApplyGuardrail` (Bedrock is removed,
 
 ### 12.8 SSE contract (D5)
 
-Events: `meta`, `status`, `delta`, `citation` (emitted after the sentence verifies; the range is computed by the api from where the quote matches the chunk), `refusal`, `degraded`, `error`, `done`. `: ping` comment every 15 s while waiting (rerank, queue); public ALB idle timeout 300 s (default 60 s, max 4000 s; a PING does not reset it, r5b-A2); no buffering. An event goes to the client and to the resume stream only after the verifiers release it. Resume by `Last-Event-ID`: [04 4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058). CloudFront read timeout and SSE buffering are UNCONFIRMED (spike S-A1; E7-T1). Retry only before the first token. Fallback if CloudFront is blocked (demo only): ALB HTTPS with an imported self-signed cert, SPA served by api (D22).
+Events: `meta`, `status`, `delta`, `citation` (emitted after the sentence verifies; the range is computed by the api from where the quote matches the chunk), `refusal`, `degraded`, `error`, `done`. `: ping` while waiting (rerank, queue); ping interval, idle timeout and buffering: [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22) row 7 (a PING does not reset the idle timeout, r5b-A2). An event goes to the client and to the resume stream only after the verifiers release it. Resume by `Last-Event-ID`: [04 4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058). CloudFront read timeout and SSE buffering are UNCONFIRMED (spike S-A1; E7-T1). Retry only before the first token. Fallback if CloudFront is blocked (demo only): ALB HTTPS with an imported self-signed cert, SPA served by api (D22).
 
 ### 12.9 Cost and latency per request (ESTIMATE, D31, D36)
 
-Rates: the table in 12.3 (https://platform.openai.com/docs/pricing , read 2026-12-24).
-
-| Item | Arithmetic | $ |
-|---|---|---|
-| cached system | 1.8k x 0.05/M | 0.0001 |
-| fresh input (history, 6 passages, question) | 4.3k x 1/M | 0.0043 |
-| output | 800 (450 text + 350 quotes and JSON, ASSUMPTION) x 5/M | 0.0040 |
-| rerank (15 candidates) | 9k x 0.10/M + 150 x 0.50/M | 0.000975 |
-| query embed | ~40 tokens x 0.02/M | < 0.0001 |
-| **Answered request** | sum | **$0.0093658** |
-
-- Gate refusal (after rerank): ~0.001. `INSUFFICIENT_CONTEXT` refusal: also pays the terra input, ~0.0054. Policy refusal in `guard_in`: $0. Answer-cache hit: query embed only.
-- Demo month: 500 requests, 30% gate refusal or cache hit: 350 x 0.0094 + 150 x 0.001 = ~$3.4 (upper: counts every one of the 150 as a refusal).
-- Corpus embedding: ~2,600 chunks x <= 512 tokens = <= 1.33M tokens x 0.02/M = ~$0.03 per generation.
-- Ladder, rerank part: 400 items x 2 arms (A2, A3) x 0.000975 = ~$0.8; the A3 prefix cost: to recompute.
-- Full quality run: 400 answers x 0.0094 = ~$3.75 plus the judge (to recompute). Golden-gen, month-1 total and steady-month total: to recompute (v3.1 rates). No Batch discount in v3.1.
-
-Frame target: mean <= $0.03 per answered request. Spend limits are per tenant ([09 9.5](09-observability.md#95-spend-control)). The costs of the prod load steps are in [decision-v3.2](../../library/research/r5/decision-v3.2.md) section 4. Real values: to measure in the first `eval-run` (`env` target).
+Rates, the cost of one answered request and the demo month totals: [12-1, 12.9](12-1-token-limits-and-cost.md#129-cost-and-latency-per-request-estimate-d31-d36).
 
 ### 12.10 Config keys (v3.1 target)
 
@@ -189,7 +172,7 @@ These are the target. The merged E1 code still has the old keys ([10](10-open-qu
 - Kong: `KONG_LLM_BASE_URL=https://<internal name>/llm` (demo `http://`; compose `http://kong:8000/llm`; the ingest and eval-probe jobs use their Kong sidecar), `KONG_LLM_API_KEY` (secret, the Kong consumer key).
 - Models: `ANSWER_MODEL=gpt-6.1-terra`, `DEGRADE_MODEL=gpt-6-luna`, `AUX_MODEL=gpt-6-luna`, `OFFLINE_MODEL=gpt-6.2-sol`, `LLM_REASONING_EFFORT=none` (answer, degrade, aux), `OFFLINE_REASONING_EFFORT=low`, `ANSWER_MAX_COMPLETION_TOKENS=1200` (replaces `ANSWER_MAX_TOKENS=600`).
 - Embed and rerank: `EMBED_MODEL=text-embedding-3-small`, `EMBED_DIM=1024`, `EMBED_MAX_ATTEMPTS=3`, `EMBED_BACKOFF_MS=100`, `EMBED_BATCH_SIZE=64`, `EMBED_QUERY_TIMEOUT_MS=350`, `EMBED_DOCUMENT_TIMEOUT_S=30`, `RERANK_MODEL=gpt-6-luna` (must equal `AUX_MODEL`, boot check: one route serves one model; its own key because the gate check compares it), `RERANK_TOP_N=6`, `RERANK_CANDIDATES=15`, `RERANK_TIMEOUT_MS=1500`.
-- Turn and cache: `TURN_DEADLINE_S=60`, `VALKEY_URL`, `SIMILARITY_FLOOR` (unset until E5-T10 gives a value, 12.11), `RATE_LIMIT_USER_PER_MIN=6`, `RATE_LIMIT_TENANT_PER_MIN=120` ([6.5](06-interfaces-and-contracts.md)).
+- Turn and cache: `TURN_DEADLINE_S=60`, `VALKEY_URL`, `SIMILARITY_FLOOR` (unset until E5-T10 gives a value, 12.11), `RATE_LIMIT_USER_PER_MIN=6`, `RATE_LIMIT_TENANT_PER_MIN=120` ([6.1](06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront)).
 - Unchanged: `ANSWER_CACHE_TTL_S=86400`, `AGENTIC_FOLLOWUP=false`, `WAF_ENABLED=true`, `LLM_MAX_INFLIGHT=100` (per process, a memory guard), `LLM_QUEUE_WAIT_MS=2000`, `BREAKER_FAILS=5`, `BREAKER_WINDOW_S=30`, `SSE_PING_S=15`, `RRF_K=60`, `HNSW_EF_SEARCH=40`, `RETRIEVAL_TIMEOUT_MS=400` (SQL), `RETRIEVAL_LEG_LIMIT=30`, `RETRIEVAL_CANDIDATE_LIMIT=30`, `PERSIST_BUCKET` (unset), `S3_TIMEOUT_S=5`, `S3_MAX_ATTEMPTS=2`, `HOME_CELL=use1-a`, `GATE_SCORE_MIN` and `GATE_GAP_MIN` (fitted on the golden set, 12.11; unset keeps the committed file).
 - Removed: `VOYAGE_API_KEY`, `VOYAGE_BASE_URL`, `VOYAGE_MAX_ATTEMPTS`, `VOYAGE_BACKOFF_MS` (replaced by `EMBED_*`), `BEDROCK_ENABLED`, the Anthropic key.
 
@@ -219,7 +202,7 @@ This replaces the as-built E1 rule that answers with reason `DEGRADED` and no sc
 
 | Failure | Behaviour |
 |---|---|
-| terra 429/5xx before first token | retry once, then luna degrade; a 429 does not open the breaker; low remaining tokens: shed ladder ([12.15](#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060)) |
+| terra 429/5xx before first token | retry once, then luna degrade; a 429 does not open the breaker; low remaining tokens: shed ladder ([12.15](12-1-token-limits-and-cost.md#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060)) |
 | Provider or Kong fails mid-stream | `error UPSTREAM_INTERRUPTED`, partial persisted, no cache write |
 | Embeddings call fails | FTS-only with OR words, `retrieval_degraded` |
 | Rerank down, slow or malformed | no score: passages only, or the similarity floor rule (12.11) |
@@ -251,33 +234,10 @@ This replaces the as-built E1 rule that answers with reason `DEGRADED` and no sc
 - S-L1 (was S-C1): terra and luna TTFT and token rate, strict-schema streaming, quote accuracy, cached-prefix behaviour, rate tier, all through Kong.
 - S-E1 (replaces S-V1, closed as obsolete): `text-embedding-3-small` query latency; luna rerank latency at 15 and 30 candidates (p95 and the 0.3% rule) and score stability.
 - S-K1 (grown): on Kong 3.9.5 without a licence, `ai-proxy` chat SSE not buffered; pass-through of `response_format`, `reasoning_effort`, `stream_options`, `store`; body size; `preserve` for embeddings; custom plugin loading and trace export.
-- Also open: German and French embedding quality; OpenAI retention terms; `rate-limiting` value on `/llm/*` (TBD); full answer p95; CloudFront SSE and read timeout; handling of malformed answer JSON (TBD).
+- Also open: German and French embedding quality; OpenAI retention terms; `rate-limiting` on `/llm/*` is `KONG_LLM_RATE_LIMIT_PER_MINUTE=6000` (ESTIMATE, [6.5](06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054)); full answer p95; CloudFront SSE and read timeout; handling of malformed answer JSON (TBD).
 - The vendor of the cross-vendor audit is open ([10](10-open-questions.md)). The audit stays informational.
 - 15 candidates and `SIMILARITY_FLOOR` need the golden set (E5-T10). Terra tokens/s and TTFT against the 8 s target: E2-T3.
 
 ### 12.15 OpenAI token limits, tiers and shed ladder (D43, ADR-060)
 
-Control tokens, not slots. OpenAI limits and price are the real capacity limit ([decision-v3.2](../../library/research/r5/decision-v3.2.md) sections 1 and 3). Load steps L1 / L2 / L3 = 1 / 10 / 50 questions per second at peak (ASSUMPTION). Prod only for the tiers; all numbers ESTIMATE.
-
-| | L1 | L2 | L3 |
-|---|---|---|---|
-| Tier; spend / monthly cap | Launch; $1.9k / $5k | Grow; $18.5k / $200k | Grow; $92.7k / $200k |
-| terra need (6.9k tokens a question) / limit per minute | 0.41M / 4M | 4.14M / 40M | 20.7M / 40M |
-| luna need (9.15k) / limit per minute | 0.55M / 10M | 5.49M / 180M | 27.5M / 180M |
-
-- The Build tier (cap $500, terra 1M TPM, luna 2M TPM) is too small for L1: buy credit for Launch first, and reach Grow before L2. Alarm at 70% of the cap.
-- OpenAI ramp rule: over 1M input TPM, at most +50% per 15 min, so an L2 morning ramp takes 60 min (terra) to 75 min (luna). The ladder covers it; ask OpenAI for a higher ramp before L2. Whether the rule counts per model is not documented.
-
-**Shed ladder, per model.** It starts when the remaining tokens (OpenAI headers) are < 20%, or on a 429 `slow_down`.
-
-| Short model | Action |
-|---|---|
-| luna | stop the optional luna calls (history summaries, online judge); rerank goes on |
-| terra | answer with luna, marked degraded |
-| real 429 from luna, or both refuse | passages only |
-
-- Recovery: a level ends at the time in `x-ratelimit-reset-tokens` or `retry-after`. With neither, one call tests it after 10 s.
-- If Kong does not pass the headers (E2-T1), only 429 and `retry-after` drive the ladder.
-- The ladder state comes from OpenAI's headers, which all tasks share. Slots and the breaker stay per process, on purpose.
-- Trigger for a shared Lua token bucket in Valkey: 429s stay over 1% of calls for 15 min although shedding works (expected near L3).
-- Ingest and evals use their own OpenAI projects with limits (D50, ADR-067), so they do not eat the chat limits.
+Tiers and limits per load step, the shed ladder and its recovery: [12-1, 12.15](12-1-token-limits-and-cost.md#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060).

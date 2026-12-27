@@ -1,0 +1,41 @@
+flowchart LR
+    GIT["<b>Git</b><br/>the only way<br/>to change a part"]
+    subgraph A["Application"]
+        direction TB
+        BE["<b>backend/</b><br/>api, worker, tracing, logs, metrics"]
+        MIG["<b>backend/migrations/</b><br/>schema, roles, row-level security"]
+        KG["<b>kong/</b><br/>Kong image, routes, plugin"]
+        FE["<b>frontend/</b><br/>SPA"]
+        EV["<b>eval/, prompts/</b><br/>eval sets and prompts"]
+    end
+    subgraph I["Infrastructure (Terraform)"]
+        direction TB
+        TB_["<b>terraform/bootstrap/</b><br/>state, ECR, GitHub login, budgets"]
+        TC["<b>terraform/core/</b><br/>network, database, Redis, S3, Cognito"]
+        TA["<b>terraform/app/, edge/</b><br/>services, load balancers,<br/>CloudFront, alarms, dashboards"]
+        TD["<b>terraform/dns-prod/, github/</b><br/>domain, certificates, repo rules"]
+    end
+    subgraph O["Delivery and operations"]
+        direction TB
+        WF["<b>.github/workflows/</b><br/>CI and deploy"]
+        CO["<b>docker-compose.yml</b><br/>local stack"]
+        K8["<b>deploy/k8s/</b><br/>checked in CI, not deployed"]
+        OP["<b>observability/langfuse/, scripts/</b><br/>Langfuse objects, users, infra scripts"]
+        RB["<b>docs/runbooks/</b><br/>incident steps"]
+    end
+    GIT --> A
+    GIT --> I
+    GIT --> O
+
+    classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
+    classDef kong fill:#ffedd5,stroke:#c2410c,color:#0f172a
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
+    classDef data fill:#fef9c3,stroke:#a16207,color:#0f172a
+    classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
+    classDef bad fill:#fee2e2,stroke:#b91c1c,color:#0f172a
+    class GIT user
+    class BE,MIG,FE,EV code
+    class KG kong
+    class TB_,TC,TA,TD data
+    class WF,CO,K8,OP,RB ops
