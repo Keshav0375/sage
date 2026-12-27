@@ -14,7 +14,7 @@
   "policy_version": 7,
   "session": "9ac5236d-20f6-4deb-9d88-018aaefb561d",
   "created": "2026-12-27T04:58:19.464Z",
-  "updated": "2026-12-27T05:19:09.600Z",
+  "updated": "2026-12-27T05:34:02.355Z",
   "steps": [
     {
       "id": "research",
@@ -32,8 +32,9 @@
       "id": "design",
       "title": "Compare designs and write the platform recommendation",
       "owner": "boss:designer",
-      "status": "pending",
-      "artifacts": []
+      "status": "running",
+      "artifacts": [],
+      "updated": "2026-12-27T05:22:20.145Z"
     },
     {
       "id": "rag",
@@ -50,9 +51,12 @@
       "id": "delivery",
       "title": "Evidence: Kong behind the backend, Docker images and rollback in production",
       "owner": "boss:researcher",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-27T05:12:22.779Z"
+      "status": "done",
+      "artifacts": [
+        "context/finadvisor/library/research/r6/delivery-facts.md"
+      ],
+      "verified_by": "ae24442c737dedacc",
+      "updated": "2026-12-27T05:22:18.217Z"
     }
   ],
   "agents": {
@@ -461,10 +465,10 @@
       "started": 1798348395717,
       "deadline": 1798353795717,
       "status": "completed",
-      "usd": 0.2171713,
-      "tokens": 538660,
-      "ended": 1798348555507,
-      "verdict": "failed"
+      "usd": 0.31937410000000005,
+      "tokens": 994438,
+      "ended": 1798348943667,
+      "verdict": "done"
     },
     "a90960da1febb322f": {
       "id": "a90960da1febb322f",
@@ -533,9 +537,9 @@
       "started": 1798348658937,
       "deadline": 1798349858937,
       "status": "completed",
-      "usd": 0.4610623,
-      "tokens": 768598,
-      "ended": 1798348743587,
+      "usd": 0.6108168,
+      "tokens": 1514277,
+      "ended": 1798348937933,
       "verdict": "claim"
     },
     "ae24442c737dedacc": {
@@ -550,12 +554,84 @@
       "attempt": 2,
       "started": 1798348749600,
       "deadline": 1798349949600,
-      "status": "running",
-      "usd": 0.6316451999999999,
-      "tokens": 557647
+      "status": "completed",
+      "usd": 0.6741666,
+      "tokens": 726791,
+      "ended": 1798348901939,
+      "verdict": "done"
+    },
+    "abd6ca5106995a111": {
+      "id": "abd6ca5106995a111",
+      "type": "boss:designer",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "high",
+      "step": "design",
+      "attempt": 1,
+      "started": 1798348951988,
+      "deadline": 1798359751988,
+      "status": "completed",
+      "usd": 3.6512171999999996,
+      "tokens": 3232514,
+      "ended": 1798349594722,
+      "verdict": "claim"
+    },
+    "a9568e39c7317c9c8": {
+      "id": "a9568e39c7317c9c8",
+      "type": "boss:coordinator",
+      "role": "coordinator",
+      "parent": "abd6ca5106995a111",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "design",
+      "attempt": 1,
+      "started": 1798349011930,
+      "deadline": 1798354411930,
+      "status": "completed",
+      "usd": 0.2374236,
+      "tokens": 268231,
+      "ended": 1798349183526,
+      "verdict": "done"
+    },
+    "a63348108d8fcc9ed": {
+      "id": "a63348108d8fcc9ed",
+      "type": "researcher:solution-architect",
+      "role": "worker",
+      "parent": "a9568e39c7317c9c8",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "design-P3",
+      "attempt": 1,
+      "started": 1798349037080,
+      "deadline": 1798350837080,
+      "status": "completed",
+      "usd": 0.5017796,
+      "tokens": 398971,
+      "ended": 1798349169365,
+      "verdict": "done"
+    },
+    "a49bb2baa98011f9e": {
+      "id": "a49bb2baa98011f9e",
+      "type": "boss:designer",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "design",
+      "attempt": 2,
+      "started": 1798349642355,
+      "deadline": 1798360442355,
+      "status": "failed",
+      "usd": 0,
+      "tokens": 0,
+      "ended": 1798349642683,
+      "verdict": "claim"
     }
   },
-  "usd": 23.118621959999988,
+  "usd": 29.754937659999992,
   "approvals": [],
-  "next": "wait for step delivery, then brief boss:designer"
+  "next": "step design: brief boss:designer"
 }
