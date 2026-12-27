@@ -35,7 +35,7 @@ E2-T2 creates `kong/` (Dockerfile, `kong.yml.tmpl`, `entrypoint.sh`, the five `/
 5. `KONG_LLM_RATE_LIMIT_PER_MINUTE` stays an env value of the entrypoint (default 600). The `kong` service sets 6000 (E7-T11), the job sidecars 600 (E7-T9).
 6. The health command of the job sidecar is `kong health` (06 6.5, ASSUMPTION; this ticket tests it).
 
-Out of scope: the `/llm/*` routes and their models (E2-T2), the plugin (E2-T13), task definitions and the ALB (E7-T9, E7-T11).
+Out of scope: the `/llm/*` routes and their models (E2-T2), the plugin (E2-T13), task definitions (E7-T9, E7-T11) and the ALB (E7-T10).
 
 ## Acceptance criteria
 - [ ] `python -m unittest tests/kong/test_render.py` passes `test_llm_routes_only` (the five `/llm/*` paths and no other; no `ip-restriction`), `test_timeouts` (65000, 65000, retries 0, `response_buffering` false) and `test_rate_limit_env` (6000 when the env says 6000).

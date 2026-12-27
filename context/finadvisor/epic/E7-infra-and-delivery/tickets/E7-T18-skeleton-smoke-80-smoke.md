@@ -5,7 +5,7 @@ epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T13", "E7-T14", "E7-T16", "E2-T9", "E1-T4", "E4-T2", "E5-T2", "E6-T1", "E6-T2", "E3-T2", "E3-T4", "E0-T8", "E7-T17", "E2-T14", "E7-T14"]
+depends_on: ["E7-T13", "E7-T14", "E7-T16", "E2-T9", "E1-T4", "E4-T2", "E5-T2", "E6-T1", "E6-T2", "E3-T2", "E3-T4", "E0-T8", "E7-T17", "E2-T14"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#1410-done-checks", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/09-observability.md#96-health", "deep-dive/10-open-questions.md#103-open-after-e1", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048", "decision-logs.md#adr-075-demo-runs-the-real-kong-path", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep", "decision-logs.md#adr-053-build-order-walking-skeleton-and-lanes"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":436,"id":7043515703,"node_id":"I_kwDOSfd6OM8AAAABo9OFNw","url":"https://github.com/Keshav0375/FinAdvisor/issues/436"}
 branch: null

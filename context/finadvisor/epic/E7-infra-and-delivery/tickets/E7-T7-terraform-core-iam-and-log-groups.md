@@ -34,14 +34,18 @@ Declare the variables `edge_mode` (default `cloudfront`, result of E7-T1) and `d
    | `rds` | 5432 from `api`, `worker`, `jobs` | none |
 
    The shared demo task uses the `api` group (Valkey is on localhost). Demo fallback only (variable `edge_mode = alb_https`, from spike S-A1): `public_alb` accepts 443 from `demo_allowed_cidrs` (empty by default).
-2. IAM roles, named `fa-<env_id>-<family>-task` and `-exec` (ASSUMPTION), one task role and one execution role for `kong` and for each job family: `migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger export, ledger import, `smoke-ledger-check`, reindex drill, erasure drill, `index-flip`. The demo `api` and `worker` share one task role (the union) and one execution role.
-   - execution role: ECR pull, log write to `/fa/<env_id>/*`, read of the SSM parameters named in that task definition's `secrets`;
+2. IAM roles, named `fa-<env_id>-<family>-task` and `-exec` (ASSUMPTION), one task role and one execution role for `kong` and for each job family: `migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger import (one definition does export and import; there is no separate ledger export role), `smoke-ledger-check`, reindex drill, erasure drill, `index-flip`. The demo `api` and `worker` share one task role (the union) and one execution role, `fa-<env_id>-app-task` and `fa-<env_id>-app-exec` (ASSUMPTION).
+   - execution role: ECR pull, log write to `/fa/<env_id>/*`, read of the SSM parameters named in that task definition's `secrets`, every live version of `secret_versions`; the `kong`, ingest and `eval-probe` execution roles also read `KONG_LLM_API_KEY_NEXT` when that parameter exists;
    - `kong`: no AWS API grant;
+   - `silver/`, `bronze/`, `quarantine/`, `events/`, `gold/`, `athena-results/` are prefixes of the data bucket (`BRONZE_BUCKET`); `ledger/`, `embeddings/`, `erasure/tombstones/` and the caches are in the persist bucket;
+   - every role that reads an object that may not exist also has `s3:ListBucket` on that bucket, else S3 answers access denied and not "no such key";
    - api part: S3 read on `silver/`, `xray:PutTraceSegments`, no S3 write;
-   - worker part and ingest: S3 read and write on `bronze/`, `silver/`, `quarantine/`, `events/`, write on `erasure/tombstones/`, Athena and Glue on the env workgroup, read and write on the persist caches; `xray:PutTraceSegments` for the worker part only;
-   - erasure drill: the worker grants plus `s3:DeleteObjectVersion` on the env buckets;
+   - worker part and ingest: S3 read and write on `bronze/`, `silver/`, `quarantine/`, `events/`, `gold/`, `athena-results/`, write on `erasure/tombstones/`, Athena and Glue on the env workgroup, read and write on the persist caches; `xray:PutTraceSegments` for the worker part only;
+   - ledger import: get and put on `ledger/*` of the persist bucket;
+   - reindex drill: get and put on `embeddings/*` of the persist bucket;
+   - erasure drill: the worker grants, plus `s3:DeleteObjectVersion` and `s3:ListBucketVersions` on the data bucket, plus `s3:DeleteObject`, `s3:DeleteObjectVersion` and `s3:ListBucketVersions` on the cache prefixes of the persist bucket (`embeddings/` and the bronze-cache prefix of E4-T3);
    - `seed`: `cognito-idp:AdminCreateUser`, `AdminSetUserPassword` and `AdminGetUser` (a rerun reads the `sub`) on the env pool;
-   - only `migrate` and `seed` may read the `fa_owner` password; `migrate` also reads the RDS master password, because the first migrate runs as the RDS admin ([05 5.4](../../../arch/deep-dive/05-data-model-and-storage.md#54-roles-d13), ASSUMPTION).
+   - only `migrate` and `seed` may read the `fa_owner` password; `migrate` also reads the RDS master password (`DB_ADMIN_PASSWORD`), used only when the role `fa_owner` does not exist, because the first migrate runs as the RDS admin ([05 5.4](../../../arch/deep-dive/05-data-model-and-storage.md#54-roles-d13), ASSUMPTION).
 3. CloudWatch log groups `/fa/<env_id>/<family>` for every service and job family (also `index-flip`), with `retention_in_days=3` in the demo.
 4. Outputs (added to `core-outputs.json`): security groups, role ARNs, log groups.
 
@@ -49,7 +53,7 @@ Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T1
 
 ## Acceptance criteria
 - [ ] Given the plan, then the security group rules equal the table of item 1, no group allows `0.0.0.0/0` inbound, and with `edge_mode=cloudfront` there is no 443 rule on `public_alb` (`test_core_plan.py::test_security_groups`).
-- [ ] Given the IAM plan, then `kong` task role has no policy, only `migrate` and `seed` execution roles can read the `fa_owner` parameter, only the erasure drill role has `s3:DeleteObjectVersion`, and no role of `api` can write S3 (`test_core_plan.py::test_iam_least_privilege`).
+- [ ] Given the IAM plan, then `kong` task role has no policy, only `migrate` and `seed` execution roles can read the `fa_owner` parameter, only the erasure drill role has `s3:DeleteObjectVersion`, only the `migrate` execution role can read the RDS master password, the ledger import role can get and put `ledger/*`, and the shared role `fa-<env_id>-app-task` writes S3 only under the worker prefixes of item 2 (`test_core_plan.py::test_iam_least_privilege`).
 - [ ] Given the plan, then each family has a log group under `/fa/<env_id>/`, and the role names match `fa-<env_id>-<family>-(task|exec)` (`test_core_plan.py::test_names_and_logs`).
-- [ ] Given a real apply in a scratch env, then `psql -c "CREATE EXTENSION vector; SELECT extversion FROM pg_extension WHERE extname='vector'"` returns 0.8.1 or higher (value in the PR).
+- [ ] Given `terraform destroy` of a scratch env, then the tagging API returns no resource with that `env` (output pasted).
 - [ ] Given the demo plan JSON, then every log group has `retention_in_days=3`, and `index-flip` has a task role, an execution role and a log group (`tests/infra/test_core_plan.py::test_log_retention_and_index_flip`).

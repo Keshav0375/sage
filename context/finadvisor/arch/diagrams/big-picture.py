@@ -31,6 +31,12 @@ W,H=1800,1250
 B='#1d4ed8';R='#b91c1c'
 text(40,42,'FinAdvisor: from the question to the response',26,700,a='start')
 text(40,66,'Thick blue: the main path. Thin: data and model calls. Dotted: side paths. Follow the numbers 1 to 8.',14.5,400,'#475569','start')
+# images
+band(890,56,890,104,'Docker images')
+I=[('Build once',['fa-api and fa-kong']),('ECR',['keeps each version']),('ECS Fargate',['runs api, worker, Kong']),('Rollback',['to the last good image'])]
+for i,(t,l) in enumerate(I):
+    box(1030+186*i,76,166,64,'ops',t,l)
+    if i: line([(1030+186*i-20,108),(1030+186*i-3,108)])
 # edge
 band(270,86,560,170,'Edge','checks before our code')
 box(40,120,190,100,'user','User',['advisor in the browser','(React SPA)'])
@@ -92,4 +98,4 @@ line([(1055,yy),(1055,957)]);
 box(1210,yy,330,hh,'ops','Bad document?',['The scan moves it to quarantine.','It never gets into the index.'])
 def mk(i,c): return f'<marker id="{i}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>'
 def mkb(i,c): return mk(i,c).replace('="11"','="17"').replace('refX="8"','refX="7"')
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'big-picture.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="FinAdvisor big picture: user, edge, api steps 1 to 8, Postgres, internal load balancer, Kong, OpenAI, Langfuse and the document pipeline"><defs>{mk("g","#334155")}{mkb("b",B)}{mk("r",R)}</defs><rect width="{W}" height="{H}" fill="#ffffff"/>\n'+'\n'.join(o)+'\n</svg>\n')
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'big-picture.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="FinAdvisor big picture: Docker images, user, edge, api steps 1 to 8, Postgres, internal load balancer, Kong, OpenAI, Langfuse and the document pipeline"><defs>{mk("g","#334155")}{mkb("b",B)}{mk("r",R)}</defs><rect width="{W}" height="{H}" fill="#ffffff"/>\n'+'\n'.join(o)+'\n</svg>\n')

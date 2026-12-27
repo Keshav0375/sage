@@ -3,9 +3,9 @@ key: "E8-T10"
 title: "Add the prod destroy guard and drift check"
 epic: "E8"
 repo: "FinAdvisor"
-size: "M"
+size: "S"
 status: "todo"
-depends_on: ["E8-T9", "E7-T4"]
+depends_on: ["E8-T9", "E7-T4", "E7-T16"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#146-env-down-and-sweep-d25", "deep-dive/14-delivery-workflows.md#147-ttl-and-spend-guard-d24-d25", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-059-two-profiles-demo-and-prod", "decision-logs.md#adr-077-everything-as-code"]
 issue: null
 branch: null

@@ -26,6 +26,8 @@ Build the `prod` values of `terraform/core/` (variable `profile` from E7-T6). Ne
 | Storage GB (ESTIMATE) | 50 | 100 | 400 |
 | Valkey node | cache.t4g.micro | cache.t4g.small | cache.t4g.medium |
 
+Remove the precondition of E7-T6 on `profile=prod` and the `profile=prod` case of `test_demo_profile_unchanged`.
+
 1. Network, 2 zones, 3 subnet types: public subnets for the public ALB and one NAT gateway per zone; private app subnets for services, jobs and the internal ALB; private data subnets for RDS and Valkey. S3 gateway endpoint, no interface endpoints. No task has a public IP. Security groups as the 8.3 table: public ALB 443 from the CloudFront prefix list only; api 8000 from the public ALB; internal ALB 443 from api, worker and jobs; Kong 8000 and 8100 from the internal ALB; RDS 5432 and Valkey 6379 from api, worker and jobs; worker and jobs take no inbound. The ALBs of E7-T10 go in the public and private app subnets (their HTTPS listeners are E8-T14).
 2. RDS PostgreSQL 17.12: Multi-AZ, storage autoscaling on (maximum 2x the start size, ASSUMPTION), encrypted, not public, `rds.force_ssl=1`, `backup_retention_period=14`, `deletion_protection=true`, `skip_final_snapshot=false` with a final snapshot name, `delete_automated_backups=false`, Terraform `prevent_destroy`. No RDS Proxy (our session setting pins connections). The master password is a sensitive input, never `random_password`; E8-T13 writes it to SSM and tests it.
 3. ElastiCache for Valkey: replication group, cluster mode off, 1 primary and 1 replica in 2 zones, automatic failover, TLS required, encryption at rest, one RBAC user, `maxmemory-policy volatile-lru`. Not serverless. The password of the RBAC user is a sensitive input, as in item 2.
@@ -41,5 +43,6 @@ Out of scope: the secrets, roles, jobs and the `schema-check` schedule (E8-T13),
 - [ ] Given the prod plan JSON, then the replication group has 2 nodes, automatic failover, Multi-AZ, transit and at-rest encryption, an RBAC user group and `volatile-lru` (`test_core_prod_plan.py::test_valkey_prod`).
 - [ ] Given `load_step` L1, L2 and L3, then the classes and storage match the table (`test_core_prod_plan.py::test_load_steps`).
 - [ ] Given the prod plan JSON, then there are 3 subnet types in 2 zones, 2 NAT gateways, one S3 gateway endpoint, no interface endpoint, no task definition in `core`, and the security group sources of item 1 (`test_core_prod_plan.py::test_network`).
+- [ ] Given the prod plan JSON, then there is one Cognito user pool, the env buckets with the CloudFront log bucket, one ECS cluster, the Glue database and Athena workgroup, and log retention 30 days (`test_core_prod_plan.py::test_demo_parts_in_prod`).
 
 The real apply checks run in E8-T14.

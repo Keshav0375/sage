@@ -116,7 +116,7 @@ You start `env-up`, `eval-run`, `report` and `env-down` by hand in GitHub Action
 
 [Diagram source](diagrams/main-11-production-on-aws.mmd)
 
-`api`, `kong` and `worker` are separate services with their own roles and deploys. The api and Kong have tasks in both zones and add tasks when the load increases, so the service continues when one task or one zone fails. All outbound calls leave through the NAT gateways (the picture shows the calls to OpenAI only). If Kong fails fully, users get source passages only. If Redis fails, answers continue without the cache. If Postgres fails, the standby takes over in 1 to 2 minutes.
+ECR stores the Docker images: `fa-api` runs the api, the worker and the jobs, and `fa-kong` runs Kong ([diagram 12](#12-docker-images-and-rollback) shows build and rollback). Teal arrows: each task gets its image from ECR when it starts. `api`, `kong` and `worker` are separate services with their own roles and deploys. The api and Kong have tasks in both zones and add tasks when the load increases, so the service continues when one task or one zone fails. All outbound calls leave through the NAT gateways (the picture shows the calls to OpenAI only). If Kong fails fully, users get source passages only. If Redis fails, answers continue without the cache. If Postgres fails, the standby takes over in 1 to 2 minutes.
 
 ## 12. Docker images and rollback
 

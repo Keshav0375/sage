@@ -33,3 +33,4 @@ Out of scope: the prompts' content, Langfuse prompt-managed fetch at runtime.
 - [ ] Given the built `fa-api` image, when `load_prompt` runs inside it for each committed prompt, then it returns the text and the hash of the file in git (`tests/compose/check_compose.sh`, prompt step).
 - [ ] Given `.github/workflows/ci.yml`, then a CI step runs the hash-name check on the committed `prompts/` and fails the PR on a mismatch (`tests/ci/test_ci_workflow.py::test_ci_runs_prompt_hash_check`).
 - [ ] Given an `answer` turn, then `GatewayRequest.prompt_version` equals the hash of the `prompts/static_policy/` file, and no prompt file is left under `backend/src/` (`test_prompts.py::test_gateway_uses_git_prompt`).
+- [ ] Given a prompt that was changed and then reverted to the earlier file, when `load_prompt` runs, then it returns the old `prompt_version` (`backend/tests/eval/test_prompts.py::test_revert_restores_version`).

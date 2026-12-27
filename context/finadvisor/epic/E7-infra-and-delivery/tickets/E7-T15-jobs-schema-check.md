@@ -19,7 +19,7 @@ Add `jobs schema-check` to the `fa-api` image: it compares the live database wit
 Why (16.2): the drift check of the database schema and of the roles is "`jobs schema-check` (policies, role flags, grants)", run "after migrate and daily in prod". Terraform plan does not see inside the database.
 
 1. `backend/src/db/schema_check.py` (path ASSUMPTION): builds a fingerprint as sorted, stable JSON of
-   - columns (table, name, type, nullable, default) and indexes (`pg_get_indexdef`),
+   - columns (table, name, type, nullable, default) and indexes (`pg_get_indexdef`), without the per-generation HNSW indexes of `chunks` (`owner_sql` makes them),
    - RLS: `pg_policies`, and the enable and force flags of each table,
    - role flags (superuser, create db, create role, bypass RLS, login) of `fa_owner`, `fa_app`, `fa_worker`, `fa_eval`,
    - table and column grants to those roles and to `PUBLIC`,
