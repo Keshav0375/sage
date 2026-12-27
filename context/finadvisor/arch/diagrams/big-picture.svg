@@ -1,6 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1250" width="1800" height="1250" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="FinAdvisor big picture: user, edge, api steps 1 to 8, Postgres, internal load balancer, Kong, OpenAI, Langfuse and the document pipeline"><defs><marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="b" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker></defs><rect width="1800" height="1250" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1250" width="1800" height="1250" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="FinAdvisor big picture: Docker images, user, edge, api steps 1 to 8, Postgres, internal load balancer, Kong, OpenAI, Langfuse and the document pipeline"><defs><marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="b" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker></defs><rect width="1800" height="1250" fill="#ffffff"/>
 <text x="40" y="42" font-size="26" font-weight="700" fill="#0f172a" text-anchor="start">FinAdvisor: from the question to the response</text>
 <text x="40" y="66" font-size="14.5" font-weight="400" fill="#475569" text-anchor="start">Thick blue: the main path. Thin: data and model calls. Dotted: side paths. Follow the numbers 1 to 8.</text>
+<rect x="890" y="56" width="890" height="104" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="906" y="81" font-size="16" font-weight="700" fill="#334155">Docker images</text>
+<rect x="1030" y="76" width="166" height="64" rx="9" fill="#e5e7eb" stroke="#4b5563" stroke-width="2"/>
+<text x="1113.0" y="104.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Build once</text>
+<text x="1113.0" y="124.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">fa-api and fa-kong</text>
+<rect x="1216" y="76" width="166" height="64" rx="9" fill="#e5e7eb" stroke="#4b5563" stroke-width="2"/>
+<text x="1299.0" y="104.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">ECR</text>
+<text x="1299.0" y="124.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">keeps each version</text>
+<path d="M1196,108 L1213,108" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)"/>
+<rect x="1402" y="76" width="166" height="64" rx="9" fill="#e5e7eb" stroke="#4b5563" stroke-width="2"/>
+<text x="1485.0" y="104.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">ECS Fargate</text>
+<text x="1485.0" y="124.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">runs api, worker, Kong</text>
+<path d="M1382,108 L1399,108" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)"/>
+<rect x="1588" y="76" width="166" height="64" rx="9" fill="#e5e7eb" stroke="#4b5563" stroke-width="2"/>
+<text x="1671.0" y="104.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Rollback</text>
+<text x="1671.0" y="124.5" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">to the last good image</text>
+<path d="M1568,108 L1585,108" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" marker-end="url(#g)"/>
 <rect x="270" y="86" width="560" height="170" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
 <text x="286" y="111" font-size="16" font-weight="700" fill="#334155">Edge <tspan font-weight="400" fill="#475569">checks before our code</tspan></text>
 <rect x="40" y="120" width="190" height="100" rx="9" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>

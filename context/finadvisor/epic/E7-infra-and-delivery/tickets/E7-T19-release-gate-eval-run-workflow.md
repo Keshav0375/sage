@@ -5,7 +5,7 @@ epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E5-T10", "E7-T13"]
+depends_on: ["E5-T10", "E7-T13", "E7-T14"]
 arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/13-evaluation-and-llmops.md#136-release-gate", "deep-dive/13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17", "deep-dive/13-evaluation-and-llmops.md#139-failure-modes", "deep-dive/13-evaluation-and-llmops.md#1312-rerank-and-gate-checks-d43-d44", "deep-dive/13-evaluation-and-llmops.md#1313-eval-spend-project-budget-role-and-spend-file-d45-d50", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/15-images-and-rollback.md#152-build-and-checks", "deep-dive/09-observability.md#95-spend-control", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "decision-logs.md#adr-062-budget-per-tenant-with-reservations", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":417,"id":7043495515,"node_id":"I_kwDOSfd6OM8AAAABo9M2Ww","url":"https://github.com/Keshav0375/FinAdvisor/issues/417"}
 branch: null

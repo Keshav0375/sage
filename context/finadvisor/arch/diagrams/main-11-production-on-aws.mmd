@@ -18,6 +18,7 @@ flowchart TB
             PG[("<b>Postgres</b><br/>primary in one zone,<br/>standby in the other")]
             RD[("<b>Redis</b> (Valkey)<br/>primary + replica")]
         end
+        ECR["<b>ECR: Docker images</b><br/>fa-api (api, worker, jobs)<br/>fa-kong (Kong + our plugin)"]
     end
     O1["<b>OpenAI</b><br/>chat project"]
     O2["<b>OpenAI</b><br/>ingest project"]
@@ -33,7 +34,12 @@ flowchart TB
     JOB --> NAT
     NAT ==> O1
     NAT --> O2
+    API --> ECR
+    WK --> ECR
+    JOB --> ECR
+    KONG --> ECR
 
+    linkStyle 15,16,17,18 stroke:#0891b2,stroke-width:2px
     classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
     classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
     classDef kong fill:#ffedd5,stroke:#c2410c,color:#0f172a
@@ -46,3 +52,4 @@ flowchart TB
     class KONG kong
     class O1,O2 ai
     class PG,RD data
+    class ECR ops

@@ -31,3 +31,12 @@ If the content of a pair fits one PR after the final text, do not split it; say 
 - Erasure drill (E7-T24): tenant and `doc_key` are repo constants that point to one synthetic firm document set apart for the drill (arch 14.5 row 4). E4-T10 adds that document; no golden question uses it.
 - `env-report.json` fields: the list in E7-T13 is accepted; E7-T19 reads only these.
 - The nine splits stay, also if a part is small.
+
+## Boss answers on tickets-check.md (final keys)
+All findings are accepted with the reviewer's fix text. I read the FinAdvisor repo (master, 2026-12-27):
+- I1: migration 0003 runs "as a superuser, or as the database owner with CREATEROLE (the RDS admin ...)"; "Afterwards fa_owner owns every table and can run `jobs migrate` itself". So the reviewer's fix is right: admin only when the role `fa_owner` does not exist. `Settings` reads `DB_USER` and `DB_PASSWORD`; `DB_ADMIN_USER` and `DB_ADMIN_PASSWORD` are new optional settings, only for `jobs migrate`. The admin must also be able to create the `vector` extension.
+- C1: confirmed. `ci.yml` runs only `python -m unittest discover -s tests/ci` in `backend-static`; nothing runs `tests/infra`. The `iac` job installs pytest itself.
+- I3: `config.py` has `PERSIST_BUCKET` and no other bucket. `BRONZE_BUCKET` stays the name of the one env data bucket.
+- C2: the runtime stage copies `src`, `db`, `alembic.ini`, `migrations`; no `scripts`. Confirmed.
+- O11: the setting is `ENV_PROFILE` (`dev`, `demo`, `prod`).
+Arch lines that a fix needs may change with it (05 5.3, 5.4 and 5.6, 06 6.6, 08 8.3, 13, 14, 16), as short edits.
