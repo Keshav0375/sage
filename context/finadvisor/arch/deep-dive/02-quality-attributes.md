@@ -114,6 +114,7 @@ Unit prices, $ per 1M tokens in / cached / out (D31): `gpt-6.1-terra` 1.00 / 0.0
 - Platform lines alone (Fargate, IPv4, both ALBs, NAT): 222.85 / 395.03 / 714.26, or 9.9% / 2.0% / 0.8% of the total.
 - NAT data: 150 KB a question (ASSUMPTION).
 - Not priced: S3, Athena, ECR (storage $0.10 per GB-month; basic scan price UNCONFIRMED), SSM, SNS, cross-zone traffic, domain, Route 53 (also the internal ALB name), the `open_streams` metric and the two new alarms, snapshots, tax, history summaries, online judge.
+- The two Kong alarms cost about $0.20 a month more and are not in the table (ESTIMATE).
 
 ### 2.6 Other attributes
 

@@ -1,3 +1,4 @@
+%%{init: {"flowchart": {"wrappingWidth": 360}}}%%
 flowchart LR
     GIT["<b>Git</b><br/>the only way<br/>to change a part"]
     subgraph A["Application"]
@@ -7,6 +8,8 @@ flowchart LR
         KG["<b>kong/</b><br/>Kong image, routes, plugin"]
         FE["<b>frontend/</b><br/>SPA"]
         EV["<b>eval/, prompts/</b><br/>eval sets and prompts"]
+        WH["<b>warehouse/dbt/</b><br/>warehouse models"]
+        LT["<b>tests/load/</b><br/>load test, OpenAI stub"]
     end
     subgraph I["Infrastructure (Terraform)"]
         direction TB
@@ -35,7 +38,7 @@ flowchart LR
     classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
     classDef bad fill:#fee2e2,stroke:#b91c1c,color:#0f172a
     class GIT user
-    class BE,MIG,FE,EV code
+    class BE,MIG,FE,EV,WH,LT code
     class KG kong
     class TB_,TC,TA,TD data
     class WF,CO,K8,OP,RB ops

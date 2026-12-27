@@ -51,7 +51,7 @@ Security groups:
 
 | Security group | Inbound | Outbound |
 |---|---|---|
-| public ALB | 443 from the CloudFront prefix list | api:8000 |
+| public ALB | 443 (demo 80) from the CloudFront prefix list | api:8000 |
 | api | 8000 from the public ALB | internal ALB 443 (demo 80), RDS 5432, Valkey 6379, 443 |
 | worker and jobs | none | as api; ingest and eval-probe also 443 to OpenAI through their sidecar |
 | internal ALB | 443 (demo 80) from api, worker, jobs | Kong 8000 and 8100 |

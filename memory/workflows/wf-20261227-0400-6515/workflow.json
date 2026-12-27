@@ -14,7 +14,7 @@
   "policy_version": 7,
   "session": "9ac5236d-20f6-4deb-9d88-018aaefb561d",
   "created": "2026-12-27T09:00:48.897Z",
-  "updated": "2026-12-27T09:19:31.571Z",
+  "updated": "2026-12-27T09:28:45.981Z",
   "steps": [
     {
       "id": "arch-text",
@@ -32,16 +32,23 @@
       "id": "arch-diagrams",
       "title": "Update architecture.md, diagrams and state",
       "owner": "boss:designer",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-27T09:18:33.682Z"
+      "status": "done",
+      "artifacts": [
+        "context/finadvisor/arch/architecture.md",
+        "context/finadvisor/arch/architecture-diagram.md",
+        "context/finadvisor/arch/diagrams/",
+        "context/finadvisor/arch/state.md"
+      ],
+      "verified_by": "a95f60222da5c495b",
+      "updated": "2026-12-27T09:28:01.718Z"
     },
     {
       "id": "arch-check",
       "title": "Independent check of the whole arch against decision v3.3",
       "owner": "boss:reviewer",
-      "status": "pending",
-      "artifacts": []
+      "status": "running",
+      "artifacts": [],
+      "updated": "2026-12-27T09:28:02.085Z"
     },
     {
       "id": "tickets",
@@ -400,9 +407,11 @@
       "attempt": 1,
       "started": 1798363113724,
       "deadline": 1798373913724,
-      "status": "running",
-      "usd": 0.26832659999999997,
-      "tokens": 76064
+      "status": "completed",
+      "usd": 0.9294279999999999,
+      "tokens": 547063,
+      "ended": 1798363555028,
+      "verdict": "failed"
     },
     "a75c042b069f43749": {
       "id": "a75c042b069f43749",
@@ -416,9 +425,11 @@
       "attempt": 1,
       "started": 1798363142402,
       "deadline": 1798368542402,
-      "status": "running",
-      "usd": 0.18961550000000002,
-      "tokens": 206634
+      "status": "completed",
+      "usd": 0.526051,
+      "tokens": 1252259,
+      "ended": 1798363673547,
+      "verdict": "done"
     },
     "a76159fd3e6ac5842": {
       "id": "a76159fd3e6ac5842",
@@ -433,10 +444,10 @@
       "started": 1798363171566,
       "deadline": 1798365571566,
       "status": "completed",
-      "usd": 0.447459,
-      "tokens": 691634,
-      "ended": 1798363261974,
-      "verdict": "claim"
+      "usd": 0.8534174999999999,
+      "tokens": 2570253,
+      "ended": 1798363568370,
+      "verdict": "done"
     },
     "a7a9c16b32ebd8d31": {
       "id": "a7a9c16b32ebd8d31",
@@ -450,12 +461,119 @@
       "attempt": 1,
       "started": 1798363171571,
       "deadline": 1798365571571,
+      "status": "completed",
+      "usd": 1.7710717000000002,
+      "tokens": 7840976,
+      "ended": 1798363631722,
+      "verdict": "done"
+    },
+    "a3d50131cfb8633c5": {
+      "id": "a3d50131cfb8633c5",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a75c042b069f43749",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "arch-diagrams",
+      "attempt": 1,
+      "started": 1798363389142,
+      "deadline": 1798364589142,
+      "status": "completed",
+      "usd": 0.588529,
+      "tokens": 680550,
+      "ended": 1798363494487,
+      "verdict": "claim"
+    },
+    "a95f60222da5c495b": {
+      "id": "a95f60222da5c495b",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a75c042b069f43749",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "arch-diagrams",
+      "attempt": 2,
+      "started": 1798363576851,
+      "deadline": 1798364776851,
+      "status": "completed",
+      "usd": 0.5974278000000001,
+      "tokens": 1404694,
+      "ended": 1798363661199,
+      "verdict": "done"
+    },
+    "a7cffe78f1ffc2435": {
+      "id": "a7cffe78f1ffc2435",
+      "type": "boss:reviewer",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "arch-check",
+      "attempt": 1,
+      "started": 1798363689062,
+      "deadline": 1798374489062,
       "status": "running",
-      "usd": 0.6367529,
-      "tokens": 756238
+      "usd": 1.2662936,
+      "tokens": 575017
+    },
+    "ac49e3d86ebf206e8": {
+      "id": "ac49e3d86ebf206e8",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a7cffe78f1ffc2435",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "high",
+      "step": "arch-check-2",
+      "attempt": 1,
+      "started": 1798363725913,
+      "deadline": 1798364925913,
+      "status": "completed",
+      "usd": 2.0541984,
+      "tokens": 6467106,
+      "ended": 1798364097835,
+      "verdict": "done"
+    },
+    "aabee45b6018340d8": {
+      "id": "aabee45b6018340d8",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a7cffe78f1ffc2435",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "high",
+      "step": "arch-check-1",
+      "attempt": 1,
+      "started": 1798363725927,
+      "deadline": 1798364925927,
+      "status": "completed",
+      "usd": 1.2824605,
+      "tokens": 2799199,
+      "ended": 1798363937639,
+      "verdict": "done"
+    },
+    "abde533d43163779a": {
+      "id": "abde533d43163779a",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a7cffe78f1ffc2435",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "high",
+      "step": "arch-check-3",
+      "attempt": 1,
+      "started": 1798363725981,
+      "deadline": 1798364925981,
+      "status": "completed",
+      "usd": 1.7500619999999998,
+      "tokens": 3319080,
+      "ended": 1798364171369,
+      "verdict": "done"
     }
   },
-  "usd": 14.683585094999993,
+  "usd": 25.28634239499998,
   "approvals": [],
-  "next": "step arch-diagrams: brief boss:designer"
+  "next": "step arch-check: brief boss:reviewer"
 }

@@ -10,7 +10,7 @@ Sources: `library/research/r5/decision-v3.md` (D17, D18, D19, D20, D22, D23, D24
 | PR CI runs on GitHub-hosted runners and calls no paid service | D17 |
 | Demo environments exist only between `env-up` and `env-down`; default TTL 10 h | D25 |
 | Everything on AWS is Terraform; no console changes | ADR-040 |
-| GitHub-to-AWS auth is OIDC with three roles (plan-ro, env-admin, eval-rw); no long-lived keys | B section 5 |
+| GitHub-to-AWS auth is OIDC; the demo account has three roles (`plan-ro`, `env-admin`, `eval-rw`), the prod account has `plan-ro` and `prod-deploy`; no long-lived keys | B section 5 |
 | Destroy is part of the walking skeleton, not a later chore | D26, ADR-053 |
 | Build <= 60 min (bootstrap excluded); destroy <= 25 min; sweep finds 0 env-tagged and 0 untagged billable resources | frame, ADR-052 |
 | Demo: the free option wins every tie; no plan upgrade | R5 |
@@ -38,7 +38,7 @@ One workflow, GitHub-hosted runners, jobs in parallel. A pull request cannot mer
 | kong-plugin | build the Kong image (3.9.5 + `langfuse-tracer`); unit tests of the plugin against a stub Langfuse | D34 |
 | eval-smoke | `eval run --suite smoke --target local --llm-mode replay`: 40 fixtures, 0 live calls, <= 5 min | cassette hash mismatch fails ([13.9](13-evaluation-and-llmops.md#139-failure-modes)); no Kong needed, cassettes replay in `llm_gateway` |
 
-A `kind` job also runs the kustomize base `deploy/k8s/` (new ticket: kustomize base and kind CI job). It gates no merge of product code; if it is red for 30 days, fix it or delete it ([ADR-069](../decision-logs.md)).
+A `kind` job also runs the kustomize base `deploy/k8s/` (new ticket: kustomize base and kind CI job). It is the last ticket of E8 and blocks nothing. It gates no merge of product code; if it is red for 30 days, fix it or delete it ([ADR-069](../decision-logs.md)).
 
 Rules: the PR gate stays deterministic until the judge passes calibration (R2). A PR that changes a prompt must carry refreshed cassettes (record mode is a manual dispatch input). Reusable workflows are `workflow_call`, so each is also dispatchable alone.
 
@@ -51,7 +51,7 @@ Rules: the PR gate stays deterministic until the judge passes calibration (R2). 
 | State | S3 in the bootstrap bucket, keys `envs/<env_id>/{core,app,edge}.tfstate`, `use_lockfile` (Terraform >= 1.11), no DynamoDB | D24, D25 |
 | Env registry | `registry/<env_id>.json` (created_at, ttl_hours, status) in the bootstrap bucket | B section 5 |
 | Tags | every resource `project=finadvisor, env=<env_id>, stack=env`; bootstrap `stack=bootstrap` | B section 5 |
-| Bootstrap contents | S3 bucket (state, evals, ledger, persist caches; versioned, encrypted), OIDC provider + 3 roles, 2 Budgets, ECR repos (retention: [15](15-images-and-rollback.md)), Lambda reaper (conditional, 14.7) | B section 5; D12, D25 |
+| Bootstrap contents | S3 bucket (state, evals, ledger, persist caches; versioned, encrypted), OIDC provider + 3 roles (demo account; prod has `plan-ro` and `prod-deploy`), 2 Budgets, ECR repos (retention: [15](15-images-and-rollback.md)), Lambda reaper (conditional, 14.7) | B section 5; D12, D25 |
 | `core` | demo: VPC (2 public subnets for tasks with public IPs, 2 private for RDS only, no NAT, S3 gateway endpoint), RDS PG17 db.t4g.micro single-AZ `backup_retention_period=0`, env S3 buckets, Cognito pool (no app client), SSM SecureString parameters, ECS cluster, task definitions (except the drills), security groups and log groups (so the `40`/`50` run-tasks can run before `app`); the ingest and eval-probe task definitions have two containers, `kong` (sidecar, `essential=false`) and the job (`essential=true`, `dependsOn` kong HEALTHY), Glue database, Athena workgroup | D19, D20, D21, D23, D14 |
 | `app` | demo: two services on the `core` cluster: one task [`api`, `worker`, `valkey`] (Fargate ARM, 1 vCPU / 2 GB) behind the public ALB, and `kong` (1 x 0.5 vCPU / 1 GB) behind an internal ALB on HTTP :80, so the demo tests the real Kong path. The drill task definitions are here, because they need the internal ALB name (ASSUMPTION). `stopTimeout` 120 s; deregistration api 120 s, Kong 90 s; alarms. It does not test private subnets, NAT, TLS to the internal ALB or separate api and worker roles; prod covers these with the post-deploy smoke test and the load test | ADR-071, ADR-075 |
 | `edge` | CloudFront (+ WAF flag, default on), SPA bucket with OAC, Cognito app client created or updated here (callback URLs need the CloudFront domain), public ALB listener rules: path allowlist, locked by CloudFront prefix list + secret header | D22, ADR-070 |
@@ -97,7 +97,7 @@ Demo order is Keshav's: bootstrap -> infra -> ingest+index -> backend -> fronten
 | 6 | `env-down` | env_id, force | see 14.6; also callable and scheduled |
 | 7 | `sweep` | env_id | see 14.6; red job on any finding; plus next-day `cost-check` |
 | 8 | `deploy-prod` (prod account only) | digests that passed the demo release gate | approved rolling deploy (14.8) |
-| 9 | `drift` (scheduled; new ticket: terraform/github and scheduled drift workflow) | none | `terraform plan` on `bootstrap`, `github` and the prod stacks (daily is an ASSUMPTION); a difference is reported |
+| 9 | `drift` (scheduled; new ticket: terraform/github and scheduled drift workflow) | none | `terraform plan` on `bootstrap`, `github` and the prod stacks, with the read-only role `plan-ro`, one per account (daily is an ASSUMPTION); a difference is reported |
 
 ### 14.5a Per-workflow contract
 

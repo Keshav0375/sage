@@ -133,7 +133,7 @@
 <text x="1245.0" y="735.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">private service, plugins: key-auth, rate-limiting, ai-proxy, langfuse-tracer</text>
 <text x="1245.0" y="753.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="middle">the only place with the OpenAI key</text>
 <rect x="930" y="590" width="630" height="50" rx="9" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
-<text x="1245.0" y="620.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Internal ALB: private, model calls from api only</text>
+<text x="1245.0" y="620.5" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Internal ALB: private, model calls only</text>
 <path d="M960.0,640 L960.0,677" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linejoin="round" marker-end="url(#b)"/>
 <path d="M1053.0,640 L1053.0,677" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linejoin="round" marker-end="url(#b)"/>
 <path d="M1444.0,640 L1444.0,677" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>

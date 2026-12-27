@@ -1,4 +1,4 @@
-flowchart LR
+flowchart TB
     SPA["<b>Browser SPA</b><br/>React"]
     COG["<b>Cognito</b><br/>login"]
     CF["<b>CloudFront + WAF</b>"]
@@ -6,12 +6,13 @@ flowchart LR
     ALB["<b>Public ALB</b>"]
     IALB["<b>Internal ALB</b><br/>private"]
 
-    subgraph SVC["ECS Fargate: three services (demo: api, worker and Redis share one task)"]
+    subgraph SVC["ECS Fargate: api and worker services&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
         direction TB
-        KONG["<b>kong</b> 3.9.5, no database<br/>/llm model routes only"]
         API["<b>api</b> (FastAPI)<br/>chat pipeline, llm_gateway"]
         WORKER["<b>worker</b><br/>outbox relay, cache purge,<br/>sampled online judge"]
     end
+
+    KONG["<b>kong service</b> (private)<br/>3.9.5, no database<br/>/llm model routes only"]
 
     subgraph JOB["ecs run-task: ingest, eval-probe"]
         direction TB
@@ -44,6 +45,7 @@ flowchart LR
     WORKER -.->|judge scores| LF
     API -.->|pipeline traces, scores| LF
     API -.-> OBS
+    WORKER -.-> OBS
     RUN --> PG
     RUN --> LAKE
     RUN -->|"/llm"| KSC

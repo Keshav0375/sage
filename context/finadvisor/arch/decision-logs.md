@@ -519,7 +519,7 @@ The last tier stays retrieval-only passages ($0). The Bedrock stub is removed. T
 
 ## ADR-054: Model egress through Kong, custom `langfuse-tracer` plugin
 
-**Status.** Accepted 2026-12-24 (v3.1). Amended by ADR-067 (2026-12-26). Amended by ADR-071 (2026-12-27). decided-by: every model call through Kong (D29) and "a custom plugin for Langfuse": Keshav 2026-12-24; route layout, plugin design, privacy wording: boss. Source: `library/research/r5/decision-v3.1.md` D29, D33, D34, D38; https://developer.konghq.com/plugins/ai-proxy/ ; Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`, `normalize-sse-chunk.lua`); https://langfuse.com/integrations/native/opentelemetry .
+**Status.** Accepted 2026-12-24 (v3.1). Amended by ADR-067 (2026-12-26). Amended by ADR-070 and ADR-071 (2026-12-27). decided-by: every model call through Kong (D29) and "a custom plugin for Langfuse": Keshav 2026-12-24; route layout, plugin design, privacy wording: boss. Source: `library/research/r5/decision-v3.1.md` D29, D33, D34, D38; https://developer.konghq.com/plugins/ai-proxy/ ; Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`, `normalize-sse-chunk.lua`); https://langfuse.com/integrations/native/opentelemetry .
 
 **Context.** ADR-041 sent LLM egress direct because Kong `ai-*` plugins drop citations and `cache_control`. v3.1 uses neither (ADR-057), and Keshav wants every model call behind the gateway.
 
@@ -555,7 +555,7 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 
 **Amended 2026-12-25 (D40).** The local route is removed; Kong has five `/llm/*` routes (ADR-055).
 
-**Amended 2026-12-27 (v3.3).** Kong is a separate internal service that serves `/llm/*` only. Every model call still goes through it. Ingest and eval-probe keep a sidecar. The loopback `ip-restriction` rule goes (ADR-070).
+**Amended 2026-12-27 (v3.3).** Kong is a separate internal service that serves `/llm/*` only. Every model call still goes through it. Ingest and eval-probe keep a sidecar. The loopback `ip-restriction` rule goes (ADR-070). The edge (`/v1/*`) `X-FA-*` strip rule above ends: Kong gets no user traffic; the api strips client identity and `X-FA-*` headers and builds `/llm` headers from scratch (ADR-070).
 
 ## ADR-053: Build order: walking skeleton and lanes
 

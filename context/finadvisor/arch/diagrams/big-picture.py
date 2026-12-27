@@ -63,7 +63,7 @@ line([(200,503),(200,540),(310,540),(310,677)],both=True); lab(310,622,'user lim
 line([(c[2]-50,503),(c[2]-50,540),(410,540),(410,677)],both=True); lab(410,622,'cache',bg='#ffffff')
 line([(c[3],503),(c[3],677)],both=True); lab(c[3],622,'search',bg='#ffffff')
 box(930,680,630,95,'kong','Kong: AI gateway, model routes /llm only',['private service, plugins: key-auth, rate-limiting, ai-proxy, langfuse-tracer','the only place with the OpenAI key'])
-box(930,590,630,50,'user','Internal ALB: private, model calls from api only')
+box(930,590,630,50,'user','Internal ALB: private, model calls only')
 for x in(c[2]+45+343,c[4]+45,c[6]): line([(x,640),(x,677)],B,4 if x==c[6] else 2)
 line([(c[2]+45,500),(c[2]+45,540),(960,540),(960,587)]); lab(960,565,'embed',bg='#ffffff')
 line([(c[4]+45,500),(c[4]+45,587)]); lab(c[4]+45,565,'rerank',bg='#ffffff')
