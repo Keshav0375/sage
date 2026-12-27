@@ -20,11 +20,16 @@ def files():
     return {(m := P.parse(P.read(None, f))[0])['key']: (f, m) for f in P.tree(None)}
 def phases():
     out = {}
+    e = None
     for l in open(ROOT + '/context/finadvisor/epic/plan.md'):
         c = [x.strip() for x in l.split('|')]
         if len(c) == 6 and (m := re.match(r'(\d) |Production', c[1])):
-            for a, lo, hi in re.findall(r'(E\d)-T(\d+)(?:\s*(?:-|to)\s*(?:E\d-)?T(\d+))?', c[4]):
-                for n in range(int(lo), int(hi or lo) + 1): out.setdefault(f'{a}-T{n}', c[1])
+            if c[1][0] == '1': continue
+            for a, lo, hi in re.findall(r'(?:(E\d)-)?\bT(\d+)(?:\.\.T(\d+))?', c[4]):
+                e = a or e
+                for n in range(int(lo), int(hi or lo) + 1): out.setdefault(f'{e}-T{n}', c[1])
+    out.setdefault('E8-T27', 'Production')
+    for k in F: out.setdefault(k, '1 Walking skeleton')  # plan.md: every other ticket is in phase 1
     return out
 F = files(); PH = phases()
 todo = [k for k, (f, m) in F.items() if m['status'] != 'done']
@@ -33,9 +38,9 @@ oldnums = {m['key']: m['issue']['number'] for f in P.tree(OLD) if (m := P.parse(
 oldpath = {m['issue']['number']: f for f in P.tree(OLD) if (m := P.parse(P.read(OLD, f))[0]).get('issue')}
 new = sorted((k for k in todo if k not in nums), key=P.keynum)
 assert len(F) == 139 and len(set(nums.values())) == len(nums)
-person = [k for k in todo if k in nums and P.norm(P.render(oldpath[nums[k]], OLD, oldnums)) != P.norm(before[nums[k]]['body'])]
+person = [k for k in todo if nums.get(k) in oldpath and P.norm(P.render(oldpath[nums[k]], OLD, oldnums)) != P.norm(before[nums[k]]['body'])]
 bad = {k: h for k in todo if (h := P.scan(P.title_of(F[k][1]), P.render(F[k][0], None, nums)) + re.findall(r'(?<![\w`/.@-])@[A-Za-z][\w-]*', re.sub(r'(?s)```.*?```|`[^`]*`', '', P.render(F[k][0], None, nums))))}
-closed = [k for k in todo if k in nums and before[nums[k]]['state'] != 'OPEN']
+closed = [k for k in todo if nums.get(k) in before and before[nums[k]]['state'] != 'OPEN']
 stale = [k for k in F if k not in todo and before[nums[k]]['title'] != P.title_of(F[k][1])]
 print('open files', len(todo), 'new', len(new), 'no phase', [k for k in F if '-T' in k and k in todo and k not in PH])
 print('live body differs from the old file:', person); print('sensitive or @:', bad); print('open file, closed issue:', closed); print('done, other title:', stale)

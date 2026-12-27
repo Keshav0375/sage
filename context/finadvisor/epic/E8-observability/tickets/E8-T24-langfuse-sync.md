@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: ["E2-T13", "E8-T13", "E8-T14"]
 arch_refs: ["deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "decision-logs.md#adr-077-everything-as-code"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":509,"id":7315820372,"node_id":"I_kwDOSfd6OM8AAAABtA6PVA","url":"https://github.com/Keshav0375/FinAdvisor/issues/509"}
 branch: null
 pr: null
 updated: "2026-12-27"

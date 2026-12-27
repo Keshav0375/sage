@@ -19,16 +19,16 @@
 | E2-T1 | 473 | Spike S-K1: Kong 3.9.5 model egress without a licence | Spike S-K1: Kong 3.9.5 model egress without a licence | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T1-spike-s-k1-kong-model-egress.md |
 | E2-T10 | 376 | Circuit breaker, terra to luna to retrieval-only, concurrency slot | Circuit breaker, terra to luna to retrieval-only, concurrency slot | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T10-breaker-tier-degrade-concurrency.md |
 | E2-T11 | 383 | Stop paid model calls at $25 a month and export the ledger | Per-tenant monthly budgets and ledger export | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T11-budget-guard-ledger-export.md |
-| E2-T12 | - | - | Limit requests per user and tenant in the api | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T12-api-request-limits.md |
+| E2-T12 | 482 | - | Limit requests per user and tenant in the api | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T12-api-request-limits.md |
 | E2-T13 | 378 | Add the langfuse-tracer Kong plugin for one generation per model call | Add the langfuse-tracer Kong plugin for one generation per model call | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T13-langfuse-generation-spans.md |
-| E2-T14 | - | - | Add the api edge middleware: header strip, body limit, fuse, request id | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T14-api-edge-middleware.md |
+| E2-T14 | 483 | - | Add the api edge middleware: header strip, body limit, fuse, request id | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T14-api-edge-middleware.md |
 | E2-T2 | 474 | Add Kong model egress routes /llm/* to the compose stack | Add Kong model egress routes /llm/* to the compose stack | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T2-kong-model-egress-service.md |
 | E2-T3 | 374 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T3-spike-s-c1-citations-ttft-rate-tier.md |
 | E2-T4 | 375 | llm_gateway v0: frozen types and OpenAI adapter through Kong | llm_gateway v0: frozen types and OpenAI adapter through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T4-llm-gateway-v0-interface-freeze.md |
 | E2-T5 | 382 | Cost meter, llm_ledger appends and OpenAI replay cassettes | Cost meter, llm_ledger appends and OpenAI replay cassettes | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T5-cost-meter-ledger-cassettes.md |
 | E2-T6 | 475 | Replace Voyage embeddings with OpenAI embeddings through Kong | Replace Voyage embeddings with OpenAI embeddings through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T6-openai-embeddings-through-kong.md |
 | E2-T7 | 476 | Replace Voyage rerank with luna scoring through Kong | Replace Voyage rerank with luna scoring through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T7-luna-rerank-through-kong.md |
-| E2-T8 | - | - | Add Valkey to compose and CI, and move the answer cache to it | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T8-valkey-and-answer-cache-move.md |
+| E2-T8 | 481 | - | Add Valkey to compose and CI, and move the answer cache to it | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T8-valkey-and-answer-cache-move.md |
 | E2-T9 | 390 | Build the answer workflow and SSE mapper with the eight events | Build the answer workflow and SSE mapper with the eight events | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T9-answer-workflow-sse-mapper.md |
 | E3 | 361 | SPA: login, streamed cited answer, Playwright | SPA: login, streamed cited answer, Playwright | yes | context/finadvisor/epic/E3-spa/epic.md |
 | E3-T1 | 190 | Scaffold Vite + React 19 + TS frontend | Scaffold Vite + React 19 + TS frontend | yes | context/finadvisor/epic/E3-spa/tickets/E3-T1-replace-next-js-14-with-a-vite-react-19-ts-scaff.md |
@@ -39,7 +39,7 @@
 | E3-T6 | 438 | Playwright specs: login, streamed cited answer, refusal, 401 | Playwright specs: login, streamed cited answer, refusal, 401 | yes | context/finadvisor/epic/E3-spa/tickets/E3-T6-playwright-specs-login-answer-refusal-401.md |
 | E4 | 357 | Data platform | Data platform | yes | context/finadvisor/epic/E4-data-platform/epic.md |
 | E4-T10 | 394 | Three synthetic firms overlay: tier, jurisdiction, honeytokens | Three synthetic firms overlay: tier, jurisdiction, honeytokens | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T10-synthetic-firms-overlay.md |
-| E4-T11 | - | - | Delete old messages and published outbox rows in batches | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T11-retention-batch-delete.md |
+| E4-T11 | 484 | - | Delete old messages and published outbox rows in batches | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T11-retention-batch-delete.md |
 | E4-T2 | 395 | S2 eCFR Part 275 committed-file connector and ingest run-task | S2 eCFR Part 275 committed-file connector and ingest run-task | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T2-s2-ecfr-connector-ingest-run-task.md |
 | E4-T3 | 396 | Connector protocol, HTTP fetch base, bronze sha256 and silver layers | Connector protocol, HTTP fetch base, bronze sha256 and silver layers | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T3-connector-protocol-http-base-bronze-silver.md |
 | E4-T4 | 397 | S3 EUR-Lex connector | S3 EUR-Lex connector | yes | context/finadvisor/epic/E4-data-platform/tickets/E4-T4-s3-eurlex-connector.md |
@@ -51,7 +51,7 @@
 | E5 | 358 | Evaluation and LLMOps (L-EVAL) | Evaluation and LLMOps (L-EVAL) | yes | context/finadvisor/epic/E5-evaluation-llmops/epic.md |
 | E5-T1 | 405 | Build replay smoke harness: local target, 10 items, 0 live calls | Build replay smoke harness: local target, 40 items, 0 live calls | yes | context/finadvisor/epic/E5-evaluation-llmops/tickets/E5-T1-replay-smoke-harness-local-target.md |
 | E5-T10 | 416 | Run the retrieval ladder A0-A3 with paired stats | Run the retrieval ladder A0-A3 with paired stats | yes | context/finadvisor/epic/E5-evaluation-llmops/tickets/E5-T10-ladder-run-a0-a3.md |
-| E5-T11 | - | - | Add the per-tenant exact-scan check, the C3 run and the C5 arm | yes | context/finadvisor/epic/E5-evaluation-llmops/tickets/E5-T11-per-tenant-exact-scan-and-c5-arm.md |
+| E5-T11 | 485 | - | Add the per-tenant exact-scan check, the C3 run and the C5 arm | yes | context/finadvisor/epic/E5-evaluation-llmops/tickets/E5-T11-per-tenant-exact-scan-and-c5-arm.md |
 | E5-T12 | 418 | Add online sampling and judge scoring on messages | Add online sampling and judge scoring on messages | yes | context/finadvisor/epic/E5-evaluation-llmops/tickets/E5-T12-online-sampling-and-judge-on-messages.md |
 | E5-T13 | 406 | Make prompts Git-canonical with best-effort Langfuse mirror | Make prompts Git-canonical with best-effort Langfuse mirror | yes | context/finadvisor/epic/E5-evaluation-llmops/tickets/E5-T13-prompts-git-canonical-langfuse-mirror.md |
 | E5-T2 | 407 | Add env target and freeze the eval report schema | Add env target and freeze the eval report schema | yes | context/finadvisor/epic/E5-evaluation-llmops/tickets/E5-T2-env-target-and-eval-report-schema.md |
@@ -69,12 +69,12 @@
 | E6-T7 | 425 | Refusal policy, role policy, licence footers, OWASP map test | Refusal policy, role policy, licence footers, OWASP map test | yes | context/finadvisor/epic/E6-safety/tickets/E6-T7-refusal-role-policy-footers-owasp-map.md |
 | E7 | 354 | Infrastructure and delivery | Infrastructure and delivery | yes | context/finadvisor/epic/E7-infra-and-delivery/epic.md |
 | E7-T1 | 362 | Spike S-A1: CloudFront free plan, SSE and 30 s read timeout | Spike S-A1: CloudFront free plan, SSE and 30 s read timeout | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T1-spike-s-a1-cloudfront-sse.md |
-| E7-T10 | - | - | Terraform core: both ALBs, listeners and rules | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T10-terraform-core-albs.md |
+| E7-T10 | 489 | - | Terraform core: both ALBs, listeners and rules | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T10-terraform-core-albs.md |
 | E7-T11 | 368 | Terraform app: one ECS service, kong/api/worker task, ALB | Terraform app: demo api and kong services | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T11-terraform-app-stack.md |
 | E7-T12 | 369 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T12-terraform-edge-stack.md |
 | E7-T13 | 370 | env-up workflows 1a-1g: preflight to frontend and smoke hook | env-up workflows: preflight to frontend and smoke hook | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T13-env-up-workflows.md |
-| E7-T14 | - | - | Add the Cognito demo users and the release manifest | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T14-demo-users-and-release-manifest.md |
-| E7-T15 | - | - | Add jobs schema-check with a committed schema fingerprint | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T15-jobs-schema-check.md |
+| E7-T14 | 490 | - | Add the Cognito demo users and the release manifest | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T14-demo-users-and-release-manifest.md |
+| E7-T15 | 491 | - | Add jobs schema-check with a committed schema fingerprint | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T15-jobs-schema-check.md |
 | E7-T16 | 372 | env-down and sweep: destroy in order, prove zero leftovers | env-down and sweep: destroy in order, prove zero leftovers | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T16-env-down-and-sweep.md |
 | E7-T17 | 207 | Structured JSON logging with redaction processor | Structured JSON logging with redaction processor | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T17-structured-json-logging-with-redaction-processor.md |
 | E7-T18 | 436 | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T18-skeleton-smoke-80-smoke.md |
@@ -83,44 +83,44 @@
 | E7-T2 | 364 | Spike S-K1, edge part: Kong 3.9.5 SSE no-buffer and unlicensed edge plugins | close (file deleted) | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T2-spike-s-k1-kong-sse-plugins.md |
 | E7-T20 | 373 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T20-ttl-reaper.md |
 | E7-T21 | 371 | Release and rollback: tagged release, task-definition rollback | Add _deploy and deploy-demo with rollback per object | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T21-release-and-rollback.md |
-| E7-T22 | - | - | Add the smoke check step and the live rollback drill | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T22-smoke-check-and-rollback-drill.md |
+| E7-T22 | 492 | - | Add the smoke check step and the live rollback drill | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T22-smoke-check-and-rollback-drill.md |
 | E7-T23 | 403 | Erasure ledger, erase_subject, proof and drill | Erasure ledger, erase_subject, proof and drill | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T23-erasure-ledger-proof-drill.md |
 | E7-T24 | 404 | reindex-drill and erasure-drill workflows | reindex-drill and erasure-drill workflows | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T24-reindex-and-erasure-drill-workflows.md |
 | E7-T3 | 366 | Terraform bootstrap stack: state, ECR, OIDC roles, budgets | Terraform bootstrap stack: state, ECR, OIDC roles, budgets | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T3-terraform-bootstrap-stack.md |
-| E7-T4 | - | - | Add terraform/github and the scheduled drift workflow | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T4-terraform-github-and-drift.md |
+| E7-T4 | 486 | - | Add terraform/github and the scheduled drift workflow | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T4-terraform-github-and-drift.md |
 | E7-T5 | 363 | PR CI v3 deltas: PG17 service, IaC checks, no Kafka | PR CI v3 deltas: PG17 service, IaC checks, no Kafka | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T5-pr-ci-v3-deltas.md |
 | E7-T6 | 367 | Terraform core: VPC, RDS PG17, ECS cluster, Cognito, SSM | Terraform core: VPC, RDS PG17, buckets, Cognito, SSM, ECS cluster | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T6-terraform-core-stack.md |
-| E7-T7 | - | - | Terraform core: IAM roles, security groups and log groups | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T7-terraform-core-iam-and-log-groups.md |
+| E7-T7 | 487 | - | Terraform core: IAM roles, security groups and log groups | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T7-terraform-core-iam-and-log-groups.md |
 | E7-T8 | 43 | Kong edge routes and plugins in the DB-less kong.yml | Make fa-kong a service image: status 8100 and graceful stop | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T8-kong-3-9-5-image-and-db-less-kong-yml.md |
-| E7-T9 | - | - | Terraform jobs: task definitions for run-task jobs | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T9-terraform-jobs-stack.md |
+| E7-T9 | 488 | - | Terraform jobs: task definitions for run-task jobs | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T9-terraform-jobs-stack.md |
 | E8 | 360 | Observability and spend control | Observability and production | yes | context/finadvisor/epic/E8-observability/epic.md |
 | E8-T1 | 426 | Spike S-O1: OTLP with SigV4 to X-Ray from Python | Spike S-O1: OTLP with SigV4 to X-Ray from Python | yes | context/finadvisor/epic/E8-observability/tickets/E8-T1-spike-s-o1-otlp-sigv4-to-xray.md |
-| E8-T10 | - | - | Add the prod destroy guard and drift check | yes | context/finadvisor/epic/E8-observability/tickets/E8-T10-prod-destroy-guard-and-drift.md |
-| E8-T11 | - | - | Terraform dns-prod: zone and certificates | yes | context/finadvisor/epic/E8-observability/tickets/E8-T11-terraform-dns-prod.md |
-| E8-T12 | - | - | Terraform prod core: network, RDS Multi-AZ and Valkey | yes | context/finadvisor/epic/E8-observability/tickets/E8-T12-terraform-prod-data.md |
-| E8-T13 | - | - | Terraform prod core: secrets, roles, jobs and the schema-check schedule | yes | context/finadvisor/epic/E8-observability/tickets/E8-T13-terraform-prod-secrets-roles-jobs.md |
-| E8-T14 | - | - | Add the infra-prod workflow with approval | yes | context/finadvisor/epic/E8-observability/tickets/E8-T14-infra-prod-workflow.md |
-| E8-T15 | - | - | Terraform prod app: three services in 2 zones with autoscaling | yes | context/finadvisor/epic/E8-observability/tickets/E8-T15-terraform-prod-app.md |
-| E8-T16 | - | - | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling | yes | context/finadvisor/epic/E8-observability/tickets/E8-T16-prod-alarms-and-langfuse-sampling.md |
-| E8-T17 | - | - | Promote images to prod: copy by digest, compare, sign, verify | yes | context/finadvisor/epic/E8-observability/tickets/E8-T17-promote-images-to-prod.md |
-| E8-T18 | - | - | Add deploy-prod: approval, gate check, alarm rollback, smoke | yes | context/finadvisor/epic/E8-observability/tickets/E8-T18-deploy-prod-workflow.md |
-| E8-T19 | - | - | Add the weekly-digest job: rescan images, check that digests exist | yes | context/finadvisor/epic/E8-observability/tickets/E8-T19-weekly-digest-job.md |
+| E8-T10 | 495 | - | Add the prod destroy guard and drift check | yes | context/finadvisor/epic/E8-observability/tickets/E8-T10-prod-destroy-guard-and-drift.md |
+| E8-T11 | 496 | - | Terraform dns-prod: zone and certificates | yes | context/finadvisor/epic/E8-observability/tickets/E8-T11-terraform-dns-prod.md |
+| E8-T12 | 497 | - | Terraform prod core: network, RDS Multi-AZ and Valkey | yes | context/finadvisor/epic/E8-observability/tickets/E8-T12-terraform-prod-data.md |
+| E8-T13 | 498 | - | Terraform prod core: secrets, roles, jobs and the schema-check schedule | yes | context/finadvisor/epic/E8-observability/tickets/E8-T13-terraform-prod-secrets-roles-jobs.md |
+| E8-T14 | 499 | - | Add the infra-prod workflow with approval | yes | context/finadvisor/epic/E8-observability/tickets/E8-T14-infra-prod-workflow.md |
+| E8-T15 | 500 | - | Terraform prod app: three services in 2 zones with autoscaling | yes | context/finadvisor/epic/E8-observability/tickets/E8-T15-terraform-prod-app.md |
+| E8-T16 | 501 | - | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling | yes | context/finadvisor/epic/E8-observability/tickets/E8-T16-prod-alarms-and-langfuse-sampling.md |
+| E8-T17 | 502 | - | Promote images to prod: copy by digest, compare, sign, verify | yes | context/finadvisor/epic/E8-observability/tickets/E8-T17-promote-images-to-prod.md |
+| E8-T18 | 503 | - | Add deploy-prod: approval, gate check, alarm rollback, smoke | yes | context/finadvisor/epic/E8-observability/tickets/E8-T18-deploy-prod-workflow.md |
+| E8-T19 | 504 | - | Add the weekly-digest job: rescan images, check that digests exist | yes | context/finadvisor/epic/E8-observability/tickets/E8-T19-weekly-digest-job.md |
 | E8-T2 | 427 | OTel tracing to X-Ray with ADOT then logs-only fallback | OTel tracing to X-Ray with ADOT then logs-only fallback | yes | context/finadvisor/epic/E8-observability/tickets/E8-T2-otel-tracing-to-xray.md |
-| E8-T20 | - | - | Add the ops-prod workflow with tenant, user and ingest jobs | yes | context/finadvisor/epic/E8-observability/tickets/E8-T20-ops-prod-tenants-users-corpus.md |
-| E8-T21 | - | - | Run the first prod deploy from a runbook | yes | context/finadvisor/epic/E8-observability/tickets/E8-T21-first-prod-deploy.md |
-| E8-T22 | - | - | Prod cutover: app domain and Cognito callback, test the edge | yes | context/finadvisor/epic/E8-observability/tickets/E8-T22-prod-edge-https.md |
-| E8-T23 | - | - | Add the prod restore action and drill: restore, replay, switch | yes | context/finadvisor/epic/E8-observability/tickets/E8-T23-restore-drill.md |
-| E8-T24 | - | - | Sync Langfuse datasets, score configs and model prices from git | yes | context/finadvisor/epic/E8-observability/tickets/E8-T24-langfuse-sync.md |
-| E8-T25 | - | - | Load test prod with a stub OpenAI (launch gate) | yes | context/finadvisor/epic/E8-observability/tickets/E8-T25-load-test.md |
-| E8-T26 | - | - | Run the rollback drill (launch gate) | yes | context/finadvisor/epic/E8-observability/tickets/E8-T26-rollback-drill.md |
-| E8-T27 | - | - | Add the kustomize base and the kind CI job | yes | context/finadvisor/epic/E8-observability/tickets/E8-T27-kustomize-base-and-kind-job.md |
+| E8-T20 | 505 | - | Add the ops-prod workflow with tenant, user and ingest jobs | yes | context/finadvisor/epic/E8-observability/tickets/E8-T20-ops-prod-tenants-users-corpus.md |
+| E8-T21 | 506 | - | Run the first prod deploy from a runbook | yes | context/finadvisor/epic/E8-observability/tickets/E8-T21-first-prod-deploy.md |
+| E8-T22 | 507 | - | Prod cutover: app domain and Cognito callback, test the edge | yes | context/finadvisor/epic/E8-observability/tickets/E8-T22-prod-edge-https.md |
+| E8-T23 | 508 | - | Add the prod restore action and drill: restore, replay, switch | yes | context/finadvisor/epic/E8-observability/tickets/E8-T23-restore-drill.md |
+| E8-T24 | 509 | - | Sync Langfuse datasets, score configs and model prices from git | yes | context/finadvisor/epic/E8-observability/tickets/E8-T24-langfuse-sync.md |
+| E8-T25 | 510 | - | Load test prod with a stub OpenAI (launch gate) | yes | context/finadvisor/epic/E8-observability/tickets/E8-T25-load-test.md |
+| E8-T26 | 511 | - | Run the rollback drill (launch gate) | yes | context/finadvisor/epic/E8-observability/tickets/E8-T26-rollback-drill.md |
+| E8-T27 | 512 | - | Add the kustomize base and the kind CI job | yes | context/finadvisor/epic/E8-observability/tickets/E8-T27-kustomize-base-and-kind-job.md |
 | E8-T3 | 428 | EMF metrics (max 10 names) and one dashboard | EMF metrics (15 names, 10 in demo) and one dashboard | yes | context/finadvisor/epic/E8-observability/tickets/E8-T3-emf-metrics-and-dashboard.md |
 | E8-T4 | 429 | Four CloudWatch alarms and SLO checks to the SNS topic | Four CloudWatch alarms and SLO checks to the SNS topic | yes | context/finadvisor/epic/E8-observability/tickets/E8-T4-four-alarms-and-slos.md |
 | E8-T5 | 430 | Langfuse unit counter and sampler for the Hobby budget | Langfuse unit counter and sampler for the Hobby budget | yes | context/finadvisor/epic/E8-observability/tickets/E8-T5-langfuse-unit-counter-and-sampler.md |
 | E8-T6 | 431 | Spend ledger export and preflight check at env-down | Spend ledger export and preflight check at env-down | yes | context/finadvisor/epic/E8-observability/tickets/E8-T6-spend-ledger-export-at-env-down.md |
 | E8-T7 | 432 | readyz v3 checks: RLS, pgvector, keys, verifier, JWKS | readyz v3 checks: RLS, pgvector, keys, verifier, JWKS | yes | context/finadvisor/epic/E8-observability/tickets/E8-T7-readyz-v3-checks.md |
-| E8-T8 | - | - | Replay erasures from S3 after a database restore | yes | context/finadvisor/epic/E8-observability/tickets/E8-T8-erasure-replay-after-restore.md |
-| E8-T9 | - | - | Create the prod AWS account stack, roles and image repos | yes | context/finadvisor/epic/E8-observability/tickets/E8-T9-prod-account-stack.md |
+| E8-T8 | 493 | - | Replay erasures from S3 after a database restore | yes | context/finadvisor/epic/E8-observability/tickets/E8-T8-erasure-replay-after-restore.md |
+| E8-T9 | 494 | - | Create the prod AWS account stack, roles and image repos | yes | context/finadvisor/epic/E8-observability/tickets/E8-T9-prod-account-stack.md |
 | - | - | - | - | yes | context/finadvisor/epic/README.md |
 | - | - | - | - | yes | context/finadvisor/epic/plan.md |
 | - | - | - | - | yes | context/finadvisor/epic/ticket-renumber.md |

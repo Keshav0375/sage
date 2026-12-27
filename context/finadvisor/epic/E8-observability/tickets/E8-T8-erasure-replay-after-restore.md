@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: ["E7-T23", "E8-T7"]
 arch_refs: ["deep-dive/05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "deep-dive/09-observability.md#96-health", "decision-logs.md#adr-065-recovery-backups-and-erasure-replay"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":493,"id":7315808641,"node_id":"I_kwDOSfd6OM8AAAABtA5hgQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/493"}
 branch: null
 pr: null
 updated: "2026-12-27"

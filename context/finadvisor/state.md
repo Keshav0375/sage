@@ -26,6 +26,10 @@
   `/llm/*` routes. Ticket #377 is removed; E2 had 11 tickets, 99 in total. New diagrams: arch/architecture-diagram.md
   (one big picture + nine details).
 - 2026-12-27: tickets of E2 to E8 renumbered; number = build order. Map: epic/ticket-renumber.md. This file uses the new numbers.
+- 2026-12-27 ARCH v3.3 (Keshav): no user path to Kong (user -> CloudFront + WAF -> public ALB -> api -> internal ALB ->
+  Kong -> OpenAI), ECS Fargate, Docker images in ECR with rollback, everything as code. ADR-068..077, deep-dives 15 and
+  16, library/research/r6/decision-v3.3.md. 130 tickets (32 new issues); GitHub issues, epic order and board #7 match the
+  files. E8 is now "Observability and production"; Kubernetes files are the last ticket (E8-T27). Issue #364 is removed.
 - NEXT: E2 (LLM gateway), first ticket E2-T1 (#473). The build starts only when Keshav says so.
 - History (v1, v2, round 4) is in the git history of this file and in library/research/.
 

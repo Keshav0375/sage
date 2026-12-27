@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: ["E7-T13"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":490,"id":7315806460,"node_id":"I_kwDOSfd6OM8AAAABtA5Y_A","url":"https://github.com/Keshav0375/FinAdvisor/issues/490"}
 branch: null
 pr: null
 updated: "2026-12-27"

@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E8-T22", "E8-T18", "E2-T10", "E2-T11", "E2-T12", "E2-T14"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1481-load-test-before-each-load-step", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/08-security-and-privacy.md#86-edge-without-kong-ingest-scan-and-the-numeric-gate", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":510,"id":7315821064,"node_id":"I_kwDOSfd6OM8AAAABtA6SCA","url":"https://github.com/Keshav0375/FinAdvisor/issues/510"}
 branch: null
 pr: null
 updated: "2026-12-27"

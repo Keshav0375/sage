@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E7-T9", "E7-T19", "E7-T22", "E8-T14", "E8-T15", "E8-T16", "E8-T17"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":503,"id":7315816218,"node_id":"I_kwDOSfd6OM8AAAABtA5_Gg","url":"https://github.com/Keshav0375/FinAdvisor/issues/503"}
 branch: null
 pr: null
 updated: "2026-12-27"

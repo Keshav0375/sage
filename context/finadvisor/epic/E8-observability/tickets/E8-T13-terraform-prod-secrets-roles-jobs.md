@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E7-T7", "E7-T9", "E7-T15", "E8-T12", "E7-T23", "E8-T8", "E8-T11"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/07-scaling-failure-modes-and-recovery.md#backup-restore-and-tombstone-replay", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "decision-logs.md#adr-059-two-profiles-demo-and-prod", "decision-logs.md#adr-065-recovery-backups-and-erasure-replay", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/16-everything-as-code.md#162-what-is-code"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":498,"id":7315812438,"node_id":"I_kwDOSfd6OM8AAAABtA5wVg","url":"https://github.com/Keshav0375/FinAdvisor/issues/498"}
 branch: null
 pr: null
 updated: "2026-12-27"

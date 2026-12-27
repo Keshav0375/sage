@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: ["E8-T9"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#164-manual-steps", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "decision-logs.md#adr-077-everything-as-code", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":496,"id":7315811020,"node_id":"I_kwDOSfd6OM8AAAABtA5qzA","url":"https://github.com/Keshav0375/FinAdvisor/issues/496"}
 branch: null
 pr: null
 updated: "2026-12-27"

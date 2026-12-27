@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: ["E4-T7"]
 arch_refs: ["deep-dive/05-data-model-and-storage.md#53-tables", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "decision-logs.md#adr-065-recovery-backups-and-erasure-replay"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":484,"id":7315801736,"node_id":"I_kwDOSfd6OM8AAAABtA5GiA","url":"https://github.com/Keshav0375/FinAdvisor/issues/484"}
 branch: null
 pr: null
 updated: "2026-12-26"

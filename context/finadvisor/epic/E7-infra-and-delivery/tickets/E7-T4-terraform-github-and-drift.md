@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E7-T3"]
 arch_refs: ["deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#164-manual-steps", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "decision-logs.md#adr-077-everything-as-code"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":486,"id":7315803361,"node_id":"I_kwDOSfd6OM8AAAABtA5M4Q","url":"https://github.com/Keshav0375/FinAdvisor/issues/486"}
 branch: null
 pr: null
 updated: "2026-12-27"

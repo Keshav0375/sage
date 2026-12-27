@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: []
 arch_refs: ["deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048", "deep-dive/05-data-model-and-storage.md#53-tables", "decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":481,"id":7315799503,"node_id":"I_kwDOSfd6OM8AAAABtA49zw","url":"https://github.com/Keshav0375/FinAdvisor/issues/481"}
 branch: null
 pr: null
 updated: "2026-12-27"

@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E7-T19", "E7-T21", "E8-T9"]
 arch_refs: ["deep-dive/15-images-and-rollback.md#153-promotion-and-signing", "deep-dive/15-images-and-rollback.md#151-images", "deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-073-images-are-built-once-promoted-by-digest-and-signed"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":502,"id":7315815441,"node_id":"I_kwDOSfd6OM8AAAABtA58EQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/502"}
 branch: null
 pr: null
 updated: "2026-12-27"

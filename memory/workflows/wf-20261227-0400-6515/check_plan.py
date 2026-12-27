@@ -252,8 +252,8 @@ def check():
             om['key'] = KEYS.get(om.get('key'), om.get('key'))
             bad += [f'{f}: {k} {om.get(k)!r} -> {m.get(k)!r}'
                     for k in ('key', 'issue', 'status', 'branch', 'pr') if om.get(k) != m.get(k)]
-        elif (m.get('issue'), m.get('status'), m.get('branch'), m.get('pr')) != (None, 'todo', None, None):
-            bad.append(f'{f}: new ticket must have null issue/branch/pr and status todo')
+        elif not (m.get('issue') or {}).get('number') or (m.get('status'), m.get('branch'), m.get('pr')) != ('todo', None, None):
+            bad.append(f'{f}: new ticket must have an issue, null branch/pr and status todo')
     report(f'key/issue/status/branch/pr unchanged vs {B}', bad)
     return all(results)
 
