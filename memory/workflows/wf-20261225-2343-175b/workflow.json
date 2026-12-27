@@ -13,7 +13,7 @@
   "policy_version": 7,
   "session": "05a1c252-fd77-4036-b761-7b97db3c661b",
   "created": "2026-12-26T04:43:06.541Z",
-  "updated": "2026-12-27T04:51:38.092Z",
+  "updated": "2026-12-27T05:05:07.098Z",
   "steps": [
     {
       "id": "analyse",
@@ -639,9 +639,11 @@
       "attempt": 3,
       "started": 1798347081049,
       "deadline": 1798357881049,
-      "status": "running",
-      "usd": 0.2106228,
-      "tokens": 67670
+      "status": "completed",
+      "usd": 0.4210162,
+      "tokens": 298140,
+      "ended": 1798347336264,
+      "verdict": "done"
     },
     "a256b07eeb800d27f": {
       "id": "a256b07eeb800d27f",
@@ -654,9 +656,11 @@
       "attempt": 2,
       "started": 1798347081113,
       "deadline": 1798357881113,
-      "status": "running",
-      "usd": 0.1321388,
-      "tokens": 26369
+      "status": "completed",
+      "usd": 0.39778939999999996,
+      "tokens": 132802,
+      "ended": 1798347281930,
+      "verdict": "done"
     },
     "a42730fdc34587a97": {
       "id": "a42730fdc34587a97",
@@ -670,9 +674,11 @@
       "attempt": 2,
       "started": 1798347097280,
       "deadline": 1798352497280,
-      "status": "running",
-      "usd": 0.0638615,
-      "tokens": 24786
+      "status": "completed",
+      "usd": 0.37368379999999995,
+      "tokens": 624070,
+      "ended": 1798347313811,
+      "verdict": "claim"
     },
     "a6053d4c27b2a876c": {
       "id": "a6053d4c27b2a876c",
@@ -686,9 +692,11 @@
       "attempt": 2,
       "started": 1798347098081,
       "deadline": 1798348298081,
-      "status": "running",
-      "usd": 0,
-      "tokens": 0
+      "status": "completed",
+      "usd": 0.7658169000000001,
+      "tokens": 1709523,
+      "ended": 1798347248307,
+      "verdict": "claim"
     },
     "aaaf87978562f9b4f": {
       "id": "aaaf87978562f9b4f",
@@ -702,12 +710,99 @@
       "attempt": 2,
       "started": 1798347098092,
       "deadline": 1798348298092,
+      "status": "completed",
+      "usd": 0.724393,
+      "tokens": 1786465,
+      "ended": 1798347199289,
+      "verdict": "claim"
+    },
+    "a2217f13bca1904c0": {
+      "id": "a2217f13bca1904c0",
+      "type": "researcher:ticket-writer",
+      "role": "worker",
+      "parent": "a42730fdc34587a97",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets",
+      "attempt": 2,
+      "started": 1798347120796,
+      "deadline": 1798348920796,
+      "status": "completed",
+      "usd": 0.5926255,
+      "tokens": 1217587,
+      "ended": 1798347228799,
+      "verdict": "done"
+    },
+    "aff9f1771e69c640f": {
+      "id": "aff9f1771e69c640f",
+      "type": "boss:planner",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "tickets",
+      "attempt": 3,
+      "started": 1798347596528,
+      "deadline": 1798358396528,
       "status": "running",
-      "usd": 0,
-      "tokens": 0
+      "usd": 1.3552761999999998,
+      "tokens": 1247327
+    },
+    "a05f30f0657e490cf": {
+      "id": "a05f30f0657e490cf",
+      "type": "boss:coordinator",
+      "role": "coordinator",
+      "parent": "aff9f1771e69c640f",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets",
+      "attempt": 2,
+      "started": 1798347696146,
+      "deadline": 1798353096146,
+      "status": "completed",
+      "usd": 0.3165671999999999,
+      "tokens": 874716,
+      "ended": 1798347929890,
+      "verdict": "claim"
+    },
+    "a70e9572116c02d9a": {
+      "id": "a70e9572116c02d9a",
+      "type": "researcher:ticket-writer",
+      "role": "worker",
+      "parent": "a05f30f0657e490cf",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "tickets",
+      "attempt": 1,
+      "started": 1798347710987,
+      "deadline": 1798349510987,
+      "status": "completed",
+      "usd": 0.6820406,
+      "tokens": 1701680,
+      "ended": 1798347919447,
+      "verdict": "claim"
+    },
+    "a3ea7e0d9fc799f77": {
+      "id": "a3ea7e0d9fc799f77",
+      "type": "Plan",
+      "role": "checker",
+      "parent": "aff9f1771e69c640f",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "high",
+      "step": "tickets",
+      "attempt": 1,
+      "started": 1798347907098,
+      "deadline": 1798349107098,
+      "status": "running",
+      "usd": 0.3811527,
+      "tokens": 466114
     }
   },
-  "usd": 44.2702414000001,
+  "usd": 53.379742700000065,
   "approvals": [],
   "next": "step tickets: brief boss:planner"
 }

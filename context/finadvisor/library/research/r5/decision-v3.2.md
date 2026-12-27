@@ -216,6 +216,7 @@ E0 and E1 are done. Do not reopen E1-T9 (Postgres cache); E2-T13 replaces its st
 | E4-T7 | One relay at a time; handles `cache.purge`; marks dead turns interrupted (the money side is in E2-T6). **depends_on adds E2-T4, E2-T13** |
 | E4-T10 | Purge Redis through the outbox, twice; tombstone to S3 before erasing; proof checks Redis, not `answer_cache`. **depends_on adds E4-T7** |
 | E5-T3, E5-T10, E5-T11 | T3: spend-file rows carry the `eval` tenant id, a `turn_id` and `estimated`. T10: compare 15 and 30; fit the luna gate and set `SIMILARITY_FLOOR`; repeat the 0.3% check. T11: fail if 15 loses more than 2 points; use the eval project key; the `fa_eval` criterion becomes: writes only `llm_ledger`, `tenant_budget` and `budget_reservation`; the import also updates `used_usd`; at the `eval` budget the run aborts, it does not go on with passages only |
+| E5-T12 | The online judge reserves on the tenant of the turn with its own uuid as `turn_id`, settles after, and skips the call if refused (ruling 17). **depends_on adds E2-T6** |
 | E6-T1, E6-T2 | T1: `refetch_cited_chunks` moves with the cache module. T2: Presidio in a process pool, off the event loop |
 | E7-T2, E7-T15 | Rate limit on `/v1/chat`: `limit_by: service`, 600/min; no per-user limit in Kong |
 | E7-T5, E7-T6 | T5: variable `profile`, demo values unchanged. T6: Valkey container in the demo task; drain and stop timeout 120 s |
@@ -235,12 +236,12 @@ E0 and E1 are done. Do not reopen E1-T9 (Postgres cache); E2-T13 replaces its st
 | E7-T18 | Terraform prod app: tasks in 2 zones, autoscaling, scheduled floor | M | E7-T6, E7-T17 | prod |
 | E7-T19 | Prod edge: own domain, HTTPS origin, WAF rate rule | S | E7-T7, E7-T18 | prod |
 | E7-T20 | deploy-prod workflow with approval, rolling update, alarm rollback | M | E7-T14, E7-T18, E8-T4 | prod |
-| E7-T21 | Restore drill: PITR, erasure replay, measured RTO | M | E7-T17, E4-T12 | prod |
+| E7-T21 | Restore drill: PITR, erasure replay, measured RTO | M | E7-T17, E7-T18, E4-T12 | prod |
 | E7-T22 | Load test with a stub OpenAI, a task kill and a Redis failover | M | E7-T19, E7-T20, E2-T5, E2-T6, E2-T14 | prod |
 | E8-T9 | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling | M | E8-T4, E8-T5, E7-T18 | prod |
 
 Order inside E2: T9, T10, T1, T2, T3, T11, T12, T13, T4, T5, T6, T14, T8. T13 has no dependency and can start at any time. No E2 ticket depends on a later epic.
-The phase 1 gate E7-T11 gets no prod dependency, so prod work cannot block the demo. E2-T7 is not reused. Count: 35 changed (E8-T4 by ruling 14, E4-T11 by ruling 21), 12 new. The planner must run the cycle check after editing. E7 and E8 now mix (E7-T20 needs E8-T4; E8-T9 needs E7-T18), so plan.md needs a prod lane after the phase 1 gate.
+The phase 1 gate E7-T11 gets no prod dependency, so prod work cannot block the demo. E2-T7 is not reused. Count: 36 changed (E8-T4 by ruling 14, E4-T11 by ruling 21, E5-T12 by ruling 17), 12 new. The planner must run the cycle check after editing. E7 and E8 now mix (E7-T20 needs E8-T4; E8-T9 needs E7-T18), so plan.md needs a prod lane after the phase 1 gate.
 
 ## 7. Open questions for Keshav (work continues with the recommendation)
 1. **A second model provider?** Recommend no. Revisit if full answers miss 99.5% in 2 months of 3, or a contract asks for it. We found no uptime promise from OpenAI for this plan [K75].
@@ -275,7 +276,7 @@ The phase 1 gate E7-T11 gets no prod dependency, so prod work cannot block the d
 11. **Metrics.** `llm_spend_mtd_usd` = SUM(`tenant_budget.used_usd`), so it reads one row per tenant, not the ledger. It includes open reservations. Prod has 14 custom metrics, not 15; the cost table keeps 15 (30 cents more, safe side).
 12. **Names.** Sample flag from the api to Kong on `/llm/*`: `X-FA-Trace-Sample: 1|0` (absent = 1). `VALKEY_URL` is one SSM SecureString with user and password; `rediss://` in prod, `redis://localhost` in demo.
 13. **Worker and RLS.** The worker handles one tenant at a time: it lists the tenant ids, then opens one short transaction per tenant with `app.tenant_id` set. So `llm_spend_mtd_usd` is a sum over that loop, with no policy that sees all tenants. For `fa_worker`, the policies on `messages` and `turn_events` match the tenant only, not `app.user_id`, for SELECT, UPDATE and DELETE.
-14. **Demo spend alarm.** The worker emits `llm_spend_mtd_usd` every 60 s. The alarm `fa-llm-spend` moves from 25 to 20 USD: with a limit per tenant, 25 is reached only when every tenant is at its limit. So E8-T4 also changes (34 existing tickets change in total).
+14. **Demo spend alarm.** The worker emits `llm_spend_mtd_usd` every 60 s. The alarm `fa-llm-spend` moves from 25 to 20 USD: with a limit per tenant, 25 is reached only when every tenant is at its limit. So E8-T4 also changes.
 15. **Kept values and names.** The wait for a model slot stays 2 s, then `BUSY`. The database pool is 10 per process in prod and stays 5 in the demo. Settings: `RATE_LIMIT_USER_PER_MIN=6`, `RATE_LIMIT_TENANT_PER_MIN=120`. ADR-055 also gets "Amended by ADR-062" (the $25 stop).
 16. **Budget used up.** No paid call. The api still looks in the answer cache; on a miss: full text search without an embedding, passages only.
 17. **No paid call without a reservation.** The history summary (after the turn) and the sampled online judge make their own reservation on the same tenant, with their own uuid as `turn_id`; if refused, the step is skipped.
@@ -286,4 +287,4 @@ The phase 1 gate E7-T11 gets no prod dependency, so prod work cannot block the d
 22. **Top-up.** A top-up locks the month row of the existing reservation, checks the limit, and adds to `amount_usd` and to `used_usd` of that month. If refused, the extra call is skipped.
 23. **`llm_ledger.month`**, copied from the reservation (runner rows: month of `ts`), is a fourth new column and also in the export row (E2-T3, E2-T6, E5-T3, E5-T10, E5-T11). The import sums by this column.
 24. **Runner calls** in GitHub have no database: `budget_usd` limits them and the import counts them. The e2e quality run logs in as a user of the `eval` tenant; leak tests use firm users.
-25. Because of rulings 21 and 20, E4-T11 also changes: 35 existing tickets change in total.
+25. Because of rulings 21 and 20, E4-T11 also changes, and because of ruling 17, E5-T12 changes: 36 existing tickets change in total.

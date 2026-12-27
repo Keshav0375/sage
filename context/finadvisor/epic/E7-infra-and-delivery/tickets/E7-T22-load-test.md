@@ -25,7 +25,7 @@ Build:
 4. For the run only, raise `waf_rate_limit`, `RATE_LIMIT_USER_PER_MIN` and `RATE_LIMIT_TENANT_PER_MIN` (one load generator has one IP), point Kong to the stub, then restore all. The restore also runs when the test fails.
 5. Live check: stub removed, 10 min at 1 QPS.
 
-Pass (ASSUMPTION thresholds): full answers >= 99.5%, TTFT p95 < 3.5 s, full answer p95 < 8 s, DB connections <= 60% of the maximum, no turn failed only because of the Valkey failover, no saved message lost, no Kong fuse 429 (600/min chat, 600/min chat-resume, 1,200/min other routes, per task). Report CPU per turn; over 250 ms means L3 floor 18.
+Pass (ASSUMPTION thresholds): full answers >= 99.5%, TTFT p95 < 3.5 s, full answer p95 < 8 s, DB connections <= 60% of the maximum, no turn failed only because of the Valkey failover, no saved message lost, no Kong fuse 429 (600/min chat, 600/min chat-resume, 1,200/min other routes, per task). Report CPU per turn (over 250 ms means L3 floor 18), budget-row lock time, `api` memory with 2 Presidio processes, and search time.
 
 Run it before launch (L1) and before each later step.
 
@@ -36,5 +36,5 @@ Out of scope: tuning work after a fail (new tickets).
 - [ ] Given compose with Kong pointed at the stub, when `run.py` runs at 1 QPS for 1 min, then `load-report.json` has QPS, error rate, TTFT and total p95 and a verdict, with no call to OpenAI (`tests/load/test_run.py::test_report_on_compose`).
 - [ ] Given recorded results below a threshold, then the verdict is fail and the exit code is non-zero (`test_run.py::test_thresholds`).
 - [ ] Given a run that fails or is stopped, then limits and the Kong upstream are restored (`test_run.py::test_restore_on_failure`).
-- [ ] Given the real L1 test (1.5 QPS, 30 min, one task stopped, one failover), then the report is pass and records CPU per turn, DB connections and fuse 429s (report in the PR).
+- [ ] Given the real L1 test (1.5 QPS, 30 min, one task stopped, one failover), then the report is pass and records CPU per turn, DB connections, fuse 429s, budget-row lock time, memory with 2 Presidio processes and search time (report in the PR).
 - [ ] Given the live check, then 10 min at 1 QPS passes and its cost from `llm_ledger` is in the report.

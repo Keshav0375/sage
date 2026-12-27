@@ -5,7 +5,7 @@ epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T14", "E7-T18", "E8-T4"]
+depends_on: ["E7-T14", "E7-T18", "E8-T4", "E8-T9"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#149-failure-modes", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests"]
 issue: null
 branch: null
@@ -23,7 +23,7 @@ Build `.github/workflows/deploy-prod.yml` (dispatch, inputs `sha`, `eval_run_id`
 2. All prod jobs use the GitHub environment `prod` with a required reviewer and the role `prod-deploy`. They stop unless the account id equals `prod_account_id` of `infra/accounts.json`.
 3. Copy the two images by digest from demo ECR to prod ECR (no rebuild).
 4. `scripts/infra/check_expand_only.py`: every Alembic migration added since the deployed sha may only add (no drop, rename, or type change in `upgrade`). The first deploy, with nothing deployed, passes. Then run the `migrate` task and wait for exit 0.
-5. Apply `app` with the new digests; `deployment_configuration` has the circuit breaker and `alarms` rollback on variable `rollback_alarm_names` (default `fa-api-5xx`, `fa-ttft-p95` of E8-T4; E8-T9 can add names).
+5. Apply `app` with the new digests; `deployment_configuration` has the circuit breaker and `alarms` rollback on variable `rollback_alarm_names` (default `fa-api-5xx`, `fa-ttft-p95`, the prod alarms that E8-T9 creates in `terraform/app/alarms_prod.tf`; `alarms.tf` of E8-T4 creates nothing in prod).
 6. Wait until the service is stable. Fail the run if the running task definition is not the new one (it rolled back). Upload the SPA built from the same sha and invalidate CloudFront (ASSUMPTION: 14.8 does not say how the SPA reaches prod).
 
 Rollback by hand: run the workflow with the previous sha and its `eval_run_id`. Write it in `docs/runbooks/deploy-prod.md`.
