@@ -1,4 +1,5 @@
 # Decision v3.2: production profile, Redis, bottlenecks (2026-12-26)
+> Ticket keys in this file are the old numbers (before 2026-12-27). Old to new: `context/finadvisor/epic/ticket-renumber.md`.
 Status: CHECKED 2026-12-26. Skeptic round 1 found 3 blocking and 13 minor items; all corrected; recheck 3 = PASS (skeptic-v3.2.md). Nothing is measured yet. Inputs: frame.md, proposals A and B, evidence/*.md.
 
 Labels: `[Dn]` `[Cn]` `[Kn]` `[Gn]` = SOURCED, line n of evidence/aws-data.md, aws-compute-edge.md, kong-openai-langfuse.md, gaps.md.

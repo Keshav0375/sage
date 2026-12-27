@@ -102,7 +102,7 @@ One Kong container serves two sets of routes: the user edge (`/v1/*`, `GET /heal
 | Level | Limit | On excess |
 |---|---|---|
 | WAF, per IP | 2,000 per 5 min | blocked at the edge |
-| Kong, per task | `chat` 600/min, `chat-resume` 600/min, all other `/v1/` routes together 1,200/min (ESTIMATE; E7-T22 checks them) | 429 |
+| Kong, per task | `chat` 600/min, `chat-resume` 600/min, all other `/v1/` routes together 1,200/min (ESTIMATE; E8-T10 checks them) | 429 |
 | api, after the token check | 6/min per user (`RATE_LIMIT_USER_PER_MIN`), default 120/min per tenant (`RATE_LIMIT_TENANT_PER_MIN`); one-minute windows (up to 2x at a window edge, accepted); if Valkey is down, allow and alarm | 429 `RATE_LIMITED` with `Retry-After` |
 
 Counter keys: [04 4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058). In prod CloudFront reaches the ALB over HTTPS only (own domain, ACM certificate).

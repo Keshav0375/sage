@@ -24,7 +24,7 @@ Nine epics. `E0` (carried foundation) and `E1` are done. `E2`-`E8` are built str
 | E7 | L-INFRA | `E7-infra-and-delivery` | Terraform bootstrap/core/app/edge, all workflows, Kong edge routes and plugins, ALB/CloudFront/WAF, sweep, TTL; prod account, stacks, deploy, restore drill, load test | 07.0, 14, 08.3, ADR-040, 041, 052, 054, 059, 064..066 |
 | E8 | L-OBS | `E8-observability` | JSON logs, OTel/X-Ray, EMF metrics, alarms, Langfuse unit budget, spend export, readiness; prod alarms and sampling | 09, ADR-051, 066 |
 
-E2 depends only on E0, E1 and E2 and runs in docker compose (with the Valkey container); no E2 ticket needs AWS. A missing OpenAI key gets a stub upstream or cassette, and live numbers are then marked UNVERIFIED. Interface freezes: `GatewayRequest/GatewayEvent` (E2-T2), `Retriever` result schema (E1-T6, done), SSE contract (E2-T4), eval report schema (E5-T2).
+E2 depends only on E0, E1 and E2 and runs in docker compose (with the Valkey container); no E2 ticket needs AWS. A missing OpenAI key gets a stub upstream or cassette, and live numbers are then marked UNVERIFIED. Interface freezes: `GatewayRequest/GatewayEvent` (E2-T4), `Retriever` result schema (E1-T6, done), SSE contract (E2-T9), eval report schema (E5-T2).
 
 ## 2. Phases (D26)
 
@@ -32,12 +32,12 @@ Phases group outcomes; the build order is the epic order (E2 to E8). The Product
 
 | Phase | Outcome | Gate | Tickets |
 |---|---|---|---|
-| 0 Spikes | S-K1 (model and edge parts), S-L1, S-E1, S-A1, S-O1, S-D1, Lambda free-plan check; S-C2 done, S-V1 closed as obsolete | each result is an ADR addendum; a failed spike selects its recorded fallback | E2-T9, E2-T1, E7-T1, E7-T2, E7-T3, E4-T1, E8-T1 (done: E1-T1, E1-T12) |
-| 1 Walking skeleton (first slice) | env-up, env-down + sweep, JWT, RLS on all tables, S2 ingested, hybrid retrieval, Kong model egress `/llm/*`, `llm_gateway` v0, OpenAI embeddings and luna rerank, cited answer + source and quote verifier, SSE with resume from Valkey, answer cache in Valkey, request limits per user and tenant, Langfuse trace, Kong 3.9.5 edge, CloudFront + ALB, SPA login, 10-item eval smoke | E7-T11 smoke green on a built env, then destroyed with sweep = 0 | section 3; E2-T10, T11, T12, T13, T14 and the E7-T11 dependencies |
-| 2 Quality core | S3/S4/S1 ingest, rerank, gate, numeric gate, guards, injection/PII sets, golden-gen, span-verify batch, stats | >= 80 clusters; golden validator green | E1-T7, T8; E4-T3..T6, T8, T11; E5-T3..T5, T8; E6-T3..T6 |
-| 3 LLMOps loop | judge labels + calibration, ladder A0-A3, prompt mirror, online judge, alarms, budgets per tenant, `eval-run`, release gate | release gate (13.6) passes on a built env | E5-T6, T7, T9..T13; E2-T5, T6; E6-T7; E8-T2..T7; E3-T4, T5; E7-T12, T14 |
-| 4 Data platform | outbox relay, dbt/Athena gold, erasure ledger + proof + drill, `reindex-drill`, cell-ready keys + 421 | erasure probe: 0 rows, no S3 key holds the id | E4-T7, T9, T10; E7-T13; E1-T9, T10, T11 |
-| Production | prod profile: separate AWS account, 2 zones, Multi-AZ RDS, ElastiCache Valkey, approved deploy, 12 alarms, erasure replay and retention | restore drill (E7-T21) and load test (E7-T22) pass before launch | E4-T12, E4-T13, E7-T16, E7-T17, E7-T18, E7-T19, E7-T20, E7-T21, E7-T22, E8-T9 |
+| 0 Spikes | S-K1 (model and edge parts), S-L1, S-E1, S-A1, S-O1, S-D1, Lambda free-plan check; S-C2 done, S-V1 closed as obsolete | each result is an ADR addendum; a failed spike selects its recorded fallback | E2-T1, E2-T3, E7-T1, E7-T2, E7-T3, E4-T1, E8-T1 (done: E1-T1, E1-T12) |
+| 1 Walking skeleton (first slice) | env-up, env-down + sweep, JWT, RLS on all tables, S2 ingested, hybrid retrieval, Kong model egress `/llm/*`, `llm_gateway` v0, OpenAI embeddings and luna rerank, cited answer + source and quote verifier, SSE with resume from Valkey, answer cache in Valkey, request limits per user and tenant, Langfuse trace, Kong 3.9.5 edge, CloudFront + ALB, SPA login, 10-item eval smoke | E7-T13 smoke green on a built env, then destroyed with sweep = 0 | section 3; E2-T2, E2-T6..T8, E2-T12 and the E7-T13 dependencies |
+| 2 Quality core | S3/S4/S1 ingest, rerank, gate, numeric gate, guards, injection/PII sets, golden-gen, span-verify batch, stats | >= 80 clusters; golden validator green | E1-T7, T8; E4-T3..T6, E4-T8, E4-T10; E5-T3..T5, T8; E6-T3..T6 |
+| 3 LLMOps loop | judge labels + calibration, ladder A0-A3, prompt mirror, online judge, alarms, budgets per tenant, `eval-run`, release gate | release gate (13.6) passes on a built env | E5-T6, E5-T7, E5-T9..T12, E7-T14; E2-T10, E2-T11; E6-T7; E8-T2..T7; E3-T5, E3-T6; E7-T15, E7-T16 |
+| 4 Data platform | outbox relay, dbt/Athena gold, erasure ledger + proof + drill, `reindex-drill`, cell-ready keys + 421 | erasure probe: 0 rows, no S3 key holds the id | E4-T7, E4-T9, E7-T17; E7-T18; E1-T9, T10, T11 |
+| Production | prod profile: separate AWS account, 2 zones, Multi-AZ RDS, ElastiCache Valkey, approved deploy, 12 alarms, erasure replay and retention | restore drill (E7-T24) and load test (E8-T10) pass before launch | E7-T19, E4-T11, E7-T20, E7-T21, E7-T22, E7-T23, E8-T9, E7-T24, E8-T10, E8-T8 |
 | 5 Later lanes | Kafka relay (D28), agentic arm, WAF tuning, ADR-037 exploratory arms | optional; no tickets in v3 | none |
 
 ## 3. Tickets by lane
@@ -83,51 +83,49 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 ### E2 L-GATEWAY
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
-| E2-T1 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | M | E2-T10 | yes |
-| E2-T2 | llm_gateway v0: frozen types and OpenAI adapter through Kong | M | E2-T1 | yes |
-| E2-T3 | Cost meter, llm_ledger appends and OpenAI replay cassettes | S | E2-T2 | yes |
-| E2-T4 | Build the answer workflow and SSE mapper with the eight events | M | E2-T2, E2-T12, E2-T13 | yes |
-| E2-T5 | Circuit breaker, terra to luna to retrieval-only, concurrency slot | M | E2-T2, E2-T4 | yes |
-| E2-T6 | Per-tenant monthly budgets and ledger export | M | E2-T3, E2-T4, E2-T11, E2-T12 | yes |
-| E2-T8 | Add the langfuse-tracer Kong plugin for one generation per model call | M | E2-T10, E2-T3 | yes |
-| E2-T9 | Spike S-K1: Kong 3.9.5 model egress without a licence | S | - | yes |
-| E2-T10 | Add Kong model egress routes /llm/* to the compose stack | M | E2-T9 | yes |
-| E2-T11 | Replace Voyage embeddings with OpenAI embeddings through Kong | M | E2-T3 | yes |
-| E2-T12 | Replace Voyage rerank with luna scoring through Kong | M | E2-T11 | yes |
-| E2-T13 | Add Valkey to compose and CI, and move the answer cache to it | M | - | yes |
-| E2-T14 | Limit requests per user and tenant in the api | S | E2-T4, E2-T13 | yes |
+| E2-T1 | Spike S-K1: Kong 3.9.5 model egress without a licence | S | - | yes |
+| E2-T2 | Add Kong model egress routes /llm/* to the compose stack | M | E2-T1 | yes |
+| E2-T3 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | M | E2-T2 | yes |
+| E2-T4 | llm_gateway v0: frozen types and OpenAI adapter through Kong | M | E2-T3 | yes |
+| E2-T5 | Cost meter, llm_ledger appends and OpenAI replay cassettes | S | E2-T4 | yes |
+| E2-T6 | Replace Voyage embeddings with OpenAI embeddings through Kong | M | E2-T5 | yes |
+| E2-T7 | Replace Voyage rerank with luna scoring through Kong | M | E2-T6 | yes |
+| E2-T8 | Add Valkey to compose and CI, and move the answer cache to it | M | - | yes |
+| E2-T9 | Build the answer workflow and SSE mapper with the eight events | M | E2-T4, E2-T7, E2-T8 | yes |
+| E2-T10 | Circuit breaker, terra to luna to retrieval-only, concurrency slot | M | E2-T4, E2-T9 | yes |
+| E2-T11 | Per-tenant monthly budgets and ledger export | M | E2-T5, E2-T9, E2-T6, E2-T7 | yes |
+| E2-T12 | Limit requests per user and tenant in the api | S | E2-T9, E2-T8 | yes |
+| E2-T13 | Add the langfuse-tracer Kong plugin for one generation per model call | M | E2-T2, E2-T5 | yes |
 
 ### E3 L-UI
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
-| E3-T1 | Cognito managed login with PKCE, tokens in memory | M | E3-T6, E1-T12 |  |
-| E3-T2 | fetch-based SSE client with sentence-gated rendering | M | E2-T4, E3-T6 |  |
-| E3-T3 | Cited answer UI: sanitized markdown, citation panels | M | E3-T2 |  |
-| E3-T4 | Degraded and refusal UI, disclaimer and licence footers | S | E3-T3, E2-T5 |  |
-| E3-T5 | Playwright specs: login, streamed cited answer, refusal, 401 | M | E3-T4, E3-T1 |  |
-| E3-T6 | Scaffold Vite + React 19 + TS frontend | M | E0-T16 |  |
+| E3-T1 | Scaffold Vite + React 19 + TS frontend | M | E0-T16 |  |
+| E3-T2 | Cognito managed login with PKCE, tokens in memory | M | E3-T1, E1-T12 |  |
+| E3-T3 | fetch-based SSE client with sentence-gated rendering | M | E2-T9, E3-T1 |  |
+| E3-T4 | Cited answer UI: sanitized markdown, citation panels | M | E3-T3 |  |
+| E3-T5 | Degraded and refusal UI, disclaimer and licence footers | S | E3-T4, E2-T10 |  |
+| E3-T6 | Playwright specs: login, streamed cited answer, refusal, 401 | M | E3-T5, E3-T2 |  |
 
 ### E4 L-DATA
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
 | E4-T1 | Spike S-D1: Athena + dbt-athena and plain-Parquet erasure probe | S | - |  |
-| E4-T2 | S2 eCFR Part 275 committed-file connector and ingest run-task | M | E1-T2, E1-T5 |  |
+| E4-T2 | S2 eCFR Part 275 committed-file connector and ingest run-task | M | E1-T2, E1-T5, E2-T11 |  |
 | E4-T3 | Connector protocol, HTTP fetch base, bronze sha256 and silver layers | M | E4-T2 |  |
 | E4-T4 | S3 EUR-Lex connector | M | E4-T3 |  |
 | E4-T5 | S4 legislation.gov.uk connector | M | E4-T3 |  |
 | E4-T6 | S1 SEC 497K fund prospectus connector, 50-fund sample | M | E4-T3 |  |
-| E4-T7 | Worker outbox relay (SKIP LOCKED) and the D28 contract | M | E4-T3, E2-T4, E2-T13 |  |
+| E4-T7 | Worker outbox relay (SKIP LOCKED) and the D28 contract | M | E4-T3, E2-T9, E2-T8 |  |
 | E4-T8 | Quarantine table and Pandera silver validation | S | E4-T3 |  |
 | E4-T9 | Athena/Glue + dbt-athena gold: corpus_stats, eval_results, llm_usage | M | E4-T1, E4-T3 |  |
-| E4-T10 | Erasure ledger, erase_subject, proof and drill | M | E4-T9, E1-T3, E7-T5, E4-T7 |  |
-| E4-T11 | Three synthetic firms overlay: tier, jurisdiction, honeytokens | S | E1-T3, E2-T6 |  |
-| E4-T12 | Replay erasures from S3 after a database restore | S | E4-T10 |  |
-| E4-T13 | Delete old messages and published outbox rows in batches | S | E4-T7 |  |
+| E4-T10 | Three synthetic firms overlay: tier, jurisdiction, honeytokens | S | E1-T3, E2-T11 |  |
+| E4-T11 | Delete old messages and published outbox rows in batches | S | E4-T7 |  |
 
 ### E5 L-EVAL
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
-| E5-T1 | Build replay smoke harness: local target, 10 items, 0 live calls | M | E2-T3, E1-T6 |  |
+| E5-T1 | Build replay smoke harness: local target, 10 items, 0 live calls | M | E2-T5, E1-T6 |  |
 | E5-T2 | Add env target and freeze the eval report schema | S | E5-T1 |  |
 | E5-T3 | Add golden schema, validator and golden-gen with gpt-6.2-sol through Kong | M | E4-T4, E4-T5, E4-T6, E5-T2 |  |
 | E5-T4 | Build labelling CLI: span-verify and judge-label modes | M | E5-T2 |  |
@@ -137,17 +135,16 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E5-T8 | Build stats module: paired, cluster-aware, Holm m=3 | M | E5-T2 |  |
 | E5-T9 | Calibrate judge: TPR and TNR >= 0.8 on 150 labels | M | E5-T7, E5-T8 |  |
 | E5-T10 | Run the retrieval ladder A0-A3 with paired stats | M | E5-T9, E1-T7, E1-T8 |  |
-| E5-T11 | Add release gate, eval-run workflow and deterministic CI gate | M | E5-T10, E7-T8 |  |
-| E5-T12 | Add online sampling and judge scoring on messages | S | E5-T9, E4-T7, E2-T6 |  |
-| E5-T13 | Make prompts Git-canonical with best-effort Langfuse mirror | S | E2-T8 |  |
+| E5-T11 | Add online sampling and judge scoring on messages | S | E5-T9, E4-T7, E2-T11 |  |
+| E5-T12 | Make prompts Git-canonical with best-effort Langfuse mirror | S | E2-T13 |  |
 
 ### E6 L-SAFE
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
-| E6-T1 | Citation verifier bound to source labels and quotes | M | E2-T2 |  |
+| E6-T1 | Citation verifier bound to source labels and quotes | M | E2-T4 |  |
 | E6-T2 | Input guard: Presidio, injection heuristics, spotlighting, disclaimer | M | E0-T13 |  |
-| E6-T3 | Numeric gate: every number must appear in cited text | M | E6-T1, E2-T4 |  |
-| E6-T4 | Sentence-buffered PII-out scan | S | E2-T4 |  |
+| E6-T3 | Numeric gate: every number must appear in cited text | M | E6-T1, E2-T9 |  |
+| E6-T4 | Sentence-buffered PII-out scan | S | E2-T9 |  |
 | E6-T5 | Ingest scan into quarantine | S | E4-T8 |  |
 | E6-T6 | Injection ASR and PII eval sets with per-guard report | M | E5-T2 |  |
 | E6-T7 | Refusal policy, role policy, licence footers, OWASP map test | S | E6-T1 |  |
@@ -160,53 +157,56 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E7-T3 | Spike: Lambda and EventBridge inside the AWS free plan | S | - |  |
 | E7-T4 | Terraform bootstrap stack: state, ECR, OIDC roles, budgets | M | E0-T13 |  |
 | E7-T5 | Terraform core: VPC, RDS PG17, ECS cluster, Cognito, SSM | M | E7-T4 |  |
-| E7-T6 | Terraform app: one ECS service, kong/api/worker task, ALB | M | E7-T5, E7-T15 |  |
-| E7-T7 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client | M | E7-T6, E7-T1 |  |
-| E7-T8 | env-up workflows 1a-1g: preflight to frontend and smoke hook | M | E7-T7 |  |
-| E7-T9 | env-down and sweep: destroy in order, prove zero leftovers | M | E7-T8 |  |
-| E7-T10 | PR CI v3 deltas: PG17 service, IaC checks, no Kafka | M | E0-T13, E7-T4 |  |
-| E7-T11 | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) | M | E7-T8, E7-T9, E2-T4, E1-T4, E4-T2, E5-T2, E6-T1, E6-T2, E3-T1, E3-T3, E0-T8, E8-T8 |  |
-| E7-T12 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | S | E7-T9, E7-T3 |  |
-| E7-T13 | reindex-drill and erasure-drill workflows | M | E7-T8, E1-T10, E4-T10 |  |
-| E7-T14 | Release and rollback: tagged release, task-definition rollback | S | E7-T8 |  |
-| E7-T15 | Kong edge routes and plugins in the DB-less kong.yml | M | E7-T2, E2-T10 |  |
-| E7-T16 | Create the prod AWS account stack and block destroy tools | M | E7-T4, E7-T9 |  |
-| E7-T17 | Terraform prod data: RDS Multi-AZ with backups and ElastiCache Valkey | M | E7-T5, E7-T16 |  |
-| E7-T18 | Terraform prod app: tasks in 2 zones, autoscaling, scheduled floor | M | E7-T6, E7-T17 |  |
-| E7-T19 | Prod edge: own domain, HTTPS to the origin and a WAF rate rule | S | E7-T7, E7-T18 |  |
-| E7-T20 | Add the deploy-prod workflow with approval and alarm rollback | M | E7-T14, E7-T18, E8-T4, E8-T9 |  |
-| E7-T21 | Add the restore drill: point-in-time restore and erasure replay | M | E7-T17, E7-T18, E4-T12 |  |
-| E7-T22 | Load test prod with a stub OpenAI, a task kill and a Valkey failover | M | E7-T19, E7-T20, E2-T5, E2-T6, E2-T14 |  |
+| E7-T6 | PR CI v3 deltas: PG17 service, IaC checks, no Kafka | M | E0-T13, E7-T4 |  |
+| E7-T7 | Kong edge routes and plugins in the DB-less kong.yml | M | E7-T2, E2-T2 |  |
+| E7-T8 | Terraform app: one ECS service, kong/api/worker task, ALB | M | E7-T5, E7-T7 |  |
+| E7-T9 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client | M | E7-T8, E7-T1 |  |
+| E7-T10 | env-up workflows 1a-1g: preflight to frontend and smoke hook | M | E7-T9 |  |
+| E7-T11 | env-down and sweep: destroy in order, prove zero leftovers | M | E7-T10 |  |
+| E7-T12 | Structured JSON logging with redaction processor | M | - |  |
+| E7-T13 | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) | M | E7-T10, E7-T11, E2-T9, E1-T4, E4-T2, E5-T2, E6-T1, E6-T2, E3-T2, E3-T4, E0-T8, E7-T12 |  |
+| E7-T14 | Add release gate, eval-run workflow and deterministic CI gate | M | E5-T10, E7-T10 |  |
+| E7-T15 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | S | E7-T11, E7-T3 |  |
+| E7-T16 | Release and rollback: tagged release, task-definition rollback | S | E7-T10 |  |
+| E7-T17 | Erasure ledger, erase_subject, proof and drill | M | E4-T9, E1-T3, E7-T5, E4-T7 |  |
+| E7-T18 | reindex-drill and erasure-drill workflows | M | E7-T10, E1-T10, E7-T17 |  |
+| E7-T19 | Replay erasures from S3 after a database restore | S | E7-T17 |  |
+| E7-T20 | Create the prod AWS account stack and block destroy tools | M | E7-T4, E7-T11 |  |
+| E7-T21 | Terraform prod data: RDS Multi-AZ with backups and ElastiCache Valkey | M | E7-T5, E7-T20 |  |
+| E7-T22 | Terraform prod app: tasks in 2 zones, autoscaling, scheduled floor | M | E7-T8, E7-T21 |  |
+| E7-T23 | Prod edge: own domain, HTTPS to the origin and a WAF rate rule | S | E7-T9, E7-T22 |  |
+| E7-T24 | Add the restore drill: point-in-time restore and erasure replay | M | E7-T21, E7-T22, E7-T19 |  |
 
 ### E8 L-OBS
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
 | E8-T1 | Spike S-O1: OTLP with SigV4 to X-Ray from Python | S | - |  |
-| E8-T2 | OTel tracing to X-Ray with ADOT then logs-only fallback | M | E8-T1, E7-T6 |  |
-| E8-T3 | EMF metrics (max 10 names) and one dashboard | M | E8-T8, E7-T6 |  |
+| E8-T2 | OTel tracing to X-Ray with ADOT then logs-only fallback | M | E8-T1, E7-T8 |  |
+| E8-T3 | EMF metrics (max 10 names) and one dashboard | M | E7-T12, E7-T8 |  |
 | E8-T4 | Four CloudWatch alarms and SLO checks to the SNS topic | M | E8-T3 |  |
 | E8-T5 | Langfuse unit counter and sampler for the Hobby budget | S | E0-T8 |  |
-| E8-T6 | Spend ledger export and preflight check at env-down | S | E2-T6, E7-T9 |  |
+| E8-T6 | Spend ledger export and preflight check at env-down | S | E2-T11, E7-T11 |  |
 | E8-T7 | readyz v3 checks: RLS, pgvector, keys, verifier, JWKS | S | E1-T3, E1-T4, E1-T5 |  |
-| E8-T8 | Structured JSON logging with redaction processor | M | - |  |
-| E8-T9 | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling | M | E8-T4, E8-T5, E7-T18 |  |
+| E8-T8 | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling | M | E8-T4, E8-T5, E7-T22 |  |
+| E8-T9 | Add the deploy-prod workflow with approval and alarm rollback | M | E7-T16, E7-T22, E8-T4, E8-T8 |  |
+| E8-T10 | Load test prod with a stub OpenAI, a task kill and a Valkey failover | M | E7-T23, E8-T9, E2-T10, E2-T11, E2-T12 |  |
 
-**First slice:** the whole of E2, first and complete, runnable in docker compose. Build order: E2-T9, T10, T1, T2, T3, T11, T12, T13, T4, T5, T6, T14, T8. E2-T13 has no dependency and can start at any time. Then epics run strictly one at a time: E3, E4, E5, E6, E7, E8, without their Production tickets. The Production phase comes after the phase 1 to 4 gates. It is the only place where E7 and E8 mix (E8-T9 needs E7-T18; E7-T20 needs E8-T4 and E8-T9, so E8-T9 is built before E7-T20). No demo ticket depends on a Production ticket, so prod work cannot block the demo.
+**First slice:** the whole of E2, first and complete, runnable in docker compose. Build order in every epic: ticket number order (T1, T2, ...). E2-T8 has no dependency and can start at any time. Then epics run strictly one at a time: E3, E4, E5, E6, E7, E8, without their Production tickets. The Production phase comes after the phase 1 to 4 gates. It is the only place where E7 and E8 mix (E8-T8 needs E7-T22; E8-T9 needs E8-T4 and E8-T8, so E8-T8 is built before E8-T9). No demo ticket depends on a Production ticket, so prod work cannot block the demo.
 
 ## 4. Dependencies
 
 ```mermaid
 flowchart LR
-  K1["E2-T9 spike S-K1"] --> KE["E2-T10 Kong /llm/*"] --> SP["E2-T1 spikes S-L1, S-E1"] --> GW["E2-T2 gateway v0"] --> LED["E2-T3 cost meter"]
-  LED --> EMB["E2-T11 embeddings"] --> RR["E2-T12 rerank"] --> SSE["E2-T4 answer + SSE"]
+  K1["E2-T1 spike S-K1"] --> KE["E2-T2 Kong /llm/*"] --> SP["E2-T3 spikes S-L1, S-E1"] --> GW["E2-T4 gateway v0"] --> LED["E2-T5 cost meter"]
+  LED --> EMB["E2-T6 embeddings"] --> RR["E2-T7 rerank"] --> SSE["E2-T9 answer + SSE"]
   GW --> SSE
-  VK["E2-T13 Valkey"] --> SSE
-  SSE --> LIM["E2-T14 request limits"]
+  VK["E2-T8 Valkey"] --> SSE
+  SSE --> LIM["E2-T12 request limits"]
   LED --> HAR["E5-T1/2 replay + env target"]
   RET["E1-T6 hybrid retrieval (done)"] --> HAR
   CON["E4-T2..T6 ingest, connectors"] --> GG["E5-T3 golden-gen"]
-  HAR --> GG --> SV["E5-T5 human span-verify"] --> JO["E5-T6 judge run"] --> JL["E5-T7 human labels"] --> CAL["E5-T9 calibration"] --> LAD["E5-T10 ladder"] --> REL["E5-T11 release gate"]
-  INF["E7-T4..T9 stacks + env-up/down"] --> SK["E7-T11 skeleton smoke"]
+  HAR --> GG --> SV["E5-T5 human span-verify"] --> JO["E5-T6 judge run"] --> JL["E5-T7 human labels"] --> CAL["E5-T9 calibration"] --> LAD["E5-T10 ladder"] --> REL["E7-T14 release gate"]
+  INF["E7-T4, E7-T5, E7-T8..T11 stacks + env-up/down"] --> SK["E7-T13 skeleton smoke"]
   SSE --> SK
   INF --> REL
 ```
@@ -218,22 +218,22 @@ The graph shows ticket dependencies. Work order is still one epic at a time.
 | Plan | Total | Remaining (done = 0) | Chain |
 |---|---|---|---|
 | v2 (315 tickets) | 27.0 days, 31 tickets | 23.0 days | E0-T3 .. E0-T14 -> v2-E1 -> v2-E3 -> v2-E4 -> v2-E13-T7 -> v2-E8-T4 .. v2-E8-T16 (`plan-git-check.md` Part C) |
-| v3.2 | 19.0 days, 21 tickets on the chain | 12.5 days (13 open tickets) | E2-T9 -> E2-T10 -> E7-T15 -> E7-T6 -> E7-T7 -> E7-T8 -> E7-T9 -> E7-T16 -> E7-T17 -> E7-T18 -> E8-T9 -> E7-T20 -> E7-T22 (full total chain: E0-T3 -> E0-T4 -> E0-T5 -> E0-T11 -> E0-T12 -> E0-T13 -> E0-T14 -> E0-T16 -> E1-T2 -> E1-T3 -> E1-T4 -> E1-T6 -> E5-T1 -> E5-T2 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E5-T11) |
+| v3.2 | 19.0 days, 21 tickets on the chain | 17.5 days (19 open tickets) | E2-T1 -> E2-T2 -> E2-T3 -> E2-T4 -> E2-T5 -> E2-T6 -> E2-T7 -> E2-T9 -> E2-T11 -> E4-T2 -> E4-T3 -> E4-T4 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E7-T14 (full total chain: E0-T3 -> E0-T4 -> E0-T5 -> E0-T11 -> E0-T12 -> E0-T13 -> E0-T14 -> E0-T16 -> E1-T2 -> E1-T3 -> E1-T4 -> E1-T6 -> E5-T1 -> E5-T2 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E7-T14) |
 
-Recomputed by script from the ticket frontmatter on 2026-12-27, with the same weights as v2. The human labelling chain (E5-T5..T7, ~10-11 h) is the longest serial item; if labelling is late, the ladder's retrieval metrics (no judge) still run (13.9). The skeleton gate (E7-T11) is not on it.
+Recomputed by script from the ticket frontmatter on 2026-12-27, with the same weights as v2. The human labelling chain (E5-T5..T7, ~10-11 h) is the longest serial item; if labelling is late, the ladder's retrieval metrics (no judge) still run (13.9). The skeleton gate (E7-T13) is not on it.
 
 ## 6. Decisions taken by the planner (2026-12-14, no asks)
 
 | # | Item | Decision | Evidence |
 |---|---|---|---|
 | P1 | JWT library | PyJWT >= 2.15.1 with `PyJWKClient` (JWKS cache 300 s), `algorithms=["RS256"]`, check iss, token_use and client_id/aud in code; stay on the latest release (2026 CVEs were in PyJWKClient). joserfc and python-jose rejected (CVEs; python-jose unmaintained since 2025-05). `aws-jwt-verify` is JS only | `memory/workflows/wf-20261213-1421-3a8e/plan-pins.md` |
-| P2 | Kong | `kong:3.9.5` exists (2026-12-02, amd64 + arm64), latest 3.9.x. E2-T10 creates `kong/` (image pinned by digest, model egress `/llm/*`); E7-T15 adds the edge routes to it (ECS wiring is E7-T6) | plan-pins.md, decision-v3.1 D33 |
+| P2 | Kong | `kong:3.9.5` exists (2026-12-02, amd64 + arm64), latest 3.9.x. E2-T2 creates `kong/` (image pinned by digest, model egress `/llm/*`); E7-T7 adds the edge routes to it (ECS wiring is E7-T8) | plan-pins.md, decision-v3.1 D33 |
 | P3 | RDS PG / pgvector | Pin RDS PostgreSQL 17.12 (pgvector 0.8.6); the design floor stays pgvector >= 0.8.1 (exact 0.8.1 only on 17.8/17.9). us-east-1 availability confirmed by E7-T5 at apply | plan-pins.md |
-| P4 | Library pins | langfuse 5.3.0, FastAPI 0.168.1 (0.162 is not current; E2-T4 confirms `fastapi.sse` in the pinned release, else sse-starlette 3.6), Terraform >= 1.11 (1.17.3 current), AWS provider 6.75.x. The `anthropic` pin is removed (E2-T2 removes the package); the OpenAI-compatible client is the existing `httpx`, no `openai` SDK (E2-T2). Implementing tickets pin in lockfiles and update 11-tech-stack | plan-pins.md, E2-T2 |
+| P4 | Library pins | langfuse 5.3.0, FastAPI 0.168.1 (0.162 is not current; E2-T9 confirms `fastapi.sse` in the pinned release, else sse-starlette 3.6), Terraform >= 1.11 (1.17.3 current), AWS provider 6.75.x. The `anthropic` pin is removed (E2-T4 removes the package); the OpenAI-compatible client is the existing `httpx`, no `openai` SDK (E2-T4). Implementing tickets pin in lockfiles and update 11-tech-stack | plan-pins.md, E2-T4 |
 | P5 | Kept-done tickets | All 24 confirmed on origin/main (merged PR + closed issue). They stay `done`; spikes with demo or UNVERIFIED results (v2-E2-T2, v2-E2-T10, v2-E11-T1, v2-E12-T1, v2-E12-T2, v2-E12-T3) are history or inputs only | plan-git-check.md Part A |
-| P6 | E0-T13 | Finishes as scoped; v3 CI deltas are E7-T10 | draft section 1 |
-| P7 | E8-T8 | Its block was an arch gap (knob `LOG_MAX_FIELD_CHARS` had no config row). The row is added to 09 9.2.1; the failed test run was a missing venv, a builder matter | plan-git-check.md Part B |
-| P8 | Epic keys | v3 lanes get new keys E7-E3; E0 stays. Kept tickets E7-T15, E8-T8, E3-T6 move into their lane folders with key unchanged | layout: keys never change |
+| P6 | E0-T13 | Finishes as scoped; v3 CI deltas are E7-T6 | draft section 1 |
+| P7 | E7-T12 | Its block was an arch gap (knob `LOG_MAX_FIELD_CHARS` had no config row). The row is added to 09 9.2.1; the failed test run was a missing venv, a builder matter | plan-git-check.md Part B |
+| P8 | Epic keys | v3 lanes get new keys E7-E3; E0 stays. Kept tickets E7-T7, E7-T12, E3-T1 move into their lane folders with key unchanged | layout: keys never change |
 | P9 | Old folders | v2-E1-E13 move to `epic/_v2/` with `git mv` (history kept, files unchanged); every old ticket is mapped in [v2-ticket-map.md](v2-ticket-map.md) | ADR-053 |
 | P10 | Slice files | The per-lane ticket tables above are the slices (no separate slice-<epic>.md); writers read them plus the named arch sections | token budget |
 | P11 | Golden-gen timing | Connectors and golden-gen run locally against frozen interfaces, not after the skeleton smoke; keeps the critical path at the labelling chain | draft section 3 |
@@ -242,32 +242,32 @@ Recomputed by script from the ticket frontmatter on 2026-12-27, with the same we
 
 | Item | Condition | If it fails |
 |---|---|---|
-| CloudFront edge (E7-T7) | S-A1 passes | ALB HTTPS with imported self-signed cert; SPA served by the api |
-| Rerank failures <= 0.3% (E2-T1, E5-T10) | measured over at least 1,000 calls | a second equal call at 700 ms; if that also fails, tell Keshav the full-answer rate; the gate stays on |
+| CloudFront edge (E7-T9) | S-A1 passes | ALB HTTPS with imported self-signed cert; SPA served by the api |
+| Rerank failures <= 0.3% (E2-T3, E5-T10) | measured over at least 1,000 calls | a second equal call at 700 ms; if that also fails, tell Keshav the full-answer rate; the gate stays on |
 | 15 rerank candidates (E5-T10) | within 2 points of 30 | 30 candidates cut to 300 tokens each |
-| Kong passes `x-ratelimit-*` and cache fields (E2-T9) | spike | shed ladder driven by 429 and `retry-after` only |
-| Lambda TTL layer 2 (E7-T12) | E7-T3 passes | layer-1 GitHub cron only, plus 2 Budgets |
-| Model egress on Kong OSS (E2-T10) | S-K1, model part (E2-T9) | embeddings: plain Kong service with `request-transformer` that adds the key; other parts: recorded in the ADR-054 addendum, TBD where arch says TBD |
-| Edge plugin set (E7-T15) | S-K1, edge part (E7-T2) | replacement plugin recorded in the ADR-041 addendum |
-| Answer model latency and strict JSON schema (E2-T2) | S-L1 (E2-T1) | TTFT or rate: shorter quotes, new target by Keshav; schema: TBD |
-| Query embed latency (E2-T11) | S-E1 (E2-T1) | full-text only |
-| Luna rerank time (E2-T12): p95 target 700 ms, hard timeout 1,500 ms | S-E1 (E2-T1) | no score = passages only (ADR-061) |
+| Kong passes `x-ratelimit-*` and cache fields (E2-T1) | spike | shed ladder driven by 429 and `retry-after` only |
+| Lambda TTL layer 2 (E7-T15) | E7-T3 passes | layer-1 GitHub cron only, plus 2 Budgets |
+| Model egress on Kong OSS (E2-T2) | S-K1, model part (E2-T1) | embeddings: plain Kong service with `request-transformer` that adds the key; other parts: recorded in the ADR-054 addendum, TBD where arch says TBD |
+| Edge plugin set (E7-T7) | S-K1, edge part (E7-T2) | replacement plugin recorded in the ADR-041 addendum |
+| Answer model latency and strict JSON schema (E2-T4) | S-L1 (E2-T3) | TTFT or rate: shorter quotes, new target by Keshav; schema: TBD |
+| Query embed latency (E2-T6) | S-E1 (E2-T3) | full-text only |
+| Luna rerank time (E2-T7): p95 target 700 ms, hard timeout 1,500 ms | S-E1 (E2-T3) | no score = passages only (ADR-061) |
 | X-Ray export (E8-T2) | S-O1 | CloudWatch logs and metrics only |
 | Athena + dbt-athena gold (E4-T9) | S-D1 | fallback recorded in an ADR addendum |
-| Cognito claim, same email (E1-T4, E3-T1) | S-C2 | one firm per email |
+| Cognito claim, same email (E1-T4, E3-T2) | S-C2 | one firm per email |
 | Langfuse erasure | OPEN in decision-v3 | excluded from the erasure promise (08 8.9) |
 
 Main risks of v3.2 (nothing below is measured):
 
 | Risk | Checked by |
 |---|---|
-| terra tokens/s, CPU per turn and search time are unknown; task counts can be wrong by 2x | E2-T1, E7-T22 |
+| terra tokens/s, CPU per turn and search time are unknown; task counts can be wrong by 2x | E2-T3, E8-T10 |
 | 15 candidates and `SIMILARITY_FLOOR` need the golden set; until then a turn with no rerank score gets passages only | E5-T10 |
-| The full-answer target depends on the luna failure rate | E2-T1, E5-T10 |
-| SSE through CloudFront and header pass-through in Kong are not documented | E7-T1, E2-T9 |
+| The full-answer target depends on the luna failure rate | E2-T3, E5-T10 |
+| SSE through CloudFront and header pass-through in Kong are not documented | E7-T1, E2-T1 |
 
 ## 8. Not planned in v3.2
 
 Kafka runtime, cells runtime, tenant move, multi-login, Kong Enterprise and AI-licence plugins (`ai-proxy-advanced`, `ai-rate-limiting-advanced`), `ai-prompt-guard`, OpenAI Batch and Files endpoints, S3 upload connector, Model Armor, Secrets Manager, NAT, Aurora, Redshift, Dagster, RDS Proxy, LIST partitions, semantic cache, signed deletion receipts and canary drill, reconciliation job, quarantine UI, private publisher items, any real client data. Risks and triggers for prod are in 07 7.0 (second model provider, read replica, token bucket in Valkey, table partitions).
 
-Removed in v3.1: Anthropic and Voyage as providers, and the Bedrock stub and route (ADR-054..057). The cross-vendor judge stays an open question, not a task. E2-T7 (local Ollama route) removed 2026-12-25 (D40).
+Removed in v3.1: Anthropic and Voyage as providers, and the Bedrock stub and route (ADR-054..057). The cross-vendor judge stays an open question, not a task. Ticket #377 (local Ollama route) removed 2026-12-25 (D40).

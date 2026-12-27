@@ -20,7 +20,7 @@ Why: "Bootstrap Lambda on an EventBridge schedule deletes the ECS service, ALB a
 
 Do (under 1 h of work, throwaway Terraform in `terraform/spikes/lambda/`, tag `stack=spike`): create a Python 3.13 arm64 Lambda that logs one line, an EventBridge schedule rule (rate 5 min) targeting it, invoke it once manually and once by schedule; note any free-plan error or block. Destroy everything.
 
-Out of scope: the reaper logic (E7-T12).
+Out of scope: the reaper logic (E7-T15).
 
 ## Acceptance criteria
 - [ ] Given the spike, then `docs/spikes/lambda-eventbridge.md` is committed with: create allowed yes/no, manual invoke result, scheduled invoke seen in CloudWatch Logs yes/no (timestamp).

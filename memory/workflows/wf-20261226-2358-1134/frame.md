@@ -25,3 +25,22 @@ tickets: do not touch arch, epic, tickets, GitHub, AWS or the FinAdvisor repo.
 - Use Claude in Chrome for web reading (load the researcher:browser skill first): one tab per agent, read-only.
   If the extension does not answer after 2 tries, use the normal web tools and say so in the output.
 - Also research different RAG system designs on AWS (output: context/finadvisor/library/research/r6/rag-on-aws.md).
+
+## Added by Keshav, 2026-12-27 (binding for the design)
+Keshav's words: "there is no way user directly interacts with kong. firewall is good. from load balancer.. how we
+gonna manage kongs.. we have to make sure there is backend things. where is docker managed backend images.. and
+rollbacks? we need a major design research, then change arch, epics and tickets, and renumber tickets."
+Reading of this (boss):
+- K1. No user traffic reaches Kong. Path: user -> CloudFront + WAF -> load balancer -> backend -> Kong -> OpenAI.
+  Kong is an internal AI gateway only. This reverses the edge role of Kong (ADR-011 scope, ADR-041, ADR-054, ADR-064).
+  Every job that edge Kong does today (strip identity headers, size limit, rate fuse, correlation id, SSE without
+  buffering, anything else in deep-dive/06 and /08) needs a named new owner: WAF, load balancer or api.
+- K2. Say how Kong is run and managed: placement, replicas, scaling, config changes, key rotation, health, upgrade,
+  rollback, and what happens when it fails.
+- K3. Docker images are a first-class part of the design: build, base image, non-root, scan, sign or provenance, ECR,
+  tag and digest, promotion of one image from demo to prod, retention. Name each image. Existing text: deep-dive/14.
+- K4. Rollback is a first-class part of the design: api, Kong image, Kong config, worker, SPA, database schema, prompts
+  and models, index generation. For each: trigger, steps, time, and what cannot be rolled back.
+  Retention must keep every image that a rollback needs (ECR keeps only 5 now: check it).
+- K5. Kubernetes stays a serious candidate (he prefers it). ECS or EKS must be decided with evidence.
+The gate "no arch, ticket or code change" holds for this workflow. The arch and ticket change is the next workflow.

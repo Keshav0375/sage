@@ -21,11 +21,12 @@
 - 2026-12-24 ARCH v3.1 (Keshav): OpenAI (Ollama too, until D40), every model call through Kong with a custom Langfuse
   plugin, OpenAI embeddings, no Voyage or Anthropic. ADR-054..057, library/research/r5/decision-v3.1.md (D29..D39).
   It replaces the provider parts of the v3 lines above. Epics E2-E8, their tickets and board #7
-  are at v3.1 since 2026-12-25 (100 tickets; new: E2-T9..T12 = #473..#476). The merged E1 Voyage code stays until E2-T11 and E2-T12.
+  are at v3.1 since 2026-12-25 (100 tickets; new: E2-T1, E2-T2, E2-T6, E2-T7 = #473..#476). The merged E1 Voyage code stays until E2-T6 and E2-T7.
 - 2026-12-25 D40 (Keshav): Ollama and the local model route are removed. OpenAI is the only model provider; Kong has five
-  `/llm/*` routes. E2-T7 (#377) is removed; E2 has 11 tickets, 99 in total. New diagrams: arch/architecture-diagram.md
+  `/llm/*` routes. Ticket #377 is removed; E2 had 11 tickets, 99 in total. New diagrams: arch/architecture-diagram.md
   (one big picture + nine details).
-- NEXT: E2 (LLM gateway), first ticket E2-T9 (#473). The build starts only when Keshav says so.
+- 2026-12-27: tickets of E2 to E8 renumbered; number = build order. Map: epic/ticket-renumber.md. This file uses the new numbers.
+- NEXT: E2 (LLM gateway), first ticket E2-T1 (#473). The build starts only when Keshav says so.
 - History (v1, v2, round 4) is in the git history of this file and in library/research/.
 
 ## Open decisions

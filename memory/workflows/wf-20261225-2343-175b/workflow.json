@@ -9,11 +9,11 @@
     "Arch text, ADRs and all affected diagrams agree, and diagrams render with a white background",
     "No ticket, GitHub issue, AWS resource or FinAdvisor code changed"
   ],
-  "status": "active",
+  "status": "done",
   "policy_version": 7,
   "session": "05a1c252-fd77-4036-b761-7b97db3c661b",
   "created": "2026-12-26T04:43:06.541Z",
-  "updated": "2026-12-27T05:05:07.098Z",
+  "updated": "2026-12-27T05:14:52.091Z",
   "steps": [
     {
       "id": "analyse",
@@ -48,16 +48,19 @@
       "id": "tickets",
       "title": "Update epics and tickets to arch v3.2",
       "owner": "boss:planner",
-      "status": "running",
+      "status": "skipped",
       "artifacts": [],
-      "updated": "2026-12-26T05:40:58.982Z"
+      "reason": "Keshav halted the work on 2026-12-27. Ticket files are written and renumbered; the scripts pass; no independent check of the text. Goes to the v3.3 workflow.",
+      "updated": "2026-12-27T05:14:49.871Z"
     },
     {
       "id": "publish",
       "title": "Sync GitHub issues and board #7",
       "owner": "boss:planner",
-      "status": "pending",
-      "artifacts": []
+      "status": "skipped",
+      "artifacts": [],
+      "reason": "Keshav halted the work on 2026-12-27. Not published: v3.2 text of 36 issues and 12 new tickets. Goes to the v3.3 workflow.",
+      "updated": "2026-12-27T05:14:50.648Z"
     }
   ],
   "agents": {
@@ -745,9 +748,11 @@
       "attempt": 3,
       "started": 1798347596528,
       "deadline": 1798358396528,
-      "status": "running",
+      "status": "stopped",
       "usd": 1.3552761999999998,
-      "tokens": 1247327
+      "tokens": 1247327,
+      "ended": 1798348440335,
+      "verdict": "claim"
     },
     "a05f30f0657e490cf": {
       "id": "a05f30f0657e490cf",
@@ -797,12 +802,13 @@
       "attempt": 1,
       "started": 1798347907098,
       "deadline": 1798349107098,
-      "status": "running",
-      "usd": 0.3811527,
-      "tokens": 466114
+      "status": "stopped",
+      "usd": 2.0367646000000006,
+      "tokens": 6496184,
+      "ended": 1798348440331,
+      "verdict": "claim"
     }
   },
-  "usd": 53.379742700000065,
-  "approvals": [],
-  "next": "step tickets: brief boss:planner"
+  "usd": 55.564412200000056,
+  "approvals": []
 }

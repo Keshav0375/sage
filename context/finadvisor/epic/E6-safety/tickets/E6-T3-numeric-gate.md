@@ -5,7 +5,7 @@ epic: "E6"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E6-T1", "E2-T4"]
+depends_on: ["E6-T1", "E2-T9"]
 arch_refs: ["deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/08-security-and-privacy.md#86-kong-at-the-edge-ingest-scan-and-the-numeric-gate", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-045-guardrails-on-aws"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":421,"id":7043499384,"node_id":"I_kwDOSfd6OM8AAAABo9NFeA","url":"https://github.com/Keshav0375/FinAdvisor/issues/421"}
 branch: null
@@ -18,7 +18,7 @@ Add verifier step 3: every number in a sentence must appear in the `quote`s of t
 ## Description
 Why: "Numeric gate: every number in the sentence appears in the quotes of that sentence's citations (regex; normalises `1,000`, `1.000`, `%`)" (12.5); "its false-reject rate is measured in the eval harness (v2 proposed <= 3%, a measured value is still open)" (8.6). Each sentence carries `citations: [{source, quote}]`; T1 has already checked that each `source` label is a passage of this request and each `quote` is a substring of the re-read chunk.
 
-Build in `backend/src/guard_out/numeric_gate.py` and wire it into `verify_sentence` after T1's checks (E2-T4 already calls `verify_sentence`):
+Build in `backend/src/guard_out/numeric_gate.py` and wire it into `verify_sentence` after T1's checks (E2-T9 already calls `verify_sentence`):
 1. `extract_numbers(text)`: integers, decimals, thousands separators (`1,000`, `1.000`, `1 000`), percentages, currency symbols stripped; normalize to a canonical decimal string. Dates and section numbers such as `Article 12(3)` are not treated as figures: ASSUMPTION a conservative exclusion list (ordinals, `Art.`/`§`/`Section` followed by number, four-digit years in 1900-2100); the exclusion set is data in the module and its effect is reported by the eval.
 2. `numeric_gate(sentence, quotes) -> GateResult(ok, missing=[...])`, where `quotes` are only those of this sentence's citations (not the chunk text, not another sentence's quotes); failing returns `reason=number_not_in_citation` from `verify_sentence`.
 3. A counter `numeric_gate_reject_total` and a per-run `false_reject_rate` helper that E5 can call on golden answers known to be correct.

@@ -90,7 +90,7 @@ KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureStrin
 | Level | Limit | Purpose |
 |---|---|---|
 | WAF | 2,000 per 5 min per IP | stops one abusive source |
-| Kong | `local`, `limit_by: service`, per task: `/v1/chat` 600/min, `chat-resume` 600/min, all other `/v1/` routes together 1,200/min (ESTIMATE; E7-T22 checks them) | a fuse |
+| Kong | `local`, `limit_by: service`, per task: `/v1/chat` 600/min, `chat-resume` 600/min, all other `/v1/` routes together 1,200/min (ESTIMATE; E8-T10 checks them) | a fuse |
 | api, after the token check | `RATE_LIMIT_USER_PER_MIN=6`; `RATE_LIMIT_TENANT_PER_MIN=120` (default); counted in Valkey (`fa:rl:`) | the real user and tenant limit; 429 with `Retry-After` |
 
 The api limit fails open when Valkey is down. One-minute windows allow up to 2x at a window edge; accepted, because the budget limits money.

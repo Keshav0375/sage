@@ -1,4 +1,5 @@
 # Rules for the ticket step, v3.2 (boss, 2026-12-26)
+> Ticket keys in this file are the old numbers (before 2026-12-27). Old to new: `context/finadvisor/epic/ticket-renumber.md`.
 Source: context/finadvisor/library/research/r5/decision-v3.2.md. Section 6 = the exact list: 36 existing tickets change
 (E8-T4 is in ruling 14, E4-T11 in ruling 21, E5-T12 in ruling 17), 12 are new. Section 9 = rulings, also binding. The arch in context/finadvisor/arch/ is already v3.2: link and quote it.
 

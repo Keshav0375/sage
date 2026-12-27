@@ -22,7 +22,7 @@ Report JSON, `schema_version: 1`, fields: `schema_version`, `run_id`, git sha, `
 Writers: Markdown job summary; S3 `evals/<run_id>/report.json` in the bootstrap bucket (boto3, bucket from config, skipped with a log line when no bucket is configured so `local` stays offline); Langfuse dataset-run scores via the E0-T8 wrapper, best-effort.
 `env` target: `--target env --base-url URL`, runs the smoke suite against the live API with a test principal; needs the ingested corpus. Config: `EVAL_TARGET`, `EVAL_BUDGET_USD`.
 
-Out of scope: gate computation (E5-T11), the `eval-run` workflow (E5-T11), stats (E5-T8).
+Out of scope: gate computation (E7-T14), the `eval-run` workflow (E7-T14), stats (E5-T8).
 
 ## Acceptance criteria
 - [ ] Given a smoke run on `local`, when it finishes, then `report.json` validates against `eval/report.schema.json` and contains every field above (`backend/tests/eval/test_report.py::test_report_matches_schema`).
