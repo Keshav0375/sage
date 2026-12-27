@@ -10,11 +10,11 @@
     "A skeptic checked the load-bearing claims and no blocking finding stays open",
     "No arch file, ticket, GitHub issue, AWS resource or FinAdvisor code changed"
   ],
-  "status": "active",
+  "status": "done",
   "policy_version": 7,
   "session": "9ac5236d-20f6-4deb-9d88-018aaefb561d",
   "created": "2026-12-27T04:58:19.464Z",
-  "updated": "2026-12-27T08:51:18.059Z",
+  "updated": "2026-12-27T09:00:44.220Z",
   "steps": [
     {
       "id": "research",
@@ -32,9 +32,12 @@
       "id": "design",
       "title": "Compare designs and write the platform recommendation",
       "owner": "boss:designer",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-27T05:22:20.145Z"
+      "status": "done",
+      "artifacts": [
+        "context/finadvisor/library/research/r6/decision-v3.3.md"
+      ],
+      "verified_by": "af27a611b777a8903",
+      "updated": "2026-12-27T09:00:35.226Z"
     },
     {
       "id": "rag",
@@ -641,9 +644,11 @@
       "attempt": 3,
       "started": 1798361068404,
       "deadline": 1798371868404,
-      "status": "running",
-      "usd": 0.2342182,
-      "tokens": 70357
+      "status": "completed",
+      "usd": 0.5083856,
+      "tokens": 166196,
+      "ended": 1798362004526,
+      "verdict": "done"
     },
     "a9db72929b0b35737": {
       "id": "a9db72929b0b35737",
@@ -657,9 +662,11 @@
       "attempt": 3,
       "started": 1798361091539,
       "deadline": 1798366491539,
-      "status": "running",
-      "usd": 0.20832760000000003,
-      "tokens": 298813
+      "status": "completed",
+      "usd": 0.4240605,
+      "tokens": 590163,
+      "ended": 1798361994312,
+      "verdict": "done"
     },
     "a3fec5c01e6c81200": {
       "id": "a3fec5c01e6c81200",
@@ -709,12 +716,31 @@
       "attempt": 3,
       "started": 1798361478059,
       "deadline": 1798362678059,
-      "status": "running",
-      "usd": 0.3259795,
-      "tokens": 337497
+      "status": "completed",
+      "usd": 1.6681271000000002,
+      "tokens": 4039577,
+      "ended": 1798361859563,
+      "verdict": "done"
+    },
+    "a9f4f9e434959582f": {
+      "id": "a9f4f9e434959582f",
+      "type": "researcher:arch-writer",
+      "role": "worker",
+      "parent": "a9db72929b0b35737",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "design",
+      "attempt": 3,
+      "started": 1798361867561,
+      "deadline": 1798364267561,
+      "status": "completed",
+      "usd": 0.453103,
+      "tokens": 485005,
+      "ended": 1798361974448,
+      "verdict": "done"
     }
   },
-  "usd": 34.44622326,
-  "approvals": [],
-  "next": "step design: brief boss:designer"
+  "usd": 37.25305296,
+  "approvals": []
 }

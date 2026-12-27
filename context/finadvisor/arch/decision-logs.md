@@ -1,8 +1,261 @@
 # finadvisor: decisions (ADRs)
 
-v2 ADRs (001-039) describe the GCP design; where marked superseded, ADR-040..067 rule.
+v2 ADRs (001-039) describe the GCP design; where marked superseded, ADR-040..077 rule.
 
 Newest first. Each entry: status (date, decided-by), context, options with costs, evidence (docs, papers, council), decision, dissent, what it makes harder later, trigger to revisit.
+
+## ADR-077: Everything as code
+
+**Status.** Accepted 2026-12-27 (v3.3). decided-by: boss. Source: `library/research/r6/decision-v3.3.md` section 11 (R13) and section 12.
+
+**Context.** Keshav wants all of it kept as code: Docker, Kubernetes, Kong, backend, infrastructure, tracing and database logic. v3.2 left some objects without a code path.
+
+**Options.** (1) Code for infrastructure only, with console changes for the rest (rejected: breaks Keshav's rule). (2) Everything as code, with a short list of manual steps (chosen).
+
+**Decision.** No console or hand change in any environment, except the manual steps in [deep-dive/16](deep-dive/16-everything-as-code.md). That file holds, per object, the path, tool, CI check, apply, drift check, rollback and ticket. The paths marked new there are a design, not built.
+
+- Terraform owns the task definition and the service. The deploy workflow supplies the image digest. No `ignore_changes` on either, and no registration by hand or by another tool.
+- After a deploy passes, the workflow writes a release manifest (api and kong digests, SPA sha) to `releases/<env>.json` in the versioned persist bucket (ASSUMPTION). Every apply and the scheduled plan read it. Rollback by hand applies an older manifest.
+- A scheduled `terraform plan` (daily is an ASSUMPTION) checks drift on `bootstrap`, `github` and the prod stacks. Demo stacks are destroyed after use.
+- Secret values are not in git. The workflows write them to SSM from GitHub environment secrets.
+- Langfuse datasets, score configs and model prices, and prod Cognito users, get a code path (new ticket: ops scripts as code).
+- Other new work: new ticket: api edge middleware; new ticket: terraform/github and scheduled drift workflow; new ticket: kustomize base and kind CI job; new ticket: terraform/dns-prod; new ticket: infra-prod.yml workflow; new ticket: jobs schema-check.
+- No console exception, also not for incidents. Keshav can grant one later.
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** Every fix goes through git and a pipeline, also during an incident. More code, checks and tickets to keep. The behaviour of the AWS provider after an automatic ECS rollback is UNCONFIRMED; test it.
+
+**Trigger to revisit.** Keshav grants a console exception for incidents.
+
+**Status of earlier decisions.** Amends ADR-052.
+
+## ADR-076: RAG recall check per tenant and unsupported-quote class
+
+**Status.** Accepted 2026-12-27 (v3.3). decided-by: boss. Source: `library/research/r6/decision-v3.3.md` section 8 (R12).
+
+**Context.** HNSW with RLS can lose recall for one small or strict tenant while the average looks fine. A real quote can also sit under a sentence that it does not support.
+
+**Options.** (1) Change the data model or retrieval path now, or use Bedrock Knowledge Bases, OpenSearch, S3 Vectors, GraphRAG, a default agent loop or Lambda (rejected). (2) Add measurement and triggers; no change to the data model or retrieval path (chosen).
+
+**Decision.** 
+- C1, accepted. An eval job compares HNSW + RLS results with an exact scan for each firm (smallest tenant, strictest tier, past `as_of`), on a build with about 30% superseded rows. The partition trigger becomes "recall or p95 miss for any tenant", next to the chunk count. Fix order: iterative scan (set), partial index on current rows, exact scan for small tenants, LIST partitions. About $0 a month (ESTIMATE).
+- C2, design text and trigger only, no build. Silo for a customer who needs hard isolation: own RDS and KMS key; compute, Valkey and S3 stay shared. It needs a `shard_id` column on `tenants`, connection routing, a copy of the PUBLIC corpus that receives every publish and erasure, and one migration run per silo. Trigger (ADR-002): CMEK or performance isolation required, real firm data, or more than 50 tenants. Cost at L1 size: $94.17 + $11.50 = $105.67 a month, plus $1 KMS, backup storage, CPU credits and alarms (ESTIMATE).
+- C3, accepted. "The quote is real but the sentence is not supported" is its own offline failure class, report only. About $0.18 per 400 answers with `gpt-6-luna` (ESTIMATE). The release gate thresholds do not change.
+- C4 and C5, test arms only, no new ticket. C4: language-aware text search config (EN, DE, FR) against `simple` in arm A1; adopt only on a win; no direct evidence. C5: one extra retrieval after a gate refusal, as a flagged arm; no measured gain.
+
+See [deep-dive/13](deep-dive/13-evaluation-and-llmops.md).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** The per-tenant job runs one exact scan per firm, so it grows with tenants. A silo adds a second copy of the PUBLIC corpus and migrations to keep in step.
+
+**Trigger to revisit.** A recall or p95 miss for any tenant; a silo trigger is met.
+
+**Status of earlier decisions.** Amends ADR-049 and ADR-050. Keeps ADR-046, ADR-056, ADR-057 and ADR-061.
+
+## ADR-075: Demo runs the real Kong path
+
+**Status.** Accepted 2026-12-27 (v3.3). decided-by: boss. Source: `library/research/r6/decision-v3.3.md` section 7 (R11) and section 12.
+
+**Context.** With Kong as its own service in prod, a demo with a sidecar would not test the path that prod uses.
+
+**Options.** (1) Kong sidecar in the one demo task, no internal ALB, about $22.3 per 160 h (fallback only). (2) A `kong` service behind an internal ALB, about $30 per 160 h (chosen).
+
+**Decision.** Demo profile: one task `[api | worker | valkey]` with 1 vCPU / 2 GB, and a `kong` service (1 x 0.5/1) behind an internal ALB. Public subnets with public IPs, no NAT, RDS micro in one zone. The internal ALB listener is HTTP because the demo has no domain.
+
+- The demo does not test private subnets, NAT, TLS to the internal ALB, or separate api and worker roles. In prod the post-deploy smoke test and the load test cover them.
+- Cost: $30.08 per 160 h (ESTIMATE), accepted as "about $30". The `env-up` preflight spend stop rises from $22 to $28: $30 less one 10 h session at about $1.9 (ASSUMPTION). $28 is reached after about 149 h (ESTIMATE).
+- Create <= 60 min takes about 3-5 min more (ESTIMATE). Destroy <= 25 min: today 20-25 min (ESTIMATE), so the margin is thin. Measure it in the first skeleton.
+- Fallback: if the 25 min destroy cap fails in the first skeleton, use a Kong sidecar `[kong | api | worker | valkey]` with no internal ALB, about $22.3. The demo then does not test the internal ALB path.
+- The TTL reaper stops all ECS services and deletes all ALBs of the env.
+- ECS and Fargate on the free plan: UNCONFIRMED.
+
+See [deep-dive/14](deep-dive/14-delivery-workflows.md).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** One more service and ALB to create and destroy. The demo and prod still differ in network and roles.
+
+**Trigger to revisit.** The 25 min destroy cap fails.
+
+**Status of earlier decisions.** Amends ADR-040, ADR-059 and ADR-052 (reaper covers all services and ALBs; $0.14 per hour becomes about $0.19). Keeps ADR-058.
+
+## ADR-074: Rollback per object and deploy order
+
+**Status.** Accepted 2026-12-27 (v3.3). decided-by: boss. Source: `library/research/r6/decision-v3.3.md` section 6 (R10).
+
+**Context.** The ECS circuit breaker covers ECS deployments only. It does not cover the SPA, the schema or the index.
+
+**Options.** (1) Rely on the circuit breaker alone (rejected: leaves those objects without a way back). (2) A rollback path for each object, a fixed deploy order and a drill (chosen).
+
+**Decision.** Rolling deploy (100% / 200%) with circuit breaker and alarm rollback stays (ADR-066). The trigger, steps, time and limits for each object are in [deep-dive/15](deep-dive/15-images-and-rollback.md); times are ESTIMATE and documented times are UNCONFIRMED.
+
+- Deploy order: migration, kong, api, worker, SPA. Rollback in reverse: SPA, worker, api, kong. The workflow changes one service per apply.
+- The migration stays on rollback (expand-only). Data damage needs a point-in-time restore and erasure replay.
+- First prod deploy: deploy a baseline, pass `/readyz` and a smoke test, and only then point DNS at prod.
+- A rollback drill is part of the prod launch gate.
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** Every migration must be expand-only. A deploy takes one apply per service.
+
+**Trigger to revisit.** 2 or more failed automatic rollbacks in a quarter, or deploy plus rollback over 15 min (also a flip trigger of ADR-068).
+
+**Status of earlier decisions.** Amends ADR-066. Keeps ADR-044, ADR-050, ADR-057 and ADR-065.
+
+## ADR-073: Images are built once, promoted by digest and signed
+
+**Status.** Accepted 2026-12-27 (v3.3). decided-by: boss. Source: `library/research/r6/decision-v3.3.md` section 5 (R9).
+
+**Context.** v3.2 keeps the last 5 images. That rule can delete an image that a rollback or a scale-out needs. ECR has no protection for images in use.
+
+**Options.** (1) Build again for prod (rejected: prod would run an image that no gate tested). (2) ECR replication rule (rejected). (3) Build once, copy the passed digest to prod, sign and verify (chosen).
+
+**Decision.** Two arm64 images: `fa-api` (api, worker, `run-task` jobs) and `fa-kong` (kong service, job sidecars). The SPA is not an image; it is a zip by git sha in S3.
+
+- Build once. Tags are immutable (`sha-<git>`); deploy by `repo@sha256`. CI runs Trivy and pip-audit; ECR basic scan on push; SBOM and provenance.
+- At `deploy-prod`, copy the digest that passed the demo release gate to prod ECR. Fail if the prod digest differs; a copy that keeps the digest is UNCONFIRMED, so the check fails closed. The prod registry signs it and the deploy job verifies the signature.
+- Retention: prod keeps the last 30 `prod-*` images, demo keeps 30, untagged images expire after 14 days.
+- A weekly job scans the deployed digests again and fails if a digest of the last 3 task definition revisions is missing.
+
+Detail: [deep-dive/15](deep-dive/15-images-and-rollback.md).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** ECS does not check the signature, only the deploy job does, so no manual task definition registration is allowed. The prod account needs read access to the demo repositories (ASSUMPTION: an ECR repository policy in Terraform). A lifecycle hook is a later step.
+
+**Trigger to revisit.** A registration by hand gets past the signature check.
+
+**Status of earlier decisions.** Amends ADR-066 and ADR-052 ("keep 5"). Keeps ADR-040, ADR-053 and ADR-054.
+
+## ADR-072: Three services and scaling on open streams
+
+**Status.** Accepted 2026-12-27 (v3.3). decided-by: boss. Source: `library/research/r6/decision-v3.3.md` section 4 (R8) and section 12.
+
+**Context.** One task with kong, api and worker cannot give each its own role, security group, scaling and deploy. A 30 s stream counts as one ALB request, so request count is a poor scaling signal.
+
+**Options.** (1) N equal tasks with all containers (v3.2). (2) Three services with their own scaling (chosen). (3) Scale on ALB request count (rejected). (4) Scale-in protection (rejected: it blocks deploys).
+
+**Decision.** For prod, three services from two images: `api` and `worker` use `fa-api` with different commands; `kong` uses `fa-kong`. Each has its own task role, execution role, security group and deploy. `api` reads S3, `worker` reads and writes S3, `kong` has no AWS API grants.
+
+- api: L1 1 vCPU / 2 GB, floor 2; L2 and L3 2 vCPU / 4 GB, peaks 4 and 12, max 18 (ESTIMATE).
+- api scaling: target tracking on `open_streams` (CloudWatch EMF, one value per minute), target tracking on CPU 50%, and the scheduled floor on working days. Either policy can scale out.
+- `open_streams` target: 60 per 2 vCPU task, 30 per 1 vCPU task, 30 per process (ESTIMATE; the load test sets the final value). `API_WORKERS` = vCPU count, so the CloudWatch target is per process. The fuse is divided the same way.
+- L3 peak: 12 tasks, 615 streams / 12 = 51 per task. CPU 42%; with one zone lost 83%, tight until scale-out (ESTIMATE).
+- worker: 1 x 0.5/1 at L1, 2 at L2 and L3 (ESTIMATE), no autoscaling; alarm on outbox age.
+- Deregistration: api target group 120 s, Kong 90 s; `stopTimeout` 120 s.
+- Monthly prod totals (ESTIMATE): AWS $363.03 / $727.36 / $1,559.60 and, with OpenAI and Langfuse, $2,257.47 / $19,468.96 / $94,478.34 at L1 / L2 / L3. L3 is $69.52 less than in the checked draft.
+
+See [deep-dive/07 section 7.0](deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** Three services to deploy in order. The per-process target changes when the task size or `API_WORKERS` changes.
+
+**Trigger to revisit.** The load test shows a different target. `open_streams` scaling cannot hold p95 TTFT <= 3.5 s at 1.5x peak after 3 load tests (ADR-068).
+
+**Status of earlier decisions.** Amends ADR-040, ADR-059 and ADR-066. Keeps ADR-046, ADR-058, ADR-062 and ADR-063.
+
+## ADR-071: Kong as its own service behind an internal ALB
+
+**Status.** Accepted 2026-12-27 (v3.3). decided-by: boss. Source: `library/research/r6/decision-v3.3.md` section 3 (R5, R6, R7, R14).
+
+**Context.** ADR-054 runs one Kong container in the api task. It serves both user traffic and model calls.
+
+**Options.** (1) Kong sidecar in each service (kept for ingest and eval-probe only). (2) ECS Service Connect (rejected: 15 s default per-request timeout, no `run-task`, TLS needs AWS Private CA). (3) Cloud Map (rejected: the app must retry itself). (4) Own ECS service behind an internal ALB (chosen).
+
+**Decision.** Kong serves `/llm/*` only, in private subnets behind an internal ALB. api, worker and drills set `KONG_LLM_BASE_URL` to `https://<internal name>/llm` (demo `http://`). ALB to Kong is HTTP inside the VPC (ASSUMPTION: acceptable). Ingest and eval-probe keep a Kong sidecar with their own OpenAI project key. Migrate needs none.
+
+- Replicas: L1 2 x 0.5 vCPU / 1 GB, L2 2 x 1/2, L3 min 2, about 3 on average, max 6 x 1/2, over 2 zones (sizes ESTIMATE). Target tracking on CPU 50% (ESTIMATE).
+- Streams: internal ALB idle 120 s, Kong read and write 65,000 ms, retries 0, keep-alive 125 s, api deadline 60 s.
+- Health: port 8100 `/status/ready`, `KONG_STATUS_LISTEN=0.0.0.0:8100`, admin API off. Drain: deregistration 90 s; SIGTERM becomes `kong quit`. Whether ECS honours `STOPSIGNAL` is UNCONFIRMED.
+- Config is in the image; a change is a new digest and a rolling deploy. No `/config` push.
+- `/llm` rate limit is `local`, per replica, a loop guard only: 6000 a minute per route (ESTIMATE).
+- Key rotation: each new key goes under a new SSM parameter name and a new task definition. Revoke the old key after the 7-day rollback window (ASSUMPTION). Revoke a leaked key at once; old revisions then stop working.
+- If all Kong tasks fail, every question gets passages only; exact answer-cache hits are still served. Kong is on the 99.5% full-answer path, not on the 99.9% "answer or passages" path. Keep minimum 2 tasks and alarm on healthy < 2. No direct call to OpenAI bypasses Kong. The full-text-only fallback needs OR-word search, which is planned in E2-T6 and not merged.
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** One more service, ALB and hop to run. Kong OSS 3.9 has no stated support.
+
+**Trigger to revisit.** A critical Kong OSS CVE with no fix for 30 days, or no OSS release for 12 months. Way out: another gateway behind the same `/llm/*` contract; the `langfuse-tracer` plugin would need a rewrite (inference).
+
+**Status of earlier decisions.** Amends ADR-054 and ADR-041. Keeps ADR-043, ADR-055, ADR-056, ADR-060, ADR-061 and ADR-067.
+
+## ADR-070: The api is the edge and Kong is internal only
+
+**Status.** Accepted 2026-12-27 (v3.3). decided-by: boss. Source: `library/research/r6/decision-v3.3.md` section 2 (R3, R4).
+
+**Context.** Kong did two jobs: the edge for user traffic and the egress for model calls. With both, a Kong fault takes down `/v1/*` too.
+
+**Options.** (1) Keep Kong at the edge. (2) `user -> CloudFront + WAF -> public ALB -> api -> internal ALB -> Kong -> OpenAI` (chosen). For header removal: a CloudFront Function (rejected) or plain ASGI middleware in the api (chosen).
+
+**Decision.** No user request reaches Kong. Kong loses all `/v1/*` routes. SSE returns on the same path. The SPA comes from S3 behind CloudFront.
+
+The edge jobs move to these owners:
+
+- Public ALB: path allowlist with a default fixed 404; `/healthz` and `/readyz` rules.
+- api middleware (plain ASGI, not `BaseHTTPMiddleware`): strip `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User` and inbound `X-FA-*`; `X-Request-Id`; a `: ping` every 15 s for SSE; a structured access log with a field whitelist. The same code runs in compose, `kind`, demo and prod. New ticket: api edge middleware.
+- api in-process fuse: chat 600, resume 600, rest 1,200 per minute per task, divided by `API_WORKERS`.
+- WAF: 16 KB body limit on `/v1/*` with oversize handling Match, and 2,000 per 5 min per IP. FastAPI support for Starlette `max_body_size` is UNCONFIRMED.
+- Security groups: the public ALB has no Kong target and the Kong ALB is internal. `key-auth` stays; the loopback `ip-restriction` rule goes.
+
+AWS names no SSE support for this path, so test it end to end. See [deep-dive/08](deep-dive/08-security-and-privacy.md).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** Route and limit rules were in one Kong file. They are now split between Terraform (ALB, WAF) and api code, and local compose has no ALB or WAF.
+
+**Trigger to revisit.** The end-to-end SSE test fails.
+
+**Status of earlier decisions.** Supersedes the edge-Kong part of ADR-041 (ADR-011 was already replaced by ADR-041). Amends ADR-064 (the fuse moves to the api), ADR-045 and ADR-053 (no edge proxy in the walking skeleton). Keeps ADR-042, ADR-044 and ADR-063.
+
+## ADR-069: Kubernetes manifests outside the release path
+
+**Status.** Accepted 2026-12-27 (v3.3). decided-by: boss. Source: `library/research/r6/decision-v3.3.md` section 1 (R2).
+
+**Context.** Keshav prefers Kubernetes and wants it kept as code. The platform is ECS (ADR-068).
+
+**Options.** (1) No Kubernetes. (2) EKS in the release path (rejected in ADR-068). (3) One plain kustomize base run on `kind` in CI (chosen). No Helm, no operator, no GitOps.
+
+**Decision.** `deploy/k8s/` holds one kustomize base: `api`, `worker`, `kong`, `postgres`, `valkey`. CI runs it on a local `kind` cluster. It is not in the release path and gates no merge of product code. It is the last ticket of E7 or E8 and blocks nothing (new ticket: kustomize base and kind CI job). If the job is red for 30 days, fix it or delete it. Effort about 3 days, upkeep about 0.5 day a month (ESTIMATE).
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** A second description of the services that can drift from Terraform. The `kind` job teaches Kubernetes objects, not EKS IAM, load balancer control, node scaling or upgrades.
+
+**Trigger to revisit.** The job is red for 30 days.
+
+**Status of earlier decisions.** None. This is a new decision.
+
+## ADR-068: Platform is ECS Fargate ARM, not EKS
+
+**Status.** Accepted 2026-12-27 (v3.3). decided-by: boss. Source: `library/research/r6/decision-v3.3.md` section 1 (R1) and section 12.
+
+**Context.** One person builds the system and is the only person on call. ADR-040 compared GCP, ECS and Lambda, never ECS with EKS.
+
+**Options.** (1) EKS, x86 Fargate or EC2 and Auto Mode nodes: cluster upgrades and add-ons (14 months standard support plus 12 extended); unsplit EKS Fargate platform lines $291 / $417 / $635 a month at L1 / L2 / L3. (2) ECS Fargate ARM: $214 / $357 / $552 (chosen). All ESTIMATE; platform lines without LCU, NAT data and jobs.
+
+**Decision.** ECS Fargate on ARM, in demo and prod. Prod runs three services (ADR-072). Both security gaps close on ECS: no public IP on tasks in prod, and a role, security group and scaling policy per service. Automatic rollback needs no add-on. EKS Fargate is x86 only. The load fits ECS (12 tasks at the L3 peak, ESTIMATE). Cost does not decide this: the platform is at most about 10% of the L1 bill and the difference to EKS is about 3% ($77 of the L1 total, ESTIMATE).
+
+**Dissent.** Keshav prefers Kubernetes. Its learning and job value was weighed and lost against operating work for one on-call person. The strongest case against:
+- EKS gives one mechanism for every internal call; ECS needs an internal ALB and job sidecars.
+- No documented ECS equivalent for NetworkPolicy (EKS on EC2 or Auto Mode nodes only), PodDisruptionBudget, hard zone spread, `preStop` or KEDA. Drain is capped at 120 s. Admission control cannot check jobs on ECS.
+- 82% of container users in the CNCF survey run Kubernetes in production (a cloud-native-leaning sample). Job postings ask for it mostly in SRE and DevOps roles (vendor data, weak).
+- "Every organization uses Kubernetes" is not true: named companies run production on ECS, and others moved to Kubernetes.
+
+**What it makes harder later.** A move to EKS is about 3 to 5 weeks for one person (ESTIMATE): an EKS overlay on the kustomize base, new IAM and load balancer setup, the same image digests and data stores.
+
+**Trigger to revisit.** Any one reopens it; review each quarter.
+- A customer or audit needs pod-level network policy or a Kubernetes platform.
+- More than 8 deployable services, or a second person who owns the platform (ASSUMPTION).
+- A needed workload that Fargate cannot run (DaemonSet-style agent, GPU).
+- After 3 load tests, `open_streams` scaling cannot hold p95 TTFT <= 3.5 s at 1.5x peak.
+- 2 or more failed automatic rollbacks in a quarter, or deploy plus rollback over 15 min.
+- Keshav decides that hands-on EKS skill is a goal of its own. Then: a time-boxed EKS demo as a learning repo, outside the release path.
+
+**Status of earlier decisions.** Amends ADR-040 and ADR-059. Keeps ADR-052 and ADR-053.
 
 ## ADR-067: Separate OpenAI projects for ingest and evals
 
@@ -24,7 +277,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 ## ADR-066: Production delivery, alarms and load tests
 
-**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D49.
+**Status.** Accepted 2026-12-26 (v3.2). Amended by ADR-072, ADR-073 and ADR-074 (2026-12-27). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D49.
 
 **Context.** v3 has only the demo delivery path, 4 alarms and Langfuse Hobby. At 1 question per second the Hobby units last about 69 minutes (ESTIMATE).
 
@@ -39,6 +292,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 **Trigger to revisit.** A customer asks for SOC 2 (Langfuse Pro).
 
 **Status of earlier decisions.** Amends ADR-051 and ADR-052.
+
+**Amended 2026-12-27 (v3.3).** `open_streams` is one more scaling metric and Kong gets a health alarm (ADR-072). "Deploy the image that passed the demo gate" now means copy, compare the digest, sign and verify (ADR-073). Deploy order, a baseline before DNS and a rollback drill are added (ADR-074).
 
 ## ADR-065: Recovery, backups and erasure replay
 
@@ -60,7 +315,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 ## ADR-064: Request limits at three levels and HTTPS to the origin
 
-**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D47.
+**Status.** Accepted 2026-12-26 (v3.2). Amended by ADR-070 (2026-12-27). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D47.
 
 **Context.** Kong cannot verify the token, so a limit by header lets the client pick its bucket, and a limit by IP makes one office share it. CloudFront to ALB is HTTP, so tokens cross that hop unencrypted.
 
@@ -75,6 +330,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 **Trigger to revisit.** The first security review (a private ALB with a CloudFront VPC origin).
 
 **Status of earlier decisions.** Amends ADR-041.
+
+**Amended 2026-12-27 (v3.3).** The per-task fuse moves from Kong to the api. The WAF and per-user limits stay, and TLS to the origin stays.
 
 ## ADR-063: Stream resume from Valkey and safe drain
 
@@ -150,7 +407,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 ## ADR-059: Two profiles, demo and prod
 
-**Status.** Accepted 2026-12-26 (v3.2). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D42.
+**Status.** Accepted 2026-12-26 (v3.2). Amended by ADR-068, ADR-072 and ADR-075 (2026-12-27). decided-by: boss. Source: `library/research/r5/decision-v3.2.md` D42.
 
 **Context.** The v3 design is one demo task that is destroyed after use. It is not safe for real money: any crash or deploy is an outage, and a TTL reaper or a destroy tool could reach live data.
 
@@ -165,6 +422,8 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 **Trigger to revisit.** DB CPU over 60% at peak (read replica); 3 stable months (Savings Plans).
 
 **Status of earlier decisions.** Amends ADR-040 and ADR-049. Limits ADR-052 to the demo.
+
+**Amended 2026-12-27 (v3.3).** Prod is not N equal tasks but three services, `api`, `kong` and `worker`, on ECS Fargate ARM (ADR-068, ADR-072). The demo has a `kong` service behind an internal ALB (ADR-075). Monthly cost takes the v3.3 figures (ADR-072, ADR-075).
 
 ## ADR-058: Valkey for answer cache, request limits and stream resume
 
@@ -260,7 +519,7 @@ The last tier stays retrieval-only passages ($0). The Bedrock stub is removed. T
 
 ## ADR-054: Model egress through Kong, custom `langfuse-tracer` plugin
 
-**Status.** Accepted 2026-12-24 (v3.1). Amended by ADR-067 (2026-12-26). decided-by: every model call through Kong (D29) and "a custom plugin for Langfuse": Keshav 2026-12-24; route layout, plugin design, privacy wording: boss. Source: `library/research/r5/decision-v3.1.md` D29, D33, D34, D38; https://developer.konghq.com/plugins/ai-proxy/ ; Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`, `normalize-sse-chunk.lua`); https://langfuse.com/integrations/native/opentelemetry .
+**Status.** Accepted 2026-12-24 (v3.1). Amended by ADR-067 (2026-12-26). Amended by ADR-071 (2026-12-27). decided-by: every model call through Kong (D29) and "a custom plugin for Langfuse": Keshav 2026-12-24; route layout, plugin design, privacy wording: boss. Source: `library/research/r5/decision-v3.1.md` D29, D33, D34, D38; https://developer.konghq.com/plugins/ai-proxy/ ; Kong source at tag 3.9.1 (`kong/llm/schemas/init.lua`, `kong/llm/plugin/shared-filters/normalize-request.lua`, `kong/llm/drivers/openai.lua`, `normalize-sse-chunk.lua`); https://langfuse.com/integrations/native/opentelemetry .
 
 **Context.** ADR-041 sent LLM egress direct because Kong `ai-*` plugins drop citations and `cache_control`. v3.1 uses neither (ADR-057), and Keshav wants every model call behind the gateway.
 
@@ -296,9 +555,11 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 
 **Amended 2026-12-25 (D40).** The local route is removed; Kong has five `/llm/*` routes (ADR-055).
 
+**Amended 2026-12-27 (v3.3).** Kong is a separate internal service that serves `/llm/*` only. Every model call still goes through it. Ingest and eval-probe keep a sidecar. The loopback `ip-restriction` rule goes (ADR-070).
+
 ## ADR-053: Build order: walking skeleton and lanes
 
-**Status.** Accepted 2026-12-13 (v3 re-plan, wf-20261213-1421-3a8e). decided-by: boss. Source: `library/research/r5/decision-v3.md` D26; proposal B section 6 (`memory/workflows/wf-20261213-1421-3a8e/proposals/B-production.md`); r5-Q6 (`library/research/r5/synthesis.md`).
+**Status.** Accepted 2026-12-13 (v3 re-plan, wf-20261213-1421-3a8e). Amended by ADR-070 (2026-12-27). decided-by: boss. Source: `library/research/r5/decision-v3.md` D26; proposal B section 6 (`memory/workflows/wf-20261213-1421-3a8e/proposals/B-production.md`); r5-Q6 (`library/research/r5/synthesis.md`).
 
 **Context.** The v2 plan has 13 epics and 300+ tickets in one long chain with GCP resources. Delivery risk sits in the cloud pieces (CloudFront, destroy, sweep) and in human labelling, which no code can speed up.
 
@@ -316,9 +577,11 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 
 **Amended 2026-12-24 (v3.1).** The phase 0 spikes are now S-A1, S-K1 (grown, ADR-054), S-L1 (was S-C1, ADR-057), S-E1 (replaces S-V1, ADR-056), S-O1, S-D1, S-C2. In the walking skeleton the native-citation answer is replaced by the JSON citation contract (ADR-057), and Kong 3.9.5 serves the `/llm/*` routes besides the plain edge proxy (ADR-054). Epics and tickets are updated later by Keshav.
 
+**Amended 2026-12-27 (v3.3).** The walking skeleton has no Kong edge proxy. The api is the edge. The build order stays.
+
 ## ADR-052: Delivery: dispatch workflows, TTL, destroy and sweep
 
-**Status.** Accepted 2026-12-13 (v3). Limited to the demo profile by ADR-059; amended by ADR-066 (2026-12-26). decided-by: boss. Source: decision-v3 D25, D17, D19; proposal B section 5; `library/research/r5b/synthesis.md` r5b-A8.
+**Status.** Accepted 2026-12-13 (v3). Limited to the demo profile by ADR-059; amended by ADR-066 (2026-12-26). Amended by ADR-073, ADR-075 and ADR-077 (2026-12-27). decided-by: boss. Source: decision-v3 D25, D17, D19; proposal B section 5; `library/research/r5b/synthesis.md` r5b-A8.
 
 **Context.** There is no always-on environment on the AWS free plan. Money leaks through forgotten resources, so build, destroy and proof of destroy must be one tested path. GitHub or Lambda can fail, so the TTL has two layers.
 
@@ -335,6 +598,8 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 **Trigger to revisit.** Destroy exceeds 25 min; free-plan limits block Lambda or CloudFront.
 
 **Status of earlier decisions.** Supersedes ADR-020, ADR-021.
+
+**Amended 2026-12-27 (v3.3).** The ECR rule "keep 5" is replaced by the retention of ADR-073. The layer-2 TTL reaper stops all ECS services and deletes all ALBs of the env, and a forgotten env costs about $0.19 per hour, not $0.14 (ESTIMATE). The demo costs $30.08 per 160 h ("about $30") with a $28 spend stop (ADR-075). Terraform owns the task definition and the deploy supplies the digest (ADR-077). Create and destroy targets, TTL and sweep stay.
 
 ## ADR-051: Observability and spend control on AWS
 
@@ -358,7 +623,7 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 
 ## ADR-050: Evaluation: four-arm ladder, judge gate, harness
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D15, D16, D17, rulings R1-R3; r5-Q4; r5b-A6.
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-076 (2026-12-27). decided-by: boss. Source: decision-v3 D15, D16, D17, rulings R1-R3; r5-Q4; r5b-A6.
 
 **Context.** ADR-037 set four arms, 200 items, 40 clusters and a rho^2 >= 0.4 judge gate costing 39-56 h of labelling. r5 and r5b show the cost, not the strictness, was the conflict (balanced TPR = TNR = 0.8 gives phi^2 = 0.36).
 
@@ -378,9 +643,11 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 
 **Amended 2026-12-25 (D40).** The local-model exploratory arm is removed (ADR-055).
 
+**Amended 2026-12-27 (v3.3).** Adds a per-tenant recall check against an exact scan, the offline class "quote is real but the sentence is not supported", and two test arms (language-aware text search; one extra retrieval after a gate refusal).
+
 ## ADR-049: Tenancy, one cell, cell-ready keys
 
-**Status.** Accepted 2026-12-13 (v3). Amended by ADR-059 (2026-12-26). decided-by: boss. Source: decision-v3 D12, D13, D27; r5-Q5; r5-Q7.
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-059 (2026-12-26). Amended by ADR-076 (2026-12-27). decided-by: boss. Source: decision-v3 D12, D13, D27; r5-Q5; r5-Q7.
 
 **Context.** v2 planned LIST partitions, regional cells with a signed directory, a tenant move protocol and per-firm logins. The demo has one region and 3 synthetic firms.
 
@@ -395,6 +662,8 @@ Privacy: OpenAI replaces Anthropic and Voyage as the only external model process
 **Trigger to revisit.** A second region or real tenants.
 
 **Status of earlier decisions.** Supersedes the runtime parts of ADR-003, ADR-031, ADR-033.
+
+**Amended 2026-12-27 (v3.3).** Adds the silo option as design text with its trigger, with no build. The one-cell design stays. The partition trigger becomes "recall or p95 miss for any tenant", next to the chunk count.
 
 ## ADR-048: Answer cache in Postgres
 
@@ -460,7 +729,7 @@ Addendum S-V1 (2026-12-23): FAIL, latency unmeasured (threshold not demonstrated
 
 ## ADR-045: Guardrails on AWS
 
-**Status.** Accepted 2026-12-13 (v3). decided-by: boss. Source: decision-v3 D6; r5b-A3, A4; OWASP LLM Top 10 https://genai.owasp.org/llm-top-10/ .
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-070 (2026-12-27). decided-by: boss. Source: decision-v3 D6; r5b-A3, A4; OWASP LLM Top 10 https://genai.owasp.org/llm-top-10/ .
 
 **Context.** v2 used Model Armor and Cloud DLP (GCP). Bedrock ApplyGuardrail on the hot path has unconfirmed streaming and is a paid plan item; Kong ai-* plugins drop `cache_control` and citations (r5b-A4).
 
@@ -477,6 +746,8 @@ Addendum S-V1 (2026-12-23): FAIL, latency unmeasured (threshold not demonstrated
 **Status of earlier decisions.** Supersedes the GCP parts of ADR-009, ADR-036 and the Model Armor item of ADR-039.
 
 **Amended 2026-12-24 (v3.1).** The reason "Kong ai-* plugins drop `cache_control` and citations" no longer applies (ADR-054, ADR-057). `ai-prompt-guard` can now load but is not adopted: the in-app guards stay, and Kong does no content checks.
+
+**Amended 2026-12-27 (v3.3).** "Kong is edge hygiene only" no longer holds: Kong is not at the edge and serves `/llm/*` only. The in-app guards stay.
 
 ## ADR-044: Answer contract, streaming and verifiers
 
@@ -542,7 +813,7 @@ Addendum (2026-12-24, E1-T4 as built): the role is read from `users`, so `custom
 
 ## ADR-041: Edge: CloudFront, ALB, Kong OSS at the edge
 
-**Status.** Accepted 2026-12-13 (v3). Amended by ADR-064 (2026-12-26). decided-by: boss. Source: decision-v3 D22, R4; r5b-A4; spike S-A1 pending.
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-064 (2026-12-26). Superseded in part by ADR-070; amended by ADR-071 (2026-12-27). decided-by: boss. Source: decision-v3 D22, R4; r5b-A4; spike S-A1 pending.
 
 **Context.** Cloud Armor and the Cloud Run gateway are GCP. Kong ai-* plugins strip citations and cache_control, so Kong cannot sit on the LLM path.
 
@@ -560,9 +831,11 @@ Addendum (2026-12-24, E1-T4 as built): the role is read from `users`, so `custom
 
 **Amended 2026-12-24 (v3.1).** Superseded in part by ADR-054: LLM egress is no longer direct; every model call goes through the same Kong container on `/llm/*`, which the ALB does not forward. The edge path CloudFront -> ALB -> Kong -> api stays. The edge `request-size-limiting` and `request-transformer` belong to the `/v1/*` routes only.
 
+**Amended 2026-12-27 (v3.3).** Kong is no longer the edge. The path is CloudFront + WAF -> public ALB -> api, and the edge jobs move to the ALB, WAF and api (ADR-070). Kong runs as its own service behind an internal ALB (ADR-071).
+
 ## ADR-040: AWS target platform on the free plan
 
-**Status.** Accepted 2026-12-13 (v3). Amended by ADR-059 (2026-12-26). decided-by: boss on Keshav's intent (personal learning project, $0 extra). Source: decision-v3 D18-D20, D23; `library/research/r5b/synthesis.md` r5b-A1.
+**Status.** Accepted 2026-12-13 (v3). Amended by ADR-059 (2026-12-26). Amended by ADR-068, ADR-072 and ADR-075 (2026-12-27). decided-by: boss on Keshav's intent (personal learning project, $0 extra). Source: decision-v3 D18-D20, D23; `library/research/r5b/synthesis.md` r5b-A1.
 
 **Context.** The v2 target was GCP (Cloud Run, Cloud SQL, GCS, Secret Manager, Direct VPC egress). Keshav moved to AWS on the free plan in us-east-1, Langfuse Hobby, public corpus, no real clients. Free-plan limits rule out Aurora Serverless v2 and Redshift Serverless.
 
@@ -581,6 +854,8 @@ Addendum (2026-12-24, E1-T4 as built): the role is read from `users`, so `custom
 **Status of earlier decisions.** Supersedes ADR-019, ADR-024. Cloud Run, Cloud SQL, GCS, Secret Manager and Direct VPC egress are retired.
 
 **Amended 2026-12-24 (v3.1).** The ingest and eval-probe `ecs run-task` definitions now have two containers: `kong` (sidecar, `essential=false`) and the job (`essential=true`, depends on kong HEALTHY); the task ends when the job ends. Migrate and drills need no sidecar. The OpenAI key is an SSM SecureString given only to Kong (ADR-054).
+
+**Amended 2026-12-27 (v3.3).** ECS Fargate ARM stays, now compared with EKS (ADR-068). The one-service, public-subnet prod shape goes: prod has three services in private subnets with NAT (ADR-072). The demo task holds api, worker and valkey, and Kong is its own service behind an internal ALB (ADR-075).
 
 ## ADR-039: Stage 3 validation changes
 

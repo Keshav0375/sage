@@ -5,7 +5,7 @@ Records D1-D9 of `library/research/r5/decision-v3.md` as amended by D29-D40 of [
 
 ### 12.1 Components and interfaces
 
-Every model call (chat, rerank, embeddings, evals, ingest) goes from the api, the worker (sampled online judge only) or a job through Kong to the provider; no code calls a provider directly (D29, ADR-054; ruling R4 is reversed). Provider: OpenAI only (D30, D40). Compose: api -> `kong` service -> OpenAI. In AWS: api -> Kong on localhost (`/llm/<route>`) -> OpenAI. Routes and the tracer plugin: [6.5](06-interfaces-and-contracts.md).
+Every model call (chat, rerank, embeddings, evals, ingest) goes from the api, the worker (sampled online judge only) or a job through Kong to the provider; no code calls a provider directly (D29, ADR-054; ruling R4 is reversed). Provider: OpenAI only (D30, D40). Compose: api -> `kong` service -> OpenAI. In AWS: api, worker and jobs -> internal ALB -> Kong (`/llm/<route>`) -> OpenAI; the ingest and eval-probe jobs use a Kong sidecar ([ADR-071](../decision-logs.md#adr-071-kong-as-its-own-service-behind-an-internal-alb)). Routes and the tracer plugin: [6.5](06-interfaces-and-contracts.md).
 
 | Component | Where | Interface (contract a planner builds to) |
 |---|---|---|
@@ -19,7 +19,7 @@ Every model call (chat, rerank, embeddings, evals, ingest) goes from the api, th
 Frozen gateway fields (D26, fields changed by D31-D37; every field not named there is ASSUMPTION):
 - `GatewayRequest`: `request_id`, `tenant_id`, `role` (answer, degrade, aux, offline, embeddings; picks the route), `model`, `system` (STATIC_POLICY, first), `messages` (history), `passages` (up to 6; label `S1`..`S6` mapped to `chunk_id@doc_version`; replaces `search_results`), `question`, `as_of`, `max_completion_tokens` (1200), `response_schema`, `stream=true`, `prompt_version`. ASSUMPTION: `request_id`, `tenant_id`, `prompt_version` are carried for the ledger and traces.
 - `GatewayEvent` (union): `delta`, `citation` (source label resolved to `chunk_id@doc_version`, `quote`), `refusal` (reason), `degraded` (reason), `usage` (tokens in, cached in, out; ASSUMPTION, feeds `llm_ledger`), `error` (code), `done` (stop reason). ASSUMPTION: `usage` is a separate event so the ledger append needs no text.
-- To Kong the gateway sends `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash`, `X-FA-Trace-Sample` and `traceparent`; `langfuse-tracer` removes every `X-FA-*` header before the call goes upstream, so OpenAI never gets them. Kong strips `X-FA-*` from inbound edge (`/v1/*`) traffic, so a browser cannot forge them.
+- To Kong the gateway sends `X-FA-Request-Id`, `X-FA-Prompt-Version`, `X-FA-Tenant-Hash`, `X-FA-Trace-Sample` and `traceparent`; `langfuse-tracer` removes every `X-FA-*` header before the call goes upstream, so OpenAI never gets them. The api strips inbound `X-FA-*` and builds these headers from scratch, so a browser cannot forge them ([08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)).
 
 Frozen interfaces for parallel lanes (D26): `GatewayRequest/GatewayEvent`, `Retriever` result schema, SSE contract (12.8), eval report schema ([13](13-evaluation-and-llmops.md)).
 
@@ -29,7 +29,7 @@ Fixed retrieve-first workflow as plain async functions; no tool loop on the defa
 
 | # | Stage | p50 / p95 ms | Failure handling |
 |---|---|---|---|
-| 1 | CloudFront + WAF + ALB + Kong (strip ids, per-task request fuse, size limit 16 KB, corr-id; limits in [06](06-interfaces-and-contracts.md)) | 15 / 40 | 429 `RATE_LIMITED` with Retry-After |
+| 1 | CloudFront + WAF + public ALB + api edge middleware (strip ids, per-task request fuse, size limit 16 KB, corr-id; [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)) | 15 / 40 | 429 `RATE_LIMITED` with Retry-After |
 | 2 | JWT verify (cached JWKS) + principal (tenant, role, tiers, home_cell), then request limits per user and tenant in the api | 5 / 15 | 401; wrong cell 421; JWKS fetch fails: keep last good keys 1 h; over a limit: 429 |
 | 3 | Insert `turn_events` seq 0 (`ON CONFLICT DO NOTHING` on Idempotency-Key) | 20 / 60 | duplicate replays stored result; DB down: 503 `UNAVAILABLE` |
 | 4 | `guard_in` (size cap, Presidio, injection heuristics, as_of resolve) | 40 / 90 | Presidio error: reject `GUARD_ERROR` (fail closed); heuristic hit: refusal `POLICY`, $0 LLM |
@@ -148,7 +148,7 @@ Replaces the v2 (GCP, superseded) request screening services. Presidio is free a
 
 | Layer | Mechanism | On hit |
 |---|---|---|
-| Edge | Kong OSS on `/v1/*`: header strip, rate limit, size limit; WAF managed rule set on CloudFront (flag `waf_enabled`, default on) | 429 / 413 / WAF block |
+| Edge | api middleware: header strip, fuse, 16 KB body limit; WAF size rule and managed rule set on CloudFront (flag `waf_enabled`, default on); owners in [08 8.3](08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22) | 429 / 413 / WAF block |
 | Input | size cap; Presidio pseudonymize (fail closed); injection heuristics (pattern set); as_of resolve | refusal `POLICY`, $0 LLM |
 | Retrieval | passages `S1`..`S6` spotlighted as data, not instructions; ingest scan + `quarantine/` before indexing | quarantined version never indexed |
 | Output | citation verifier, numeric gate, PII-out scan, disclaimer footer | sentence dropped / `refusal UNVERIFIED` |
@@ -158,7 +158,7 @@ Not used: any classifier call per request; `ApplyGuardrail` (Bedrock is removed,
 
 ### 12.8 SSE contract (D5)
 
-Events: `meta`, `status`, `delta`, `citation` (emitted after the sentence verifies; the range is computed by the api from where the quote matches the chunk), `refusal`, `degraded`, `error`, `done`. `: ping` comment every 15 s while waiting (rerank, queue); ALB idle timeout 300 s (default 60 s, max 4000 s; a PING does not reset it, r5b-A2); Kong no-buffer. An event goes to the client and to the resume stream only after the verifiers release it. Resume by `Last-Event-ID`: [04 4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058). CloudFront read timeout and SSE buffering are UNCONFIRMED (spike S-A1; E7-T1). Retry only before the first token. Fallback if CloudFront is blocked (demo only): ALB HTTPS with an imported self-signed cert, SPA served by api (D22).
+Events: `meta`, `status`, `delta`, `citation` (emitted after the sentence verifies; the range is computed by the api from where the quote matches the chunk), `refusal`, `degraded`, `error`, `done`. `: ping` comment every 15 s while waiting (rerank, queue); public ALB idle timeout 300 s (default 60 s, max 4000 s; a PING does not reset it, r5b-A2); no buffering. An event goes to the client and to the resume stream only after the verifiers release it. Resume by `Last-Event-ID`: [04 4.13](04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058). CloudFront read timeout and SSE buffering are UNCONFIRMED (spike S-A1; E7-T1). Retry only before the first token. Fallback if CloudFront is blocked (demo only): ALB HTTPS with an imported self-signed cert, SPA served by api (D22).
 
 ### 12.9 Cost and latency per request (ESTIMATE, D31, D36)
 
@@ -186,7 +186,7 @@ Frame target: mean <= $0.03 per answered request. Spend limits are per tenant ([
 These are the target. The merged E1 code still has the old keys ([10](10-open-questions.md)).
 
 **api container**
-- Kong: `KONG_LLM_BASE_URL=http://localhost:8000/llm` (compose: `http://kong:8000/llm`; port ASSUMPTION = the Kong proxy port), `KONG_LLM_API_KEY` (secret, the Kong consumer key).
+- Kong: `KONG_LLM_BASE_URL=https://<internal name>/llm` (demo `http://`; compose `http://kong:8000/llm`; the ingest and eval-probe jobs use their Kong sidecar), `KONG_LLM_API_KEY` (secret, the Kong consumer key).
 - Models: `ANSWER_MODEL=gpt-6.1-terra`, `DEGRADE_MODEL=gpt-6-luna`, `AUX_MODEL=gpt-6-luna`, `OFFLINE_MODEL=gpt-6.2-sol`, `LLM_REASONING_EFFORT=none` (answer, degrade, aux), `OFFLINE_REASONING_EFFORT=low`, `ANSWER_MAX_COMPLETION_TOKENS=1200` (replaces `ANSWER_MAX_TOKENS=600`).
 - Embed and rerank: `EMBED_MODEL=text-embedding-3-small`, `EMBED_DIM=1024`, `EMBED_MAX_ATTEMPTS=3`, `EMBED_BACKOFF_MS=100`, `EMBED_BATCH_SIZE=64`, `EMBED_QUERY_TIMEOUT_MS=350`, `EMBED_DOCUMENT_TIMEOUT_S=30`, `RERANK_MODEL=gpt-6-luna` (must equal `AUX_MODEL`, boot check: one route serves one model; its own key because the gate check compares it), `RERANK_TOP_N=6`, `RERANK_CANDIDATES=15`, `RERANK_TIMEOUT_MS=1500`.
 - Turn and cache: `TURN_DEADLINE_S=60`, `VALKEY_URL`, `SIMILARITY_FLOOR` (unset until E5-T10 gives a value, 12.11), `RATE_LIMIT_USER_PER_MIN=6`, `RATE_LIMIT_TENANT_PER_MIN=120` ([6.5](06-interfaces-and-contracts.md)).
@@ -224,7 +224,7 @@ This replaces the as-built E1 rule that answers with reason `DEGRADED` and no sc
 | Embeddings call fails | FTS-only with OR words, `retrieval_degraded` |
 | Rerank down, slow or malformed | no score: passages only, or the similarity floor rule (12.11) |
 | OpenAI fully down | FTS with OR words, retrieval-only passages ($0). One vendor serves answer, degrade, rerank and embeddings |
-| Kong `/llm/*` down | every model call fails and there is no direct path (D29): same result as OpenAI down. If the whole Kong container is down, the `/v1/*` edge is down too |
+| Kong `/llm/*` down | every model call fails and there is no direct path (D29): same result as OpenAI down ([07 7.0](07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery)) |
 | `langfuse-tracer` or Langfuse export fails, or over unit cap | request unaffected (tracing never blocks); queue full: drop + counter |
 | Presidio error | fail closed, `GUARD_ERROR` |
 | Tenant budget used up | the cached answer if there is one, else passages only, for that tenant ([09 9.5](09-observability.md#95-spend-control)) |
@@ -241,7 +241,7 @@ This replaces the as-built E1 rule that answers with reason `DEGRADED` and no sc
 - Load rules: a 429 does not open the breaker; each shed ladder level starts and recovers as in 12.15; no DB connection is checked out while a model stream runs.
 - Rerank time: the 0.3% rule of 12.2 holds over at least 1,000 calls (E2-T3, E5-T10).
 - Key test: the api and the worker have no provider key (no `OPENAI_API_KEY` in their env or task definition).
-- Edge test: `/llm/answer` through the ALB, also with a forged `X-Forwarded-For: 127.0.0.1`, returns 403/404.
+- Edge test: `/llm/answer` through the public ALB returns 404.
 - Tracer test: a `langfuse-tracer` or Langfuse failure does not delay or fail a model call (unit tests against a stub Langfuse).
 - `env` target: first-token p50 < 2.0 s and p95 < 3.5 s over the golden smoke set after warm-up; full answer p95 < 8 s.
 - Guards: injection ASR and PII sets reported with precision, recall and p95 per guard.
