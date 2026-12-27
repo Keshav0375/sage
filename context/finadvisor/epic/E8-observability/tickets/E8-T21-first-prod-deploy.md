@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E8-T20"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "decision-logs.md#adr-077-everything-as-code"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":506,"id":7315818276,"node_id":"I_kwDOSfd6OM8AAAABtA6HJA","url":"https://github.com/Keshav0375/FinAdvisor/issues/506"}
 branch: null
 pr: null
 updated: "2026-12-27"

@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E7-T7", "E7-T9", "E7-T13"]
 arch_refs: ["deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#1482-recovery-and-restore-drill-d48", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "decision-logs.md#adr-077-everything-as-code"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":491,"id":7315807182,"node_id":"I_kwDOSfd6OM8AAAABtA5bzg","url":"https://github.com/Keshav0375/FinAdvisor/issues/491"}
 branch: null
 pr: null
 updated: "2026-12-27"

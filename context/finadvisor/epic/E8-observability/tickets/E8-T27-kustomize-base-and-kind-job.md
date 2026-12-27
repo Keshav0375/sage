@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E2-T2", "E2-T8", "E2-T14", "E4-T7", "E7-T8"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "decision-logs.md#adr-069-kubernetes-manifests-outside-the-release-path"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":512,"id":7315822686,"node_id":"I_kwDOSfd6OM8AAAABtA6YXg","url":"https://github.com/Keshav0375/FinAdvisor/issues/512"}
 branch: null
 pr: null
 updated: "2026-12-27"

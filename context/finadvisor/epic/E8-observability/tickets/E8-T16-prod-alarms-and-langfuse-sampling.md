@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E8-T3", "E8-T4", "E8-T5", "E8-T12", "E8-T15"]
 arch_refs: ["deep-dive/09-observability.md#92-metrics-and-logs", "deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/14-delivery-workflows.md#1482-recovery-and-restore-drill-d48", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests", "decision-logs.md#adr-072-three-services-and-scaling-on-open-streams"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":501,"id":7315814690,"node_id":"I_kwDOSfd6OM8AAAABtA55Ig","url":"https://github.com/Keshav0375/FinAdvisor/issues/501"}
 branch: null
 pr: null
 updated: "2026-12-27"

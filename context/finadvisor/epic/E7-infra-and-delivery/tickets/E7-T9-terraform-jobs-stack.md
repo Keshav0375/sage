@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E7-T7", "E7-T8"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/04-components-and-responsibilities.md#47-ecs-run-task-jobs-api-image-d18", "deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":488,"id":7315805053,"node_id":"I_kwDOSfd6OM8AAAABtA5TfQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/488"}
 branch: null
 pr: null
 updated: "2026-12-27"

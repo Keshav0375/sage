@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E7-T8", "E7-T11", "E8-T3", "E8-T13", "E8-T14"]
 arch_refs: ["deep-dive/07-scaling-failure-modes-and-recovery.md#tasks-per-load-step-and-scaling-signal", "deep-dive/07-scaling-failure-modes-and-recovery.md#deploy-drain", "deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "decision-logs.md#adr-072-three-services-and-scaling-on-open-streams"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":500,"id":7315813986,"node_id":"I_kwDOSfd6OM8AAAABtA52Yg","url":"https://github.com/Keshav0375/FinAdvisor/issues/500"}
 branch: null
 pr: null
 updated: "2026-12-27"

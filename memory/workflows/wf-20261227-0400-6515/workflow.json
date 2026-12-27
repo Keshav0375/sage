@@ -10,11 +10,11 @@
     "GitHub issues, sub-issue order and board fields match the ticket files",
     "No product code in the FinAdvisor repo and no AWS resource changed; E2-T1 and done tickets keep their numbers"
   ],
-  "status": "active",
+  "status": "done",
   "policy_version": 7,
   "session": "9ac5236d-20f6-4deb-9d88-018aaefb561d",
   "created": "2026-12-27T09:00:48.897Z",
-  "updated": "2026-12-27T19:20:31.428Z",
+  "updated": "2026-12-27T19:34:34.208Z",
   "steps": [
     {
       "id": "arch-text",
@@ -81,9 +81,14 @@
       "id": "publish",
       "title": "Sync GitHub issues and the board",
       "owner": "boss:planner",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-27T19:20:31.428Z"
+      "status": "done",
+      "artifacts": [
+        "memory/workflows/wf-20261227-0400-6515/publish-check.md",
+        "memory/workflows/wf-20261227-0400-6515/publish_v33.py",
+        "memory/workflows/wf-20261227-0400-6515/publish-log.txt"
+      ],
+      "verified_by": "ac4e84e02ccd77e26",
+      "updated": "2026-12-27T19:34:32.945Z"
     },
     {
       "id": "arch-fix",
@@ -2355,9 +2360,43 @@
       "tokens": 229530,
       "ended": 1798399187464,
       "verdict": "done"
+    },
+    "aabc4740e7ab7ea3b": {
+      "id": "aabc4740e7ab7ea3b",
+      "type": "boss:reviewer",
+      "role": "scope",
+      "depth": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "publish",
+      "attempt": 1,
+      "started": 1798399941052,
+      "deadline": 1798410741052,
+      "status": "completed",
+      "usd": 0.1259805,
+      "tokens": 68579,
+      "ended": 1798400062881,
+      "verdict": "failed"
+    },
+    "ac4e84e02ccd77e26": {
+      "id": "ac4e84e02ccd77e26",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "aabc4740e7ab7ea3b",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "step": "publish",
+      "attempt": 1,
+      "started": 1798399948406,
+      "deadline": 1798401148406,
+      "status": "completed",
+      "usd": 0.3710116,
+      "tokens": 495875,
+      "ended": 1798400055870,
+      "verdict": "done"
     }
   },
-  "usd": 109.50637524499993,
-  "approvals": [],
-  "next": "step publish: brief boss:planner"
+  "usd": 110.87266774499992,
+  "approvals": []
 }

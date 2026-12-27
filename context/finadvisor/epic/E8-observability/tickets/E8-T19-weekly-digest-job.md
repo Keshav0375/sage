@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: ["E8-T9", "E8-T18"]
 arch_refs: ["deep-dive/15-images-and-rollback.md#154-retention-and-weekly-check", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-073-images-are-built-once-promoted-by-digest-and-signed"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":504,"id":7315816875,"node_id":"I_kwDOSfd6OM8AAAABtA6Bqw","url":"https://github.com/Keshav0375/FinAdvisor/issues/504"}
 branch: null
 pr: null
 updated: "2026-12-27"

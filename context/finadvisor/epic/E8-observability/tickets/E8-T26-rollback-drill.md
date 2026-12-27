@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: ["E8-T25", "E8-T21"]
 arch_refs: ["deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":511,"id":7315821830,"node_id":"I_kwDOSfd6OM8AAAABtA6VBg","url":"https://github.com/Keshav0375/FinAdvisor/issues/511"}
 branch: null
 pr: null
 updated: "2026-12-27"
