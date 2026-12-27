@@ -22,7 +22,7 @@ Implements 13.4. Arms: A0 dense-only with section-path prefix; A1 = A0 + hybrid 
 - Exploratory arms in the same harness (rerank off / 15 / 30 candidates; contextual vs prefix; structured lookup vs table chunks; `AGENTIC_FOLLOWUP`); each declares its own metric before running; a guard makes it impossible for an exploratory arm result to change a default (the report marks them `exploratory: true` and the defaults-writer ignores them).
 - A 30-item pilot mode (`--pilot 30`) that measures the discordant-pair rate pd and prints the achievable MDE.
 - Report per E5-T2 schema, written to git summary and S3. Runs on retrieval or index change.
-Out of scope: a language-aware (EN, DE, FR) text search arm (trigger: the first DE or FR document; the corpus is English); gate verdict (E7-T18), answer/judge metrics (final pipeline only, in the full suite); C1, C3 and C5 (E5-T11).
+Out of scope: a language-aware (EN, DE, FR) text search arm (trigger: the first DE or FR document; the corpus is English); gate verdict (E7-T18), answer/judge metrics (final pipeline only, in the full suite); C1, C3 and C5 (E5-T11); live run: E9-T4 (report and spend upload to the real bucket).
 - Spend outside `eval-run`: a live ladder run (for example on a laptop) takes `budget_usd` (required; the `RunCap` of E5-T3, `backend/src/eval/run_cap.py`, against the run's own spend) and writes the spend file with the E5-T3 `LLM_LEDGER_FILE` sink, then uploads it to `ledger/runner/<YYYY-MM>/<run_id>.jsonl`. Each row carries `tenant_id` (the `eval` tenant), a `turn_id`, `month` and `estimated` (E5-T3). It uses the key of the eval OpenAI project. The upload also happens when the run aborts or fails. With `PERSIST_BUCKET` unset it keeps the file and warns (upload by hand).
 
 Gate refit: the committed thresholds are a demo fit and are invalid for the luna reranker (LLM scores 0-100 are coarser and less stable than cross-encoder scores). Fit `GATE_SCORE_MIN` and `GATE_GAP_MIN` again on the golden set with luna scores recorded through `/llm/aux`.
@@ -36,6 +36,10 @@ Rerank and gate checks (13.12, D43, D44, ADR-061):
 This ticket owns two open questions (10.3). Measure each on the golden set and record the decision: (a) FTS uses `websearch_to_tsquery`, which requires every word: should it use an OR query or keywords? (c) Children of one parent can fill several of the 6 rerank places: should one parent be limited?
 
 Also from E1: `scripts/fit_gate.py` does not read the golden-set format: add an adapter from the golden set plus recorded rerank scores to its set file (`demo`, `note`, `rerank_model`, `items` with `id`, `question`, `answerable`, `sentinel`, `rerank_scores`); E1-T8 criterion 3 (issue #409) waits for it. `fit_gate.py --check` has no floor on the number of refusals.
+
+## Tests
+- Unit: `backend/tests/eval/test_ladder.py` (stub retriever and stub Kong).
+- Integration: `backend/tests/eval/test_ladder.py::test_live_run_spend_file` (stubbed Kong, moto S3).
 
 ## Acceptance criteria
 

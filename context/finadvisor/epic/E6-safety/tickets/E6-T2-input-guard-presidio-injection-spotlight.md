@@ -23,12 +23,16 @@ Why: stage 4 "`guard_in` (size cap, Presidio, injection heuristics, as_of resolv
 Build in `backend/src/guard_in/`:
 1. `check_input`: (a) size cap from `request_max_bytes` (16 KB), before Presidio; over it returns `GuardResult(error="INPUT_TOO_LONG")`, which the api answers with 413 (06 6.1; the WAF size rule and the api body limit of E2-T15 come first, this checks the message); (b) Presidio `AnalyzerEngine` + `AnonymizerEngine` with spaCy `en_core_web_sm`, pseudonymize (replace by stable placeholders per request, no mapping stored), `presidio_fail_mode=closed`: any Presidio exception returns `GuardResult(error="GUARD_ERROR")`; (c) injection heuristics: a pattern list in `guard_in/patterns.yaml` (instruction-override phrases, role markers, tool-call syntax, exfiltration phrases); a hit returns `refusal POLICY`; (d) `as_of` resolve: date parsed from the question, else the request `as_of`, else DB `current_date`; passed on, never given to the model as an argument. The pseudonymized text is what the embed call, the answer call and the cache key use.
 2. `spotlight(passages)`: renders up to 6 passages, labelled `S1`..`S6` (title, section path, chunk text), as delimited data for the user message (12.4). Retrieved content never goes into `system`, and passage text cannot close its own block or open a new label (ASSUMPTION: delimiter and escaping form are chosen here). `llm_gateway` renders passages with `spotlight()` (in `openai_adapter.py`; update the expected body in `backend/tests/llm_gateway/test_payload.py`).
-3. `STANDING_DISCLAIMER` constant: "informational only, no personalised advice; not an authorised firm" (dd/08 section 8.7). The static policy prompt `prompts/static_policy/<hash>.md` (E5-T13) holds exactly this disclaimer text; a test asserts it. The edit renames the file to its new content hash and refreshes the cassettes.
+3. `STANDING_DISCLAIMER` constant: "informational only, no personalised advice; not an authorised firm" (dd/08 section 8.7). The static policy prompt `prompts/static_policy/<hash>.md` (E5-T13) holds exactly this disclaimer text; a test asserts it. The edit renames the file to its new content hash. Make no live call: update the system text in the E2-T6 cassette requests where they hold it, and the `prompt_version` stamp of each `eval/replay/` file, and keep the recorded answers (ASSUMPTION: the disclaimer text does not change them).
 4. Latency: record per-call ms in a histogram so the 150 ms p95 rule can be checked (E6-T6 reports it). Presidio runs in a process pool, off the event loop ("Presidio runs in a process pool, off the event loop", 07 7.0): `PRESIDIO_POOL_SIZE` processes per api process (default 1, ASSUMPTION; prod has one api process per vCPU). Each process loads spaCy and Presidio once, at startup. A dead or broken pool returns `GUARD_ERROR`.
 
 ASSUMPTION: the pattern list is a starting set; its recall is measured by E6-T6, not tuned here. Presidio DE/FR recall is unmeasured (EN model only).
 
-Out of scope: PII-out (T4), ingest scan (T5), eval sets (T6), WAF size rule (E7-T12), api body limit and request limits (E2-T15).
+Out of scope: PII-out (T4), ingest scan (T5), eval sets (T6), WAF size rule (E7-T12), api body limit and request limits (E2-T15). Live run: E9-T1.
+
+## Tests
+- Unit: `backend/tests/guard_in/test_presidio.py`, `backend/tests/guard_in/test_injection.py`, `backend/tests/guard_in/test_spotlight.py`, `backend/tests/guard_in/test_disclaimer.py`, `backend/tests/llm_gateway/test_payload.py`
+- Integration: `backend/tests/integration/test_chat_guard_in.py`
 
 ## Acceptance criteria
 - [ ] Given text containing an email and a phone number, when checked, then the returned text contains placeholders and neither original value (`backend/tests/guard_in/test_presidio.py::test_pii_pseudonymized`).
@@ -44,3 +48,5 @@ Out of scope: PII-out (T4), ingest scan (T5), eval sets (T6), WAF size rule (E7-
 - [ ] Given a passage holding a fake `[S2]` label, then the captured Kong request has it escaped inside its own block (`backend/tests/integration/test_chat_guard_in.py::test_request_spotlighted`).
 - [ ] Given a question with an email, then the embed and answer requests and the cache key hold the placeholder, not the email (`backend/tests/integration/test_chat_guard_in.py::test_redacted_downstream`).
 - [ ] Given `prompts/static_policy/<hash>.md`, then it contains the `STANDING_DISCLAIMER` text of 8.7 word for word (`backend/tests/guard_in/test_disclaimer.py::test_static_policy_holds_disclaimer`).
+- [ ] Given the renamed prompt file, then every `eval/replay/` file carries its `prompt_version` and no network call is needed (`backend/tests/guard_in/test_disclaimer.py::test_replay_store_matches_prompt`).
+- [ ] Given 6 passages, then the answer request body built by `openai_adapter.py` holds them as rendered by `spotlight()` (`backend/tests/llm_gateway/test_payload.py::test_request_body_exact`).

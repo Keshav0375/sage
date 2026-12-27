@@ -29,13 +29,21 @@ Build in a new module `backend/src/observability/otel.py` (the kept `observabili
 
 Out of scope: the Langfuse wrapper (E0-T8), the `langfuse-tracer` plugin (E2-T14), enabling Transaction Search (`bootstrap` stack).
 
+Live run: E9-T3.
+
+## Tests
+- Unit: `backend/tests/observability/test_otel.py`
+- Integration: `tests/compose/check_compose.sh` (case `trace_joins`)
+- Plan / workflow: `tests/infra/test_adot.py`
+
 ## Acceptance criteria
 - [ ] Given a request through the test client, when the in-memory exporter is read, then there is one `chat.turn` root and every other span is its descendant (`backend/tests/observability/test_otel.py::test_root_and_children`).
 - [ ] Given `span("not.a.name")` under test, then it raises; given each 9.1.1 name, then it is accepted (`test_otel.py::test_span_name_contract`).
 - [ ] Given a request with an inbound `traceparent`, when a log line is written inside the request, then `trace_id` in the line equals the trace id of `chat.turn` and differs from the inbound one (`test_otel.py::test_inbound_traceparent_dropped`).
 - [ ] Given an exporter that raises on every export, when 5 requests run, then all return 200 and no exception reaches the handler (`test_otel.py::test_exporter_failure_isolated`).
-- [ ] Given `TRACE_EXPORTER=none`, then no network call is made and logs still carry `trace_id`.
+- [ ] Given `TRACE_EXPORTER=none`, then no network call is made and logs still carry `trace_id` (`backend/tests/observability/test_otel.py::test_exporter_none`).
 - [ ] Given a span with attribute keys `body`, `query` or `prompt`, then they are dropped (`test_otel.py::test_attribute_allowlist`).
 - [ ] Given a request whose gateway call goes to a stub Kong upstream, then the outbound `/llm/*` request has a `traceparent` with the trace id of `chat.turn`, also with `TRACE_EXPORTER=none` and `TRACE_SAMPLE_RATE=0` (`backend/tests/observability/test_otel.py::test_traceparent_sent_to_kong`).
 - [ ] Given E8-T1 chose the sidecar, when `terraform show -json` of the `app` plan is read, then the `api` and `worker` task definitions each have the ADOT container; given direct SigV4 or logs-only, neither has it (`tests/infra/test_adot.py::test_sidecar_follows_spike`).
 - [ ] Given a turn with a fake Langfuse client, then the pipeline trace has the same trace id as `chat.turn` and the `api` records no generation (`test_otel.py::test_langfuse_same_trace_no_generation`).
+- [ ] Given the compose Kong with a stub OpenAI and a stub Langfuse, when one `/llm/*` call is made with the api's `traceparent`, then the `langfuse-tracer` generation at the stub has the same trace id (`tests/compose/check_compose.sh`, case `trace_joins`).

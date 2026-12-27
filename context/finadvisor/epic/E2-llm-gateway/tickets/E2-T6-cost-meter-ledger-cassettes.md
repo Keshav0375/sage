@@ -43,11 +43,15 @@ The ledger is the spend truth (9.5): `llm_gateway` writes it from each response'
 
 **Ledger failure (9.9).** Any append error is caught, logged with request id, model and tokens (no text), and the model call succeeds. No retry queue. E2-T12 adds an `estimated` row for the missing part when the turn settles.
 
-**Cassettes.** `backend/tests/fixtures/cassettes/openai_<case>.json`, served by the existing `replay` fixture (`backend/tests/helpers/http_replay.py`; do not write a second recorder): `openai_answer_cited` (with a `usage` chunk), `openai_answer_insufficient`, `openai_answer_truncated`, `openai_answer_429_then_200`, `openai_answer_500_twice`, `openai_answer_interrupted` (body ends mid-answer with no `finish_reason`), `openai_degrade_cited` (URL `/llm/degrade`). Test base URL `http://localhost:8000/llm`. Replay matches method and URL only, so body assertions use a capturing transport. Record with `REPLAY_RECORD=1` against a local Kong with a real key if there is one; otherwise hand-write them and say "UNVERIFIED (hand-made, not recorded)" in `docs/testing.md` (change). CI has no OpenAI key and makes no live call. The loader refuses files containing `authorization` or `api-key`.
+**Cassettes.** `backend/tests/fixtures/cassettes/openai_<case>.json`, served by the existing `replay` fixture (`backend/tests/helpers/http_replay.py`; do not write a second recorder): `openai_answer_cited` (with a `usage` chunk), `openai_answer_insufficient`, `openai_answer_truncated`, `openai_answer_429_then_200`, `openai_answer_500_twice`, `openai_answer_interrupted` (body ends mid-answer with no `finish_reason`), `openai_degrade_cited` (URL `/llm/degrade`). Test base URL `http://localhost:8000/llm`. Replay matches method and URL only, so body assertions use a capturing transport. Hand-write them from the E2-T5 request and response shapes and say "UNVERIFIED (hand-made, not recorded)" in `docs/testing.md` (change). CI has no OpenAI key and makes no live call. The loader refuses files containing `authorization` or `api-key`.
 
 **Other changes:** `backend/tests/test_no_hardcoded_models.py` exempts `prices.py`; update the E2-T5 tests for the new constructor argument; add the new integration file and its test count to `ADDED_INTEGRATION` in `backend/tests/test_service_gate.py`.
 
-Out of scope: budgets, the budget tables and ledger export (E2-T12), embed and rerank clients (E2-T7, E2-T8, which record through `post_json`), Langfuse cost (E2-T14), ledger grants for `fa_worker` and `fa_eval` (E2-T12).
+Out of scope: budgets, the budget tables and ledger export (E2-T12), embed and rerank clients (E2-T7, E2-T8, which record through `post_json`), Langfuse cost (E2-T14), ledger grants for `fa_worker` and `fa_eval` (E2-T12). Live run with real OpenAI, also to record the cassettes: E9-T1.
+
+## Tests
+- Unit: `backend/tests/llm_gateway/test_prices.py`, `test_transport_ledger.py`, `test_cassettes.py` (same folder)
+- Integration: `backend/tests/integration/test_llm_ledger.py`
 
 ## Acceptance criteria
 - [ ] On `gpt-6.1-terra`, 6,100 input tokens of which 1,800 cached, plus 800 output, cost 0.00839 USD; the same call with the 1,800 written to the cache instead costs 0.01055 USD; each row of the table above is checked (`backend/tests/llm_gateway/test_prices.py::test_answered_request_cost`, `::test_cache_write_price`, `::test_every_model`).

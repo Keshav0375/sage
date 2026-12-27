@@ -54,13 +54,18 @@ Arch: "`text-embedding-3-small` with `dimensions=1024` ... No `input_type`: docu
 - `tests/test_settings.py`: drop the cases for the two removed keys, add the two new defaults.
 - `docs/` and `README.md`/`CLAUDE.md` lines that describe embeddings.
 
-Out of scope: rerank (E2-T8), ingest (E4), fitting or quality checks (E5-T10).
+Out of scope: rerank (E2-T8), ingest (E4), fitting or quality checks (E5-T10). Live run with real OpenAI: E9-T1.
+
+## Tests
+- Unit: `backend/tests/unit/test_embed.py`
+- Integration: `backend/tests/integration/test_retrieval_sql.py`, `test_v3_schema.py`, `test_generations.py`, `test_embedding_cache_s3.py` (same folder), `tests/compose/check_compose.sh`
 
 ## Acceptance criteria
 - [ ] Given a capturing transport, when `embed` and `embed_documents` run, then each body is exactly `model`, `input`, `dimensions: 1024` with no `input_type` (`backend/tests/unit/test_embed.py::test_request_body`); with cassette `backend/tests/fixtures/cassettes/openai_embeddings.json` (new, URL `http://localhost:8000/llm/embeddings`) the vectors come back in input order with 0 live calls (`::test_replay`).
 - [ ] Given the same text twice on the document path, then one call is made and the cache key holds the sha256, the model and the dim (`test_embed.py::test_cache_key_and_hit`); the query path is never cached (`::test_query_not_cached`).
-- [ ] Given 429 three times, a transport error, a bad body or a call over `EMBED_QUERY_TIMEOUT_MS`, then `EmbedUnavailable` is raised (`test_embed.py::test_failures_are_unavailable`, parametrised) and the retriever returns the full-text result with `degraded=True` (`tests/integration/test_retrieval_sql.py`).
+- [ ] Given 429 three times, a transport error, a bad body or a call over `EMBED_QUERY_TIMEOUT_MS`, then `EmbedUnavailable` is raised (`test_embed.py::test_failures_are_unavailable`, parametrised) and the retriever returns the full-text result with `degraded=True` (`tests/integration/test_retrieval_sql.py::test_degrades_to_fts_only`).
 - [ ] Given an embedder raising `EmbedUnavailable` and a question whose words are only partly in a chunk, then the chunk is returned with `degraded=True`; with a working embedder the statement still uses `websearch_to_tsquery`; a question of `-custody "rule` raises nothing (`tests/integration/test_retrieval_sql.py::test_or_words_without_vector`).
-- [ ] Given a migrated database, then generations are `1|voyage-4|1024|retired` (the replaced model) and `2|text-embedding-3-small|1024|active`, the gen 2 index exists, and a new tenant points at 2 (`tests/integration/test_v3_schema.py`); upgrade, downgrade, upgrade succeeds (`test_generations.py::test_downgrade_of_0005`).
+- [ ] Given a migrated database, then generations are `1|voyage-4|1024|retired` (the replaced model) and `2|text-embedding-3-small|1024|active`, the gen 2 index exists, and a new tenant points at 2 (`tests/integration/test_v3_schema.py::test_keys_checks_and_defaults`); upgrade, downgrade, upgrade succeeds (`test_generations.py::test_downgrade_of_0005`).
+- [ ] With `EmbedClient` and the S3 cache, a second run makes 0 calls and a corrupt object is embedded again (`tests/integration/test_embedding_cache_s3.py::test_second_run_zero_calls`, `::test_corrupt_object_is_reembedded`).
 - [ ] `tests/compose/check_compose.sh` fails if `api` and `kong` get different `EMBED_MODEL` values (the probe check; restoring the literal makes it fail).
 - [ ] `make test-unit`, `make test-integration`, `python scripts/fit_gate.py --check`, `python scripts/check_gate_committed.py` and `tests/compose/check_compose.sh` pass; `git grep -nE 'VOYAGE_(MAX_ATTEMPTS|BACKOFF_MS)|s_v1_voyage\.py' -- backend/src backend/tests docker-compose.yml .env.example` prints nothing (these are removed).

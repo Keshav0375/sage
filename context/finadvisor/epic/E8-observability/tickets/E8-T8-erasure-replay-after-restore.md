@@ -38,6 +38,12 @@ Grants: `fa_worker` needs SELECT on `erasure_ledger` ("SELECT on `erasure_ledger
 
 Out of scope: the restore itself and the drill (E8-T22), Terraform (the `erasure-replay` task definition and roles are E8-T13), backup settings (E8-T12).
 
+Live run: E9-T9.
+
+## Tests
+- Unit: none. Replay needs Postgres, Valkey and S3, so the integration tests cover it.
+- Integration: `backend/tests/integration/test_erasure_replay.py` (compose Postgres and Valkey, moto S3)
+
 ## Acceptance criteria
 - [ ] Given a database copy taken before an erasure, then restored, when replay runs with `--since` the copy time, then the subject has 0 rows in every table and one `erasure_proof` row exists (`backend/tests/integration/test_erasure_replay.py::test_replay_after_restore`, moto S3, compose Postgres and Valkey).
 - [ ] Given tombstones older and newer than `--since`, then only the newer ones are replayed (`test_erasure_replay.py::test_only_newer_tombstones`).

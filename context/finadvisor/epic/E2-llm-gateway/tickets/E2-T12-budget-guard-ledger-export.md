@@ -59,6 +59,11 @@ Earlier tickets give: `llm_ledger.tenant_id`, `turn_id`, `month`, `estimated` an
 **Tests** run on the integration Postgres and `moto`; no AWS account. Files `backend/tests/integration/test_budget.py` and `test_ledger_export.py`; add their counts to `ADDED_INTEGRATION` in `backend/tests/test_service_gate.py`.
 
 Out of scope: seed values (E4-T10), ingest and eval callers (E4, E5), `llm_spend_mtd_usd` and budget alarms (E8), env-down and env-up steps (E7), AWS Budgets and account-age preflight (E7), the Langfuse unit counter (E8).
+Live run: E9-T2 (ledger export and import on a real env).
+
+## Tests
+- Unit: none. Every rule needs Postgres row locks, RLS or S3, so the tests are integration tests.
+- Integration: `backend/tests/integration/test_budget.py` (Postgres), `backend/tests/integration/test_ledger_export.py` (Postgres, moto S3)
 
 ## Acceptance criteria
 - [ ] The first turn of a new month or tenant reserves with no job: the `tenant_budget` row is created, `used_usd` equals the reservation (at least 0.015), and last month's row is unchanged (`backend/tests/integration/test_budget.py::test_first_turn_of_new_month`).

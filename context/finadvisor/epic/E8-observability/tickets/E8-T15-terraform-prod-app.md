@@ -39,15 +39,18 @@ Build the `prod` values of `terraform/app/` (E7-T11 builds the demo). Variable `
 
 Failure: a task that does not become healthy is rolled back by the circuit breaker. With one zone lost, the other tasks serve until new tasks start.
 
-Out of scope: ALBs, certificates, roles (`core`), alarms (E8-T16), alarm rollback (E8-T18), metric emission (E8-T3).
+Out of scope: ALBs, certificates, roles (`core`), alarms (E8-T16), alarm rollback (E8-T18), metric emission (E8-T3). Live run: E9-T7.
+
+## Tests
+- Unit: `backend/tests/test_entrypoint.py`
+- Integration: none. The fuse is in process; the change does not touch Postgres, Valkey, Kong or S3 code.
+- Plan / workflow: `tests/infra/test_app_prod_plan.py`
 
 ## Acceptance criteria
 - [ ] Given the prod plan JSON, then there are services `api`, `kong`, `worker` with one container each (plus a sidecar only if E8-T2 adds one), no `valkey`, subnets in 2 zones, `assign_public_ip=false`, 100/200, circuit breaker rollback and `stopTimeout=120`; the demo plan tests of E7-T11 still pass (`tests/infra/test_app_prod_plan.py::test_three_services`).
 - [ ] Given the prod plan JSON, then only `kong` has `OPENAI_API_KEY`, `api` and `worker` have `ENV_PROFILE=prod`, `DB_POOL_SIZE=10` and `KONG_LLM_BASE_URL` with `https://` and `/llm` whose host equals `kong_internal_name`, `api` and `worker` have `PERSIST_BUCKET`, `worker` has `BRONZE_BUCKET` and `ATHENA_WORKGROUP`, secret ARNs use `secret_current`, `kong` has `KONG_LLM_API_KEY_NEXT` only when it exists, the items 5 and 6 values are set and `ERASURE_REPLAY_SINCE` is empty (`test_app_prod_plan.py::test_env_and_secrets`).
 - [ ] Given `load_step` L1, L2, L3, then sizes, `API_WORKERS`, minimum, maximum and floor match the table (`test_app_prod_plan.py::test_load_steps`).
 - [ ] Given the prod plan JSON, then `api` has two target tracking policies (`open_streams` Average 30, CPU 50) and two scheduled actions with the timezone, `kong` has one CPU policy, `worker` none, and there is no scale-in protection (`test_app_prod_plan.py::test_autoscaling`).
-- [ ] Given `API_WORKERS=2`, then `run_api` starts uvicorn with 2 workers and each process has a chat fuse of 300; unset gives 1 worker and 600 (`backend/tests/unit/test_entrypoint.py::test_api_workers`).
+- [ ] Given `API_WORKERS=2`, then `run_api` starts uvicorn with 2 workers and each process has a chat fuse of 300; unset gives 1 worker and 600 (`backend/tests/test_entrypoint.py::test_api_workers`).
 - [ ] Given the plan files, then each task definition has `skip_destroy = true` and the stack has no `ignore_changes` (`test_app_prod_plan.py::test_digest_ownership`).
-- [ ] Given a running count higher than the minimum, when a second apply is planned, then the plan does not lower it (ESTIMATE, not tested; `test_app_prod_plan.py::test_apply_keeps_count`).
-
-The real checks run in E9-T7.
+- [ ] Given a running count higher than the minimum, when a second apply is planned, then the plan does not lower it (ESTIMATE, not proved on AWS; `test_app_prod_plan.py::test_apply_keeps_count`).

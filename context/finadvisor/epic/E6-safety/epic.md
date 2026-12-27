@@ -34,3 +34,5 @@ From 12.13 and 8.11, the parts this lane owns:
 - Presidio error on input returns `GUARD_ERROR` (fail closed); injection heuristic hit returns refusal `POLICY` at $0 LLM.
 - Injection ASR and PII sets reported with precision, recall and p95 per guard; no guard adds more than 150 ms p95 to the critical path, else it moves async or is dropped.
 - OWASP LLM01-LLM10 map has a test per row that names its control.
+
+Every exit criterion above is proved by tests in CI, with no deployed AWS environment (p95 is measured offline, per guard). The run of the full local stack with real OpenAI is E9-T1.

@@ -1,8 +1,52 @@
 # finadvisor: decisions (ADRs)
 
-v2 ADRs (001-039) describe the GCP design; where marked superseded, ADR-040..077 rule.
+v2 ADRs (001-039) describe the GCP design; where marked superseded, ADR-040..079 rule.
 
 Newest first. Each entry: status (date, decided-by), context, options with costs, evidence (docs, papers, council), decision, dissent, what it makes harder later, trigger to revisit.
+
+## ADR-079: One workflow for one job, and merge rules
+
+**Status.** Accepted 2026-12-27 (v3.4). decided-by: Keshav (direction), boss (detail). Source: `library/research/r6/decision-v3.4-build-first-demo-last.md` addendum 2.
+
+**Context.** One `ci.yml` holds all PR jobs, and the old workflow plan mixed build, indexing and deploy under numbered names. Keshav wants deploy, indexing, evaluation and tests apart, tests green before a merge, and the branch deleted after it. State on GitHub on 2026-12-27: `master` requires `compose`, `ticket-title`, `backend-static`, `backend-unit`, `backend-integration`, `pip-audit`, `gitleaks` and `trivy`; `main` has no protection; auto-merge and "delete branch on merge" are on.
+
+**Options.** (1) One `ci.yml` with path filters per job (rejected: every change touches one file, and one red part hides the others). (2) Separate workflows with a `paths` filter and their jobs as required checks (rejected: GitHub leaves the check of a skipped workflow "Pending", which blocks the merge; [docs](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)). (3) Separate workflows that always start, each with one gate job as the only required check (chosen).
+
+**Decision.** The workflow table of [deep-dive/14](deep-dive/14-delivery-workflows.md) 14.3 and 14.5, and the merge rules of 14.3.1. Deploy never calls indexing or evaluation; indexing and evaluation never deploy; `env-up` calls them in order. `terraform/github` (E7-T4) holds the branch rules, auto-merge and "delete branch on merge" as code.
+
+**Dissent.** More files and more runner minutes, because each workflow starts on each PR even when nothing in its part changed (a short `changes` job and the gate).
+
+**What it makes harder later.** A renamed gate must change in the ruleset at the same time. Open pull requests from before a new gate must update from their base branch.
+
+**Trigger to revisit.** Runner minutes over the free amount of the plan, or a merge queue is needed.
+
+**Status of earlier decisions.** Amends ADR-052 (names of the workflows, `env-up` as a caller only), ADR-074 and ADR-077 (`_deploy` scopes). Keeps ADR-066, ADR-073.
+
+## ADR-078: Frontend and backend are two separate systems
+
+**Status.** Accepted 2026-12-27 (v3.4). decided-by: Keshav (direction), boss (detail). Source: `library/research/r6/decision-v3.4-build-first-demo-last.md` addendum.
+
+**Context.** The design had a small SPA built per environment and no written border to the api. Keshav wants a complete, modular React frontend that exists apart from the backend, as in real production systems.
+
+**Options.** (1) The api serves the frontend (rejected: one deploy for both; only the S-A1 fallback does this). (2) A frontend server on ECS (rejected: static files need no server, more cost). (3) Two git repositories (not now: one person works on both; possible later with no design change). (4) One repository, two applications joined by a contract (chosen).
+
+**Decision.** Detail in [deep-dive/17](deep-dive/17-frontend.md).
+
+1. Two applications, `frontend/` (React, TypeScript, Vite) and `backend/` (FastAPI). No shared code and no shared package. Each has its own dependencies, tests, coverage, CI jobs, release version, deploy and rollback.
+2. They talk only through the HTTP contract (REST and SSE on `/v1/*`). The contract is committed in `docs/contracts/`; openapi-typescript makes the types; oasdiff fails CI on a breaking change.
+3. The api supports the present and the previous frontend version. Contract changes add first and remove later, so each side deploys alone, in any order. A frontend built with a new api addition waits until the api with that addition is live; a contract check before each deploy enforces it.
+4. The frontend is static files on S3 behind CloudFront, the backend is ECS behind the public ALB, on the same origin, so there is no CORS.
+5. One zip per git sha for all environments. Environment values come from `config.json`, written at deploy and never cached.
+6. Locally the frontend runs as its own container (nginx, non-root, same security headers) in compose.
+7. Content-Security-Policy and the other security headers at CloudFront, tokens in memory only, sanitized markdown, no source maps in public.
+
+**Dissent.** None recorded.
+
+**What it makes harder later.** A contract change takes two steps (add, later remove). Two versions of the frontend must be kept working. The manifest has two parts that move apart.
+
+**Trigger to revisit.** A second team, or public pages that need server rendering.
+
+**Status of earlier decisions.** Amends ADR-041 (SPA hosting detail), ADR-073 (the SPA zip is built once, not per environment), ADR-074 (each side has its own deploy and rollback). Keeps ADR-042, ADR-044, ADR-063, ADR-070.
 
 ## ADR-077: Everything as code
 
@@ -34,7 +78,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Trigger to revisit.** Keshav grants a console exception for incidents.
 
-**Status of earlier decisions.** Amends ADR-052.
+**Status of earlier decisions.** Amends ADR-052. Amended by ADR-079.
 
 ## ADR-076: RAG recall check per tenant and unsupported-quote class
 
@@ -110,7 +154,7 @@ See [deep-dive/14](deep-dive/14-delivery-workflows.md).
 
 **Trigger to revisit.** 2 or more failed automatic rollbacks in a quarter, or deploy plus rollback over 15 min (also a flip trigger of ADR-068).
 
-**Status of earlier decisions.** Amends ADR-066. Keeps ADR-044, ADR-050, ADR-057 and ADR-065.
+**Status of earlier decisions.** Amends ADR-066. Keeps ADR-044, ADR-050, ADR-057 and ADR-065. Amended by ADR-078 and ADR-079.
 
 ## ADR-073: Images are built once, promoted by digest and signed
 

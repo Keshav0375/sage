@@ -30,7 +30,11 @@ Build in `backend/src/guard_out/verifier.py`:
 
 Replace the E2-T10 default hook with this `verify_sentence` in `chat_pipeline`.
 
-Out of scope: numeric gate (T3), PII-out (T4), footers (T7), NLI/AutoAIS (offline, E5). A real quote under a sentence that it does not support passes this verifier: "the quote is real but the sentence is not supported" is an offline, report-only failure class (13.5, ADR-076; E5-T2 report). Add no runtime support check.
+Out of scope: numeric gate (T3), PII-out (T4), footers (T7), NLI/AutoAIS (offline, E5). A real quote under a sentence that it does not support passes this verifier: "the quote is real but the sentence is not supported" is an offline, report-only failure class (13.5, ADR-076; E5-T2 report). Add no runtime support check. Live run: E9-T1.
+
+## Tests
+- Unit: `backend/tests/guard_out/test_verifier.py`, `backend/tests/unit/test_retrieval_static.py`
+- Integration: `backend/tests/integration/test_verifier_rls.py`, `backend/tests/integration/test_chat_verify.py`
 
 ## Acceptance criteria
 - [ ] Given a citation whose `source` label is not among this request's passages (e.g. `S5` with 3 passages, or `S9`), when verified, then `ok=False, reason=unknown_source` and no chunk is read (`backend/tests/guard_out/test_verifier.py::test_invented_source_label_rejected`).

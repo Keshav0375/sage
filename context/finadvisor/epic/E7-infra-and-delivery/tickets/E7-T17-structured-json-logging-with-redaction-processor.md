@@ -33,6 +33,10 @@ The api writes the access log (08 8.3 row 8, 09 9.2). One line per request, `eve
 ### Exception text (10.3)
 Handlers in `backend/src/main.py` log exception text (`detail=str(exc)`, `reason=str(exc)`, `exc_info=True`), and driver messages can hold values. Log `error_code` and the exception class name only. The keys `detail` and `reason` are not in the denylist above, so change the call sites. (E2-T10 covers its own route.)
 
+## Tests
+- Unit: `backend/tests/test_logging.py`, `backend/tests/test_entrypoint.py`
+- Integration: none. The ticket touches no Postgres, Valkey, Kong or S3. The route tests in `test_logging.py` run the app in process.
+
 ## Acceptance criteria
 - [ ] Given logger.info('x', body='secret text', query='SELECT 1', error_code='INTERNAL'), When captured by a test sink, Then the JSON has body and query equal to '[redacted]', contains the keys ts, level, trace_id, request_id, tenant_id, user_hash, event, error_code, env_id, and the test fails if any other key carries the secret text (pytest backend/tests/test_logging.py).
 - [ ] Given logger.exception inside an except ValueError('card 4111 1111 1111 1111'), When captured, Then the line has no 'traceback' or 'exc_info' key and the string '4111' does not appear anywhere in the line (pytest backend/tests/test_logging.py::test_exception_card_number_redacted).

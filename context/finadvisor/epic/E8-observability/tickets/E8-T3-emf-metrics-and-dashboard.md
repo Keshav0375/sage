@@ -27,6 +27,13 @@ Build:
 
 Out of scope: alarms (E8-T4), log groups (E7), the ledger append itself (E2-T6).
 
+Live run: E9-T3.
+
+## Tests
+- Unit: `backend/tests/observability/test_metrics.py`
+- Integration: `backend/tests/integration/test_metrics_valkey.py`
+- Plan / workflow: `tests/infra/test_dashboard.py`
+
 ## Acceptance criteria
 - [ ] Given `emit("chat_ttft_ms", 1200, "Milliseconds")`, then stdout holds one valid EMF object with `_aws.CloudWatchMetrics`, namespace `FinAdvisor`, dimension `env_id` (`backend/tests/observability/test_metrics.py::test_emf_shape`).
 - [ ] Given any name outside the set, then `emit` raises; and the enum has exactly 15 members (`test_metrics.py::test_name_set_is_fifteen`).
@@ -35,5 +42,6 @@ Out of scope: alarms (E8-T4), log groups (E7), the ledger append itself (E2-T6).
 - [ ] Given `prod`, when a breaker opens, then `openai_shed_level` is emitted with value 4, also if a lower level applies at the same time (`test_metrics.py::test_breaker_open_emits_4`).
 - [ ] Given `prod`, a fake clock and 2 open SSE streams, then `open_streams` = 2 is emitted each 60 s; after one ends and one client disconnects it is 0 (`backend/tests/observability/test_metrics.py::test_open_streams`).
 - [ ] Given stdout is closed, when `emit` is called, then no exception propagates (`test_metrics.py::test_write_failure_isolated`).
-- [ ] Given `terraform validate` and `terraform plan` on the `app` stack, then the plan creates exactly one `aws_cloudwatch_dashboard` and `dashboard.tf` holds no alarm resource.
-- [ ] Given a built env after a smoke chat, when `aws cloudwatch list-metrics --namespace FinAdvisor` runs, then at most 10 distinct metric names are listed.
+- [ ] Given `terraform validate` and the `app` plan JSON, then the plan creates exactly one `aws_cloudwatch_dashboard` and `dashboard.tf` holds no alarm resource (`tests/infra/test_dashboard.py::test_one_dashboard`).
+- [ ] Given `ENV_PROFILE=demo`, when every one of the 15 names is emitted and the stdout EMF lines are read, then at most 10 distinct metric names appear, all in namespace `FinAdvisor` with only the dimension `env_id` (`backend/tests/observability/test_metrics.py::test_demo_at_most_ten`).
+- [ ] Given a Valkey client that points to a closed port, when a call site runs with `prod`, then `valkey_errors_total` is emitted and the call does not raise; with the compose Valkey up, nothing is emitted (`backend/tests/integration/test_metrics_valkey.py::test_valkey_errors_counted`).

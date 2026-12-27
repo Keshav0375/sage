@@ -52,6 +52,10 @@ The note ends with `## ADR-054 addendum` holding the text to paste into the deci
 
 Out of scope: `kong/` product files (E2-T3), the Langfuse plugin (E2-T14), trace export.
 
+## Tests
+- Unit: `backend/tests/spikes/test_spike_result_files.py`
+- Integration: `backend/scripts/spikes/s_k1/run.sh` (the spike checks; docker and the stub; run by hand, not a CI job)
+
 ## Acceptance criteria
 - [ ] Given docker and no OpenAI key, when `env -u OPENAI_API_KEY bash backend/scripts/spikes/s_k1/run.sh` runs, then it prints one PASS or FAIL per table row (14 rows), leaves no container, and exits non-zero only if a check could not run.
 - [ ] Given the note, then `## Model egress` has all 14 rows with a result (PASS, FAIL or a recorded value) and a fallback cell, and `## ADR-054 addendum` exists (`backend/tests/spikes/test_spike_result_files.py::test_s_k1_has_every_row`, added by this ticket).

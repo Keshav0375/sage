@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/05-data-model-and-storage.md#53-tables", "deep-dive/05-da
 issue: {"repo":"Keshav0375/FinAdvisor","number":484,"id":7315801736,"node_id":"I_kwDOSfd6OM8AAAABtA5GiA","url":"https://github.com/Keshav0375/FinAdvisor/issues/484"}
 branch: null
 pr: null
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Summary
 A daily worker job deletes published outbox rows older than 30 days, and can delete messages older than 90 days; the message part is off by default.
@@ -36,7 +36,11 @@ A database error ends the run with a log line; the next day retries. Committed b
 
 Migration: grant `fa_worker` DELETE on `messages`, `turn_events` and `outbox` (05 5.4). Policies for `messages` and `turn_events` match the tenant only, not `app.user_id`, for SELECT and DELETE; the `outbox` DELETE must reach published rows only. `feedback` and `eval_scores` have a foreign key to `messages`, so the migration makes both `ON DELETE CASCADE` (ASSUMPTION). Update `backend/tests/integration/test_rls_roles.py`.
 
-Out of scope: table partitions, conversations, the spend ledger, log retention, backups.
+Out of scope: table partitions, conversations, the spend ledger, log retention, backups. Live run: E9-T7.
+
+## Tests
+- Unit: none. Every rule of the job is a database rule, so it is tested on a database.
+- Integration: `backend/tests/integration/test_retention.py`, `backend/tests/integration/test_rls_roles.py` (real Postgres container)
 
 ## Acceptance criteria
 - [ ] Given published rows 31 and 29 days old and an unpublished row 31 days old, then only the first is deleted (`backend/tests/integration/test_retention.py::test_outbox_30_days`).
@@ -45,3 +49,4 @@ Out of scope: table partitions, conversations, the spend ledger, log retention, 
 - [ ] Given 2,500 old rows and `RETENTION_BATCH=1000`, then they are deleted in three transactions (`test_retention.py::test_batches`).
 - [ ] Given two workers, then only the lock holder deletes (`test_retention.py::test_one_runner`).
 - [ ] Given `fa_worker`, then DELETE of an unpublished `outbox` row removes 0 rows (`test_retention.py::test_policy_protects_unpublished`).
+- [ ] Given the new migration, then grants and policies on a migrated database equal the updated expected lists (`backend/tests/integration/test_rls_roles.py::test_grants_are_exact`, `::test_policies_are_exactly_the_expected_ones`).

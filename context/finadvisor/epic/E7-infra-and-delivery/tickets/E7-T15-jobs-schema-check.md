@@ -27,12 +27,19 @@ Why (16.2): the drift check of the database schema and of the roles is "`jobs sc
    Read only from the `pg_catalog` views, so `fa_app` sees all of it (ASSUMPTION). No OIDs, passwords or server versions, so RDS and the CI database give the same text.
 2. Commit `backend/src/db/schema_fingerprint.json`. It ships in the image.
 3. `python -m src.entrypoint jobs schema-check` (in `backend/src/entrypoint.py`): exit 0 on a match; exit 1 and print each different entry, one line each, on a difference.
-4. CI: a test in the `backend-integration` job runs the migrations on an empty PG17, builds the fingerprint and compares it with the committed file. The same code has a `--write` option to renew the file.
+4. CI: a test in the `backend-integration` job of `ci-backend.yml` runs the migrations on an empty PG17, builds the fingerprint and compares it with the committed file. The same code has a `--write` option to renew the file.
 5. `.github/workflows/40-migrate-seed.yml` (E7-T13): after `migrate` passes, `aws ecs run-task` of the `schema-check` definition (E7-T9). Exit code not 0 fails the job before `seed`.
 
 It runs on the schema image, the image of the last migration (16.3).
 
 Out of scope: the daily EventBridge schedule and its SNS alert in prod (E8), the `/readyz` checks (E8-T7), writing the schema image file (E7-T20).
+
+live run: E9-T2.
+
+## Tests
+- Unit: none. The fingerprint reads `pg_catalog`, so each test needs Postgres.
+- Integration: `backend/tests/integration/test_schema_check.py`
+- Plan / workflow: `tests/infra/test_workflows.py`
 
 ## Acceptance criteria
 - [ ] Given an empty PG17 after `alembic upgrade head`, then the built fingerprint equals the committed file (`backend/tests/integration/test_schema_check.py::test_fingerprint_is_current`).
@@ -40,4 +47,4 @@ Out of scope: the daily EventBridge schedule and its SNS alert in prod (E8), the
 - [ ] Given a dropped index, a dropped policy, `NO FORCE ROW LEVEL SECURITY`, an extra `GRANT` to `fa_app`, `BYPASSRLS` on `fa_app` or a changed `alembic_version`, then each case exits 1 and names the entry (`test_schema_check.py::test_drift_is_found`, one case each).
 - [ ] Given the output of a failed check, then it has no password and no row data (`test_schema_check.py::test_output_has_no_secrets`).
 - [ ] Given a stubbed `aws` CLI, then step 1d calls `schema-check` after `migrate` and before `seed`, and exit code 1 stops the job (`tests/infra/test_workflows.py::test_schema_check_after_migrate`).
-- [ ] Given a real `env-up`, then the `schema-check` task exits 0 on RDS (run link in the PR).
+- [ ] Given an empty cluster migrated the RDS way (a non-superuser admin, `jobs migrate`, another database name; the setup of the migrate login test of E7-T9), then `jobs schema-check` exits 0, so the fingerprint does not depend on the superuser or the database name (`backend/tests/integration/test_schema_check.py::test_match_after_non_superuser_migrate`).

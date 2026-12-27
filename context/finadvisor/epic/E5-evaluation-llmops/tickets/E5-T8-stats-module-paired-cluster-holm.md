@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/13-evaluation-and-llmops.md#134-arm-set-and-ladder", "dee
 issue: {"repo":"Keshav0375/FinAdvisor","number":414,"id":7043492708,"node_id":"I_kwDOSfd6OM8AAAABo9MrZA","url":"https://github.com/Keshav0375/FinAdvisor/issues/414"}
 branch: null
 pr: null
-updated: "2026-12-25"
+updated: "2026-12-27"
 ---
 ## Summary
 Implement paired cluster-level tests, Holm correction, Wilson CI, Lee correction and the sample-size formula, checked against the published numbers.
@@ -23,6 +23,10 @@ Implements the Stats module (13.1): exact McNemar, sign-flip permutation, Holm, 
 - Wilson CI for proportions; Lee-corrected pass rate (r5b-A6) used for every reported pass rate; "sign flip" flag when the corrected delta differs in sign from the raw delta; phi reported (not gating).
 - Underpowered contrast returns `inconclusive` (component stays off by default, 13.9).
 Out of scope: wiring into the ladder run (E5-T10) and the judge gate thresholds (E5-T9).
+
+## Tests
+- Unit: `backend/tests/eval/test_stats.py`.
+- Integration: none. Pure functions, no I/O.
 
 ## Acceptance criteria
 - [ ] Given pd=0.15, delta=0.05, alpha=0.0125 (m=4), when `n_required` runs, then it returns 666 (`backend/tests/eval/test_stats.py::test_r5b_table_n666`).

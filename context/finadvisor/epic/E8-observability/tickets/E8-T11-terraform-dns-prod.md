@@ -18,7 +18,7 @@ The stack `terraform/dns-prod/` holds the prod domain zone and the three ACM cer
 ## Description
 For: prod profile. The demo has no domain and works without this ticket. Why (14.4.1): "`dns-prod` (`terraform/dns-prod/`; E8-T11): zone and ACM certificates for `origin.`, `app.` and the internal Kong name. `core`: alias records for `origin.` and the internal Kong name. `edge` holds the `app.` record". CloudFront reaches the public ALB only over HTTPS, and a self-signed certificate is not allowed (8.3). The api reaches Kong over HTTPS on the internal ALB.
 
-Needs a domain name from Keshav. Buying it is a manual step (16.4 step 9).
+The live run needs a domain name from Keshav; buying it is a manual step (16.4 step 9). The code and the tests need only the variable and use an example domain.
 
 Build `terraform/dns-prod/` (prod account only; state key `envs/prod/dns-prod.tfstate` in the prod bootstrap bucket, ASSUMPTION; tags as the other stacks):
 1. Variables: `domain_name` (required, no default) and `kong_host_label` (default `kong`, ASSUMPTION: the arch gives no internal name).
@@ -31,7 +31,12 @@ The first apply waits for validation. It fails on timeout when delegation is mis
 
 Failure: a certificate that is not issued stops the apply before `core` changes.
 
-Out of scope: every alias record (`origin.` and the internal Kong name: E8-T14, in `core`; `app.`: E8-T21, in `edge`), the workflow that applies the stack (E8-T14), buying the domain.
+Out of scope: every alias record (`origin.` and the internal Kong name: E8-T14, in `core`; `app.`: E8-T21, in `edge`), the workflow that applies the stack (E8-T14), buying the domain. Live run: E9-T7.
+
+## Tests
+- Unit: none. The change is Terraform and a README.
+- Integration: none. No code touches Postgres, Valkey, Kong or S3.
+- Plan / workflow: `tests/infra/test_dns_prod_plan.py`
 
 ## Acceptance criteria
 - [ ] Given `terraform fmt -check`, `validate`, tflint and checkov in `terraform/dns-prod/`, then they pass (commands in the PR).
@@ -39,5 +44,3 @@ Out of scope: every alias record (`origin.` and the internal Kong name: E8-T14, 
 - [ ] Given the plan JSON, then each certificate has a validation record in the zone and a validation resource, and there is no alias record (`test_dns_prod_plan.py::test_validation_no_alias`).
 - [ ] Given a plan without `domain_name`, then it fails (`test_dns_prod_plan.py::test_domain_required`).
 - [ ] Given the outputs file of the stack, then the eight outputs of item 4 are declared (`test_dns_prod_plan.py::test_outputs`).
-
-The real apply and the `ISSUED` check run in E8-T14.

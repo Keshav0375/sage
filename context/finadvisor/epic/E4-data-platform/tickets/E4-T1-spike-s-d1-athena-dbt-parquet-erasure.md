@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/05-data-model-and-storage.md#55-s3-layers-and-warehouse-d
 issue: {"repo":"Keshav0375/FinAdvisor","number":393,"id":7043472738,"node_id":"I_kwDOSfd6OM8AAAABo9LdYg","url":"https://github.com/Keshav0375/FinAdvisor/issues/393"}
 branch: null
 pr: null
-updated: "2026-12-25"
+updated: "2026-12-27"
 ---
 ## Summary
 A measured, committed result says whether Athena + dbt-athena over plain Parquet can rebuild gold after a partition rewrite and prove the erased id is gone, within the 1 GB scan cap.
@@ -29,6 +29,10 @@ Pass: steps 2-3 succeed, scan stays under the cap, spike cost is 0 USD on the fr
 Fallback on fail (ARCH IS SILENT beyond "fallback recorded in an ADR addendum", plan.md section 7; ASSUMPTION): keep plain Parquet and replace Athena with DuckDB reading the same S3 Parquet inside the `worker` for the three gold models; the result names which applies.
 
 Out of scope: product dbt models (E4-T9), Terraform for Glue and the workgroup (E7).
+
+## Tests
+- Unit: `backend/tests/spikes/test_spike_result_files.py`
+- Integration: none. This spike measures a sandbox AWS account; CI only parses the committed result file.
 
 ## Acceptance criteria
 - [ ] `docs/spikes/S-D1.md` exists and gives, for steps 1-4, a number or an explicit UNVERIFIED mark with reason: `pytest backend/tests/spikes/test_spike_result_files.py::test_s_d1_has_numbers_and_verdict` (parses for `bytes_scanned`, `PASS|FAIL`; fails before the file exists).

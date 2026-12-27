@@ -1,0 +1,43 @@
+%%{init: {"flowchart": {"wrappingWidth": 360}}}%%
+flowchart TB
+    U(["<b>User</b>"])
+    subgraph BR["Browser: React app&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+        APP["<b>app</b>"]
+        FEAT["<b>features</b><br/>auth, chat, citations,<br/>conversations, feedback"]
+        SH["<b>shared</b><br/>api client, ui, config"]
+    end
+    CF["<b>CloudFront + WAF</b>"]
+    S3[("<b>S3 bucket</b><br/>files, config.json")]
+    ALB["<b>Public ALB</b>"]
+    API["<b>api</b><br/>ECS service"]
+    CT["<b>Contract: docs/contracts</b><br/>OpenAPI + SSE schemas"]
+    subgraph FE["Frontend deploy"]
+        F1["<b>frontend/</b>"] --> F2["<b>ci-frontend</b>"] --> F3["<b>deploy-frontend</b>"]
+    end
+    subgraph BE["Backend deploy"]
+        B1["<b>backend/</b>"] --> B2["<b>ci-backend</b>"] --> B3["<b>deploy-backend</b>"]
+    end
+
+    U ==> APP
+    APP --> FEAT --> SH
+    SH ==> CF
+    CF ==>|"all other paths"| S3
+    CF ==>|"/v1/*"| ALB ==> API
+    SH -->|"reads types from"| CT
+    CT -->|"made by"| API
+    F3 --> S3
+    B3 --> API
+
+    linkStyle 0,1,13 stroke:#0891b2,stroke-width:3px
+    linkStyle 2,3,14 stroke:#7c3aed,stroke-width:3px
+    classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
+    classDef kong fill:#ffedd5,stroke:#c2410c,color:#0f172a
+    classDef ai fill:#ede9fe,stroke:#6d28d9,color:#0f172a
+    classDef data fill:#fef9c3,stroke:#a16207,color:#0f172a
+    classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
+    classDef bad fill:#fee2e2,stroke:#b91c1c,color:#0f172a
+    class U,CF,ALB user
+    class APP,FEAT,SH,API code
+    class S3,CT data
+    class F1,F2,F3,B1,B2,B3 ops

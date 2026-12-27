@@ -21,7 +21,7 @@ Why (14.4): "Demo: two services, one task [`api`, `worker`, `valkey`] (Fargate A
 Security groups, task and execution roles and log groups come from `core` (E7-T7), and the target groups and ALB DNS names too (E7-T10). This ticket uses them.
 
 ### `terraform/app/` (state key `envs/<env_id>/app.tfstate`)
-1. Image variables `kong_image`, `api_image`, `worker_image`, each `repo@sha256:...` (16.3). Variable `cognito_app_client_id`: the app client id output of `edge` (E7-T12); `60-backend` passes it. Every task definition: `ARM64`, `skip_destroy = true`, every container `stopTimeout` 120, family `fa-<env_id>-<name>` (`api`, `kong`; `env-down` deregisters by family name). Secret ARNs use the version in the `core` output `secret_current`.
+1. Image variables `kong_image`, `api_image`, `worker_image`, each `repo@sha256:...` (16.3). Variable `cognito_app_client_id`: the app client id output of `edge` (E7-T12); `deploy-backend.yml` passes it. Every task definition: `ARM64`, `skip_destroy = true`, every container `stopTimeout` 120, family `fa-<env_id>-<name>` (`api`, `kong`; `env-down` deregisters by family name). Secret ARNs use the version in the `core` output `secret_current`.
 2. Task definition and service `api`: 1 vCPU / 2 GB, containers `api`, `worker`, `valkey` on localhost (`worker` has the `command` `["worker"]` on the image ENTRYPOINT, E4-T7), `desired_count` 1, public subnets with public IP, `api` security group, public target group.
    - `api` and `worker`: `readonlyRootFilesystem=true` with a writable `/tmp` volume (15.1). No `OPENAI_API_KEY`. Environment and secrets (the required settings of `backend/src/config.py`), exactly:
 
@@ -39,16 +39,21 @@ Security groups, task and execution roles and log groups come from `core` (E7-T7
 4. Both services: rolling deploy 100% / 200%, circuit breaker on with rollback.
 5. Outputs: cluster, service names, task definition ARNs.
 
-Out of scope: the ALBs (E7-T10), CloudFront and WAF (E7-T12), alarms, dashboards, ADOT, autoscaling and prod sizes (E8), drill task definitions (E7-T23), the sidecar fallback of ADR-075 (only if the destroy time of E7-T16 is over 25 min).
+Out of scope: the ALBs (E7-T10), CloudFront and WAF (E7-T12), alarms, dashboards, ADOT, autoscaling and prod sizes (E8), drill task definitions (E7-T23), the sidecar fallback of ADR-075 (only if the destroy time of `env-down` measured in E9-T2 is over 25 min).
 
-For the two criteria on a built env, `env-up` does not exist yet (E7-T13): push the images by hand, run `migrate` from the `jobs` stack (E7-T9) and give `cognito_app_client_id` a dummy value (ASSUMPTION).
+live run: E9-T2 (apply, target health, security group), E9-T5 (bad image, task stop).
+
+## Tests
+- Unit: none. The ticket is Terraform only.
+- Integration: none. The ticket has no runtime code.
+- Plan / workflow: `tests/infra/test_app_plan.py`
 
 ## Acceptance criteria
 - [ ] Given the `app` plan JSON, then there are exactly two services `api` and `kong`; task sizes are 1024/2048 with containers `api`, `worker`, `valkey` and 512/1024 with `kong`; all are `ARM64`, `skip_destroy=true`, `stopTimeout=120`, circuit breaker with rollback; the `worker` container has `command` `["worker"]` and no `entryPoint`; the families are `fa-<env_id>-api` and `fa-<env_id>-kong` (`tests/infra/test_app_plan.py::test_two_services`).
 - [ ] Given the `app` plan JSON, then only `kong` has `OPENAI_API_KEY`; `api` and `worker` have `KONG_LLM_API_KEY`, `VALKEY_URL` and a `KONG_LLM_BASE_URL` with the internal ALB DNS name; `valkey` has the command of item 2 and no secrets (`test_app_plan.py::test_secret_split`).
 - [ ] Given the `app` plan JSON, then `kong` has `KONG_LLM_RATE_LIMIT_PER_MINUTE=6000`, status listen `0.0.0.0:8100`, keepalive `125s`, offline route `false` (`test_app_plan.py::test_kong_env`); one changed image variable changes only its own container (`::test_image_per_service`).
-- [ ] Given a built env (both tasks run on the free plan, UNCONFIRMED until now), then `aws elbv2 describe-target-health` shows both target groups `healthy`, and `curl http://<public ALB DNS>/v1/me` from a laptop times out or gets no 2xx (security group) (output in the PR).
-- [ ] Given a built env, when a deploy with a bad `api` digest is applied, then the circuit breaker returns the service to the previous task definition; when the `kong` task is stopped, its log shows the stop signal and a clean `kong quit` (output in the PR).
+- [ ] Given the `app` plan JSON, then the `api` service registers in the public target group with only the `api` security group, the `kong` service registers in the internal target group with only the `kong` security group, and the `api` health check calls `/readyz` (`tests/infra/test_app_plan.py::test_targets_and_security_groups`).
+- [ ] Given the `app` plan JSON, then the `kong` container has no `command` and no `entryPoint`, so the image entrypoint gets the stop signal and runs `kong quit` (E7-T8), and `stopTimeout` is 120 (`tests/infra/test_app_plan.py::test_kong_stop`).
 - [ ] Given the `app` plan JSON, then the environment and secret names and values of `api` and `worker` equal the table of item 2 (plus `RATE_LIMIT_USER_PER_MIN` once E7-T18 adds it), `ENV_ID` and the `cognito_app_client_id` value included; with `KONG_LLM_API_KEY_NEXT` set, the `kong` container has it (`tests/infra/test_app_plan.py::test_container_env`).
 - [ ] Given the `app` plan JSON, then `api` and `worker` have `readonlyRootFilesystem=true` and a writable `/tmp`, and `kong` has writable volumes at `/tmp` and `/var/run/kong` (`test_app_plan.py::test_filesystems`).
-- [ ] Given the built env after `migrate`, then the `migrate` task log shows pgvector 0.8.1 or higher (value in the PR).
+- [ ] Given `terraform -chdir=terraform/app init -backend=false` and `validate`, then it exits 0, and the plan JSON of the `demo` profile is made with no AWS account (`tests/infra/test_app_plan.py::test_demo_profile_plan`).

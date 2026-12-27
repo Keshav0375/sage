@@ -46,9 +46,10 @@ Rate limit (arch 6.5): "`rate-limiting` counts requests, not tokens; on `/llm/*`
 - `backend/tests/test_model_lifecycle.py`: the missing-env test removes `DB_PASSWORD` instead.
 - `backend/tests/test_service_gate.py`: delete the `anthropic_api_key` assert in the `.env.integration` test.
 - `tests/compose/check_compose.sh`: line 58 rejects a `kong` image: remove `kong` from the pattern and message, and require `FROM kong:3.9.5@sha256:` in `kong/Dockerfile`; set `KONG_LLM_HOST_PORT` to 38100 and 48100 in the two generated env files; add `kong` to `check_states`; fail if `docker compose config --format json` shows `OPENAI_API_KEY` in any service but `kong`.
-- `.github/workflows/ci.yml`: in the `compose` teardown env replace `ANTHROPIC_API_KEY` with dummy `OPENAI_API_KEY` and `KONG_LLM_API_KEY`. Add job `kong-config` (timeout set, no secrets, pinned actions): `python -m unittest discover -s tests/kong -p "test_*.py"` then `bash tests/kong/check_kong.sh`.
-- `.github/workflows/ci.yml` job `trivy`: also `docker build` `kong/` and run `trivy image` on it, with the same severity and exit flags as the api image.
-- `tests/ci/test_ci_workflow.py`: add `kong-config` to `JOBS`, assert its two commands, and assert that the `trivy` job builds `kong` and scans that image.
+- `.github/workflows/ci-compose.yml` (split from `ci.yml` by E2-T2): in the `compose` teardown env replace `ANTHROPIC_API_KEY` with dummy `OPENAI_API_KEY` and `KONG_LLM_API_KEY`.
+- `.github/workflows/ci-kong.yml` (new; ADR-079): starts on `pull_request` and `push` to `main` and `master`, with no path filter on the workflow; least-privilege permissions, a concurrency group, a time limit on each job, no secrets, pinned actions. Job `kong-config`: `python -m unittest discover -s tests/kong -p "test_*.py"` (config render and, from E2-T14, plugin tests) then `bash tests/kong/check_kong.sh` (`kong config parse` and the integration cases with the stub OpenAI). Job `changes` runs `.github/scripts/ci_gate.py changed` (same rule as `ci-backend.yml`); `kong-config` has `needs: changes` and is skipped when it gives run=false. Last job `kong-gate`: `needs` every other job, `if: always()`, runs `ci_gate.py results`: passes on success or skipped by path, fails on failure or cancelled. After one green run add `kong-gate` as a required check on `master` and `main` with the E2-T2 script.
+- `.github/workflows/ci-security.yml` (E2-T2) job `trivy`: also `docker build` `kong/` and run `trivy image` on it, with the same severity and exit flags as the api image.
+- `tests/ci/test_ci_workflow.py` (as E2-T2 leaves it): require `kong-config` in `ci-kong.yml`, assert its two commands, and assert that the `trivy` job builds `kong` and scans that image.
 - `docs/ci.md` (the job) and `docs/repo-layout.md` (`kong/`, `tests/kong/`).
 
 ### Tests (new)
@@ -57,17 +58,27 @@ Rate limit (arch 6.5): "`rate-limiting` counts requests, not tokens; on `/llm/*`
 - `tests/kong/test_render.py`: stdlib `unittest` on `entrypoint.sh render`.
 - `tests/kong/check_kong.sh`: builds the image, runs `kong config parse` with the flag false and true, then starts `kong` and the stub and checks the HTTP cases.
 
-Out of scope: `langfuse-tracer` (E2-T14); inbound `X-FA-*` stripping in the api (E2-T15); the Kong service settings for AWS (E7-T8); gateway code and `KONG_LLM_BASE_URL` (E2-T5).
+Out of scope: `langfuse-tracer` (E2-T14); inbound `X-FA-*` stripping in the api (E2-T15); the Kong service settings for AWS (E7-T8); gateway code and `KONG_LLM_BASE_URL` (E2-T5). Live run with real OpenAI: E9-T1.
+
+## Tests
+- Unit: `tests/kong/test_render.py`, `backend/tests/test_lifespan.py`, `backend/tests/test_settings.py`, `backend/tests/test_model_lifecycle.py`, `backend/tests/test_service_gate.py`
+- Integration: `tests/kong/check_kong.sh` (Kong with the stub OpenAI), `tests/compose/check_compose.sh`
+- Plan / workflow: `tests/ci/test_ci_workflow.py`, `tests/ci/test_workflow_rules.py`
 
 ## Acceptance criteria
 - [ ] `bash tests/kong/check_kong.sh`: `/llm/answer` returns 401 without `apikey`, and 200 from the stub with it when the call comes from another container; `/v1/me` on Kong returns 404.
 - [ ] Same script: with `KONG_LLM_API_KEY_NEXT` set, both keys get 200; with it unset, the next key gets 401.
 - [ ] Same script: with `KONG_OFFLINE_ROUTE_ENABLED=false` `/llm/offline` returns 404, with it `true` the route answers; `kong config parse` passes on both rendered variants.
 - [ ] Same script: when the stub answers 500, it has received exactly one request (retries 0); the stub sees the OpenAI auth header and never the `apikey` header.
-- [ ] `python -m unittest tests/kong/test_render.py`: five routes as in the table, every service `retries: 0`, `key-auth`, `rate-limiting` and `ai-proxy` on each and no `ip-restriction`, no OpenAI key value in the rendered file, and a non-zero exit for a blank key.
-- [ ] `python -m unittest tests/kong/test_render.py`: each `/llm/*` route has `rate-limiting` with `policy: local` and `minute: 600` when `KONG_LLM_RATE_LIMIT_PER_MINUTE` is unset, and the env value when it is set.
+- [ ] `tests/kong/test_render.py::test_routes_and_plugins` and `::test_blank_key_exits_non_zero`: five routes as in the table, every service `retries: 0`, `key-auth`, `rate-limiting` and `ai-proxy` on each and no `ip-restriction`, no OpenAI key value in the rendered file, and a non-zero exit for a blank key.
+- [ ] `tests/kong/test_render.py::test_rate_limit`: each `/llm/*` route has `rate-limiting` with `policy: local` and `minute: 600` when `KONG_LLM_RATE_LIMIT_PER_MINUTE` is unset, and the env value when it is set.
 - [ ] `tests/compose/check_compose.sh` passes with `kong` healthy and fails if `OPENAI_API_KEY` is added to the api service.
-- [ ] `python -m unittest discover -s tests/ci` passes and fails if the `trivy` job stops building `kong/` or scanning that image.
-- [ ] CI is green, including `kong-config`, `backend-static`, `backend-unit`, `backend-integration`, `compose`, `trivy`; `make test-integration` passes.
+- [ ] `python -m unittest discover -s tests/ci` passes; `tests/ci/test_ci_workflow.py::test_trivy_scans_kong_image` fails if the `trivy` job stops building `kong/` or scanning that image.
+- [ ] `tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs`: `kong-gate` needs every job of `ci-kong.yml`.
+- [ ] `tests/ci/test_workflow_rules.py::test_no_workflow_path_filter`, `::test_gate_results` and `::test_workflow_basics` pass with `ci-kong.yml`: no workflow path filter; the gate runs always, passes on success or skipped, fails on failure or cancelled; permissions, concurrency and time limits are set.
+- [ ] After one green run, `kong-gate` is a required check on `master` and `main`, set by the E2-T2 script (command output in the PR).
+- [ ] `tests/kong/test_render.py::test_equal_next_key`: with `KONG_LLM_API_KEY_NEXT` equal to `KONG_LLM_API_KEY`, no second credential is rendered.
+- [ ] `backend/tests/test_lifespan.py::test_starts_without_anthropic_key`, `backend/tests/test_settings.py::test_missing_db_password_fails_boot`, `::test_env_example_placeholder_rejected_for_every_secret` and `::test_voyage_key_loaded`, `backend/tests/test_model_lifecycle.py::test_missing_env_prints_one_line_with_names_and_exits_1` and `backend/tests/test_service_gate.py::test_demo_env_file_boots_settings_without_real_secrets` pass with no Anthropic key.
+- [ ] CI is green, including `kong-config`, `kong-gate`, `backend-static`, `backend-unit`, `backend-integration`, `compose`, `trivy`; `make test-integration` passes.
 - [ ] `bash tests/kong/check_kong.sh`: `docker buildx build --platform linux/arm64 kong/` exits 0; in the running container `http://127.0.0.1:8100/status/ready` answers 200, also from another container at `kong:8100`; after a request with `?probe=secret123`, `docker compose logs kong` does not contain `secret123`.
-- [ ] `python -m unittest tests/kong/test_render.py`: each `ai-proxy` has `max_request_body_size` of 1,048,576 bytes and `kong/Dockerfile` sets `KONG_NGINX_HTTP_CLIENT_BODY_BUFFER_SIZE=1m`.
+- [ ] `tests/kong/test_render.py::test_body_size`: each `ai-proxy` has `max_request_body_size` of 1,048,576 bytes and `kong/Dockerfile` sets `KONG_NGINX_HTTP_CLIENT_BODY_BUFFER_SIZE=1m`.

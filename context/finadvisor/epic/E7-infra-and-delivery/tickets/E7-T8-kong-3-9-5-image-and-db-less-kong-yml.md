@@ -35,7 +35,11 @@ E2-T3 creates `kong/` (Dockerfile, `kong.yml.tmpl`, `entrypoint.sh`, the five `/
 5. `KONG_LLM_RATE_LIMIT_PER_MINUTE` stays an env value of the entrypoint (default 600). The `kong` service sets 6000 (E7-T11), the job sidecars 600 (E7-T9).
 6. The health command of the job sidecar is `kong health` (06 6.5, ASSUMPTION; this ticket tests it).
 
-Out of scope: the `/llm/*` routes and their models (E2-T3), the plugin (E2-T14), task definitions (E7-T9, E7-T11) and the ALB (E7-T10).
+Out of scope: the `/llm/*` routes and their models (E2-T3), the plugin (E2-T14), task definitions (E7-T9, E7-T11) and the ALB (E7-T10). The image on AWS; live run: E9-T2.
+
+## Tests
+- Unit: `tests/kong/test_render.py`.
+- Integration: `tests/kong/check_kong.sh` (real Kong container, stub OpenAI), `tests/compose/check_compose.sh`.
 
 ## Acceptance criteria
 - [ ] `python -m unittest tests/kong/test_render.py` passes `test_llm_routes_only` (the five `/llm/*` paths and no other; no `ip-restriction`), `test_timeouts` (65000, 65000, retries 0, `response_buffering` false) and `test_rate_limit_env` (6000 when the env says 6000).
@@ -44,4 +48,4 @@ Out of scope: the `/llm/*` routes and their models (E2-T3), the plugin (E2-T14),
 - [ ] Same script, run once with `docker kill -s TERM` and once with `-s QUIT` during a slow stub stream: the stream ends complete, the log names the signal, and the container exits 0 within 90 s.
 - [ ] Same script: the running nginx config has `keepalive_timeout 125s`, and a second request on a connection that was idle for 121 s gets 200. The PR records the 3.9.5 default without the env.
 - [ ] Same script: after `POST /llm/answer?token=q-secret` with body `b-secret`, stdout has one JSON line with only the whitelisted fields, and the logs contain none of `q-secret`, `b-secret` or the consumer key.
-- [ ] `bash tests/compose/check_compose.sh` passes and the CI job `kong-config` is green on both rendered variants.
+- [ ] `bash tests/compose/check_compose.sh` passes, and in `ci-kong.yml` the job `kong-config` (both rendered variants) and `kong-gate` are green.

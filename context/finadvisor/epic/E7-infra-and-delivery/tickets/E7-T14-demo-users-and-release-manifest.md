@@ -21,14 +21,24 @@ Why ([14.5](../../../arch/deep-dive/14-delivery-workflows.md#145-dispatch-workfl
 Build:
 1. `scripts/infra/manifest.py`: the release manifest is `releases/<env_id>.json` in the versioned bootstrap bucket, with the digests of `kong`, `api`, `worker` and the SPA sha, nothing else. `write-manifest` writes it, then sets registry status `up`. Every later apply reads the digests from it. In `env-up`, the job `write-manifest` (E7-T13) today only sets registry status `up`; add the manifest write before that.
 2. Demo Cognito users: `backend/scripts/demo_cognito_users.py`, run by the `seed` task with its role. Extend `jobs seed` in `backend/src/entrypoint.py` (E7-T13): it runs the E4-T10 seed command, then this script; a failure of either exits non-zero. The script's calls are (`AdminCreateUser`, `AdminSetUserPassword`, `AdminGetUser`). Also add `COPY backend/scripts/ ./scripts/` in the runtime stage of `backend/Dockerfile` (the build context is the repository root, E4-T9). It creates one Cognito user per seeded `users` row (E4-T10), sets `custom:tenant_id` and `custom:role`, sets the password from SSM, and stores the `sub` in `users.idp_sub`. Synthetic `example.com` emails. ASSUMPTION: it also creates one user in the `eval` tenant, because `eval-run` logs in as one (13.1); if E4-T10 seeds no `eval` user, the script inserts that `users` row first (as `fa_owner`).
+3. CI: add `moto` with an exact pinned version to the pytest install of the `iac` job in `.github/workflows/ci-infra.yml` (E7-T3); `tests/infra/test_manifest.py` is the first `tests/infra` test that imports it.
 
-Out of scope: the `env-up` workflows and the base `jobs seed` (E7-T13), destroy (E7-T16), smoke checks (E9-T2), `eval-run` (E7-T18), `_deploy` and rollback (E7-T20).
+Out of scope: the `env-up` workflows and the base `jobs seed` (E7-T13), destroy (E7-T16), smoke checks (E7-T21), `eval-run` (E7-T18), `_deploy` and rollback (E7-T20).
+
+live run: E9-T2 (`env-up`, manifest), E9-T5 (forced failure).
+
+## Tests
+- Unit: `backend/tests/test_entrypoint.py`
+- Integration: `backend/tests/integration/test_demo_cognito_users.py` (real Postgres, stubbed Cognito)
+- Plan / workflow: `tests/infra/test_manifest.py` (moto S3), `tests/infra/test_workflows.py`, `tests/compose/check_compose.sh`, `tests/ci/test_ci_workflow.py`
 
 ## Acceptance criteria
 - [ ] Given digests and an SPA sha, then `manifest.py` writes exactly those four values to `releases/<env_id>.json` (`tests/infra/test_manifest.py::test_shape`).
 - [ ] Given a stubbed Cognito and a seeded database, when the script runs twice, then each `users` row has one Cognito user, both custom attributes and its `sub` in `idp_sub`, and the second run adds nothing (`backend/tests/integration/test_demo_cognito_users.py::test_idempotent`).
-- [ ] Given a green `gh workflow run env-up.yml -f corpus=skeleton`, then `aws s3api get-object` returns `releases/<env_id>.json` (run link in the PR).
-- [ ] Given `gh workflow run env-up.yml -f corpus=skeleton -f fail_at=50-ingest-index`, then no manifest exists (`aws s3api head-object` on `releases/<env_id>.json` returns 404).
+- [ ] Given moto S3, when `write-manifest` runs, then `get-object` returns `releases/<env_id>.json` with the four values (`tests/infra/test_manifest.py::test_write_object`).
+- [ ] Given a stubbed `aws` CLI, then the job `write-manifest` of `env-up.yml` writes the manifest before it sets registry status `up`, and a failed manifest write leaves the status not `up` (`tests/infra/test_workflows.py::test_write_manifest_step`).
+- [ ] Given `env-up.yml`, then `write-manifest` needs every earlier job and has no `always()` or `failure()` condition, so a failed job writes no manifest (`tests/infra/test_workflows.py::test_no_manifest_after_failure`).
 - [ ] Given `jobs seed`, then the E4-T10 seed runs before the Cognito script, and a failed seed skips the script (`backend/tests/test_entrypoint.py::test_jobs_seed_then_cognito`).
 - [ ] Given a seeded database, when the script runs, then the `eval` tenant has exactly one `users` row with its Cognito `sub` (`backend/tests/integration/test_demo_cognito_users.py::test_eval_user_row`).
 - [ ] Given the built `fa-api` image, then `scripts/demo_cognito_users.py` is in its work directory (`tests/compose/check_compose.sh`).
+- [ ] Given `ci-infra.yml`, then the install of the `iac` job has `moto` at an exact version (`tests/ci/test_ci_workflow.py::test_iac_installs_moto`).

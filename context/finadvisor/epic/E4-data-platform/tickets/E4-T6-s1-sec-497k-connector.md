@@ -20,7 +20,11 @@ Why: "S1 (SEC 497K, 50-fund sample, script)" (05 5.6, D10) and "SEC <= 10 req/s 
 
 Build `backend/src/ingest/sec497k.py`: `corpus/s1_sec497k/manifest.json` lists the 50 funds (CIK, accession number); the connector fetches the filing documents with the declared `CONNECTOR_USER_AGENT` (SEC requires a contact in it) at <= 10 req/s; parse HTML to sections with the fee table kept as its own section (`section_path` includes the table caption); `source_id` `s1`, `jurisdiction` US, `tier_required` 1, public-domain `licence_class`. Run `python -m src.ingest run --source s1`. Record counts in `docs/corpus-sizes.md`.
 
-Out of scope: other form types, XBRL, S4, S3. If the 50-fund sample exceeds the 2,000-2,600 chunk frame, record the number and cut the sample; do not raise the frame (ASSUMPTION).
+Out of scope: other form types, XBRL, S4, S3. If the 50-fund sample exceeds the 2,000-2,600 chunk frame, record the number and cut the sample; do not raise the frame (ASSUMPTION). Live run: E9-T4.
+
+## Tests
+- Unit: `backend/tests/ingest/test_sec497k_parser.py`, `backend/tests/ingest/test_corpus_sizes_doc.py`
+- Integration: `backend/tests/integration/test_ingest_s1.py` (real Postgres; stub OpenAI; committed fixtures, no web call)
 
 ## Acceptance criteria
 - [ ] Given recorded fixtures for 3 funds, when the connector runs, then each filing yields a fee-table section whose text contains the expected expense-ratio string (`backend/tests/ingest/test_sec497k_parser.py::test_fee_table_section`).

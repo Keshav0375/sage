@@ -34,14 +34,21 @@ Each alarm action is the SNS topic ARN read by data source from the bootstrap st
 
 Out of scope: AWS Budgets (E7 bootstrap), the SNS topic itself, dashboard (E8-T3), the 14 prod alarms (E8-T16).
 
+Live run: E9-T3 (alarms and SNS), E9-T4 (SLO check on the env), E9-T2 (destroy and sweep).
+
+## Tests
+- Unit: `tests/test_slo_check.py`
+- Integration: `backend/tests/observability/test_spend_gauge.py` (Postgres container)
+- Plan / workflow: `tests/infra/test_alarms.py`, `terraform/app/tests/alarms.tftest.hcl`
+
 ## Acceptance criteria
-- [ ] Given `terraform plan` on the `app` stack, then exactly 4 `aws_cloudwatch_metric_alarm` resources with the names above, each with `alarm_actions` equal to the bootstrap topic ARN (`tests/infra/test_alarms.py` parses `terraform show -json`).
-- [ ] Given `terraform test` on the `app` stack in CI, then it passes a run for `profile = demo` with the 4 alarms (`terraform/app/tests/alarms.tftest.hcl`).
+- [ ] Given `terraform plan` on the `app` stack, then exactly 4 `aws_cloudwatch_metric_alarm` resources with the names above, each with `alarm_actions` equal to the bootstrap topic ARN (`tests/infra/test_alarms.py::test_four_alarms` parses `terraform show -json`).
+- [ ] Given `terraform test` on the `app` stack in CI, then it passes a run for `profile = demo` with the 4 alarms (`terraform/app/tests/alarms.tftest.hcl`, run `demo_has_four_alarms`).
 - [ ] Given the plan with `profile = prod`, then it has none of the alarm resources of `alarms.tf` (`tests/infra/test_alarms.py::test_no_demo_alarms_in_prod`).
 - [ ] Given `fa-ttft-p95`, then statistic is p95, threshold 3500, evaluation period totals 15 min (same test).
 - [ ] Given the demo plan, then `fa-outbox-lag` has threshold 300 over 10 min; `fa-api-5xx` alarms on unhealthy hosts > 0 or target 5xx rate > 1% over 5 min (1% ASSUMPTION, as E8-T16) (`tests/infra/test_alarms.py::test_5xx_and_outbox`).
 - [ ] Given `fa-llm-spend`, then its threshold is 20 with `>=` (`tests/infra/test_alarms.py::test_spend_threshold`).
 - [ ] Given two tenants with `used_usd` 3.00 and 4.50 this month and rows of last month, when one gauge tick runs as `fa_worker`, then `llm_spend_mtd_usd` = 7.50; with a fake clock it runs every 60 s (`backend/tests/observability/test_spend_gauge.py::test_sum_and_interval`, Postgres container).
 - [ ] Given a report with TTFT p95 4000 ms, when `scripts/slo_check.py` runs, then exit code 1 and the breached line is printed; given a passing report, exit 0 (`tests/test_slo_check.py::test_breach_and_pass`).
-- [ ] Given a built env, when `aws cloudwatch set-alarm-state` forces `fa-llm-spend` to ALARM, then the SNS subscriber receives one message (manual check on a built demo env, result noted in the PR).
-- [ ] Given `env-down` then `sweep`, then no `fa-*` alarm remains and the SNS topic still exists.
+- [ ] Given the demo plan JSON, then the SNS topic is read by a data source, the plan creates no `aws_sns_topic`, and `fa-llm-spend` has `actions_enabled` not false and exactly that one ARN in `alarm_actions` (`tests/infra/test_alarms.py::test_spend_alarm_reaches_topic`).
+- [ ] Given the `app` plan JSON and `alarms.tf`, then every alarm is a resource of the `app` stack (so `env-down` destroys it), none has `prevent_destroy`, and the SNS topic is not a resource of this stack (`tests/infra/test_alarms.py::test_alarms_destroyed_topic_kept`).

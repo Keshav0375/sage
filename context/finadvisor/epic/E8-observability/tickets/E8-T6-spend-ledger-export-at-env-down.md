@@ -26,12 +26,19 @@ E2-T12 supplies `python -m src.llm_gateway.ledger_export export|import|mtd` (run
 
 Out of scope: the budget and exporter code (E2-T12), Budgets resources (E7 bootstrap).
 
+Live run: E9-T3.
+
+## Tests
+- Unit: none. The logic reads and writes Postgres and S3, so the integration tests cover it.
+- Integration: `backend/tests/integration/test_preflight.py`
+- Plan / workflow: `tests/infra/test_workflows.py`, `tests/infra/test_env_down_order.py`
+
 ## Acceptance criteria
 - [ ] Given a ledger fixture of 20.00 USD in the S3 object, when `ledger_export mtd` of `10-preflight` runs, then it exits 3 and preflight fails naming the ledger check; given 19.99 it passes that check (`backend/tests/integration/test_preflight.py::test_ledger_threshold`, moto S3).
 - [ ] Given AWS MTD actual 28.01 (stubbed Budgets response), then `10-preflight` fails naming the AWS-spend check, and 28.00 passes that check; given a date 13 days before the account-end, it fails naming the account-end check (`tests/infra/test_workflows.py::test_preflight_gates`).
 - [ ] Given an export with a unit counter of 12345, when imported into an empty DB, then `UnitCounter` reads 12345 (`test_preflight.py::test_counter_roundtrip`).
-- [ ] Given the S3 write fails during `env-down`, then the workflow fails before any destroy step (workflow dry-run test in `tests/infra/test_env_down_order.py`).
-- [ ] Given a built env with 3 ledger rows, when `env-down` then `env-up` run, then month-to-date after import equals the earlier total (run on a demo env, both totals noted in the PR).
+- [ ] Given the S3 write fails during `env-down`, then the workflow fails before any destroy step (workflow dry-run test, `tests/infra/test_env_down_order.py::test_export_failure_stops`).
+- [ ] Given a DB with 3 ledger rows, when `export` runs to S3 and `import` runs into a new seeded empty DB (the state after `env-down` then `env-up`), then month-to-date after import equals the earlier total (`backend/tests/integration/test_preflight.py::test_export_import_keeps_mtd`, moto S3).
 - [ ] Given a month file with rows A (10.00 USD) and B (5.00) and a runner file with rows B and C (5.00), then the preflight total is 20.00 and fails the ledger check, and `import` into an empty DB gives 3 rows totalling 20.00, unchanged by a second run (`backend/tests/integration/test_preflight.py::test_runner_files_counted_once`, moto S3).
 - [ ] Given a month file and a runner file with rows of two tenants in the new row format, when `import` runs into a seeded empty DB, then each tenant's `used_usd` for that `month` equals the sum of its rows, and a second run changes nothing (`backend/tests/integration/test_preflight.py::test_import_sets_used_usd`).
 - [ ] Given only runner files for the month and no `ledger/<YYYY-MM>.jsonl`, then their rows are in the preflight total and in the import (`test_preflight.py::test_runner_files_only`).

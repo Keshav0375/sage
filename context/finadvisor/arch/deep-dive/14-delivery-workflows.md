@@ -1,7 +1,7 @@
 > Part of [architecture](../architecture.md) · [diagram](../architecture-diagram.md)
 ## 14. Delivery workflows (v3, AWS)
 
-Sources: `library/research/r5/decision-v3.md` (D17, D18, D19, D20, D22, D23, D24, D25, D26; ADR-040, ADR-050, ADR-052, ADR-053), [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D29, D33, D34, D36, D39, D40; ADR-054 to ADR-057), [decision-v3.3](../../library/research/r6/decision-v3.3.md) (ADR-068 to ADR-077), proposal B section 5 (`memory/workflows/wf-20261213-1421-3a8e/proposals/B-production.md`), `r5b/synthesis.md` (r5b-A1, A8). There are two profiles from one codebase (D42, ADR-059). **Demo:** a personal learning project on the AWS free plan in us-east-1, $0 extra; no always-on environment and no continuous deploy, every environment is built from nothing by manual-dispatch workflows and destroyed after use. Images and rollback: [15](15-images-and-rollback.md). Everything as code and the manual steps: [16](16-everything-as-code.md). **Prod:** always on, in its own AWS account, changed by an approved deploy (14.4.1, 14.8).
+Sources: `library/research/r5/decision-v3.md` (D17, D18, D19, D20, D22, D23, D24, D25, D26; ADR-040, ADR-050, ADR-052, ADR-053), [decision-v3.1](../../library/research/r5/decision-v3.1.md) (D29, D33, D34, D36, D39, D40; ADR-054 to ADR-057), [decision-v3.3](../../library/research/r6/decision-v3.3.md) (ADR-068 to ADR-077), [decision-v3.4](../../library/research/r6/decision-v3.4-build-first-demo-last.md) ([ADR-078](../decision-logs.md#adr-078-frontend-and-backend-are-two-separate-systems), [ADR-079](../decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules)), proposal B section 5 (`memory/workflows/wf-20261213-1421-3a8e/proposals/B-production.md`), `r5b/synthesis.md` (r5b-A1, A8). There are two profiles from one codebase (D42, ADR-059). **Demo:** a personal learning project on the AWS free plan in us-east-1, $0 extra; no always-on environment and no continuous deploy, every environment is built from nothing by manual-dispatch workflows and destroyed after use. Images and rollback: [15](15-images-and-rollback.md). Everything as code and the manual steps: [16](16-everything-as-code.md). **Prod:** always on, in its own AWS account, changed by an approved deploy (14.4.1, 14.8).
 
 ### 14.1 Principles
 
@@ -9,7 +9,7 @@ Sources: `library/research/r5/decision-v3.md` (D17, D18, D19, D20, D22, D23, D24
 |---|---|
 | PR CI runs on GitHub-hosted runners and calls no paid service | D17 |
 | Demo environments exist only between `env-up` and `env-down`; default TTL 10 h | D25 |
-| Every deploy after `env-up` goes through one reusable workflow, `_deploy` (14.8); in the demo its only caller is `deploy-demo` | ADR-074, ADR-077 |
+| Every deploy after `env-up` goes through one reusable workflow, `_deploy` (14.8); its callers are `deploy-backend` and `deploy-frontend`, which `env-up`, `deploy-demo` and `deploy-prod` call | ADR-074, ADR-077, ADR-079 |
 | Everything on AWS is Terraform; no console changes | ADR-040 |
 | GitHub-to-AWS auth is OIDC; the demo account has three roles (`plan-ro`, `env-admin`, `eval-rw`), the prod account has `plan-ro` and `prod-deploy`; no long-lived keys | B section 5 |
 | Destroy is part of the walking skeleton, not a later chore | D26, ADR-053 |
@@ -26,21 +26,37 @@ Deep dives for the nodes: PR CI 14.3, env-up 14.5, evals 14.8 ([13](13-evaluatio
 
 ### 14.3 PR CI (D17)
 
-One workflow, GitHub-hosted runners, jobs in parallel. A pull request cannot merge unless all pass. Row names are groups; in `ci.yml` the job names include `backend-static`, `backend-unit`, `backend-integration`, `trivy`, `pip-audit` and `gitleaks`.
+Seven PR workflows on GitHub-hosted runners, one for one job ([ADR-079](../decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules)). A pull request cannot merge unless all gates pass (14.3.1). No PR workflow calls a paid service.
 
-| Job | Content | Notes |
-|---|---|---|
-| lint-type | ruff, mypy; eslint, tsc, vitest for the SPA | |
-| unit | pytest unit tests | |
-| integration | pytest with a `pgvector/pgvector` service container on PG17 with pgvector 0.8.1 (same major as RDS, D19); Alembic upgrade; a Valkey service container; the L0 leak matrix of [05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security) | the Kafka service container of the v2 plan is gone (ADR-046) |
-| iac | `terraform fmt -check`, `terraform validate`, tflint, checkov | no AWS credentials needed; `plan` runs only with the plan-ro role on dispatch |
-| supply-chain | lockfile installs, trivy (of `fa-api` and `fa-kong`), pip-audit, gitleaks (carried from E0-T14; OWASP LLM03 in [08](08-security-and-privacy.md)); `model_retirement_days` check: fails if a configured model id is within the retirement window (also run by the evals workflow) | |
-| kong-config | render the `kong.yml` template for both variants (`KONG_OFFLINE_ROUTE_ENABLED`) and run `kong config parse` on each with Kong 3.9.5; build the Kong image (3.9.5 + `langfuse-tracer`) and run the plugin unit tests against a stub Langfuse | R4, D33, D34 |
-| eval-smoke | `eval run --suite smoke --target local --llm-mode replay`: 40 fixtures, 0 live calls, <= 5 min | cassette hash mismatch fails ([13.9](13-evaluation-and-llmops.md#139-failure-modes)); no Kong needed, cassettes replay in `llm_gateway` |
+| File | Jobs | Gate | Ticket |
+|---|---|---|---|
+| `ci-backend.yml` | `backend-static` (ruff, mypy, model ids, gate thresholds, import borders), `backend-unit`, `backend-integration` (PG17 with pgvector 0.8.1, Valkey, stub Kong; Alembic upgrade; the L0 leak matrix of [05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security)), `backend-contract` ([17.4](17-frontend.md); from E3-T2), `backend-coverage` (80% of lines, unit and integration together; 90% of changed lines; ASSUMPTION; the limits never go down) | `backend-gate` | E2-T2, E3-T2 |
+| `ci-frontend.yml` | the jobs of [17.14](17-frontend.md#1714-tests-and-coverage) | `frontend-gate` | E3-T1, E3-T13 |
+| `ci-kong.yml` | `kong-config` (render both variants of `KONG_OFFLINE_ROUTE_ENABLED`, `kong config parse` with Kong 3.9.5, build the image), `kong-plugin` (plugin tests, stub Langfuse), `kong-integration` (stub OpenAI) | `kong-gate` | E2-T3, E2-T14 |
+| `ci-infra.yml` | `iac` (`terraform fmt -check`, validate, tflint, checkov, plan JSON tests; no AWS credentials), `workflows` (actionlint, `tests/ci`, `tests/infra` script tests) | `infra-gate` | E7-T5 |
+| `ci-security.yml` (also weekly) | `pip-audit`, `npm-audit` (from E3-T1), `gitleaks`, `trivy` (repo, `fa-api`, `fa-kong`, frontend image) | `security-gate` | E2-T2 |
+| `ci-compose.yml` | `compose` | `compose-gate` | E2-T2 |
+| `eval-smoke.yml` | `eval-smoke`: `eval run --suite smoke --target local --llm-mode replay`, 40 fixtures, 0 live calls, <= 5 min | `eval-smoke-gate` | E5-T1 |
 
-A `kind` job also runs the kustomize base `deploy/k8s/` (E8-T25). It is the last ticket of E8 and blocks nothing. It gates no merge of product code; if it is red for 30 days, fix it or delete it ([ADR-069](../decision-logs.md)).
+- A `model_retirement_days` check fails if a configured model id is within the retirement window (also run by the evals workflow).
+- The Kafka service container of the v2 plan is gone (ADR-046).
+- A cassette hash mismatch fails `eval-smoke` ([13.9](13-evaluation-and-llmops.md#139-failure-modes)); no Kong is needed, cassettes replay in `llm_gateway`.
+- `terraform plan` runs only with the plan-ro role on dispatch.
+
+`pr-ticket.yml` (`ticket-title`) and `epic-flow.yml` stay. The `kind` job runs the kustomize base `deploy/k8s/` in its own file `k8s-kind.yml` (ASSUMPTION for the name; E8-T25). It is the last ticket of E8 and blocks nothing. It is not a required check; if it is red for 30 days, fix it or delete it ([ADR-069](../decision-logs.md)).
 
 Rules: the PR gate stays deterministic until the judge passes calibration (R2). A PR that changes a prompt must carry refreshed cassettes (record mode is a manual dispatch input). Reusable workflows are `workflow_call`, so each is also dispatchable alone.
+
+#### 14.3.1 Merge rules (ADR-079)
+
+1. No direct push to `master` or `main`. A pull request and all gates that exist are required, with no bypass, for administrators too: rulesets with empty `bypass_actors`. With classic protection, administrators can bypass by default ([docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)).
+2. Each PR workflow always starts, with no `paths` filter on the workflow: GitHub keeps the check of a skipped workflow "Pending" and blocks the merge ([docs](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)). The first job `changes` lists the changed paths (`git diff`) and decides which jobs are needed. On a push to `master` all jobs run. Paths: backend = `backend/`, `docs/contracts/`, `prompts/`, `eval/`; frontend = `frontend/`, `docs/contracts/`; kong = `kong/`; infra = `terraform/`, `scripts/`, `infra/`, `tests/`, `.github/`; security and compose = always. A change of a workflow file starts all jobs of that workflow.
+3. Gate job: `if: always()`, `needs` = all jobs of the file. It passes only when `changes` is `success`, and each other job is `success`, or is `skipped` and `changes` said that it is not needed. `failure`, `cancelled` or an unexpected `skipped` fails it. Reason: a job skipped because of a failed `needs` "may not block merging" ([docs](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)). `always()` alone checks nothing.
+4. Required checks: `ticket-title` and the gates only. A gate becomes required after its workflow is on `master`. Job names are unique over all files.
+5. Move without a gap (E2-T2): PR 1 moves the jobs of `ci.yml` to the new files with the same job names and adds the gates, so the present required checks still report. After the merge, make the gates required, then remove the old names from the required list. Open pull requests update from `master` first.
+6. "Delete branch on merge" and auto-merge are on. An open pull request that used the deleted branch as base moves to the base of the merged one. E7-T4 keeps both settings and the rulesets of `master` and `main` as code; `drift` reports a change by hand. Rulesets on a private repository need a paid GitHub plan ([docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)). E7-T4 checks which kind this repository is; fallback: classic branch protection with "do not allow bypassing".
+7. All workflows have read-only `permissions` by default, `timeout-minutes` on each job, a concurrency group (PR checks cancel the older run; deploy, infra and indexing never cancel a running one) and actions pinned by SHA. A shared file has a name that starts with `_` and only `workflow_call`. `index.yml`, `eval-run.yml`, `deploy-backend.yml`, `deploy-frontend.yml` and `infra.yml` also have `workflow_call`, so that `env-up` and the environment callers can start them; they stay complete workflows of their own.
+8. `tests/ci` proves: each gate needs all jobs of its file; no `paths` filter on a PR workflow; job names are unique; no file named `deploy-*` or `_deploy` calls `index.yml` or `eval-run.yml`, and these two call no deploy file.
 
 ### 14.4 Environments and IaC
 
@@ -53,7 +69,7 @@ Rules: the PR gate stays deterministic until the judge passes calibration (R2). 
 | Tags | every resource `project=finadvisor, env=<env_id>, stack=env`; bootstrap `stack=bootstrap` | B section 5 |
 | Bootstrap contents | S3 bucket (state, evals, ledger, persist caches; versioned, encrypted), OIDC provider + 3 roles (demo account; prod has `plan-ro` and `prod-deploy`), 2 Budgets, ECR repos (retention: [15](15-images-and-rollback.md)), Lambda reaper (conditional, 14.7) | B section 5; D12, D25 |
 | `core` | demo: VPC (2 public subnets for tasks with public IPs, 2 private for RDS only, no NAT, S3 gateway endpoint), RDS PG17 db.t4g.micro single-AZ `backup_retention_period=0`, env S3 buckets (incl. the CloudFront log bucket), Cognito pool (no app client), SSM SecureString parameters, ECS cluster, Glue database, Athena workgroup; public and internal ALB with listeners, target groups and listener rules (path allowlist, secret header, default fixed 404); the secret header value (`edge` reads it); every task and execution role (a deploy role needs only `iam:PassRole`), security group and log group. No task definition | D19, D20, D21, D23, D14, D22 |
-| `edge` | CloudFront (+ WAF flag, default on; the prod WAF rate rule is on from the first apply), SPA bucket with OAC, Cognito app client (callback URLs need the CloudFront domain). The api reads the client id, so `edge` comes before `app` | D22, ADR-070 |
+| `edge` | CloudFront (+ WAF flag, default on; the prod WAF rate rule is on from the first apply), SPA bucket with OAC, Cognito app client (callback URLs need the CloudFront domain). Two behaviors (default = SPA bucket, `/v1/*` = ALB), the response headers policy ([17.9](17-frontend.md#179-security-headers-csp-sanitizing)), a CloudFront function for deep links, no custom error responses. The api reads the client id, so `edge` comes before `app` | D22, ADR-070 |
 | `jobs` | job task definitions only: `migrate`, `seed`, ingest, `eval-probe`, `schema-check`, ledger export and import, `smoke-ledger-check`, `erase` and (prod) `erasure-replay`, the `ops-prod` jobs. Ingest and eval-probe have two containers, `kong` (sidecar, `essential=false`) and the job (`essential=true`, `dependsOn` kong HEALTHY). Inputs: the `fa-api` and `fa-kong` digests and the schema image ([16.3](16-everything-as-code.md#163-who-owns-the-image-digest)). Applied after the images exist and before `migrate` | ADR-074 |
 | `app` | services, autoscaling, alarms, service and drill task definitions; one image variable each for `kong`, `api`, `worker`. Demo: two services, one task [`api`, `worker`, `valkey`] (Fargate ARM, 1 vCPU / 2 GB) behind the public ALB, and `kong` (1 x 0.5 vCPU / 1 GB) behind the internal ALB on HTTP :80, so the demo tests the real Kong path. `stopTimeout` 120 s; deregistration api 120 s, Kong 90 s. It does not test private subnets, NAT, TLS to the internal ALB or separate api and worker roles; prod covers these with the smoke check ([15.6](15-images-and-rollback.md#156-deploy-order-and-limits)) and the load test | ADR-071, ADR-075 |
 | Images | `fa-api` (also the worker and `ecs run-task` jobs) and `fa-kong`, arm64, built once per git sha; rules in [15](15-images-and-rollback.md) | ADR-073 |
@@ -92,26 +108,41 @@ Demo order is Keshav's: bootstrap -> infra -> ingest+index -> backend -> fronten
 | # | Workflow | Inputs | Does |
 |---|---|---|---|
 | 0 | `bootstrap` | none | verifies drift with `plan` only; every apply (first and later) is from a laptop, with the plan in the PR |
-| 1 | `env-up` (umbrella, calls 1a-1g) | env_id, ttl_hours (10), corpus (`skeleton`/`full`), eval_suite (`none`/`smoke`), llm_mode (`live`/`replay`), keep_on_fail | builds and registers the env, arms the TTL; on any job failure runs `env-down` unless `keep_on_fail`; after a green `80-smoke` writes the first demo manifest |
-| 1a | `10-preflight` | env_id | fails if env_id exists, if month-to-date AWS spend > $28 (Budgets API), if the LLM ledger read from bootstrap S3 is >= $20, or if the account is within 14 days of its 6-month end |
-| 1b | `20-build-images` (parallel with 1c) | git sha | `fa-api` and `fa-kong` images to ECR |
-| 1c | `30-infra` (`core`, `edge`) | env_id | the `core` and `edge` stacks (14.4) |
-| 1d | `40-migrate-seed` | env_id, digests | needs `jobs`, which needs the images of 1b: applies `jobs` (ASSUMPTION: in this workflow), then `ecs run-task` of the api image: `migrate` (Alembic, roles, RLS), then `seed` (3 firms, users, honeytokens); then `ledger_export import` of this month's file, so the tenant budgets continue after a rebuild |
-| 1e | `50-ingest-index` | corpus | `ecs run-task`: bronze/silver/quarantine, chunks, embeddings through the Kong sidecar with the ingest OpenAI project key (cache hits skip the `/llm/embeddings` call, D12), HNSW, dbt run |
-| 1f | `60-backend` then `70-frontend` | digests | the `app` stack; then the SPA upload only |
-| 1g | `80-smoke` | env_id | health, Cognito login, 5 golden questions through CloudFront (they pass through the `kong` service), SSE event order, trace in Langfuse with the plugin generation, cross-tenant honeytoken probe = 0; plan test: the public ALB has no Kong target and its default action is a fixed 404; forged identity and `X-FA-*` headers have no effect; the model path goes through the internal ALB; SSE works end to end (14.5a) |
-| 2 | `eval-run` (the `evals` job) | env_id, suite (`smoke`/`ladder`/`full`/`judge-calib`), arms, budget_usd, llm_mode | target `env` against the live URL; an `eval-probe` run-task makes only retrieval, rerank and answer calls through its Kong sidecar; judge calls go through the runner's Kong (14.5a); both use the eval project key; a live env then runs `ledger_export import` ([9.5](09-observability.md#95-spend-control)) ([13.7](13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17)) |
+| 1 | `env-up` (umbrella, only calls the others in order) | env_id, ttl_hours (10), corpus (`skeleton`/`full`), eval_suite (`none`/`smoke`), llm_mode (`live`/`replay`), keep_on_fail | preflight; build and infra in parallel; migrate-seed; index; `deploy-backend`; `deploy-frontend`; smoke; then the first demo manifest. `deploy-backend` calls `_deploy` here too, so the demo uses the same path as prod; the second run of `jobs`, migrate and schema-check changes nothing (ASSUMPTION: about 3 min more, inside the 60 min limit; measure in E9-T2). Registers the env, arms the TTL; on any job failure runs `env-down` unless `keep_on_fail` |
+| 1a | `_preflight.yml` | env_id | fails if env_id exists, if month-to-date AWS spend > $28 (Budgets API), if the LLM ledger read from bootstrap S3 is >= $20, or if the account is within 14 days of its 6-month end |
+| 1b | `_build.yml` (parallel with 1c) | git sha | `fa-api` and `fa-kong` images to ECR, and the frontend zip; both once per git sha |
+| 1c | `infra.yml` (`core`, `edge`) | env_id | the `core` and `edge` stacks (14.4) |
+| 1d | `_migrate-seed.yml` | env_id, digests | needs `jobs`, which needs the images of 1b: applies `jobs` (ASSUMPTION: in this workflow), then `ecs run-task` of the api image: `migrate` (Alembic, roles, RLS), then `seed` (3 firms, users, honeytokens); then `ledger_export import` of this month's file, so the tenant budgets continue after a rebuild |
+| 1e | `index.yml` (by hand, or called) | corpus | `ecs run-task`: bronze/silver/quarantine, chunks, embeddings through the Kong sidecar with the ingest OpenAI project key (cache hits skip the `/llm/embeddings` call, D12), HNSW, dbt run; publishes a new index generation. `index-flip` is a separate action (prod: `ops-prod`). No deploy, no evaluation |
+| 1f | `deploy-backend.yml` then `deploy-frontend.yml` | digests, zip sha | the backend side (`app` stack), then the frontend side ([17.11](17-frontend.md#1711-deploy-and-rollback-of-each-side-alone)); both through `_deploy` |
+| 1g | `_smoke.yml` | env_id | health, Cognito login, 5 golden questions through CloudFront (they pass through the `kong` service), SSE event order, trace in Langfuse with the plugin generation, cross-tenant honeytoken probe = 0; plan test: the public ALB has no Kong target and its default action is a fixed 404; forged identity and `X-FA-*` headers have no effect; the model path goes through the internal ALB; SSE works end to end (14.5a) |
+| 2 | `eval-run.yml` (by hand, or called; the `evals` job) | env_id, suite (`smoke`/`ladder`/`full`/`judge-calib`), arms, budget_usd, llm_mode | target `env` against the live URL; an `eval-probe` run-task makes only retrieval, rerank and answer calls through its Kong sidecar; judge calls go through the runner's Kong (14.5a); both use the eval project key; a live env then runs `ledger_export import` ([9.5](09-observability.md#95-spend-control)) ([13.7](13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17)); writes the release gate report; no deploy |
 | 3 | `golden-gen` (env-less) | n_candidates | `gpt-6.2-sol` through `/llm/offline` on the runner's Kong (standard rate, no Batch, D33): candidates artifact for human labelling |
 | 4 | `reindex-drill`, `erasure-drill` | env_id | blue/green flip and rollback; erase + probe + proof row (phase 4). The erasure drill always erases one synthetic firm document, set apart for it in the seed corpus; its tenant id and `doc_key` are constants in the repo (ASSUMPTION) |
 | 5 | `report` | env_id | writes the env report and the eval report to git summary and bootstrap S3 |
 | 6 | `env-down` | env_id, force | see 14.6; also callable and scheduled |
 | 7 | `sweep` | env_id | see 14.6; red job on any finding; plus next-day `cost-check` |
-| 8 | `deploy-prod` (prod account only; approval, role `prod-deploy`) | `manifest`, `scope` | calls `_deploy` (14.8) |
+| 8 | `deploy-prod` (prod account only; approval, role `prod-deploy`) | `manifest`, `scope` | environment caller: calls `deploy-backend.yml` or `deploy-frontend.yml`; scope `all` calls the backend, then the frontend (14.8) |
 | 8a | `infra-prod` (approval, role `prod-deploy`) | `cutover` | applies `dns-prod`, `core`, `edge`; no digest |
 | 8b | `_deploy` (reusable) | `env`, `manifest`, `scope` | the one deploy path (14.8) |
-| 8c | `deploy-demo` (role `env-admin`) | env_id, `manifest`, `scope` | calls `_deploy`; only for the rollback test and the launch drill |
+| 8c | `deploy-demo` (role `env-admin`) | env_id, `manifest`, `scope` | environment caller as `deploy-prod`; by hand only for the rollback test and the launch drill |
 | 8d | `ops-prod` (approval, role `prod-deploy`) | action | run-tasks: `tenant-create`, `user-create` (Cognito user and `users` row together), `ingest` (public corpus), `index-flip` (E7-T23), `restore` (E8-T22); DB roles: [05 5.4](05-data-model-and-storage.md#54-roles-d13) |
 | 9 | `drift` (scheduled; E7-T4) | none | `terraform plan` on `bootstrap`, `github` and the prod stacks (no `jobs` and `app` before the first prod manifest), with the read-only role `plan-ro`, one per account (daily is an ASSUMPTION); a difference is reported |
+
+**Old name -> new name**
+
+| Old | New |
+|---|---|
+| `10-preflight` | `_preflight.yml` |
+| `20-build-images` | `_build.yml` (images and the frontend zip, both one time per git sha) |
+| `30-infra` | `infra.yml` |
+| `40-migrate-seed` | `_migrate-seed.yml` |
+| `50-ingest-index` | `index.yml` |
+| `60-backend` | `deploy-backend.yml` |
+| `70-frontend` | `deploy-frontend.yml` |
+| `80-smoke` | `_smoke.yml` |
+
+`eval-run` stays (`eval-run.yml`). `reindex-drill` and `erasure-drill` stay by-hand workflows. `deploy-demo`, `deploy-prod`, `infra-prod`, `ops-prod`, `env-up`, `env-down`, `sweep`, `drift`, `report`, `golden-gen` and `bootstrap` keep their names. Other files and tickets can still use the old step labels `10-preflight`, `40-migrate-seed`, `80-smoke`; they mean these files.
 
 ### 14.5a Per-workflow contract
 
@@ -120,10 +151,10 @@ Order and dependency: each job needs the one before it unless noted. "Fail" = wh
 | Workflow | Needs | Creates on AWS | Destroys | Outputs / artifacts | Fail | Done |
 |---|---|---|---|---|---|---|
 | `bootstrap` (plan-ro, drift check only; applies by Keshav locally) | none | S3 bucket (state, evals, ledger, persist caches; versioned, encrypted), OIDC provider + 3 roles, 2 Budgets + LLM alarm topic, ECR repos, Lambda reaper (conditional) | nothing | `bootstrap-outputs.json` | red job on drift; no auto-fix | plan shows 0 changes; no long-lived key in GitHub |
-| infra = `10-preflight`, `20-build-images`, `30-infra` (env-admin; the build may run beside `30-infra`) | `bootstrap` outputs | preflight none; images in ECR; `core` then `edge` stacks (14.4) | nothing | image digests, `core` and `edge` outputs, public URL, registry entry (status `building`) | umbrella auto-runs `env-down` unless `keep_on_fail`; preflight failure creates nothing | RDS available, Cognito pool, app client and SSM params exist, tags present; S-A1 failure selects the ALB self-signed fallback |
-| ingest + index = `40-migrate-seed`, `50-ingest-index` (env-admin, `ecs run-task` of the api image) | `core`, images (for `jobs`) | `jobs` stack; Alembic schema, roles, RLS, 3 firms, users, honeytokens; bronze/silver/quarantine objects, chunks, embeddings gen 1, HNSW, gold tables via dbt | nothing | `seed-report`, `corpus_stats`, quarantine count | auto `env-down`; re-run is idempotent (bronze sha256, outbox keys) | `corpus_stats` rows match corpus input; chunk count > 0 for tenant `public`; cache hits make no embedding call |
-| backend = `60-backend`, the `app` stack (env-admin) | images, `core`, `edge` (app client), ingest done | the app task service and the `kong` service, autoscaling, alarms, service and drill task definitions | nothing | task digests | auto `env-down`; ECS circuit breaker rolls back a bad task | ECS services stable; the `api` and `kong` target groups are healthy (target health API) |
-| frontend = `70-frontend` + `80-smoke` (env-admin) | backend | SPA upload | nothing | `env-report.json` (URLs, timings), first demo manifest | auto `env-down` | `80-smoke` green: login, 5 golden questions, SSE order, Langfuse trace, honeytoken probe = 0; registry status `up`, TTL armed |
+| infra = `_preflight.yml`, `_build.yml`, `infra.yml` (env-admin; the build may run beside `infra.yml`) | `bootstrap` outputs | preflight none; images in ECR, frontend zip; `core` then `edge` stacks (14.4) | nothing | image digests, `core` and `edge` outputs, public URL, registry entry (status `building`) | umbrella auto-runs `env-down` unless `keep_on_fail`; preflight failure creates nothing | RDS available, Cognito pool, app client and SSM params exist, tags present; S-A1 failure selects the ALB self-signed fallback |
+| ingest + index = `_migrate-seed.yml`, `index.yml` (env-admin, `ecs run-task` of the api image) | `core`, images (for `jobs`) | `jobs` stack; Alembic schema, roles, RLS, 3 firms, users, honeytokens; bronze/silver/quarantine objects, chunks, embeddings gen 1, HNSW, gold tables via dbt | nothing | `seed-report`, `corpus_stats`, quarantine count | auto `env-down`; re-run is idempotent (bronze sha256, outbox keys) | `corpus_stats` rows match corpus input; chunk count > 0 for tenant `public`; cache hits make no embedding call |
+| backend = `deploy-backend.yml`, the `app` stack (env-admin) | images, `core`, `edge` (app client), ingest done | the app task service and the `kong` service, autoscaling, alarms, service and drill task definitions | nothing | task digests | auto `env-down`; ECS circuit breaker rolls back a bad task | ECS services stable; the `api` and `kong` target groups are healthy (target health API) |
+| frontend = `deploy-frontend.yml` + `_smoke.yml` (env-admin) | backend | frontend files, `config.json`, manifest part `spa` | nothing | `env-report.json` (URLs, timings), first demo manifest | auto `env-down` | the five smoke points of [17.11](17-frontend.md#1711-deploy-and-rollback-of-each-side-alone), headers checked; `_smoke.yml` green: login, 5 golden questions, SSE order, Langfuse trace, honeytoken probe = 0; registry status `up`, TTL armed |
 | evals = `eval-run` (eval-rw) | env `up` | Langfuse dataset run, `evals/<run_id>/report.json` in bootstrap S3, report as a GitHub artifact | nothing | eval report with the image digests and git sha, gate verdict ([13](13-evaluation-and-llmops.md)) | red job on gate failure; env stays up until TTL; `budget_usd` cap stops live calls | report written; verdict recorded; spend added to the ledger |
 | report = `report` (eval-rw) | evals | nothing | nothing | env report + eval report in git job summary and bootstrap S3 | red job only | both files in S3 and linked in the summary |
 | `env-down` + `sweep` (env-admin) | env registered, any status | nothing | `app`, `jobs`, `edge`, then `core` stacks, task definition revisions (deregistered), env S3 versions and buckets, RDS (no final snapshot), log groups | `down-report.json`, `sweep-report.json` | re-run safe; reaper retries every 30 min; sweep red job names leftovers | sweep: 0 env-tagged and 0 untagged billable resources; registry `destroyed`; <= 25 min |
@@ -133,7 +164,7 @@ Order and dependency: each job needs the one before it unless noted. "Fail" = wh
 | `deploy-demo` (env-admin) | env `up` | as `_deploy`, in the demo | nothing | demo manifest in the bootstrap bucket | as `_deploy` | as `_deploy` |
 | `ops-prod` (prod-deploy, approval) | `jobs` | tenants, users, corpus, index pointer flip or restore | nothing | run-task logs | red job; re-run | task exit code 0 |
 | `drift` (plan-ro) | schedule | nothing | nothing | plan result | red job on any difference | plan shows 0 changes |
-| PR CI (no AWS role; `terraform plan` only by dispatch with plan-ro) | none | nothing (service container only) | nothing | job results, SARIF from checkov and trivy | blocks merge | all jobs of 14.3 green |
+| PR CI: the seven workflows of 14.3 (no AWS role; `terraform plan` only by dispatch with plan-ro) | none | nothing (service containers only) | nothing | job results, SARIF from checkov and trivy | blocks merge | all gates green |
 
 `/llm/*` exposure test (plan test): the public ALB has no Kong target and its default action is a fixed 404; the Kong ALB is internal, and `key-auth` applies.
 
@@ -174,18 +205,22 @@ Spend: 2 AWS Budgets (free) and the LLM budget per tenant ([9.5](09-observabilit
 | Code (api, worker, SPA, Kong config and plugin) | demo: merge to main, then a fresh `env-up` builds the sha; the only in-place deploy is `deploy-demo`. Prod: `deploy-prod` (below) | per object: [15](15-images-and-rollback.md) |
 | Prompt, model, retrieval or index | release gate of [13.6](13-evaluation-and-llmops.md#136-release-gate) must pass in an `eval-run` on a built env | revert the commit; prompts are Git-canonical, so a revert restores them |
 | Embedding model or chunking | `reindex-drill`: generation 2 built beside generation 1, ladder reruns, active pointer flips | flip the pointer back; generation 1 is deleted only after verify ([05-1](05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations)) |
-| Schema | demo: Alembic forward migration, run by `40-migrate-seed`; in a destroyed-after-use env, rollback = rebuild from the previous sha. Prod: expand-only migration run by `_deploy`, so the previous image still runs | |
+| Schema | demo: Alembic forward migration, run by `_migrate-seed.yml`; in a destroyed-after-use env, rollback = rebuild from the previous sha. Prod: expand-only migration run by `_deploy`, so the previous image still runs | |
 | Gate thresholds | refit and committed after a rerank-model change (D7); the committed file is invalid for the luna reranker (D36) | |
 
 A demo env is "certified" only when `80-smoke` and the release gate are green; the verdict is in the report.
 
-**`_deploy`** (D49, ADR-066, [ADR-073](../decision-logs.md), [ADR-074](../decision-logs.md); E8-T18) is the one reusable workflow for every deploy after `env-up`. Callers: `deploy-prod` and `deploy-demo`.
+**`_deploy`** (D49, ADR-066, [ADR-073](../decision-logs.md), [ADR-074](../decision-logs.md); E8-T18) is the one reusable workflow for every deploy. Callers: `deploy-backend.yml` and `deploy-frontend.yml`; `env-up`, `deploy-prod` and `deploy-demo` call these two. Each run deploys one side only and changes only its part of the manifest. The contract check of [17.4](17-frontend.md) runs first. When a gate report counts for the frontend: [17.11](17-frontend.md#1711-deploy-and-rollback-of-each-side-alone).
+
+- **Concurrency:** group `deploy-<env>` with `queue: max` inside `_deploy` only, because the caller and the called file must not share a group name ([docs](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)). Runs for one environment go one after the other.
+- **Approval:** a job that calls a reusable workflow cannot have `environment` ([docs](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)), so `environment: <env>` is on the job inside `_deploy`. So scope `all` can ask for approval two times (ASSUMPTION; E8-T18 tests it).
+- **Limits:** 10 levels of nested workflows and 50 reusable workflows per file; the design uses 3 levels (`env-up` or `deploy-prod` -> `deploy-backend` -> `_deploy`).
 
 | Input | Values |
 |---|---|
 | `env` | the target environment |
-| `manifest` | `new`: the run id of a green gate report; the job reads the image digests and git sha from its artifact. The gate check is for prod. In `deploy-demo` the rollback test needs a bad image that no gate passed, so there `new` takes the run id of an image build (ASSUMPTION). `current`: new revisions with the same images, for a key rotation. A version id: rollback by hand, only to a manifest that passed before |
-| `scope` | `all`, `data` (`jobs`, migrate, schema-check), one service, or `spa`. One service or `spa` changes only that object (ASSUMPTION: no `jobs`, no migrate). A `data` run writes no manifest |
+| `manifest` | `new`: the run id of a green gate report; the job reads the image digests and git sha from its artifact. The gate check is for prod. In `env-up` and `deploy-demo` there is no prod gate, and the rollback test needs a bad image that no gate passed, so there `new` takes the run id of an image build (ASSUMPTION). `current`: new revisions with the same images, for a key rotation. A version id: rollback by hand, only to a manifest that passed before |
+| `scope` | `backend` (`jobs`, migrate, schema-check, `kong`, `api`, `worker`), `data` (`jobs`, migrate, schema-check), one service, or `spa`. `all` exists only in `deploy-prod` and `deploy-demo`. One service or `spa` changes only that object (ASSUMPTION: no `jobs`, no migrate). A `data` run writes no manifest |
 
 In prod, `new` copies, compares, signs and verifies the digests first ([15](15-images-and-rollback.md)). Deregistration api 120 s, Kong 90 s; `stopTimeout` 120 s (longest turn about 30 s, ESTIMATE). No blue/green. A service passes only when its PRIMARY deployment is COMPLETED with the revision of this apply. Deploy order, smoke check and rollback: [15.6](15-images-and-rollback.md#156-deploy-order-and-limits).
 
@@ -224,13 +259,18 @@ Prod backups: 14 days, deletion protection, final snapshot. Erasure writes a tom
 | Over-budget month (demo) | preflight refuses at $28 AWS or $20 LLM ledger |
 | Prod deploy is unhealthy or raises alarms | circuit breaker and alarm rollback (14.8, [15](15-images-and-rollback.md)) |
 | Prod task, zone or data loss | 14.8.2 |
+| A gate check never reports | cause: a `paths` filter skipped the workflow, or the job was renamed. Fix: remove the filter; change the job name in the ruleset at the same time (14.3.1) |
+| The frontend needs an api addition that is not live | the contract check ([17.4](17-frontend.md)) stops the deploy; deploy the backend first |
 
 ### 14.10 Done-checks
 
 - A clean clone: PR CI green with lockfile installs only; `eval-smoke` offline, 0 live calls, <= 5 min.
 - `env-up` from nothing to green `80-smoke` in <= 60 min (bootstrap excluded), measured and in `env-report.json`.
 - `env-down` + `sweep` in <= 25 min with 0 env-tagged and 0 untagged billable resources; next-day `cost-check` shows only session-hour items.
-- A forced failure in `50-ingest-index` triggers auto `env-down`.
+- A PR that changes only `frontend/` still gets all gates green, with the backend jobs skipped.
+- A direct push to `master` by an administrator is refused; a merged branch is gone.
+- Each side deploys and rolls back alone (E9-T5).
+- A forced failure in `index.yml` triggers auto `env-down`.
 - A forgotten env is removed by the layer-1 reaper after TTL (test with ttl_hours=1).
 - No long-lived AWS key exists in GitHub secrets (OIDC only).
 - Prod: `env-down`, `sweep` and the reapers refuse the prod account id; `deploy-prod` needs approval; a forced bad image rolls back (tested with `deploy-demo`); the rollback drill (objects and pass rule: E9-T11), the load test (14.8.1) and the restore drill (14.8.2) pass before launch.

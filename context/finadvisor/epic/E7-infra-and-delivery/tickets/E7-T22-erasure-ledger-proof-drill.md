@@ -31,7 +31,14 @@ The workflow `erasure-drill` lives in E7-T23; this ticket supplies the CLI it ca
 
 Out of scope: replay after a restore (E8-T8), signed receipts, canary drill, reconciliation, HTTP deletion API, Langfuse trace delete.
 
+live run: E9-T5.
+
 From E1: (a) `fa_worker` has only INSERT on `erasure_ledger` (migration 0003), and the write guard reads it, so this ticket's migration grants SELECT. (b) The code has no delete for the S3 embedding cache (`S3EmbeddingCache` in `src/retrieval/embeddings.py` has only get and put; objects are under `embeddings/` in `PERSIST_BUCKET`, keyed by `sha256(chunk)+model+dim` once E2-T7 is in), so step 5 must add it.
+
+## Tests
+- Unit: none. Each behaviour needs Postgres or S3.
+- Integration: `backend/tests/integration/test_erasure.py` (Postgres, moto S3, stubbed Athena), `backend/tests/integration/test_roles_erasure.py`
+- Plan / workflow: `tests/infra/test_jobs_plan.py`
 
 ## Acceptance criteria
 - [ ] Given an ingested S2 document, when erase runs, then rows are 0 in `chunks`, `document_versions`, `documents`, `quarantine_items` and no S3 key or object version under `bronze/`, `silver/`, `quarantine/`, `events/` and the persist caches contains the id; one `erasure_proof` row exists (`backend/tests/integration/test_erasure.py::test_probe_zero_everywhere`).
@@ -43,3 +50,4 @@ From E1: (a) `fa_worker` has only INSERT on `erasure_ledger` (migration 0003), a
 - [ ] Given the ledger row contents, then it holds only hashes and `request_id` (no `doc_key` plaintext) (`test_erasure.py::test_ledger_hashes_only`).
 - [ ] Given `python -m src.erasure run` without `--tenant` or without `--doc-key`, then it exits 2 and no row changes (`test_erasure.py::test_run_requires_tenant_and_doc_key`).
 - [ ] Given the demo plan JSON, then `core` has the `ERASURE_HASH_SALT` SecureString, the `ingest` job container takes it as a secret and its execution role can read it (`tests/infra/test_jobs_plan.py::test_container_env`).
+- [ ] Given a stubbed Athena that returns a `corpus_stats` count above 0 for the subject, then the probe fails and no `erasure_proof` row is written; with 0 it passes (`backend/tests/integration/test_erasure.py::test_athena_probe`).

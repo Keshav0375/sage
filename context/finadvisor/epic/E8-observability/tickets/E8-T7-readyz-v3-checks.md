@@ -18,7 +18,7 @@ Make `/readyz` assert the v3 dependencies (9.6), stay red during an erasure repl
 ## Description
 Why: "`/healthz` (liveness), `/readyz` (DB reachable, role flags and FORCE RLS asserted, pgvector >= 0.8, `KONG_LLM_API_KEY` set, verifier initialised, JWKS loaded). No provider key check (the `api` has none) and no live model call. The public ALB checks the `api` with `/healthz`" (9.6).
 
-Nothing calls `/healthz` or `/readyz` through CloudFront and no CloudFront behaviour is added for them: `/readyz` is read inside the env by the ECS container health check of `api` (E7-T11), and `80-smoke` reads the ALB target health and calls a `/v1/*` route (E9-T2).
+Nothing calls `/healthz` or `/readyz` through CloudFront and no CloudFront behaviour is added for them: `/readyz` is read inside the env by the ECS container health check of `api` (E7-T11), and `80-smoke` reads the ALB target health and calls a `/v1/*` route (E7-T21).
 
 Extend the kept `backend/src/api/probes.py` (E0-T5). It already has `/healthz` (liveness, no DB), `/readyz` with the `db` and `models` checks, the `ReadinessCache` (TTL `READINESS_CACHE_TTL_S`, default 5 s) and the response shape `{"status":"ready"|"not_ready","checks":{name:"ok"|"fail"}}` with status 200/503. Keep that shape and the two existing checks (ASSUMPTION: the kept probe contract and `tests/compose/check_compose.sh` win over the `{"ok":true}` shape in the original wording); add these checks to the same `probe()` dict:
 1. `/healthz`: unchanged, returns 200 without touching the DB.
@@ -28,13 +28,19 @@ Extend the kept `backend/src/api/probes.py` (E0-T5). It already has `/healthz` (
 
 Out of scope: ALB target group config and smoke job (E7), the verifier and JWKS code (E6, E1).
 
+Live run: E9-T3.
+
+## Tests
+- Unit: `backend/tests/api/test_readyz.py`; kept and must still pass: `backend/tests/test_probes.py`
+- Integration: `backend/tests/api/test_readyz.py`, Postgres container (`test_force_rls_asserted`, `test_bypassrls_role`); kept and must still pass: `backend/tests/test_probes_integration.py`
+
 ## Acceptance criteria
 - [ ] Given a DB where one tenant table lacks FORCE RLS, when `/readyz` is called, then 503 and the body names `rls_forced` without table contents (`backend/tests/api/test_readyz.py::test_force_rls_asserted`, Postgres container).
 - [ ] Given a role with BYPASSRLS, when `/readyz` is called, then 503 naming `roles` (`backend/tests/api/test_readyz.py::test_bypassrls_role`, Postgres container).
 - [ ] Given pgvector 0.7.4 (stubbed), then 503 naming `pgvector`; given 0.8.0 it passes that check (`test_readyz.py::test_pgvector_min`).
 - [ ] Given an empty `KONG_LLM_API_KEY`, then 503 naming `kong_llm_api_key`; the response body never contains key values (`test_readyz.py::test_keys_presence_only`).
 - [ ] Given no `OPENAI_API_KEY` and an HTTP transport that raises on any outbound call, then `/readyz` still returns 200 with every check `ok` (`test_readyz.py::test_no_provider_call`).
-- [ ] Given all checks pass, then 200 with every check `ok` (`db`, `models` and the seven new names); `/healthz` returns 200 even when the DB is down (`test_readyz.py::test_healthz_independent`).
+- [ ] Given all checks pass (`test_readyz.py::test_all_ok`), then 200 with every check `ok` (`db`, `models` and the seven new names); `/healthz` returns 200 even when the DB is down (`test_readyz.py::test_healthz_independent`).
 - [ ] Given `VALKEY_URL` points to a closed port, then `/readyz` is 200 and no check names Valkey (`test_readyz.py::test_valkey_ignored`).
 - [ ] Given `replay_running()` returns true, then 503 naming `erasure_replay`; false gives `ok` (`test_readyz.py::test_red_during_erasure_replay`).
-- [ ] Given two calls within 5 s, then the DB check runs once (`test_readyz.py::test_result_cached`), and the kept `backend/tests/test_probes.py` and `test_probes_integration.py` still pass (the new checks are stubbed ok in them).
+- [ ] Given two calls within 5 s, then the DB check runs once (`test_readyz.py::test_result_cached`), and the kept `backend/tests/test_probes.py` (for example `test_healthz_touches_no_dependency`) and `backend/tests/test_probes_integration.py` (all its tests) still pass (the new checks are stubbed ok in them).

@@ -47,20 +47,28 @@ Arch (ADR-054): "one Langfuse generation per `/llm/*` call ... never prompt, pas
 **`LANGFUSE_HOST` check** (open row 10.3, owned here)
 - In `backend/src/config.py`, when `LANGFUSE_ENABLED=true`, apply the `_url_safe` rule to `LANGFUSE_HOST` (https, or http on localhost; no userinfo). Do not check it when disabled: `.env.example` holds a placeholder. In `tests/test_settings.py` change the `http://langfuse.test.invalid` host to https.
 
-**Tests** (new `tests/kong/stub_langfuse.py`, `tests/kong/check_langfuse_tracer.sh`): build the image and run it with E2-T3's `tests/kong/stub_openai.py` and `docker-compose.stub.yml` (extend them: record headers, send `usage`, add the Langfuse stub) and the stub Langfuse (records OTLP bodies; can be set to fail or hang). Add the script to E2-T3's CI job `kong-config`, after `check_kong.sh`, with no real key; add the command to `tests/ci/test_ci_workflow.py`.
+**Tests** (new `tests/kong/stub_langfuse.py`, `tests/kong/check_langfuse_tracer.sh`): build the image and run it with E2-T3's `tests/kong/stub_openai.py` and `docker-compose.stub.yml` (extend them: record headers, send `usage`, add the Langfuse stub) and the stub Langfuse (records OTLP bodies; can be set to fail or hang). Add the script to E2-T3's job `kong-config` in `.github/workflows/ci-kong.yml` (gate `kong-gate`), after `check_kong.sh`, with no real key; assert the command in `tests/ci/test_workflow_rules.py`. Each case of the script has a name (used below as `script::case`) and prints it.
 
 Out of scope: unit counter, sampler and how the Hobby cap stops the export (TBD; E8-T5), the sampling decision itself (E8-T5), api pipeline spans and X-Ray (E8), prompt mirror (E5).
+Live run: E9-T3 (real Langfuse on the env).
+
+## Tests
+- Unit: `backend/tests/test_settings.py`, `backend/tests/test_tracing.py`, `backend/tests/llm_gateway/test_trace_headers.py`, `tests/kong/test_render.py`
+- Integration: `tests/kong/check_langfuse_tracer.sh` (Kong, stub OpenAI, stub Langfuse), `tests/kong/check_kong.sh`, `tests/compose/check_compose.sh`
+- Plan / workflow: `tests/ci/test_workflow_rules.py`
 
 ## Acceptance criteria
-- [ ] `bash tests/kong/check_langfuse_tracer.sh`: one streamed call gives exactly one generation at the stub with route, model, the three token counts, the cost from the route prices, latency, time to first chunk, status, `prompt_version`, `request_id`, tenant hash and the trace id of the sent `traceparent`; an embeddings call gives one more.
-- [ ] Same script: the stub OpenAI saw no `X-FA-*` header, also on a route with the keys unset; the client bytes equal the stub's bytes.
-- [ ] Same script: with a marker string in the prompt and in the reply, the marker is in no OTLP body and no Kong log line.
-- [ ] Same script: with the stub Langfuse returning 500, hanging, or unreachable, the model call returns the same bytes and status without added wait: with the stub hanging for 30 s the call still finishes within 1 s.
+- [ ] `tests/kong/check_langfuse_tracer.sh::generation_fields`: one streamed call gives exactly one generation at the stub with route, model, the three token counts, the cost from the route prices, latency, time to first chunk, status, `prompt_version`, `request_id`, tenant hash and the trace id of the sent `traceparent`; an embeddings call gives one more.
+- [ ] `check_langfuse_tracer.sh::headers_stripped`: the stub OpenAI saw no `X-FA-*` header, also on a route with the keys unset; the client bytes equal the stub's bytes.
+- [ ] `check_langfuse_tracer.sh::no_text_exported`: with a marker string in the prompt and in the reply, the marker is in no OTLP body and no Kong log line.
+- [ ] `check_langfuse_tracer.sh::langfuse_failure`: with the stub Langfuse returning 500, hanging, or unreachable, the model call returns the same bytes and status without added wait: with the stub hanging for 30 s the call still finishes within 1 s.
 - [ ] Given `LANGFUSE_ENABLED=true` and a host `http://langfuse.example.com` or `https://u:p@host`, boot fails naming `LANGFUSE_HOST`; disabled with `REPLACE_ME` boots (`backend/tests/test_settings.py::test_langfuse_host_checked_when_enabled`).
-- [ ] Given a capturing transport, then stream and `post_json` requests carry the headers above (`backend/tests/llm_gateway/test_trace_headers.py`); `git grep -nE "as_type=.generation" -- backend/src` prints nothing.
-- [ ] Same script: with `LANGFUSE_HOST` unset, `REPLACE_ME`, `https://u:p@host`, or `http://` without `OPENAI_UPSTREAM_URL`, Kong becomes healthy, logs one line naming `LANGFUSE_HOST` without its value, exports nothing and still removes the `X-FA-*` headers (the `http://` case asserts only healthy, the log line and no export).
-- [ ] Same script: a call with `X-FA-Trace-Sample: 0` gives no generation at the stub; with `1` and with no header it gives one; the stub OpenAI sees the header in none of the three.
+- [ ] Given a capturing transport, then stream and `post_json` requests carry the headers above (`backend/tests/llm_gateway/test_trace_headers.py::test_headers_sent`); `git grep -nE "as_type=.generation" -- backend/src` prints nothing.
+- [ ] `check_langfuse_tracer.sh::bad_host`: with `LANGFUSE_HOST` unset, `REPLACE_ME`, `https://u:p@host`, or `http://` without `OPENAI_UPSTREAM_URL`, Kong becomes healthy, logs one line naming `LANGFUSE_HOST` without its value, exports nothing and still removes the `X-FA-*` headers (the `http://` case asserts only healthy, the log line and no export).
+- [ ] `check_langfuse_tracer.sh::sample_flag`: a call with `X-FA-Trace-Sample: 0` gives no generation at the stub; with `1` and with no header it gives one; the stub OpenAI sees the header in none of the three.
 - [ ] A capturing transport sees `X-FA-Trace-Sample: 0` when the context holds `trace_sample=False`, else `1`, on `stream` and `post_json` (`backend/tests/llm_gateway/test_trace_headers.py::test_sample_flag`).
-- [ ] `bash tests/compose/check_compose.sh` passes with the plugin in the image.
-- [ ] `bash tests/kong/check_kong.sh` passes: `kong config parse` accepts both rendered variants with `langfuse-tracer` on every route.
-- [ ] The sent `X-FA-Tenant-Hash` equals `user_hash(str(tenant_id))` of `backend/src/observability/tracing.py` (`test_trace_headers.py::test_tenant_hash`), and `backend/tests/test_tracing.py` passes.
+- [ ] `tests/compose/check_compose.sh::kong_healthy_with_plugin`: `bash tests/compose/check_compose.sh` passes with the plugin in the image.
+- [ ] `tests/kong/check_kong.sh::config_parse`: `bash tests/kong/check_kong.sh` passes and `kong config parse` accepts both rendered variants with `langfuse-tracer` on every route.
+- [ ] The sent `X-FA-Tenant-Hash` equals `user_hash(str(tenant_id))` of `backend/src/observability/tracing.py` (`test_trace_headers.py::test_tenant_hash`), and `backend/tests/test_tracing.py::test_turn_completes_without_a_tracer` still passes.
+- [ ] `python -m unittest tests/kong/test_render.py`: both rendered variants have four plugins per route, `langfuse-tracer` with the route prices above (`tests/kong/test_render.py::test_tracer_on_every_route`).
+- [ ] `ci-kong.yml` runs `check_langfuse_tracer.sh` in a job that `kong-gate` needs; removing the command or the `needs` entry fails the tests (`tests/ci/test_workflow_rules.py::test_kong_gate_runs_tracer_check`, `::test_gate_needs_all_jobs`).

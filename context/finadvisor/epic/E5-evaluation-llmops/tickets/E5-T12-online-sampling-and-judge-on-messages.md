@@ -22,7 +22,11 @@ Implements the "Online sampling" row of 13.5.
 - Budget: when the Langfuse unit counter (09.3) is exhausted the sampler drops online scoring first; reports still land in git/S3 (13.9). `llm_gateway` writes the judge spend to `llm_ledger` as `fa_worker`, using the `SELECT, INSERT` grant and policies that E2-T12's migration adds (0003 gives INSERT to `fa_app` only), as it adds the `fa_worker` budget grants; this ticket adds no migration.
 - Reservation: no paid call without one. Arch 09 9.5: the sampled online judge makes its own reservation on the same tenant, with its own uuid as `turn_id`. Before the judge call the worker calls `reserve(tenant_id, turn_id, 0.015)` of `backend/src/llm_gateway/budget.py` (E2-T12) with the tenant of the sampled turn and a new uuid (the amount is an ASSUMPTION: the minimum `reserve` takes). None = refused: no judge call, no score. After the call it calls `settle(tenant_id, turn_id)`, also when the call raises.
 - Files: new `schemas/events/eval.sample.v1.json` (ids, hashes and flags only; 05 5.6: one JSON Schema per event type); `backend/Dockerfile` and the image build. The api and the worker read `eval/judge-status.json` at run time, and `eval/` is outside `backend/`. E4-T9 makes the repository root the build context; add one `COPY` of `eval/judge-status.json` to the runtime stage. The worker also loads the judge prompt (`prompts/judge/<hash>.md`, E5-T6), so add `COPY prompts/` to the runtime stage too.
-Out of scope: relay implementation (E4-T7), alarms (E8), UI thumbs control.
+Out of scope: relay implementation (E4-T7), alarms (E8), UI thumbs control; live run: E9-T4 (judge scoring on the env).
+
+## Tests
+- Unit: `backend/tests/eval/test_online_sampling.py` (stub judge, stub Kong, stub budget), `backend/tests/test_event_schemas.py`.
+- Integration: `backend/tests/integration/test_eval_scores_rls.py` (Postgres), `tests/compose/check_compose.sh`.
 
 ## Acceptance criteria
 - [ ] Given `EVAL_SAMPLE_RATE=1.0` and a completed turn, when the turn finishes, then one `eval.sample` outbox row exists with no text field; given a `refused` or `failed` turn, then none (`backend/tests/eval/test_online_sampling.py::test_sample_row_content_free`).
@@ -36,3 +40,4 @@ Out of scope: relay implementation (E4-T7), alarms (E8), UI thumbs control.
 - [ ] Given a sampled turn, then the `eval.sample` payload validates against `schemas/events/eval.sample.v1.json`, and a payload with a text field fails (`backend/tests/test_event_schemas.py::test_eval_sample_schema`).
 - [ ] Given the built `fa-api` image, then it holds `eval/judge-status.json` with the content in git, where the code reads it (`tests/compose/check_compose.sh`, judge-status step).
 - [ ] Given the built `fa-api` image, then it holds the judge prompt that the worker loads, with the content in git (`tests/compose/check_compose.sh`, judge-prompt step).
+- [ ] Given a stub Langfuse, when the worker scores a sample and a thumbs feedback is stored, then the judge score and the thumbs score are both sent to Langfuse (`backend/tests/eval/test_online_sampling.py::test_langfuse_scores`).

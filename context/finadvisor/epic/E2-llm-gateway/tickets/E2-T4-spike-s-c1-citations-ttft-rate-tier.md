@@ -61,8 +61,12 @@ The `/llm/*` limit is a loop guard, not a throttle (arch 6.5). Keep `KONG_LLM_RA
 
 Out of scope: gateway code (E2-T5), embed and rerank clients (E2-T7, E2-T8), German and French quality, fitting the gate.
 
+## Tests
+- Unit: `backend/tests/spikes/test_s_l1_script.py`, `backend/tests/spikes/test_s_e1_script.py`, `backend/tests/spikes/test_spike_result_files.py`
+- Integration: `tests/kong/check_kong.sh`
+
 ## Acceptance criteria
-- [ ] `cd backend && poetry run pytest tests/spikes/test_s_l1_script.py tests/spikes/test_s_e1_script.py` passes with no network: request bodies hold the fields above; TTFT, tokens/s, the full-answer estimate, quote accuracy and id checks are computed correctly from canned responses; the request bodies hold the explicit cache mode, with a breakpoint in S-L1 and none in the rerank; over-budget aborts non-zero.
+- [ ] `cd backend && poetry run pytest tests/spikes/test_s_l1_script.py tests/spikes/test_s_e1_script.py` passes with no network (`test_s_l1_script.py::test_request_body`, `::test_metrics`, `::test_over_budget_aborts`; `test_s_e1_script.py::test_request_body`): request bodies hold the fields above; TTFT, tokens/s, the full-answer estimate, quote accuracy and id checks are computed correctly from canned responses; the request bodies hold the explicit cache mode, with a breakpoint in S-L1 and none in the rerank; over-budget aborts non-zero.
 - [ ] `tests/spikes/test_s_e1_script.py::test_rerank_failure_rate`: with canned timeouts, 500s and bad scores at both 15 and 30 candidates, the rate is correct; 3 failures in 1,000 is PASS, 4 is FAIL, fewer than 1,000 calls gives no PASS; with `--hedge-ms` one good reply of the two counts as success.
 - [ ] Given a run against the stub without `--live` (no key needed), then both notes mark every number `UNVERIFIED` and contain no `Verdict: PASS` (`backend/tests/spikes/test_spike_result_files.py::test_s_l1_s_e1_notes`, added here).
 - Optional, not needed to close the ticket (without a key the notes say UNVERIFIED): given `--live` with a key, when `poetry run python scripts/spikes/s_l1.py --live` and `s_e1.py --live` finish, then each threshold row has numbers and a verdict, each FAIL names its fallback, and the addendum line exists (same test).

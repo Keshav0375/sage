@@ -36,6 +36,11 @@ ADR-070: the api is the edge and Kong is internal only. The edge jobs of the api
 7. SSE: pass response messages through at once, with no buffering. The E2-T10 `: ping` every 15 s still arrives.
 
 Out of scope: the access log field whitelist and the client IP (E7-T17); ALB path rules and WAF (E7); limits per user and tenant (E2-T13); Kong routes (E2-T3).
+Live run: E9-T3 (the env).
+
+## Tests
+- Unit: `backend/tests/unit/test_edge.py`, `backend/tests/test_entrypoint.py`, `backend/tests/test_logging.py`, `backend/tests/test_settings.py`
+- Integration: none. The middleware keeps its counters in the process and touches no Postgres, Valkey, Kong or S3.
 
 ## Acceptance criteria
 - [ ] A request with forged `X-User-Id`, `X-Tenant-Id`, `X-Forwarded-User`, `traceparent` and `X-FA-Tenant-Hash` reaches the route without them, and no captured `/llm/*` request holds a forged value (`backend/tests/unit/test_edge.py::test_forged_headers`).
@@ -43,5 +48,7 @@ Out of scope: the access log field whitelist and the client IP (E7-T17); ALB pat
 - [ ] With `RATE_LIMIT_FUSE_CHAT_PER_MIN=6`, `API_WORKERS=2` and a fixed clock, the 4th chat request of the minute gets 429 `RATE_LIMITED` with `Retry-After`; the resume and other groups still pass, `/healthz` is never counted, and the next minute passes (`::test_fuse`).
 - [ ] A client `X-Request-Id` that is a UUID comes back unchanged; a long, non-UUID or control-character value is replaced and is in no log line (`::test_request_id`).
 - [ ] On a silent stream the client gets `: ping` through the full app before the stream ends (`::test_ping_arrives`).
-- [ ] `run_api` calls uvicorn with `timeout_keep_alive=305` and `workers=API_WORKERS` (`backend/tests/test_entrypoint.py`).
-- [ ] `git grep -nE "BaseHTTPMiddleware|RequestContextMiddleware|request_logging_middleware" -- backend/src` prints nothing; CI `backend-static`, `backend-unit` and `backend-integration` pass.
+- [ ] `run_api` calls uvicorn with `timeout_keep_alive=305` and `workers=API_WORKERS` (`backend/tests/test_entrypoint.py::test_api_keep_alive_and_workers`).
+- [ ] `git grep -nE "BaseHTTPMiddleware|RequestContextMiddleware|request_logging_middleware" -- backend/src` prints nothing; the `backend-gate` check of `ci-backend.yml` passes.
+- [ ] The two `RequestContextMiddleware` tests are gone and the log context binding still works (`backend/tests/test_logging.py::test_contextvars_binding`).
+- [ ] The three fuse values default to 600, 600 and 1200, `REQUEST_MAX_BYTES` to 16384 and `API_WORKERS` to 1, and a value of 0 fails at boot (`backend/tests/test_settings.py::test_edge_settings`).

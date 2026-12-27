@@ -20,7 +20,11 @@ Why: "Phase 2 adds ... S4 (legislation.gov.uk, script)" (05 5.6, D10). The arch 
 
 Build `backend/src/ingest/legislation.py`: parse CLML XML to sections (`section_path`), `source_id` `s4`, `jurisdiction` `UK`, `tier_required` 1, `licence_class` and `attribution_text` for the Open Government Licence. Use `HttpConnector` (declared User-Agent, <= 10 req/s). The `valid_range` comes from the document's in-force dates when present, else the fetch date. Run `python -m src.ingest run --source s4`. Record counts in `docs/corpus-sizes.md`.
 
-Out of scope: point-in-time amendment tracking, S1, S3.
+Out of scope: point-in-time amendment tracking, S1, S3. Live run: E9-T4.
+
+## Tests
+- Unit: `backend/tests/ingest/test_corpus_sizes_doc.py`
+- Integration: `backend/tests/integration/test_ingest_s4.py` (real Postgres; stub OpenAI; recorded HTTP fixtures, no web call)
 
 ## Acceptance criteria
 - [ ] Given recorded HTTP fixtures (no network), when `python -m src.ingest run --source s4` runs, then documents have `jurisdiction` = `UK`, tenant `public`, chunks <= 512 tokens (`backend/tests/integration/test_ingest_s4.py::test_s4_end_state`).

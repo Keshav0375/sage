@@ -28,7 +28,7 @@ Added by v3.1, all UNCONFIRMED:
 - Kong: `preserve` for embeddings; pass-through of request fields (read from source at 3.9.1, not run on 3.9.5); `store: false` through Kong; `x-ratelimit-*` headers through Kong; `ai-proxy` body size default.
 - Not decided: how the Langfuse unit cap stops the plugin export (TBD, [09.3](09-observability.md#93-langfuse-hobby-and-unit-budget)).
 - `/llm/answer` exposure test: CLOSED. A plan test asserts that the public ALB has no Kong target and its default action is a fixed 404 ([08 8.11](08-security-and-privacy.md#811-config-keys-failure-modes-and-done-checks)).
-- `/readyz` path: the path is open. `80-smoke` needs `/readyz` ([09.6](09-observability.md)), but CloudFront forwards only `/v1/*` ([04](04-components-and-responsibilities.md)). OPEN: add a CloudFront behaviour, or have the smoke read the ALB target health and call a `/v1/*` route. E7 decides.
+- `/readyz` path: the path is open. `80-smoke` needs `/readyz` ([09.6](09-observability.md)), but CloudFront forwards only `/v1/*` ([04](04-components-and-responsibilities.md)). OPEN: add a CloudFront behaviour, or have the smoke read the ALB target health and call a `/v1/*` route. E7 decides. Fact (v3.4): `/healthz` and `/readyz` through CloudFront give the HTML page, so the smoke uses the target health API or an authenticated `/v1` call.
 - Spend made on the GitHub runner: CLOSED by D45. Runner files use the ledger export row with the `eval` tenant, and the import updates `used_usd` ([ADR-062](../decision-logs.md#adr-062-budget-per-tenant-with-reservations)). `budget_usd` still caps each eval run; `golden-gen` has no per-run cap (its only input is `n_candidates`).
 - `fa_eval` writes only `llm_ledger`, `tenant_budget` and `budget_reservation`; the role test must allow exactly those ([05-1](05-1-rls-indexes-versioning-and-deletion.md#511-row-level-security)).
 - Cross-vendor audit: the judge vendor is OPEN, not decided.
@@ -40,6 +40,12 @@ Added by v3.3 (UNCONFIRMED unless marked):
 - Images: whether a copy by digest keeps the same digest (the check fails closed, [15](15-images-and-rollback.md)); the ECR basic scan price.
 - Rollback: documented rollback times; the times in [15](15-images-and-rollback.md) are ESTIMATE.
 - Demo: ECS and Fargate on the free plan.
+
+Added by v3.4 (UNCONFIRMED):
+- Whether CloudFront adds the response headers to error answers.
+- CORS of the Cognito `/oauth2/revoke` call from a browser.
+- Whether `oasdiff` compares the `text/event-stream` body.
+- The GitHub approval count when `all` calls two deploys.
 
 Two risks of v3.1:
 - Full answer p95 < 8 s is at risk with about 800 output tokens: about 124 tok/s needed (ESTIMATE). S-L1 measures it.

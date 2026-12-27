@@ -31,7 +31,11 @@ Build in `backend/src/worker/relay.py`:
 
 8. Start command `python -m src.entrypoint worker`, owned by this ticket. In `backend/src/entrypoint.py` add the `worker` subcommand next to `api` and `jobs` (the usage metavar becomes `{api,worker,jobs}`); it runs the relay loop of `backend/src/worker/relay.py` until SIGTERM, then finishes the current cycle and exits 0. Update the entrypoint comment in `backend/Dockerfile`. In ECS, on the image ENTRYPOINT `python -m src.entrypoint`, the container `command` is `["worker"]`.
 
-Out of scope: Kafka producer, Schema Registry, the alarm itself, reconciliation.
+Out of scope: Kafka producer, Schema Registry, the alarm itself, reconciliation. Live run: E9-T2.
+
+## Tests
+- Unit: `backend/tests/test_event_schemas.py`
+- Integration: `backend/tests/integration/test_outbox_relay.py`, `backend/tests/integration/test_worker_entrypoint.py`, `backend/tests/integration/test_rls_roles.py` (real Postgres and Valkey containers; moto S3)
 
 ## Acceptance criteria
 - [ ] Given 100 rows over 5 aggregates inserted out of order, when the relay runs, then per aggregate the delivered `aggregate_seq` is strictly increasing (`backend/tests/integration/test_outbox_relay.py::test_order_per_aggregate`).
@@ -42,3 +46,4 @@ Out of scope: Kafka producer, Schema Registry, the alarm itself, reconciliation.
 - [ ] Given seq 0 rows `running` for 6 min, `running` for 1 min and `done` for 6 min, then only the first becomes `interrupted`, for two users and two tenants, and no budget row changes (`backend/tests/integration/test_outbox_relay.py::test_dead_turns_interrupted`).
 - [ ] Given a payload with a text field not in the schema, then validation fails and the row is not published (`backend/tests/test_event_schemas.py::test_no_text_payload`).
 - [ ] Given a migrated test database with one unpublished `outbox` row, when `python -m src.entrypoint worker` runs as a subprocess, then the row gets `published_at`, and after SIGTERM the process exits 0 within 30 s (ASSUMPTION) (`backend/tests/integration/test_worker_entrypoint.py::test_worker_starts_and_stops`).
+- [ ] Given the new migration, then grants and policies on a migrated database equal the updated expected lists (`backend/tests/integration/test_rls_roles.py::test_grants_are_exact`, `::test_policies_are_exactly_the_expected_ones`).

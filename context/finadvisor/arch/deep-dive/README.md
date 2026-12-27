@@ -2,7 +2,7 @@
 
 > Back to [architecture](../architecture.md) · [diagram](../architecture-diagram.md) · [ADRs](../decision-logs.md) · [state](../state.md)
 
-One component or concern per file. Binding; agents read by section. v3.3 (AWS, [decision-v3.3](../../library/research/r6/decision-v3.3.md), ADR-068 to ADR-077) wins over [decision-v3](../../library/research/r5/decision-v3.md), [decision-v3.1](../../library/research/r5/decision-v3.1.md) and any older text; files marked "v2 history" keep GCP text only as history.
+One component or concern per file. Binding; agents read by section. v3.3 (AWS, [decision-v3.3](../../library/research/r6/decision-v3.3.md), ADR-068 to ADR-077) wins over [decision-v3](../../library/research/r5/decision-v3.md), [decision-v3.1](../../library/research/r5/decision-v3.1.md) and any older text; files marked "v2 history" keep GCP text only as history. v3.4 ([decision-v3.4](../../library/research/r6/decision-v3.4-build-first-demo-last.md), ADR-078, ADR-079) also binds.
 
 - [00-as-built-baseline.md](00-as-built-baseline.md): the MVP as built at d6c2bd3 (history), with a v3 header.
 - [01-context-and-goals.md](01-context-and-goals.md): goal, decisions, non-goals, MVP gaps mapped to v3 fixes (v3 rewrite).
@@ -25,4 +25,5 @@ One component or concern per file. Binding; agents read by section. v3.3 (AWS, [
 - [14-delivery-workflows.md](14-delivery-workflows.md): PR CI, environments, dispatch workflows, TTL, destroy and sweep, release.
 - [15-images-and-rollback.md](15-images-and-rollback.md): Docker images, promotion, signing, retention, rollback per object.
 - [16-everything-as-code.md](16-everything-as-code.md): every item as code, digest ownership, manual steps.
+- [17-frontend.md](17-frontend.md): React frontend as its own system: contract, modules, login, headers, deploy, tests (v3.4).
 - [history/07-scaling-failure-modes-and-recovery.md](history/07-scaling-failure-modes-and-recovery.md): superseded v2 text of 07.

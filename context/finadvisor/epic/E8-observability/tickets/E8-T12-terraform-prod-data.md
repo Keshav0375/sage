@@ -35,7 +35,12 @@ Remove the precondition of E7-T6 on `profile=prod` and the `profile=prod` case o
 
 Failure: Valkey down never fails a turn (04 4.13); a zone loss fails over to the standby (RTO target 1 to 2 min, not measured).
 
-Out of scope: the secrets, roles, jobs and the `schema-check` schedule (E8-T13), the services (E8-T15), alias records, HTTPS listeners and the workflow that applies this (E8-T14), restore grants and the drill (E8-T22). Trigger to re-plan: connections over 60% of the maximum outside a deploy.
+Out of scope: the secrets, roles, jobs and the `schema-check` schedule (E8-T13), the services (E8-T15), alias records, HTTPS listeners and the workflow that applies this (E8-T14), restore grants and the drill (E8-T22). Live run: E9-T7. Trigger to re-plan: connections over 60% of the maximum outside a deploy.
+
+## Tests
+- Unit: none. The change is Terraform.
+- Integration: none. The stack creates Postgres, Valkey and S3 resources, but no runtime code changes.
+- Plan / workflow: `tests/infra/test_core_prod_plan.py`, `tests/infra/test_core_plan.py`
 
 ## Acceptance criteria
 - [ ] Given `terraform validate`, tflint and checkov with `profile=prod`, then they pass, and the demo test `test_core_plan.py::test_demo_profile_unchanged` still passes.
@@ -44,5 +49,3 @@ Out of scope: the secrets, roles, jobs and the `schema-check` schedule (E8-T13),
 - [ ] Given `load_step` L1, L2 and L3, then the classes and storage match the table (`test_core_prod_plan.py::test_load_steps`).
 - [ ] Given the prod plan JSON, then there are 3 subnet types in 2 zones, 2 NAT gateways, one S3 gateway endpoint, no interface endpoint, no task definition in `core`, and the security group sources of item 1 (`test_core_prod_plan.py::test_network`).
 - [ ] Given the prod plan JSON, then there is one Cognito user pool, the one env data bucket and the CloudFront log bucket, one ECS cluster, the Glue database and Athena workgroup, and log retention 30 days (`test_core_prod_plan.py::test_demo_parts_in_prod`).
-
-The real apply checks run in E8-T14.

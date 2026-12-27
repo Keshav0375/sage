@@ -25,7 +25,7 @@ Arch 04 4.13: "`fa:ac:{tenant_id}:{sha256}`, hash fields as in 12.6 | 24 h | Ten
 - `tests/compose/check_compose.sh`: check the image pin, give both projects their own `VALKEY_HOST_PORT` (like the other ports), expect `valkey` healthy, and the new alembic head.
 
 **CI and Make**
-- `.github/workflows/ci.yml` job `backend-integration`: a `valkey` service with the same image, a `valkey-cli ping` health check, and `VALKEY_URL=redis://localhost:6379/0`. Keep `tests/ci/test_ci_workflow.py` passing.
+- `.github/workflows/ci-backend.yml` (split from `ci.yml` by E2-T2) job `backend-integration`: a `valkey` service with the same image, a `valkey-cli ping` health check, and `VALKEY_URL=redis://localhost:6379/0`. Keep `tests/ci/test_ci_workflow.py` passing.
 - `Makefile`: `DEPS_UP` also starts `valkey`; `test-integration` exports `VALKEY_URL` built from `VALKEY_HOST_PORT`.
 
 **Setting** (`backend/src/config.py`)
@@ -49,13 +49,18 @@ Arch 04 4.13: "`fa:ac:{tenant_id}:{sha256}`, hash fields as in 12.6 | 24 h | Ten
 
 **Update what names the table or the old head:** `backend/src/db/rls.py`; `backend/tests/integration/{test_answer_cache,rls_support,test_leak_matrix,test_rls_roles,test_v3_schema,test_generations}.py`; `backend/tests/test_migrations.py` (`HEAD`); `backend/tests/test_service_gate.py` (test counts); `backend/tests/docker/check_image.sh`. The cache tests run against a real Valkey; the tenant cases stay.
 
-Out of scope: request limits (E2-T13), the turn stream (E2-T10), the whole-turn test with Valkey stopped (E2-T10; there is no chat route yet), erasure purge (E4-T7, E7-T22), ElastiCache (E8-T12), the ECS container (E7).
+Out of scope: request limits (E2-T13), the turn stream (E2-T10), the whole-turn test with Valkey stopped (E2-T10; there is no chat route yet), erasure purge (E4-T7, E7-T22), ElastiCache (E8-T12), the ECS container (E7). Live run of the full stack: E9-T1.
+
+## Tests
+- Unit: `backend/tests/unit/test_answer_cache_valkey.py`, `backend/tests/test_settings.py`
+- Integration: `backend/tests/integration/test_answer_cache.py`, `backend/tests/test_migrations.py`, `tests/compose/check_compose.sh`
+- Plan / workflow: `tests/ci/test_ci_workflow.py`
 
 ## Acceptance criteria
-- [ ] Given a `complete` answer stored for tenant A, then `get` returns the same answer, citations and document ids, the key is `fa:ac:{A}:{sha256}` with a TTL of 86400 s or less, and the same hash read for tenant B is `None`; `failed`, `refused` and `interrupted` write no key (`backend/tests/integration/test_answer_cache.py`).
-- [ ] Given a cited chunk that row-level security hides or that is superseded, then `refetch_cited_chunks` returns `None` (same file).
+- [ ] Given a `complete` answer stored for tenant A, then `get` returns the same answer, citations and document ids, the key is `fa:ac:{A}:{sha256}` with a TTL of 86400 s or less, and the same hash read for tenant B is `None`; `failed`, `refused` and `interrupted` write no key (`backend/tests/integration/test_answer_cache.py::test_put_sets_tenant_key_and_ttl`, `::test_cross_tenant_miss`, `::test_incomplete_turns_not_cached`).
+- [ ] Given a cited chunk that row-level security hides or that is superseded, then `refetch_cited_chunks` returns `None` (same file, `::test_refetch_misses_a_chunk_hidden_by_rls`, `::test_refetch_misses_a_superseded_chunk`).
 - [ ] Given a client that points at a closed port, or a stored value that is not valid JSON, then `get` returns `None`, `put` raises nothing and the log holds no key or answer text (`backend/tests/unit/test_answer_cache_valkey.py::test_down_is_a_miss`).
-- [ ] On the migrated database `answer_cache` does not exist; `upgrade head`, `downgrade base`, `upgrade head` succeeds (`backend/tests/test_migrations.py`).
+- [ ] On the migrated database `answer_cache` does not exist; `upgrade head`, `downgrade base`, `upgrade head` succeeds (`backend/tests/test_migrations.py::test_answer_cache_dropped_and_roundtrip`).
 - [ ] `VALKEY_URL` defaults to `redis://localhost:6379/0`; `http://x` fails at boot and the error does not show a password (`backend/tests/test_settings.py::test_valkey_url`).
 - [ ] `tests/compose/check_compose.sh` passes: `valkey` is healthy, its port is bound to 127.0.0.1 and two projects run side by side.
-- [ ] The CI job `backend-integration` passes with the `valkey` service and no skipped test.
+- [ ] The CI job `backend-integration` of `ci-backend.yml` passes with the `valkey` service and no skipped test; `tests/ci/test_ci_workflow.py::test_every_job_is_present` passes.

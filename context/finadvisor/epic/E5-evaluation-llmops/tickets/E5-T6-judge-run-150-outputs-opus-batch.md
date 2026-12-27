@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/13-evaluation-and-llmops.md#133-judge-gate-r2", "deep-div
 issue: {"repo":"Keshav0375/FinAdvisor","number":412,"id":7043490801,"node_id":"I_kwDOSfd6OM8AAAABo9Mj8Q","url":"https://github.com/Keshav0375/FinAdvisor/issues/412"}
 branch: null
 pr: null
-updated: "2026-12-25"
+updated: "2026-12-27"
 ---
 ## Summary
 Implement the judge call and the `judge-calib` suite step that produces ~150 system answers with `gpt-6.2-sol` judge outputs, ready for human labelling.
@@ -21,6 +21,10 @@ Implements the Judge (13.1, 13.3): reference-guided, binary, pointwise; `judge(q
 Needs ~150 system outputs, so runs after the skeleton and phase 2 (13.3 Timing).
 
 Out of scope: human labels (E5-T7), TPR/TNR computation (E5-T9), cross-vendor audit (vendor is an open question, 10.2).
+
+## Tests
+- Unit: `backend/tests/eval/test_judge.py` (stub LLM client).
+- Integration: `backend/tests/eval/test_judge.py::test_judge_uses_offline_route` (stubbed Kong).
 
 ## Acceptance criteria
 - [ ] Given a stub LLM client, when the judge runs over 150 items, then 150 rows validate against the judge-output schema with a boolean `pass` and non-empty `rationale` (`backend/tests/eval/test_judge.py::test_judge_outputs_shape`).
