@@ -8,7 +8,7 @@ status: "todo"
 depends_on: ["E0"]
 arch_refs: ["deep-dive/05-data-model-and-storage.md#55-s3-layers-and-warehouse-d11-d14", "deep-dive/05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28", "deep-dive/05-data-model-and-storage.md#57-tenancy-overlay-d10-d27", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047", "deep-dive/06-interfaces-and-contracts.md#64-outbox-event-contract-d28-kafka-is-a-later-lane-adr-046", "deep-dive/06-interfaces-and-contracts.md#67-connector-contract-d10-d11", "decision-logs.md#adr-046-data-platform-outbox-s3-layers-athena-dbt", "decision-logs.md#adr-047-erasure-lighter-variant", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume", "decision-logs.md#adr-065-recovery-backups-and-erasure-replay", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":357,"id":7043431616,"node_id":"I_kwDOSfd6OM8AAAABo9I8wA","url":"https://github.com/Keshav0375/FinAdvisor/issues/357"}
-updated: "2026-12-26"
+updated: "2026-12-27"
 ---
 ## Goal
 Lane L-DATA: the public-corpus ingest pipeline and its warehouse. Connectors S2 (eCFR Part 275, committed file), S3 (EUR-Lex), S4 (legislation.gov.uk) and S1 (SEC 497K sample) feed S3 `bronze/` (sha256, immutable), `silver/` Parquet and `quarantine/`; an `ingest` run-task (embeddings through its Kong sidecar with its own OpenAI project key; job lease, 3 attempts) writes chunks, an `ingest_jobs` row and an `outbox` row in one transaction; the `worker` relay (one at a time, `FOR UPDATE SKIP LOCKED`) publishes the D28 contract to `events/`, purges Valkey for `cache.purge` rows and marks dead turns interrupted; Athena + Glue + dbt-athena build the gold models; `erase_subject()` with a tombstone in S3 and an `erasure_proof` row prove deletion; for prod, erasures are replayed after a restore and old rows are deleted; three synthetic firms overlay the public documents.
@@ -27,7 +27,7 @@ Tickets (see plan.md section 3):
 - E4-T10 three synthetic firms overlay
 - E4-T11 delete old messages and published outbox rows in batches (prod)
 
-Out of scope: schema, RLS and migrations (E1-T2, T3); embed client and cache (E1-T5, E2-T6); embedding generations (E1-T10); ingest scan rules (E6-T5); Kafka runtime, reconciliation job, quarantine UI, signed receipts, Iceberg (plan.md section 8); Terraform for buckets, Glue and the Athena workgroup (E7).
+Out of scope: schema, RLS and migrations (E1-T2, T3); embed client and cache (E1-T5, E2-T6); embedding generations (E1-T10); ingest scan rules (E6-T5); Kafka runtime, reconciliation job, quarantine UI, signed receipts, Iceberg (plan.md section 8); Terraform for buckets (E7). The Glue database and the Athena workgroup are in E4-T9.
 
 ## ADRs
 ADR-046 (data platform: outbox, S3 layers, Athena, dbt), ADR-047 (erasure, lighter variant). D10, D11, D14, D28 in decision-v3. ADR-058 (Valkey), ADR-065 (recovery and erasure replay), ADR-067 (OpenAI project for ingest) from v3.2.

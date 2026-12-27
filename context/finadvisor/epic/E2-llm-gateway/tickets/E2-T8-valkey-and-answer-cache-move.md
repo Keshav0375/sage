@@ -49,7 +49,7 @@ Arch 04 4.13: "`fa:ac:{tenant_id}:{sha256}`, hash fields as in 12.6 | 24 h | Ten
 
 **Update what names the table or the old head:** `backend/src/db/rls.py`; `backend/tests/integration/{test_answer_cache,rls_support,test_leak_matrix,test_rls_roles,test_v3_schema,test_generations}.py`; `backend/tests/test_migrations.py` (`HEAD`); `backend/tests/test_service_gate.py` (test counts); `backend/tests/docker/check_image.sh`. The cache tests run against a real Valkey; the tenant cases stay.
 
-Out of scope: request limits (E2-T12), the turn stream (E2-T9), the whole-turn test with Valkey stopped (E2-T9; there is no chat route yet), erasure purge (E4-T7, E7-T19), ElastiCache and the ECS container (E7).
+Out of scope: request limits (E2-T12), the turn stream (E2-T9), the whole-turn test with Valkey stopped (E2-T9; there is no chat route yet), erasure purge (E4-T7, E7-T19), ElastiCache (E8-T11), the ECS container (E7).
 
 ## Acceptance criteria
 - [ ] Given a `complete` answer stored for tenant A, then `get` returns the same answer, citations and document ids, the key is `fa:ac:{A}:{sha256}` with a TTL of 86400 s or less, and the same hash read for tenant B is `None`; `failed`, `refused` and `interrupted` write no key (`backend/tests/integration/test_answer_cache.py`).

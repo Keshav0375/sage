@@ -6,36 +6,42 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E0-T13"]
-arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#141-principles", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep", "decision-logs.md#adr-040-aws-target-platform-on-the-free-plan"]
+arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/15-images-and-rollback.md#154-retention-and-weekly-check", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#164-manual-steps", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/09-observability.md#91-tracing", "decision-logs.md#adr-073-images-are-built-once-promoted-by-digest-and-signed", "decision-logs.md#adr-077-everything-as-code"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":366,"id":7043445407,"node_id":"I_kwDOSfd6OM8AAAABo9Jynw","url":"https://github.com/Keshav0375/FinAdvisor/issues/366"}
 branch: null
 pr: null
 updated: "2026-12-27"
 ---
 ## Summary
-Create the `bootstrap` Terraform stack that is applied once and kept: the state and persist bucket, ECR repos, the three GitHub OIDC roles, the SNS alarm topic and two Budgets.
+Create the `bootstrap` Terraform stack that is applied from a laptop and kept: the state bucket, ECR repos, the three GitHub OIDC roles, the alarm topic, two Budgets and the account settings.
 
 ## Description
-Why (14.4): "Stacks: `bootstrap` (applied once by hand, kept), then per env `core`, `app`, `edge`. State: S3 in the bootstrap bucket, keys `envs/<env_id>/{core,app,edge}.tfstate`, `use_lockfile` (Terraform >= 1.11), no DynamoDB." Tags: bootstrap resources carry `project=finadvisor, stack=bootstrap`. And 8.3: "GitHub OIDC, three roles: plan-ro, env-admin, eval-rw; trust policy pins repo and branch/environment; no long-lived keys."
+Why ([14.4](../../../arch/deep-dive/14-delivery-workflows.md#144-environments-and-iac)): "`bootstrap` (from a laptop, kept), then per env `core`, `edge`, `jobs`, `app`". [16.4](../../../arch/deep-dive/16-everything-as-code.md#164-manual-steps) step 2: the first apply and each later change run from a laptop, with the plan in the PR, because this stack creates the state bucket and the OIDC roles that CI needs.
 
-`terraform/` does not exist on master (the v2 GCP Terraform and `scripts/check_no_nat.sh` were deleted by E0-T16); create the directory from scratch for AWS. No network-policy guard script is recreated: the arch asks for none in this stack (the no-NAT check is a plan test in E7-T6).
+`terraform/` does not exist on the default branch; create it from scratch.
 
-Build `terraform/bootstrap/` (Terraform 1.17.x, AWS provider `~> 6.75`, us-east-1; first apply is local by Keshav, later runs are a `plan`-only drift check):
-1. S3 bucket (versioned, SSE-S3, Block Public Access, policy denying non-TLS) with prefixes `envs/`, `registry/`, `evals/`, `ledger/`, `persist/` (bronze, embedding cache). ASSUMPTION: one bucket, as 14.4 lists it; output `persist_bucket` is this same bucket (the plan row says "persist bucket", the arch has one). Outputs go to `bootstrap-outputs.json`.
-2. ECR repos `fa-api` and `fa-kong`, lifecycle keep last 5, image scan on push.
-3. GitHub OIDC provider and three roles: `plan-ro` (read-only plus state read), `env-admin` (create and destroy resources tagged `env=<id>`, tag-conditioned where the service supports it, 8.3), `eval-rw` (write `evals/` and `ledger/` only). Trust policy pins `repo:<owner>/FinAdvisor` and branch `main` or the named GitHub environment.
-4. SNS topic `fa-alarms` (email subscription variable) and two AWS Budgets (monthly cost; forecast), both notifying the topic.
-5. `backend` config for the env stacks documented in `terraform/README.md` (`use_lockfile = true`).
-6. CI: add an `iac` job to `.github/workflows/ci.yml` (setup Terraform 1.17.x and tflint, SHA-pinned actions, `permissions: contents: read`, no AWS credentials) that runs `terraform fmt -check -recursive`, `terraform init -backend=false && terraform validate` and `tflint` in `terraform/bootstrap`. Update `tests/ci/test_ci_workflow.py` to expect the job. E7-T5 widens it to all stacks and adds checkov. After merge the coordinator adds `iac` to the required checks of `master` (as for the E0-T16 job removals).
-7. `tests/infra/` is new: `tests/infra/test_bootstrap_plan.py` runs over `terraform show -json` of a plan made with a mocked or no-credentials provider config (`skip_credentials_validation`), so it needs no AWS account.
-The reaper Lambda is added by E7-T17, not here.
+Build `terraform/bootstrap/` (Terraform 1.17.x, AWS provider `~> 6.75`, us-east-1, tags `project=finadvisor, stack=bootstrap`):
+1. One S3 bucket (versioned, SSE-S3, Block Public Access, policy that denies non-TLS) with prefixes `envs/`, `registry/`, `releases/`, `evals/`, `ledger/`, `persist/` (bronze and embedding caches). Output `persist_bucket` is this bucket. After the first apply, move the state of this stack into the bucket (key `bootstrap/terraform.tfstate`, ASSUMPTION), so the drift job can read it. Outputs go to `bootstrap-outputs.json`.
+2. ECR repos `fa-api` and `fa-kong`: immutable tags, basic scan on push, lifecycle "keep 30" and "untagged images expire after 14 days" ([15.4](../../../arch/deep-dive/15-images-and-rollback.md#154-retention-and-weekly-check)).
+3. GitHub OIDC provider and three roles ([08 8.3](../../../arch/deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)). Each trust policy pins the repo and a branch or GitHub environment. No access key, no IAM user.
+   - `plan-ro`: read only, plus state read; `ecr:StartImageScan` for `weekly-digest` (ASSUMPTION).
+   - `env-admin`: create and destroy resources tagged `env=<id>` (tag condition where the service supports it); write state, the manifest and the ledger in the bucket; push to ECR.
+   - `eval-rw`: `ecs:RunTask` and `ecs:DescribeTasks` for the `eval-probe` and ledger-import definitions of an env; `iam:PassRole` for their roles; read their logs, the env outputs and the smoke user; write `evals/` and the ledger export. Family and role names follow `fa-<env_id>-<family>` (ASSUMPTION; E7-T6 and E7-T8 use the same names).
+4. SNS topic `fa-alarms` (email subscription from a variable) and two AWS Budgets (monthly cost; forecast) that notify it.
+5. Account settings: a Resource Explorer index, the cost allocation tag `env` (if AWS does not know the key yet, activate it with a second apply after the first env) and X-Ray Transaction Search ([09 9.1](../../../arch/deep-dive/09-observability.md#91-tracing)).
+6. `.github/workflows/bootstrap.yml` (dispatch, role `plan-ro`): `plan` only, never `apply` ([14.5](../../../arch/deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052) row 0).
+7. `terraform/README.md`: the laptop apply steps and the backend config of the env stacks (`use_lockfile = true`, keys `envs/<env_id>/{core,edge,jobs,app}.tfstate`).
+8. CI: add an `iac` job to `.github/workflows/ci.yml` (Terraform 1.17.x and tflint, SHA-pinned actions, `permissions: contents: read`, no AWS credentials): `terraform fmt -check -recursive`, `terraform init -backend=false && terraform validate`, `tflint` in `terraform/bootstrap`. Update `tests/ci/test_ci_workflow.py`. After merge the coordinator adds `iac` to the required checks of the default branch.
+9. `tests/infra/test_bootstrap_plan.py` (new) runs over `terraform show -json` of a plan made without real credentials (`skip_credentials_validation`), so it needs no AWS account.
 
-Out of scope: any per-env resource, the LLM-spend alarm (E8).
+Out of scope: per-env resources, the reaper Lambda (E7-T17), the prod account and ECR signing (E8-T9), alarms (E8).
 
 ## Acceptance criteria
-- [ ] Given `terraform -chdir=terraform/bootstrap fmt -check && validate`, then both exit 0; checkov reports no HIGH finding for the stack.
-- [ ] Given a plan, then the bucket has versioning, encryption, Block Public Access and a TLS-deny statement (`tests/infra/test_bootstrap_plan.py::test_bucket_hardened`, over `terraform show -json`).
-- [ ] Given the IAM plan, then no `aws_iam_access_key` or user exists and every role trust policy contains a `token.actions.githubusercontent.com:sub` condition naming the repo (`test_bootstrap_plan.py::test_oidc_trust_pinned`).
-- [ ] Given the plan, then exactly 2 `aws_budgets_budget` and 1 SNS topic exist, and `ecr` lifecycle keeps 5 images (`test_bootstrap_plan.py::test_budgets_ecr`).
-- [ ] Given a PR touching `terraform/bootstrap`, then the new CI job `iac` runs fmt, validate and tflint and passes; given a deliberately malformed `.tf` file it fails at `terraform fmt -check`; and `iac` is listed by `gh api repos/Keshav0375/FinAdvisor/branches/master/protection/required_status_checks --jq '.contexts[]'` after the coordinator step (run links in the PR).
-- [ ] Given the applied stack, when the `bootstrap` workflow runs `plan` with the `plan-ro` role, then it reports 0 changes (job summary link in the PR).
+- [ ] Given `terraform -chdir=terraform/bootstrap fmt -check` and `terraform -chdir=terraform/bootstrap validate`, then both exit 0, and `checkov -d terraform/bootstrap` reports no HIGH finding.
+- [ ] Given a plan, then the bucket has versioning, encryption, Block Public Access and a TLS-deny statement (`tests/infra/test_bootstrap_plan.py::test_bucket_hardened`).
+- [ ] Given the IAM plan, then there is no `aws_iam_access_key` or IAM user, there are exactly the roles `plan-ro`, `env-admin`, `eval-rw`, every trust policy has a `token.actions.githubusercontent.com:sub` condition that names the repo, `plan-ro` has no write action except `ecr:StartImageScan`, and `eval-rw` has `ecs:RunTask` only for the two families (`test_bootstrap_plan.py::test_oidc_roles`).
+- [ ] Given the plan, then `fa-api` and `fa-kong` have immutable tags, scan on push, and a lifecycle of 30 images with untagged expiry at 14 days (`test_bootstrap_plan.py::test_ecr_retention`).
+- [ ] Given the plan, then there are exactly 2 `aws_budgets_budget`, 1 SNS topic, a Resource Explorer index and the cost allocation tag `env` (`test_bootstrap_plan.py::test_account_setup`).
+- [ ] Given the applied stack, then `aws xray get-trace-segment-destination` returns `Destination: CloudWatchLogs` with `Status: ACTIVE` (output pasted in the PR).
+- [ ] Given a PR that touches `terraform/bootstrap`, then the CI job `iac` passes; given a malformed `.tf` file it fails at `terraform fmt -check`; after the coordinator step `gh api repos/Keshav0375/FinAdvisor/branches/master/protection/required_status_checks --jq '.contexts[]'` lists `iac` (links in the PR).
+- [ ] Given the applied stack with state in the bucket, when the `bootstrap` workflow runs with `plan-ro`, then the plan reports 0 changes (job summary link in the PR).

@@ -1,39 +1,39 @@
 ---
 key: "E8-T16"
-title: "Add the deploy-prod workflow with approval and alarm rollback"
+title: "Add deploy-prod: approval, gate check, alarm rollback, smoke"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T18", "E8-T13", "E8-T4", "E8-T14", "E8-T15", "E8-T12", "E7-T12"]
-arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#149-failure-modes", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests"]
+depends_on: ["E7-T8", "E7-T16", "E7-T18", "E8-T12", "E8-T13", "E8-T14", "E8-T15"]
+arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order"]
 issue: null
 branch: null
 pr: null
 updated: "2026-12-27"
 ---
 ## Summary
-An approved run puts the image that passed the demo release gate into prod, and rolls back by itself when the deploy is bad.
+An approved `deploy-prod` run puts a build that passed the demo release gate into prod through `_deploy`, proves it with a smoke question, and rolls back by itself when the deploy is bad.
 
 ## Description
-For: prod profile. The demo works without this ticket. Why (14.8): "`deploy-prod` ... take the image that passed the demo release gate; manual approval; expand-only migration; ECS rolling update (100% / 200%) with circuit breaker and alarm rollback; drain 120 s, stop timeout 120 s. No blue/green."
+For: prod profile. The demo works without this ticket. Why (14.8): "**`_deploy`** ... is the one reusable workflow for every deploy after `env-up`. Callers: `deploy-prod` and `deploy-demo`." E7-T18 builds `_deploy`: the order one service per apply, the PRIMARY COMPLETED check, the release manifest, the schema image file and the rollback of changed services. Do not build these again. Deploy order (15.6): `jobs`, migrate, schema-check, `kong` + smoke check, `api` + smoke check, `worker`, SPA.
 
-Build `.github/workflows/deploy-prod.yml` (dispatch, inputs `sha`, `eval_run_id`, `load_step`):
-1. Gate job (demo read role): read `evals/<eval_run_id>/report.json`; fail unless the verdict is pass and it names `sha` (if the E7-T16 report has no sha, add it; ASSUMPTION).
-2. All prod jobs use the GitHub environment `prod` with a required reviewer and the role `prod-deploy`. They stop unless the account id equals `prod_account_id` of `infra/accounts.json`.
-3. Copy the two images by digest from demo ECR to prod ECR (no rebuild).
-4. `scripts/infra/check_expand_only.py`: every Alembic migration added since the deployed sha may only add (no drop, rename, or type change in `upgrade`). The first deploy, with nothing deployed, passes. Then run the `migrate` task and wait for exit 0.
-5. Apply `app` with the new digests; `deployment_configuration` has the circuit breaker and `alarms` rollback on variable `rollback_alarm_names` (default `fa-api-5xx`, `fa-ttft-p95`, the prod alarms that E8-T14 creates in `terraform/app/alarms_prod.tf`; `alarms.tf` of E8-T4 creates nothing in prod).
-6. Wait until the service is stable. Fail the run if the running task definition is not the new one (it rolled back). Upload the SPA built from the same sha and invalidate CloudFront (ASSUMPTION: 14.8 does not say how the SPA reaches prod).
+Build:
+1. `.github/workflows/deploy-prod.yml`: `workflow_dispatch` only, inputs `manifest` and `scope` (same values as `_deploy`; `new` takes the run id of a green gate report, in the form E7-T18 defines). Its job calls `_deploy` with `env=prod`, the GitHub environment `prod` with a required reviewer, and the role `prod-deploy`. It stops unless the account id equals `prod_account_id` of `infra/accounts.json`.
+2. Gate check, before promotion (E8-T15), prod only: the run id must be a successful `eval-run` run of this repository; its report artifact must have verdict pass and hold the `fa-api` and `fa-kong` digests and the git sha. Else fail.
+3. Expand-only check, before `migrate`: `scripts/infra/check_expand_only.py`. Each Alembic migration added since the last migrated sha may only add (no drop, rename or type change in `upgrade`). The last migrated sha is the `prod-<sha>` tag of the digest in `releases/prod-schema.json` (ASSUMPTION). With no file (first deploy) the check passes.
+4. Alarm rollback in `terraform/app/`, prod only: `deployment_configuration` alarms with rollback, from variable `rollback_alarm_names`. `api`: `fa-api-5xx`, `fa-ttft-p95`. `worker`: `fa-outbox-lag`. `kong`: `fa-llm-errors`. The circuit breaker stays (E8-T13).
+5. Prod smoke check, in the smoke hook of `_deploy` (15.6): tenant `smoke` with a $5 monthly budget (ASSUMPTION) and its one Cognito user (made by E8-T18). Login: admin-initiated auth, the first method of `80-smoke` (ASSUMPTION), with the password from SSM. Grants of `prod-deploy` for it: `cognito-idp:AdminInitiateAuth` on the prod pool and `ssm:GetParameter` on that parameter (add to `terraform/bootstrap/`, applied from a laptop with the plan in the PR); the `edge` app client must allow `ADMIN_USER_PASSWORD_AUTH`. Ask one fixed question that the public corpus answers, with the run id in the text, so the answer cache cannot serve it. Pass = `citation` and `done`, not `degraded`, and a new ledger row, read by the `smoke-ledger-check` run-task by `turn_id` (tenant id from the user's token). Host: the CloudFront default domain until the cutover, then `app.`.
+6. `docs/runbooks/deploy-prod.md`: first deploy (14.4.1), a normal deploy, `current` after a key rotation, rollback by hand (run `deploy-prod` with a manifest version id that passed before, never an old sha; order SPA, worker, api, kong, jobs), what stays (the migration), data damage (E8-T20).
 
-Rollback by hand: run the workflow with the previous sha and its `eval_run_id`. Write it in `docs/runbooks/deploy-prod.md`.
+Failure: a gate or expand-only failure stops before any change in prod data or services. A failed step or smoke check rolls back every service that the run changed (E7-T18). The first deploy has no older manifest: a failure only stops the job; DNS does not point to prod yet.
 
-Out of scope: canary, blue/green, automatic deploy on merge.
+Out of scope: canary, blue/green, deploy on merge, promotion (E8-T15), tenants and users (E8-T18), cutover (E8-T19), the forced bad image test (E7-T18, demo), the rollback drill (E8-T22).
 
 ## Acceptance criteria
-- [ ] Given `actionlint`, then it passes, every action is pinned by SHA, the trigger is `workflow_dispatch` only and each prod job has `environment: prod` (`tests/infra/test_deploy_prod.py::test_workflow_shape`).
-- [ ] Given a report with verdict fail, or another sha, then the gate job fails before any prod step (`test_deploy_prod.py::test_gate`).
-- [ ] Given a fixture migration with `op.drop_column` or a rename, then `check_expand_only.py` exits non-zero; with `op.add_column` it exits 0 (`test_deploy_prod.py::test_expand_only`).
-- [ ] Given the prod plan JSON, then the service has `minimum_healthy_percent=100`, `maximum_percent=200`, circuit breaker rollback and alarm rollback with both alarm names (`tests/infra/test_app_prod_plan.py::test_alarm_rollback`).
-- [ ] Given a stubbed `aws` CLI where the primary task definition after wait is the old one, then the run fails (`test_deploy_prod.py::test_rolled_back_is_red`).
-- [ ] Given the prod account, when a bad image is deployed on purpose, then ECS rolls back and `/v1/me` still answers 401 without a token (run link in the PR).
+- [ ] Given `actionlint`, then it passes, actions are pinned by SHA, the trigger is `workflow_dispatch` only, the deploy job has `environment: prod` and calls `_deploy` with `env: prod`, and no `terraform apply` is outside `_deploy` (`tests/infra/test_deploy_prod.py::test_workflow_shape`).
+- [ ] Given a report with verdict fail, with a missing digest, or from a failed or other workflow, then the gate check fails before any prod write (`test_deploy_prod.py::test_gate`).
+- [ ] Given a fixture migration with `op.drop_column`, a rename or a type change, then `check_expand_only.py` exits non-zero; with `op.add_column`, or with no schema file, it exits 0 (`test_deploy_prod.py::test_expand_only`).
+- [ ] Given the prod plan JSON, then each service has alarm rollback with exactly the names of item 4; the demo plan has none (`tests/infra/test_app_prod_plan.py::test_alarm_rollback`).
+- [ ] Given stubbed answers without `citation`, without `done`, `degraded`, or with no ledger row, then the smoke check fails; two runs send different question texts (`test_deploy_prod.py::test_smoke_check`).
+- [ ] Given the real prod account after `infra-prod`, when `deploy-prod` runs with `manifest=new` and `scope=data`, then `aws ecr describe-images` shows the same two digests in demo and prod with the tag `prod-<sha>`, the signature verify step passes, `jobs`, migrate and schema-check pass and no manifest is written (run link in the PR).

@@ -22,7 +22,7 @@ Build `backend/src/ingest/quarantine.py`: (1) `silver_contract` Pandera schema (
 
 Out of scope: injection and PII rules (E6-T5), quarantine UI, release from quarantine.
 
-From E1: open question: `fa_worker` has only SELECT and UPDATE on `quarantine_items` (migration 0003), and this ticket inserts rows; does a new migration here grant INSERT?
+Grant: migration 0003 gives `fa_worker` only SELECT and UPDATE on `quarantine_items`. A new migration in this ticket grants INSERT, with a policy if one is missing ("each grant is in the migration of its ticket", 05 5.4). Update the expected grants in `backend/tests/integration/test_rls_roles.py`.
 
 ## Acceptance criteria
 - [ ] Given a silver frame with an empty section path, when validated, then a `contract` quarantine row is written, the version status is `quarantined`, no chunk exists for it (`backend/tests/integration/test_quarantine.py::test_contract_failure_quarantined`).
@@ -30,3 +30,4 @@ From E1: open question: `fa_worker` has only SELECT and UPDATE on `quarantine_it
 - [ ] Given a clean input, then 0 quarantine rows (`test_quarantine.py::test_clean_input_zero`).
 - [ ] Given a quarantined version, then `detail` contains no raw matched text (`test_quarantine.py::test_detail_redacted`).
 - [ ] Given `fa_app`, then it has no grant to write `quarantine_items` (`backend/tests/integration/test_roles_quarantine.py::test_app_cannot_write`).
+- [ ] Given a migrated DB and a connection as `fa_worker` with `app.tenant_id` set, then an insert of a `quarantine_items` row for that tenant succeeds and one for another firm is refused (`backend/tests/integration/test_roles_quarantine.py::test_worker_inserts_own_tenant`).

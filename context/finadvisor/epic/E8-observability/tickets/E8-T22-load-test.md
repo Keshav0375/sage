@@ -1,40 +1,47 @@
 ---
 key: "E8-T22"
-title: "Load test prod with a stub OpenAI, a task kill and a Valkey failover"
+title: "Load test prod and run the rollback drill (launch gate)"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E8-T19", "E8-T16", "E2-T10", "E2-T11", "E2-T12"]
-arch_refs: ["deep-dive/14-delivery-workflows.md#1481-load-test-before-each-load-step", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests"]
+depends_on: ["E8-T19", "E8-T16", "E2-T10", "E2-T11", "E2-T12", "E2-T14"]
+arch_refs: ["deep-dive/14-delivery-workflows.md#1481-load-test-before-each-load-step", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/08-security-and-privacy.md#86-edge-without-kong-ingest-scan-and-the-numeric-gate", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order"]
 issue: null
 branch: null
 pr: null
 updated: "2026-12-27"
 ---
 ## Summary
-Each load step is proven at 1.5x its peak with failures, before real users get it.
+Each load step is proven at 1.5x its peak with failures, and a rollback drill passes, before real users get it.
 
 ## Description
-For: prod profile. The demo works without this ticket. Why (14.8.1): "1.5x the step's peak for 30 min against a stub OpenAI ($0 of tokens), with one task killed and one Valkey failover; then 10 min at 1 QPS: 600 x $0.00937 = $5.62 (ESTIMATE)". Peaks: L1 / L2 / L3 = 1 / 10 / 50 questions a second.
+For: prod profile. The demo works without this ticket. Why (07 7.0): "1.5x the peak for 30 min against a stub OpenAI ($0 of tokens), with one task killed and one Valkey failover. It also checks the api fuse, that Kong answers no 429 on `/llm/*`, and `open_streams` with `API_WORKERS=2`. Then 10 min live at 1 QPS: 600 x $0.00937 = $5.62 (ESTIMATE)." Peaks L1 / L2 / L3 = 1 / 10 / 50 questions a second (ASSUMPTION).
 
 Build:
-1. `tests/load/stub_openai.py` (new): chat stream with the strict answer schema, rerank reply, embeddings, `usage` and the `x-ratelimit-*` headers. Delay and token rate are settings (defaults TTFT 1.57 s, 124 tokens/s, ASSUMPTION).
-2. A `kong.yml.tmpl` variable for the OpenAI upstream URL (default: OpenAI). The stub runs as its own Fargate task in the VPC for the test.
-3. `tests/load/run.py` (httpx): many test users in test tenants with a high monthly budget, questions through CloudFront, at a set QPS. During the run: stop one task; `aws elasticache test-failover`. Output `load-report.json`.
-4. For the run only, raise `waf_rate_limit`, `RATE_LIMIT_USER_PER_MIN` and `RATE_LIMIT_TENANT_PER_MIN` (one load generator has one IP), point Kong to the stub, then restore all. The restore also runs when the test fails.
-5. Live check: stub removed, 10 min at 1 QPS.
+1. `tests/load/stub_openai.py`: chat stream with the strict answer schema, rerank reply, embeddings, `usage` and `x-ratelimit-*` headers. Delay and token rate are settings (defaults TTFT 1.57 s, 124 tokens/s, ASSUMPTION).
+2. For the run only, the stub runs as its own Fargate task in the VPC and Kong's upstream (`OPENAI_UPSTREAM_URL`, E2-T2) points to it, through Terraform variables that are off by default.
+3. `tests/load/run.py` (httpx): test users in test tenants with a high monthly budget, questions through CloudFront at a set QPS. During the run: stop one task; `aws elasticache test-failover`. Output `load-report.json`.
+4. For the run only, raise the WAF rate limit (one load generator has one IP; make it a Terraform variable if `edge` has none), `RATE_LIMIT_USER_PER_MIN` and `RATE_LIMIT_TENANT_PER_MIN`. Restore everything after, also when the test fails.
+5. Fuse check (08 8.3 row 5, ESTIMATE): `chat` 600, `chat-resume` 600, other `/v1/` 1,200 per minute per task, each process limits to the value / `API_WORKERS`. Change the values if the test shows they are wrong.
+6. 502 and keep-alive test: leave connections idle longer than the ALB idle timeouts (public 300 s, api keep-alive 305 s; internal 120 s, Kong 125 s), then send the next request.
+7. Task sizes and scaling (all ESTIMATE): check the sizes of 07, the `open_streams` target (60 per 2 vCPU task, 30 per process) with `API_WORKERS=2`, and write the final value. CPU over 250 ms per turn means the L3 floor is 18 tasks.
+8. Live check: stub removed, 10 min at 1 QPS.
+9. Rollback drill (part of the launch gate): "E8-T22 decides the objects and the pass rule" (15.6). Decide them from the table of 15.5 and write them in `docs/runbooks/launch-gate.md` before the drill. It uses `deploy-demo` with a bad image; a passed prod version is rolled back to only with `deploy-prod` and a manifest version id.
 
-Pass (ASSUMPTION thresholds): full answers >= 99.5%, TTFT p95 < 3.5 s, full answer p95 < 8 s, DB connections <= 60% of the maximum, no turn failed only because of the Valkey failover, no saved message lost, no Kong fuse 429 (600/min chat, 600/min chat-resume, 1,200/min other routes, per task). Report CPU per turn (over 250 ms means L3 floor 18), budget-row lock time, `api` memory with 2 Presidio processes, and search time.
+Pass of the load test (ASSUMPTION thresholds): full answers >= 99.5%, TTFT p95 < 3.5 s, full answer p95 < 8 s, DB connections <= 60% of the maximum, no turn failed only because of the Valkey failover, no saved message lost, no fuse 429 from the api, no 429 from Kong on `/llm/*`, no 502. Report CPU per turn, budget-row lock time, `api` memory with 2 Presidio processes, and search time.
 
 Run it before launch (L1) and before each later step.
 
-Out of scope: tuning work after a fail (new tickets).
+Out of scope: tuning work after a fail (new tickets), the restore drill (E8-T20).
 
 ## Acceptance criteria
-- [ ] Given the stub, when `tests/load/test_stub_openai.py` calls it, then chat, rerank and embeddings replies parse with the gateway clients and carry `usage` and rate-limit headers.
-- [ ] Given compose with Kong pointed at the stub, when `run.py` runs at 1 QPS for 1 min, then `load-report.json` has QPS, error rate, TTFT and total p95 and a verdict, with no call to OpenAI (`tests/load/test_run.py::test_report_on_compose`).
-- [ ] Given recorded results below a threshold, then the verdict is fail and the exit code is non-zero (`test_run.py::test_thresholds`).
-- [ ] Given a run that fails or is stopped, then limits and the Kong upstream are restored (`test_run.py::test_restore_on_failure`).
-- [ ] Given the real L1 test (1.5 QPS, 30 min, one task stopped, one failover), then the report is pass and records CPU per turn, DB connections, fuse 429s, budget-row lock time, memory with 2 Presidio processes and search time (report in the PR).
-- [ ] Given the live check, then 10 min at 1 QPS passes and its cost from `llm_ledger` is in the report.
+- [ ] Given the stub, then its chat, rerank and embeddings replies parse with the gateway clients and carry `usage` and rate-limit headers (`tests/load/test_stub_openai.py`).
+- [ ] Given compose with Kong pointed at the stub, when `run.py` runs at 1 QPS for 1 minute, then `load-report.json` has QPS, error rate, TTFT and total p95 and a verdict, with no call to OpenAI (`tests/load/test_run.py::test_report_on_compose`).
+- [ ] Given recorded results below a threshold, then the verdict is fail and the exit code is not 0; a failed or stopped run restores limits and the Kong upstream (`test_run.py::test_thresholds`, `::test_restore_on_failure`).
+- [ ] Given the real L1 test (1.5 QPS, 30 minutes, one task stopped, one failover), then the report is pass and records all values above; more requests than the fuse value per task get 429 (report in the PR).
+- [ ] Given `API_WORKERS=2`, then CloudWatch shows `open_streams` per process and the service scales out on it; the final target value is in the report.
+- [ ] Given connections idle past both ALB timeouts, then the next requests give no 502 (`HTTPCode_ELB_502_Count` = 0 on both ALBs, in the report).
+- [ ] Given the load test and a later `infra-prod` and `drift` run, then both show 0 changes: the stub and the raised limits are gone (run links in the PR).
+- [ ] Given the live check, then 10 minutes at 1 QPS passes and its cost from `llm_ledger` is in the report.
+- [ ] Given `docs/runbooks/launch-gate.md` with the drill objects and pass rule, when the drill runs, then every object returns to its last good version within the written rule (run links in the PR).

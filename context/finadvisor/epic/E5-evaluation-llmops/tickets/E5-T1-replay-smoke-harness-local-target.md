@@ -10,7 +10,7 @@ arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/1
 issue: {"repo":"Keshav0375/FinAdvisor","number":405,"id":7043484073,"node_id":"I_kwDOSfd6OM8AAAABo9MJqQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/405"}
 branch: null
 pr: null
-updated: "2026-12-25"
+updated: "2026-12-27"
 ---
 ## Summary
 Ship the `eval run --suite smoke --target local --llm-mode replay` harness with a 10-item fixture set that runs offline with zero live LLM calls.
@@ -34,3 +34,4 @@ Out of scope: report schema and `env` target (E5-T2), golden set, stats, judge, 
 - [ ] Given one cassette whose recorded prompt hash differs from the current prompt, when the suite runs, then it exits non-zero naming the fixture (`test_smoke_replay.py::test_cassette_hash_mismatch_fails`).
 - [ ] Given a firm-A principal and a honeytoken of firm B in the fixture corpus, when the leak probes and the `fa_worker` cross-tenant case run, then each returns 0 rows (`test_smoke_replay.py::test_leak_probes_zero`).
 - [ ] Given a PR, when CI runs, then job `eval-smoke` is present, required and finishes in <= 5 min (`.github/workflows/ci.yml` job `eval-smoke`; check on the PR run).
+- [ ] Given `eval/replay/`, then it holds 10 fixture files, each with a cassette, its fixed vectors and a `prompt_version` (`backend/tests/eval/test_smoke_replay.py::test_replay_store_layout`).
