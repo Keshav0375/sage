@@ -55,6 +55,7 @@ Frontmatter values are JSON (valid YAML), one key per line, in this order:
 ---
 key: "E1-T3"
 title: "User table and migration"
+type: "story"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"
@@ -77,6 +78,8 @@ What to build and why.
 - [ ] Given … when … then … (each one a check that can fail)
 ```
 
+- `type` is `story` (coding work), `spike` (a question to answer before the coding) or `bug`. GitHub shows it as a label with the
+  same name and in the board field `Ticket type`.
 - `status` is one of `todo`, `in_progress`, `review`, `done`, `blocked`.
 - `issue` is `null` until published, then `{"repo":"o/r","number":12,"id":123,"url":"…"}`.
 - A key can change only by the rules in "Update epics and tickets". Size `L` means split the ticket. A ticket with no `arch_refs` is not ready.
@@ -85,7 +88,8 @@ What to build and why.
 ## Update epics and tickets
 The ticket number is the build order. The person who builds works T1 first, then T2, and so on.
 
-1. **Number = place in the queue.** A ticket never depends on a higher number in its epic, or on a later epic. A ticket that
+1. **Number = place in the queue.** Spikes come first in their epic, then the stories. A spike that needs product code from a story
+   of its epic is written again so that it runs on throwaway code. A ticket never depends on a higher number in its epic, or on a later epic. A ticket that
    needs work from a later epic belongs to that later epic. Production-only tickets come last in their epic.
 2. **A new ticket gets the number of its place,** not the next free number. Move the open tickets after it up by one. After you
    remove a ticket, close the gap.
