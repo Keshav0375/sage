@@ -6,7 +6,7 @@ repo: "FinAdvisor"
 size: "M"
 status: "todo"
 depends_on: ["E2-T6", "E1-T6"]
-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness"]
+arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/16-everything-as-code.md#164-manual-steps"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":405,"id":7043484073,"node_id":"I_kwDOSfd6OM8AAAABo9MJqQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/405"}
 branch: null
 pr: null
@@ -25,10 +25,11 @@ Build, under `backend/src/eval/` (new package, built from scratch: the v2 eval r
 - Cassette hash mismatch fails the run (13.9: "PR smoke fails on cassette hash mismatch; re-record by manual dispatch"). `record` mode is a manual input only, never default.
 - Create the new workflow `.github/workflows/eval-smoke.yml` for the `eval-smoke` check of 14.3 PR CI (ADR-079: one workflow for one job; update `tests/ci/test_ci_workflow.py` to expect the file). It only evaluates: no deploy, no indexing.
   - Starts on every pull request to `master` and `main`. No path filter on the workflow itself.
-  - Job `eval-smoke` (pgvector service container, no secrets): `eval run --suite smoke --target local --llm-mode replay`, `timeout-minutes: 5`. A changed-paths step lets it be skipped when nothing in `backend/`, `eval/`, `prompts/` or this file changed (path list is an ASSUMPTION).
-  - Last job `eval-smoke-gate`: `needs` every other job of the file, `if: always()`, passes when each needed job passed or was skipped by path, fails on a failed or cancelled job.
+  - Job `eval-smoke` (pgvector service container, no secrets): `eval run --suite smoke --target local --llm-mode replay`, `timeout-minutes: 5`. It has `needs: changes` and is skipped when `changes` gives `run=false`.
+  - Job `changes` (shown name `eval-smoke-changes`) runs `ci_gate.py changed --side eval-smoke`: `run=true` when a changed file is under `backend/`, `prompts/`, `eval/` or `docs/contracts/` (14.3.1 point 2), or is this workflow file, and on a push; else `run=false`.
+  - Last job `eval-smoke-gate`: `needs` every other job of the file, `if: always()`, runs `ci_gate.py results`: passes when each needed job passed or was skipped by path, fails on a failed, cancelled or unexpectedly skipped job.
   - Least-privilege `permissions`, a `concurrency` group and a time limit on each job.
-  - After one green run, add `eval-smoke-gate` to the required checks of `master` and `main` with the script of E2-T2 (GitHub only, no AWS).
+  - After one green run, add `eval-smoke-gate` to the required checks of `master` and `main` (GitHub only, no AWS). Manual step until E7-T4 takes it over (16.4): the owner makes the new gate required by `gh api`: add it to the list in `.github/scripts/branch_rules.py` and run the script.
 - Config keys used: `EVAL_TARGET`, `LLM_MODE`, `REPLAY_FIXTURES`.
 
 Out of scope: report schema and `env` target (E5-T2), `eval-run.yml` (E7-T18), golden set, stats, judge, ladder, release gate.
@@ -36,7 +37,7 @@ Out of scope: report schema and `env` target (E5-T2), `eval-run.yml` (E7-T18), g
 ## Tests
 - Unit: none. Every smoke case runs against the database, so all are in the integration file.
 - Integration: `backend/tests/eval/test_smoke_replay.py` (marker `integration`, pgvector service container).
-- Plan / workflow: `tests/ci/test_workflow_rules.py` (made by E2-T2), `tests/ci/test_ci_workflow.py`.
+- Plan / workflow: `tests/ci/test_workflow_rules.py` (made by E2-T2), `tests/ci/test_ci_workflow.py`, `tests/ci/test_branch_rules.py`.
 
 ## Acceptance criteria
 - [ ] Given a clean checkout with the pgvector service container and no network or API keys, when `eval run --suite smoke --target local --llm-mode replay` runs, then it exits 0, covers 40 items and reports 0 live calls (`backend/tests/eval/test_smoke_replay.py::test_smoke_passes_offline`).
@@ -49,4 +50,6 @@ Out of scope: report schema and `env` target (E5-T2), `eval-run.yml` (E7-T18), g
 - [ ] Given needed jobs that are success or skipped by path, then `eval-smoke-gate` (`if: always()`) passes; given failure or cancelled, it fails (`tests/ci/test_workflow_rules.py::test_gate_results`).
 - [ ] Given `eval-smoke.yml`, then it has least-privilege permissions, a concurrency group and time limits (`tests/ci/test_workflow_rules.py::test_workflow_basics`).
 - [ ] Given one green run, when the required-check script of E2-T2 runs, then `eval-smoke-gate` is a required check on `master` and `main` (command output in the PR).
+- [ ] Given changed files under `backend/`, `prompts/`, `eval/` or `docs/contracts/`, or `eval-smoke.yml` itself, or a push, then `changes` gives `run=true`; only other files give `run=false` (`tests/ci/test_workflow_rules.py::test_changed_paths_eval_smoke`).
+- [ ] Given the branch rules list, then it holds `eval-smoke-gate` (`tests/ci/test_branch_rules.py::test_required_checks_are_job_ids`).
 - [ ] Given `eval/replay/`, then it holds 40 fixture files, each with a cassette, its fixed vectors and a `prompt_version` (`backend/tests/eval/test_smoke_replay.py::test_replay_store_layout`).

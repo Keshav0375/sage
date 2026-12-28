@@ -54,7 +54,7 @@ Single deployable, modular monolith; DB login role `fa_app` (D13). Module names 
 ### 4.7 `ecs run-task` jobs (api image, D18)
 | Job | DB role | Purpose |
 |---|---|---|
-| `migrate` | `fa_owner` | Alembic schema, roles, RLS, pgvector extension; asserts role flags (40-migrate-seed) |
+| `migrate` | `fa_owner` | Alembic schema, roles, RLS, pgvector extension; asserts role flags (`_migrate-seed.yml`) |
 | `seed` | `fa_owner` | 3 synthetic firms, 9 Cognito users, honeytokens (D10) |
 | `ingest` | `fa_worker` | Flow 2 of [04-1](04-1-key-flows.md), then `dbt run` |
 | `eval-probe` | `fa_eval` | Eval harness against the live env (`env` target, D17) |

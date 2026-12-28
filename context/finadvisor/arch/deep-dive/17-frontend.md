@@ -52,7 +52,7 @@ Rules:
 
 ESLint core rule `no-restricted-imports` enforces rules 1 to 4, one config block per layer; no plugin is needed. The rule does not see dynamic `import()`, so `no-restricted-syntax` forbids `import()` outside `src/app`. A test runs ESLint on one bad example per rule, so the rules cannot stop working unseen.
 
-Backend borders: the api has no import check today. A pytest with the Python `ast` module (no new package) checks: nothing imports `src/api` except `main.py`; `llm_gateway` and `retrieval` import neither `chat_pipeline` nor each other's internals (only `interfaces.py` or `types.py`). ASSUMPTION for the exact list; the ticket that adds it fixes it from the code.
+Backend borders: the api has no import check today. A pytest with the Python `ast` module (no new package) checks: nothing imports `src/api` except `main.py`; `llm_gateway` and `retrieval` import neither `chat_pipeline` nor each other's internals (only `interfaces.py` or `types.py`). ASSUMPTION for the exact list; E2-T2 adds it in job `backend-static` and fixes the list from the code.
 
 ### 17.3 Routes and screens
 
@@ -89,7 +89,7 @@ React Router in declarative mode (`BrowserRouter`), package `react-router` only.
   1. Add first, remove later. A new request field is optional. A field, route or event is removed only when neither the live nor the previous frontend version uses it.
   2. The frontend ignores unknown fields and unknown events, and shows its general text for an unknown code.
   3. "Previous version" = the frontend that was live before the present one in that environment. The manifest names both ([16.3](16-everything-as-code.md#163-who-owns-the-image-digest)).
-  4. A check before each deploy uses `git show <sha>:docs/contracts/openapi.json`. Backend deploy: the new contract breaks neither the live nor the previous frontend's contract. Frontend deploy: the contract of the live api has all that the new frontend's contract has.
+  4. A check before each deploy uses `git show <sha>:docs/contracts/openapi.json`. Backend deploy: the new contract breaks neither the live nor the previous frontend's contract. Frontend deploy: the contract of the live api has all that the new frontend's contract has. `<sha>` is `api.git_sha` or `spa.git_sha` of the manifest; the backend deploy writes `api.git_sha`.
 - So each side deploys alone. Order matters in one case only: a frontend that is built with a new api addition waits until the api with that addition is live. The check stops it with a clear message. The check is strict: it compares contract files, not what the frontend really calls.
 
 ### 17.5 API client, error codes, retry, query cache
@@ -165,7 +165,7 @@ A CloudFront response headers policy, made in the `edge` stack, is on the defaul
 
 - The login redirect is a page change, not a `fetch` or a form, so it needs only the Cognito domain in `connect-src` for the token and revoke calls. The limit for the CSP value is 1,783 characters; this one is far below.
 - No `'unsafe-inline'`: `index.html` has no inline script or style, and Vite runs with `build.assetsInlineLimit: 0`, so it makes no `data:` files.
-- The CSP holds the Cognito domain of the environment, so it is set by Terraform and is not in `index.html`. The local nginx sends the same headers; a test compares the two lists.
+- The CSP holds the Cognito domain of the environment, so it is set by Terraform and is not in `index.html`. The local nginx sends the same headers; a test in `tests/infra` compares the two lists.
 - UNCONFIRMED: that CloudFront adds these headers to error answers too. The frontend smoke check reads them with `curl` on `/`, a deep link and a missing file.
 - **Model text is untrusted.** `react-markdown` without raw HTML, with a fixed list of allowed elements: paragraphs, lists, bold, italic, code, links. No images. Only `https:` links, with `rel="noopener noreferrer"`. Titles, quotes and source text are plain text. `dangerouslySetInnerHTML` is forbidden by lint.
 - npm packages: `npm ci` from the lock file, `npm audit` and trivy in `ci-security.yml`.
@@ -191,17 +191,20 @@ The cache policy of the default behavior has a minimum TTL of 0, because a large
 ### 17.11 Deploy and rollback of each side alone
 
 **Frontend** (`deploy-frontend.yml` -> `_deploy` with scope `spa`):
-1. Check the gate report, the contract (17.4) and the checksum of the zip.
+1. Check the gate report (prod only), the contract (17.4) and the checksum of the zip.
 2. Upload `/assets/*`. Old files stay, so an open browser tab can still load its parts.
 3. Write `config.json`, then `index.html` last, then invalidate these two paths.
 4. Smoke check: `/` and a deep link give the new `index.html`; `config.json` shows the new release; the headers of 17.9 are there; a missing asset is not 200; `GET /v1/me` without a token gives a JSON 401.
 5. Write the manifest: only the `spa` and `spa_previous` parts change.
 
-Rollback: the same workflow with an older manifest version. Time about 5 min (ESTIMATE). A failed smoke check does this by itself.
+Rollback: the same workflow with an older manifest version. Time about 5 min (ESTIMATE). A failed smoke check does this by itself. After a rollback `spa_previous` is empty: the bad version is not kept.
+
+With no manifest, or no `spa` part in it (first deploy of an env): the contract check compares the api contract and the frontend contract of this run. There is no previous version, so a failed frontend smoke check only fails the job. In prod, the first `_deploy` of each side writes its own manifest part after a green smoke check; in the demo `env-up` writes it ([16.3](16-everything-as-code.md#163-who-owns-the-image-digest)).
 
 **Backend** (`deploy-backend.yml` -> `_deploy` with scope `backend`, `data` or one service): [14.8](14-delivery-workflows.md#148-release-and-rollback) and [15.6](15-images-and-rollback.md#156-deploy-order-and-limits). It does not touch S3 files. Rollback does not touch the frontend; the contract check of 17.4 also runs for a rollback, because an older api can miss a route that the live frontend needs.
 
-- **Gate report.** Both deploys need a green one. For the frontend, the report of an older commit counts when `git diff` between that commit and the frontend commit changes only files under `frontend/` (ASSUMPTION; else each colour change would need a paid evaluation run). `frontend-gate` must be green on the frontend commit.
+- **Gate report.** In prod both deploys need a green one. `env-up` and `deploy-demo` have no gate ([14.8](14-delivery-workflows.md#148-release-and-rollback)). For the frontend, the report of an older commit counts when `git diff` between that commit and the frontend commit changes only files under `frontend/`; this rule applies to the input `frontend_sha` (ASSUMPTION; else each colour change would need a paid evaluation run). `frontend-gate` must be green on the frontend commit.
+- **`frontend_sha`.** Input of `deploy-prod`, `deploy-demo`, `deploy-frontend.yml` and `_deploy` (scopes `spa` and `all`; default = the sha of the report). The first job of `deploy-frontend.yml` calls `_build.yml` for the zip only, in the demo account (ASSUMPTION: role `env-admin` of the demo account). It does nothing if the zip of that sha exists. Prod then copies the zip and compares the SHA-256.
 - **Old browser tab.** If a lazy part cannot load (`vite:preloadError`), the app shows "A new version is available" with a reload button. It does not reload alone, because a reload loses the login.
 - Old assets are never deleted in v3.4. Limit: the bucket grows by a few MB per release (ESTIMATE). Clean up when it is over 1 GB.
 
@@ -246,7 +249,7 @@ Rollback: the same workflow with an older manifest version. Time about 5 min (ES
 | All passed | | runs with `always()` | `frontend-gate` |
 
 - **One mock api** (`frontend/mock-api`, plain Node, no package) serves vitest, Playwright and `npm run dev`. It plays the files of `docs/contracts/examples/`, with delays, drops and errors that the test chooses by the question text. Because the backend tests check these files, the mock cannot drift from the api. MSW is not used: a stream with delays must also work in Playwright, so the Node server is needed anyway.
-- Coverage (v8): 80% of lines from E3-T1, unit and integration together; 90% of changed lines in a PR. The limits never go down. Generated types do not count.
+- Coverage (v8): 80% of lines from E3-T1, unit and integration together; 90% of changed lines in a PR (ASSUMPTION). The limits never go down. Generated types do not count.
 - Runs against the real api: E9-T1 (local), E9-T2 (AWS), E9-T5 (previous frontend with the present api, and each side deployed and rolled back alone).
 
 ### 17.15 Left out, and why
