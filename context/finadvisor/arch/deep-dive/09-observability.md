@@ -115,7 +115,7 @@ Rule that is always true: `used_usd` = settled spend + open reservations. There 
 2. `SELECT ... FOR UPDATE` that row. This is the lock for every budget change.
 3. If `used_usd + :r` is over `tenants.monthly_budget_usd`: no paid call for this question. The api still looks in the answer cache; on a miss it searches with full text only (no embedding, OR words) and shows passages only. Other tenants are not affected. Else add `:r` to `used_usd` and insert the reservation row.
 
-Amount: `:r` = the larger of $0.015 and the worst case computed for this request. A normal turn at worst: 6.1k x $1.25/M + 1.2k x $5/M + luna $0.0011 = $0.0147 (ESTIMATE). A retry, a fallback, or the second rerank call (only if E2-T5 selects it, 12.2) after billed output needs a top-up: lock the month row of the existing reservation (not of today), check the limit, then add to its `amount_usd` and to `used_usd`. If the top-up is refused, that extra call is skipped.
+Amount: `:r` = the larger of $0.015 and the worst case computed for this request. A normal turn at worst: 6.1k x $1.25/M + 1.2k x $5/M + luna $0.0011 = $0.0147 (ESTIMATE). A retry, a fallback, or the second rerank call (only if E2-T2 selects it, 12.2) after billed output needs a top-up: lock the month row of the existing reservation (not of today), check the limit, then add to its `amount_usd` and to `used_usd`. If the top-up is refused, that extra call is skipped.
 
 **Settle**, one transaction at the end of the turn, also after an error or a client disconnect:
 1. Lock the budget row, delete the reservation and read its amount. No row = already settled, stop.

@@ -1,6 +1,7 @@
 ---
 key: "E7-T25"
 title: "reindex-drill and erasure-drill workflows"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

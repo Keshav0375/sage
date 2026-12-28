@@ -1,6 +1,7 @@
 ---
 key: "E8-T15"
 title: "Terraform prod app: three services in 2 zones with autoscaling"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

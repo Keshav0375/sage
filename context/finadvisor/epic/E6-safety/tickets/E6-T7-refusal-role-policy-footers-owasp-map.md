@@ -1,6 +1,7 @@
 ---
 key: "E6-T7"
 title: "Refusal policy, role policy, licence footers, OWASP map test"
+type: "story"
 epic: "E6"
 repo: "FinAdvisor"
 size: "S"

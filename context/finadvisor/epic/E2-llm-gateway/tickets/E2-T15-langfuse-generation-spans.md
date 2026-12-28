@@ -1,11 +1,12 @@
 ---
 key: "E2-T15"
 title: "Add the langfuse-tracer Kong plugin for one generation per model call"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E2-T4", "E2-T7"]
+depends_on: ["E2-T5", "E2-T7"]
 arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/09-observability.md#91-tracing", "deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":378,"id":7043458344,"node_id":"I_kwDOSfd6OM8AAAABo9KlKA","url":"https://github.com/Keshav0375/FinAdvisor/issues/378"}
 branch: null
@@ -33,7 +34,7 @@ Arch (ADR-054): "one Langfuse generation per `/llm/*` call ... never prompt, pas
 - Schema: `route`, `model`, `price_in`, `price_cached_in`, `price_out`, `langfuse_host`, `public_key`, `secret_key` (keys `referenceable`, from the Kong `env` vault).
 - Set `Accept-Encoding: identity` upstream so the body can be read (ASSUMPTION).
 
-**Image and config** (from E2-T4)
+**Image and config** (from E2-T5)
 - `kong/Dockerfile`: copy the plugin into the Lua plugin path; `KONG_PLUGINS=bundled,langfuse-tracer`; image stays `USER kong`.
 - `kong/kong.yml.tmpl`: enable it on all five `/llm/*` routes (also the optional one); `tests/kong/test_render.py` now expects four plugins per route. Prices $/1M in / cached / out (12.3): terra 1.00 / 0.05 / 5.00; luna 0.10 / 0.01 / 0.50; sol 2.00 / 0.10 / 10.00; embeddings 0.02 in. They duplicate the ledger price table; the ledger wins.
 - `kong/entrypoint.sh`: a `LANGFUSE_HOST` that is missing, a placeholder or invalid (not a URL, has userinfo, or non-https) disables the export with one log line naming `LANGFUSE_HOST`, never its value; Kong still starts. Non-https is allowed only for the test stub, that is when `OPENAI_UPSTREAM_URL` is set (never in AWS). `tests/compose/check_compose.sh` stays green.
@@ -47,7 +48,7 @@ Arch (ADR-054): "one Langfuse generation per `/llm/*` call ... never prompt, pas
 **`LANGFUSE_HOST` check** (open row 10.3, owned here)
 - In `backend/src/config.py`, when `LANGFUSE_ENABLED=true`, apply the `_url_safe` rule to `LANGFUSE_HOST` (https, or http on localhost; no userinfo). Do not check it when disabled: `.env.example` holds a placeholder. In `tests/test_settings.py` change the `http://langfuse.test.invalid` host to https.
 
-**Tests** (new `tests/kong/stub_langfuse.py`, `tests/kong/check_langfuse_tracer.sh`): build the image and run it with E2-T4's `tests/kong/stub_openai.py` and `docker-compose.stub.yml` (extend them: record headers, send `usage`, add the Langfuse stub) and the stub Langfuse (records OTLP bodies; can be set to fail or hang). Add the job `kong-plugin` to `.github/workflows/ci-kong.yml` (same `needs: changes` rule; `kong-gate` needs it); it runs the plugin tests, that is this script, with no real key; assert in `tests/ci/test_workflow_rules.py` that job `kong-plugin` runs the command. Each case of the script has a name (used below as `script::case`) and prints it.
+**Tests** (new `tests/kong/stub_langfuse.py`, `tests/kong/check_langfuse_tracer.sh`): build the image and run it with E2-T5's `tests/kong/stub_openai.py` and `docker-compose.stub.yml` (extend them: record headers, send `usage`, add the Langfuse stub) and the stub Langfuse (records OTLP bodies; can be set to fail or hang). Add the job `kong-plugin` to `.github/workflows/ci-kong.yml` (same `needs: changes` rule; `kong-gate` needs it); it runs the plugin tests, that is this script, with no real key; assert in `tests/ci/test_workflow_rules.py` that job `kong-plugin` runs the command. Each case of the script has a name (used below as `script::case`) and prints it.
 
 Out of scope: unit counter, sampler and how the Hobby cap stops the export (TBD; E8-T5), the sampling decision itself (E8-T5), api pipeline spans and X-Ray (E8), prompt mirror (E5).
 Live run: E9-T3 (real Langfuse on the env).

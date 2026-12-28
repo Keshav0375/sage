@@ -1,6 +1,7 @@
 ---
 key: "E9-T3"
 title: "Check traces, metrics, logs, alarms, budgets and drift on the live demo"
+type: "story"
 epic: "E9"
 repo: "FinAdvisor"
 size: "M"

@@ -1,6 +1,7 @@
 ---
 key: "E9-T4"
 title: "Run the full evaluation and the release gate on the live demo"
+type: "story"
 epic: "E9"
 repo: "FinAdvisor"
 size: "M"

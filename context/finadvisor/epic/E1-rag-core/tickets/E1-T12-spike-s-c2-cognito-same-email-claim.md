@@ -1,6 +1,7 @@
 ---
 key: "E1-T12"
 title: "Spike S-C2: Cognito same email in two tenants, custom claim"
+type: "spike"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"

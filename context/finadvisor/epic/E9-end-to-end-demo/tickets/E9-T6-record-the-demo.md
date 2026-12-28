@@ -1,6 +1,7 @@
 ---
 key: "E9-T6"
 title: "Record the end-to-end demo: login, cited answer, refusal, trace, deploy, rollback"
+type: "story"
 epic: "E9"
 repo: "FinAdvisor"
 size: "S"

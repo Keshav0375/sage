@@ -1,6 +1,7 @@
 ---
 key: "E1-T7"
 title: "Add rerank-3-lite top-6 with 700 ms timeout and RRF fallback"
+type: "story"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"

@@ -1,6 +1,7 @@
 ---
 key: "E9-T8"
 title: "Production, paid: domain cutover and edge tests"
+type: "story"
 epic: "E9"
 repo: "FinAdvisor"
 size: "S"

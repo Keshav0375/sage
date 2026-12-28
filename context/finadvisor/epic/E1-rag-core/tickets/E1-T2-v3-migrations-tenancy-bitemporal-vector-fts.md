@@ -1,6 +1,7 @@
 ---
 key: "E1-T2"
 title: "Add v3 Alembic migrations: tenants, bitemporal chunks, indexes"
+type: "story"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"

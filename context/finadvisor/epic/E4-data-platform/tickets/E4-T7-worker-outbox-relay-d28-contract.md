@@ -1,6 +1,7 @@
 ---
 key: "E4-T7"
 title: "Worker outbox relay (SKIP LOCKED) and the D28 contract"
+type: "story"
 epic: "E4"
 repo: "FinAdvisor"
 size: "M"

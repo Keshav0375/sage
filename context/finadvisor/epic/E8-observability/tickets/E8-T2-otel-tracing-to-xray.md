@@ -1,6 +1,7 @@
 ---
 key: "E8-T2"
 title: "OTel tracing to X-Ray with ADOT then logs-only fallback"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

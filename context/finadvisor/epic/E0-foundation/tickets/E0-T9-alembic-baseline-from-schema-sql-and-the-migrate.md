@@ -1,6 +1,7 @@
 ---
 key: "E0-T9"
 title: "Alembic baseline from schema.sql and the migrate entrypoint"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"

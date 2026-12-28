@@ -1,6 +1,7 @@
 ---
 key: "E8-T23"
 title: "Sync Langfuse datasets, score configs and model prices from git"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "S"

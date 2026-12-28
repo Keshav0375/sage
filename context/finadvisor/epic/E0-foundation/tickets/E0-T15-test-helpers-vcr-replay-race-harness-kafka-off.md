@@ -1,6 +1,7 @@
 ---
 key: "E0-T15"
 title: "Add test helpers: VCR replay, race harness, Kafka-off"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"

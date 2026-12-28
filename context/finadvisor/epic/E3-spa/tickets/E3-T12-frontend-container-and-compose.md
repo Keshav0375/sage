@@ -1,6 +1,7 @@
 ---
 key: "E3-T12"
 title: "Frontend container and compose service"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"

@@ -1,6 +1,7 @@
 ---
 key: "E2-T16"
 title: "Add the api edge middleware: header strip, body limit, fuse, request id"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
@@ -35,7 +36,7 @@ ADR-070: the api is the edge and Kong is internal only. The edge jobs of the api
 6. Logging: keep today's `http_request` line and the fixed 500 reply of `request_logging_middleware`.
 7. SSE: pass response messages through at once, with no buffering. The E2-T11 `: ping` every 15 s still arrives.
 
-Out of scope: the access log field whitelist and the client IP (E7-T18); ALB path rules and WAF (E7); limits per user and tenant (E2-T14); Kong routes (E2-T4).
+Out of scope: the access log field whitelist and the client IP (E7-T18); ALB path rules and WAF (E7); limits per user and tenant (E2-T14); Kong routes (E2-T5).
 Live run: none (tests of this ticket)
 
 ## Tests

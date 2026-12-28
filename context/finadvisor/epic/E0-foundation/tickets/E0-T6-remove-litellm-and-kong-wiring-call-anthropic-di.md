@@ -1,6 +1,7 @@
 ---
 key: "E0-T6"
 title: "Remove LiteLLM and Kong wiring; call Anthropic directly"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"

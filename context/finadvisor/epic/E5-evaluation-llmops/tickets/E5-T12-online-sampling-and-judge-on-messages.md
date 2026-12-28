@@ -1,6 +1,7 @@
 ---
 key: "E5-T12"
 title: "Add online sampling and judge scoring on messages"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "S"

@@ -55,7 +55,7 @@ Latency risks of v3.1 (all UNCONFIRMED until S-L1 / S-E1; the stage budgets stay
 
 Rerank contract (D36, D43): one call scores 15 candidates (`RERANK_CANDIDATES=15`) with structured output, `{id, score 0-100}` per candidate, effort `none`; keep 6. It runs for every uncached question and writes no prompt cache. Ids not in the candidate set are ignored; missing or malformed scores count as a rerank failure. The wrapper object and schema name are TBD. OpenAI has no rerank endpoint. 15 candidates are released only if the check of [13.12](13-evaluation-and-llmops.md#1312-rerank-and-gate-checks-d43-d44) passes; else 30 candidates cut to 300 tokens each.
 
-**Rerank time (D44, [decision-v3.2](../../library/research/r5/decision-v3.2.md)).** Target p95 < 700 ms. Hard timeout 1,500 ms (`RERANK_TIMEOUT_MS`). One call, no retry. Pass rule (E2-T5, E5-T10): timeouts plus errors <= 0.3% of at least 1,000 calls, because each failure costs a full answer and the 99.5% full-answer target allows 0.5% for all causes. If it fails: send a second equal call at 700 ms and use the first valid reply. If that also fails: tell Keshav the full-answer rate that can be reached. Never switch the gate off.
+**Rerank time (D44, [decision-v3.2](../../library/research/r5/decision-v3.2.md)).** Target p95 < 700 ms. Hard timeout 1,500 ms (`RERANK_TIMEOUT_MS`). One call, no retry. Pass rule (E2-T2, E5-T10): timeouts plus errors <= 0.3% of at least 1,000 calls, because each failure costs a full answer and the 99.5% full-answer target allows 0.5% for all causes. If it fails: send a second equal call at 700 ms and use the first valid reply. If that also fails: tell Keshav the full-answer rate that can be reached. Never switch the gate off.
 
 Optional `AGENTIC_FOLLOWUP` (flag, default off): up to 2 extra retrieval rounds for multi-hop or comparison questions. It exists only as an exploratory arm in the eval harness ([13.4](13-evaluation-and-llmops.md#134-arm-set-and-ladder)); promoting it needs a measured win.
 
@@ -222,7 +222,7 @@ This replaces the as-built E1 rule that answers with reason `DEGRADED` and no sc
 - Gateway test: the answer call sends the strict schema of 12.4 (`sufficient` first); output that does not match it releases no unverified text.
 - Rerank test: an id not in the candidate set is ignored; missing or malformed scores count as no score, and the gate follows 12.11.
 - Load rules: a 429 does not open the breaker; each shed ladder level starts and recovers as in 12.15; no DB connection is checked out while a model stream runs.
-- Rerank time: the 0.3% rule of 12.2 holds over at least 1,000 calls (E2-T5, E5-T10).
+- Rerank time: the 0.3% rule of 12.2 holds over at least 1,000 calls (E2-T2, E5-T10).
 - Key test: the api and the worker have no provider key (no `OPENAI_API_KEY` in their env or task definition).
 - Edge test (Terraform plan): the public ALB has no Kong target and its default action is a fixed 404.
 - Tracer test: a `langfuse-tracer` or Langfuse failure does not delay or fail a model call (unit tests against a stub Langfuse).
@@ -236,7 +236,7 @@ This replaces the as-built E1 rule that answers with reason `DEGRADED` and no sc
 - S-K1 (grown): on Kong 3.9.5 without a licence, `ai-proxy` chat SSE not buffered; pass-through of `response_format`, `reasoning_effort`, `stream_options`, `store`; body size; `preserve` for embeddings; custom plugin loading and trace export.
 - Also open: German and French embedding quality; OpenAI retention terms; `rate-limiting` on `/llm/*` is `KONG_LLM_RATE_LIMIT_PER_MINUTE=6000` (ESTIMATE, [6.5](06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054)); full answer p95; CloudFront SSE and read timeout; handling of malformed answer JSON (TBD).
 - The vendor of the cross-vendor audit is open ([10](10-open-questions.md)). The audit stays informational.
-- 15 candidates and `SIMILARITY_FLOOR` need the golden set (E5-T10). Terra tokens/s and TTFT against the 8 s target: E2-T5.
+- 15 candidates and `SIMILARITY_FLOOR` need the golden set (E5-T10). Terra tokens/s and TTFT against the 8 s target: E2-T2.
 
 ### 12.15 OpenAI token limits, tiers and shed ladder (D43, ADR-060)
 

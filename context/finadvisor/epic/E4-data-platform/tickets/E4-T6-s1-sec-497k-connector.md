@@ -1,6 +1,7 @@
 ---
 key: "E4-T6"
 title: "S1 SEC 497K fund prospectus connector, 50-fund sample"
+type: "story"
 epic: "E4"
 repo: "FinAdvisor"
 size: "M"

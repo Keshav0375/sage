@@ -1,6 +1,7 @@
 ---
 key: "E4-T4"
 title: "S3 EUR-Lex connector"
+type: "story"
 epic: "E4"
 repo: "FinAdvisor"
 size: "M"

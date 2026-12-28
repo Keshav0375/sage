@@ -1,6 +1,7 @@
 ---
 key: "E6-T6"
 title: "Injection ASR and PII eval sets with per-guard report"
+type: "story"
 epic: "E6"
 repo: "FinAdvisor"
 size: "M"

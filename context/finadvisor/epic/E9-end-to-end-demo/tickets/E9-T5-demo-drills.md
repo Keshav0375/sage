@@ -1,6 +1,7 @@
 ---
 key: "E9-T5"
 title: "Run the demo drills: rollback, reindex, erasure, TTL reaper"
+type: "story"
 epic: "E9"
 repo: "FinAdvisor"
 size: "M"

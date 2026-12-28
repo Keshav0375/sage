@@ -1,6 +1,7 @@
 ---
 key: "E3-T11"
 title: "Frontend monitoring: errors, page speed, request id link to backend traces"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"

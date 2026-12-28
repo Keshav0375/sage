@@ -1,6 +1,7 @@
 ---
 key: "E3-T7"
 title: "SSE client with sentence-gated rendering"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"

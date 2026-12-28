@@ -1,6 +1,7 @@
 ---
 key: "E0-T5"
 title: "Add /healthz and /readyz with database and model checks"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "S"

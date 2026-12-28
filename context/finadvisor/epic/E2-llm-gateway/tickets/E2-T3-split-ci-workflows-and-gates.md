@@ -1,6 +1,7 @@
 ---
-key: "E2-T2"
+key: "E2-T3"
 title: "Split CI into backend, security and compose workflows with gates"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
@@ -26,7 +27,7 @@ Move the jobs as they are (steps, env, services, pinned tool versions and checks
 
 | File | Starts on | Jobs |
 |---|---|---|
-| `ci-backend.yml` | PR and push to `main`, `master` | `changes`, `backend-static`, `backend-unit`, `backend-integration`, `backend-gate` (E2-T3 adds `backend-coverage`) |
+| `ci-backend.yml` | PR and push to `main`, `master` | `changes`, `backend-static`, `backend-unit`, `backend-integration`, `backend-gate` (E2-T4 adds `backend-coverage`) |
 | `ci-security.yml` | PR, push, weekly `schedule` | `pip-audit`, `gitleaks`, `trivy`, `security-gate` |
 | `ci-compose.yml` | PR and push | `compose`, `compose-gate` |
 
@@ -42,7 +43,7 @@ No `paths:` or `paths-ignore:` filter under `on:`. A required check that never s
 **Backend import check** (17.2), in job `backend-static`: `backend/tests/unit/test_import_rules.py` (Python `ast`, no new package). Nothing imports `src/api` except `main.py`; `llm_gateway` and `retrieval` import neither `chat_pipeline` nor each other's internals (only `interfaces.py` or `types.py`). ASSUMPTION for the exact list; fix it from the code.
 
 **3. Branch rules: `.github/scripts/branch_rules.py`** (stdlib only, calls `gh api`, run by hand with the owner's `gh` login; no AWS).
-- One constant holds the required checks: `ticket-title`, `backend-gate`, `security-gate`, `compose-gate`. Later tickets add their gate to it (E2-T4, E3-T1, E5-T1, E7-T3).
+- One constant holds the required checks: `ticket-title`, `backend-gate`, `security-gate`, `compose-gate`. Later tickets add their gate to it (E2-T5, E3-T1, E5-T1, E7-T3).
 - For `master` and `main`: pull request required with 0 approvals (no direct push), rules apply to administrators, no force push, no deletion. `main` does not require `ticket-title`, because `pr-ticket.yml` runs only for PRs into `master`, so the check would never start.
 - One `PUT .../branches/{branch}/protection` call per branch replaces the old list with the new one, so there is no moment without test checks. Before the first run, write the present protection JSON in the PR and keep its other values (for example `strict`).
 - Manual step until E7-T4 takes it over (16.4): the owner makes the new gate required by `gh api`: run this script by hand (command in the PR). Order: merge PR 1 after a green run of the three gates, run the script, then open PR 2.
@@ -57,7 +58,7 @@ No `paths:` or `paths-ignore:` filter under `on:`. A required check that never s
 
 **5. `tests/ci/test_workflow_rules.py`** (stdlib unittest, text checks, no YAML parser). Gate rules apply to `ci-*.yml` and `eval-smoke.yml`, so later files are checked with no edit. The deploy rule covers `deploy-*.yml` and `_deploy*.yml`; no such file exists yet, so the test proves the rule on a bad text sample. It also checks that the shown job names (`name:`, else the job id) are unique over all files in `.github/workflows/`.
 
-Out of scope: the coverage gate and E9 in the epic order (E2-T3), `ci-kong.yml` (E2-T4), `ci-frontend.yml` and npm audit (E3), the API contract job (E3-T2), `eval-smoke.yml` (E5-T1), `ci-infra.yml` (made by E7-T3, widened by E7-T5), deploy, indexing and evaluation workflows, `terraform/github` (E7-T4).
+Out of scope: the coverage gate and E9 in the epic order (E2-T4), `ci-kong.yml` (E2-T5), `ci-frontend.yml` and npm audit (E3), the API contract job (E3-T2), `eval-smoke.yml` (E5-T1), `ci-infra.yml` (made by E7-T3, widened by E7-T5), deploy, indexing and evaluation workflows, `terraform/github` (E7-T4).
 
 ## Tests
 - Unit: `backend/tests/unit/test_import_rules.py`, `backend/tests/test_check_no_litellm.py`.

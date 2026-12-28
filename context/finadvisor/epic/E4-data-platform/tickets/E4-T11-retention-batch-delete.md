@@ -1,6 +1,7 @@
 ---
 key: "E4-T11"
 title: "Delete old messages and published outbox rows in batches"
+type: "story"
 epic: "E4"
 repo: "FinAdvisor"
 size: "S"

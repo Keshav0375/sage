@@ -1,6 +1,7 @@
 ---
 key: "E5-T3"
 title: "Add golden schema, validator and golden-gen with gpt-6.2-sol through Kong"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "M"

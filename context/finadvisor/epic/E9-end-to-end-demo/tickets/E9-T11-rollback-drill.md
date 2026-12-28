@@ -1,6 +1,7 @@
 ---
 key: "E9-T11"
 title: "Production, paid: rollback drill"
+type: "story"
 epic: "E9"
 repo: "FinAdvisor"
 size: "M"

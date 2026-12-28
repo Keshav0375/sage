@@ -1,6 +1,7 @@
 ---
 key: "E7-T4"
 title: "Add terraform/github and the scheduled drift workflow"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"
@@ -20,13 +21,13 @@ Why ([ADR-077](../../../arch/decision-logs.md#adr-077-everything-as-code)): ever
 
 Build:
 1. `terraform/github/` (GitHub provider pinned; state in the bootstrap bucket, key `github/terraform.tfstate`, ASSUMPTION; `use_lockfile = true`):
-   - rules for `master` and `main` of FinAdvisor ([14.3.1](../../../arch/deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079), [ADR-079](../../../arch/decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules)), with today's protection (E2-T2 section 3): pull request required (no direct push), no bypass, administrators too, no force push, no deletion. Required status checks are the gate jobs `backend-gate`, `frontend-gate`, `kong-gate`, `infra-gate`, `security-gate`, `compose-gate`, `eval-smoke-gate`, and `ticket-title` on `master` only. They equal the constant of `.github/scripts/branch_rules.py`. Read the present rules first with `gh api`; do not drop a check or another value (for example `strict`).
+   - rules for `master` and `main` of FinAdvisor ([14.3.1](../../../arch/deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079), [ADR-079](../../../arch/decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules)), with today's protection (E2-T3 section 3): pull request required (no direct push), no bypass, administrators too, no force push, no deletion. Required status checks are the gate jobs `backend-gate`, `frontend-gate`, `kong-gate`, `infra-gate`, `security-gate`, `compose-gate`, `eval-smoke-gate`, and `ticket-title` on `master` only. They equal the constant of `.github/scripts/branch_rules.py`. Read the present rules first with `gh api`; do not drop a check or another value (for example `strict`).
    - ruleset or classic (14.3.1 point 6): rulesets with empty `bypass_actors`. Rulesets on a private repository need a paid GitHub plan. Check the repository kind and write it in the PR. Fallback: classic branch protection with "do not allow bypassing". One variable selects the kind (ASSUMPTION). Remove the old branch protection only after a ruleset is active (ASSUMPTION).
    - repository settings: delete branch on merge and auto-merge are on.
    - `import` blocks take over repository settings and environments, and, only with the classic kind, the branch protection. With the ruleset kind the rulesets are new: they hold every check and value of the present protection, also the gates added by hand ([16.4](../../../arch/deep-dive/16-everything-as-code.md#164-manual-steps) step 15), and the classic protection is removed by `gh api` after the rulesets are active (`terraform/README.md`). ASSUMPTION: a classic protection has no import into a ruleset.
    - environments `demo` and `prod` (the name `demo` is an ASSUMPTION). `prod` has required reviewers from a variable and deploys from the default branch only.
    - no secret value. Secrets are put into the environments by hand ([16.4](../../../arch/deep-dive/16-everything-as-code.md#164-manual-steps) step 4).
-2. `terraform/README.md`: create the GitHub token or App, apply from a laptop with the plan in the PR (16.4 step 3), renew the token when it expires. Import what already exists. State that the state bucket comes from `bootstrap`, and that the script of E2-T2 keeps the rules until the first apply.
+2. `terraform/README.md`: create the GitHub token or App, apply from a laptop with the plan in the PR (16.4 step 3), renew the token when it expires. Import what already exists. State that the state bucket comes from `bootstrap`, and that the script of E2-T3 keeps the rules until the first apply.
 3. `.github/workflows/drift.yml`: `schedule` (daily, ASSUMPTION) and `workflow_dispatch`; role `plan-ro`; a matrix over `bootstrap` and `github`; `terraform plan -detailed-exitcode -lock=false`; exit 2 (difference) or 1 (error) makes the job red and writes the plan to the job summary; no `apply` step. The GitHub read token is a repository secret (name `DRIFT_GITHUB_TOKEN`, ASSUMPTION). E8-T10 adds the prod stacks to the matrix.
 4. Add `terraform/github` to the `iac` job of `ci-infra.yml` (made by E7-T3): fmt, validate, tflint. E7-T3 already runs `terraform test` there. E7-T5 later replaces the list with a glob.
 

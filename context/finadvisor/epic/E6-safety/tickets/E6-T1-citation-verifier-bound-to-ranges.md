@@ -1,6 +1,7 @@
 ---
 key: "E6-T1"
 title: "Citation verifier bound to source labels and quotes"
+type: "story"
 epic: "E6"
 repo: "FinAdvisor"
 size: "M"

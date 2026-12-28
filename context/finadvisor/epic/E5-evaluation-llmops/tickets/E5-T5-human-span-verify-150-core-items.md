@@ -1,6 +1,7 @@
 ---
 key: "E5-T5"
 title: "HUMAN: span-verify 150 core golden items (~6 h)"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "M"

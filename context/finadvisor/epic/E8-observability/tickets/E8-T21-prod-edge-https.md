@@ -1,6 +1,7 @@
 ---
 key: "E8-T21"
 title: "Prod cutover code: app domain, Cognito callback and edge test script"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

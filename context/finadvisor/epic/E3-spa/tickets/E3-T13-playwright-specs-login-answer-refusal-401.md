@@ -1,6 +1,7 @@
 ---
 key: "E3-T13"
 title: "Playwright: login, streamed answer, refusal, 401, history, accessibility"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"

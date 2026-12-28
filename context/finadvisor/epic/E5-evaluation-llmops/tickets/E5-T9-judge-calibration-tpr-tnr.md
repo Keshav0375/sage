@@ -1,6 +1,7 @@
 ---
 key: "E5-T9"
 title: "Calibrate judge: TPR and TNR >= 0.8 on 150 labels"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "M"

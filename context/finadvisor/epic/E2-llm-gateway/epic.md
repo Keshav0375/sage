@@ -16,10 +16,10 @@ Lane L-GATEWAY: every model call goes api -> Kong `/llm/*` -> OpenAI. One in-pro
 ## Scope
 Seventeen tickets, in build order. `master` stays green after each one.
 - E2-T1: spike S-K1, model part: prove on `kong:3.9.5` with a stub that Kong can carry every model call.
-- E2-T2: split `ci.yml` into `ci-backend.yml`, `ci-security.yml` and `ci-compose.yml` with gate jobs, branch rules for `master` and `main`, and the backend import check.
-- E2-T3: coverage gate (all lines and changed lines) in `backend-gate`, and E9 in the epic order.
-- E2-T4: the `kong/` service with five protected `/llm/*` routes, in compose and `ci-kong.yml`.
-- E2-T5: spikes S-L1 and S-E1 through Kong (answer, embedding and rerank latency and quality; rate limit).
+- E2-T2: spikes S-L1 and S-E1 through Kong (answer, embedding and rerank latency and quality; rate limit).
+- E2-T3: split `ci.yml` into `ci-backend.yml`, `ci-security.yml` and `ci-compose.yml` with gate jobs, branch rules for `master` and `main`, and the backend import check.
+- E2-T4: coverage gate (all lines and changed lines) in `backend-gate`, and E9 in the epic order.
+- E2-T5: the `kong/` service with five protected `/llm/*` routes, in compose and `ci-kong.yml`.
 - E2-T6: gateway v0, the `GatewayRequest`/`GatewayEvent` freeze, strict JSON parser; removes the `anthropic` package.
 - E2-T7: price table, `llm_ledger` appends inside the Kong transport, OpenAI cassettes.
 - E2-T8: `text-embedding-3-small` embeddings through Kong, new embedding generation.
@@ -63,18 +63,18 @@ Out of scope:
 ## Workflows
 | Workflow file | What starts it | What it does | Ticket |
 |---|---|---|---|
-| `ci-backend.yml` | PR and push to `main`, `master` | lint and types, unit, integration, migrations, coverage; gate `backend-gate` | E2-T2, E2-T3 (E3-T2 adds the API contract) |
-| `ci-security.yml` | PR, push, weekly | pip-audit, gitleaks, trivy; gate `security-gate` | E2-T2 (npm audit comes with the frontend, E3) |
-| `ci-compose.yml` | PR and push | the full stack starts and is healthy; gate `compose-gate` | E2-T2 |
-| `ci-kong.yml` | PR and push | config parse, plugin unit tests, integration with a stub OpenAI; gate `kong-gate` | E2-T4 (E2-T15 adds the plugin) |
+| `ci-backend.yml` | PR and push to `main`, `master` | lint and types, unit, integration, migrations, coverage; gate `backend-gate` | E2-T3, E2-T4 (E3-T2 adds the API contract) |
+| `ci-security.yml` | PR, push, weekly | pip-audit, gitleaks, trivy; gate `security-gate` | E2-T3 (npm audit comes with the frontend, E3) |
+| `ci-compose.yml` | PR and push | the full stack starts and is healthy; gate `compose-gate` | E2-T3 |
+| `ci-kong.yml` | PR and push | config parse, plugin unit tests, integration with a stub OpenAI; gate `kong-gate` | E2-T5 (E2-T15 adds the plugin) |
 
 `ci.yml` is removed. Only the gate jobs and `ticket-title` (into `master`) are required checks. None of these files deploys, indexes or evaluates.
 
 ## Exit criteria
-All run locally in docker compose, with a stub upstream or cassettes and no OpenAI key, except E2-T2 and E2-T4, which need GitHub branch settings, and E2-T3, which needs the E9 epic issue number (no AWS). Paths are in the FinAdvisor repo; `pytest` runs from `backend/`.
-- [ ] Every acceptance criterion of E2-T2 passes: the gates `backend-gate`, `security-gate` and `compose-gate` are required on `master` and `main`, direct pushes are blocked, and the coverage limits hold (E2-T3).
-- [ ] `bash tests/kong/check_kong.sh` passes: 401 without `apikey`, 200 with either consumer key, 404 for `/v1/*`, the offline route 404 when off, one upstream request on a 500, and all rendered variants pass `kong config parse` (E2-T4).
-- [ ] `tests/compose/check_compose.sh` passes with `kong` healthy and fails if any other service gets `OPENAI_API_KEY` (E2-T4).
+All run locally in docker compose, with a stub upstream or cassettes and no OpenAI key, except E2-T3 and E2-T5, which need GitHub branch settings, and E2-T4, which needs the E9 epic issue number (no AWS). Paths are in the FinAdvisor repo; `pytest` runs from `backend/`.
+- [ ] Every acceptance criterion of E2-T3 passes: the gates `backend-gate`, `security-gate` and `compose-gate` are required on `master` and `main`, direct pushes are blocked, and the coverage limits hold (E2-T4).
+- [ ] `bash tests/kong/check_kong.sh` passes: 401 without `apikey`, 200 with either consumer key, 404 for `/v1/*`, the offline route 404 when off, one upstream request on a 500, and all rendered variants pass `kong config parse` (E2-T5).
+- [ ] `tests/compose/check_compose.sh` passes with `kong` healthy and fails if any other service gets `OPENAI_API_KEY` (E2-T5).
 - [ ] `bash tests/kong/check_langfuse_tracer.sh` passes: one generation per call, no `X-FA-*` upstream, no text exported, a Langfuse failure does not change the call (E2-T15).
 - [ ] `pytest tests/llm_gateway/test_payload.py tests/llm_gateway/test_parser.py tests/llm_gateway/test_retry.py` passes: exact strict-schema request; malformed output releases no unverified text (E2-T6).
 - [ ] `pytest tests/llm_gateway/test_transport_ledger.py tests/llm_gateway/test_cassettes.py tests/integration/test_llm_ledger.py` passes: chat, embedding and rerank calls are each ledgered; cassettes replay offline (E2-T7).
@@ -87,6 +87,6 @@ All run locally in docker compose, with a stub upstream or cassettes and no Open
 - [ ] Every acceptance criterion of E2-T14 passes: 429 with `Retry-After` over the user or tenant limit, fail open when Valkey is down (E2-T14).
 - [ ] `pytest tests/unit/test_edge.py tests/test_entrypoint.py` passes: forged headers are stripped, 413 over 16 KB, the fuse per process, the request id check, the ping, keep-alive 305 s (E2-T16).
 - [ ] Every acceptance criterion of E2-T17 passes (E2-T17).
-- [ ] `bash backend/scripts/spikes/s_k1/run.sh` and `pytest tests/spikes` pass; `docs/spikes/S-K1.md`, `S-L1.md` and `S-E1.md` are committed with their ADR addendum text. Without an OpenAI key every live number is marked `UNVERIFIED` (E2-T1, E2-T5).
+- [ ] `bash backend/scripts/spikes/s_k1/run.sh` and `pytest tests/spikes` pass; `docs/spikes/S-K1.md`, `S-L1.md` and `S-E1.md` are committed with their ADR addendum text. Without an OpenAI key every live number is marked `UNVERIFIED` (E2-T1, E2-T2).
 
 Measured later, not E2 exit criteria (arch 12.13, `env` target): first-token p50 < 2.0 s and p95 < 3.5 s after warm-up, full answer p95 < 8 s. Owner: E9 (live run: E9-T4, latency and evaluation), on the environment of E7 with the smoke set from E5.

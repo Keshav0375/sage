@@ -1,6 +1,7 @@
 ---
 key: "E8-T14"
 title: "Add the infra-prod workflow with approval"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

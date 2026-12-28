@@ -1,6 +1,7 @@
 ---
 key: "E8-T11"
 title: "Terraform dns-prod: zone and certificates"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "S"

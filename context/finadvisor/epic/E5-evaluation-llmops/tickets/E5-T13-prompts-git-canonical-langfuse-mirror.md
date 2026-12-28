@@ -1,6 +1,7 @@
 ---
 key: "E5-T13"
 title: "Make prompts Git-canonical with best-effort Langfuse mirror"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "S"

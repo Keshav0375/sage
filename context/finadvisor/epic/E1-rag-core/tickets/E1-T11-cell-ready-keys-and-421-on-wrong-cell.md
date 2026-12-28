@@ -1,6 +1,7 @@
 ---
 key: "E1-T11"
 title: "Add cell-ready id keys and 421 on wrong cell"
+type: "story"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"

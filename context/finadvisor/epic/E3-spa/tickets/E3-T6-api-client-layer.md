@@ -1,6 +1,7 @@
 ---
 key: "E3-T6"
 title: "API client layer: token, error codes, retry rules, query cache"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"

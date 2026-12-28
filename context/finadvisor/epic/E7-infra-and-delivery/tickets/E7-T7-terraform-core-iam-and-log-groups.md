@@ -1,6 +1,7 @@
 ---
 key: "E7-T7"
 title: "Terraform core: IAM roles, security groups and log groups"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

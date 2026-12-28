@@ -1,6 +1,7 @@
 ---
 key: "E8-T1"
 title: "Spike S-O1: OTLP with SigV4 to X-Ray from Python"
+type: "spike"
 epic: "E8"
 repo: "FinAdvisor"
 size: "S"

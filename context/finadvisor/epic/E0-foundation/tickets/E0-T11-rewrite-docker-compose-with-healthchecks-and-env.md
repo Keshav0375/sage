@@ -1,6 +1,7 @@
 ---
 key: "E0-T11"
 title: "Rewrite docker compose with healthchecks and env-driven host ports"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"

@@ -1,6 +1,7 @@
 ---
 key: "E0-T4"
 title: "Add a retired-model check for configured model ids"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "S"

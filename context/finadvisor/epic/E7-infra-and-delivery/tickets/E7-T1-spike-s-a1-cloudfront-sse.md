@@ -1,6 +1,7 @@
 ---
 key: "E7-T1"
 title: "Spike S-A1: CloudFront free plan, SSE and 30 s read timeout"
+type: "spike"
 epic: "E7"
 repo: "FinAdvisor"
 size: "S"

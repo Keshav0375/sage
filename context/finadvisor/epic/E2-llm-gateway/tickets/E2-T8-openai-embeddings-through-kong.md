@@ -1,6 +1,7 @@
 ---
 key: "E2-T8"
 title: "Replace Voyage embeddings with OpenAI embeddings through Kong"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
@@ -35,7 +36,7 @@ Arch: "`text-embedding-3-small` with `dimensions=1024` ... No `input_type`: docu
 
 **Config** (`backend/src/config.py`, `.env.example`, `docker-compose.yml` `x-backend-env`)
 - `EMBED_MODEL` default `text-embedding-3-small`; `EMBED_DIM=1024`; new `EMBED_MAX_ATTEMPTS=3` (1-10) and `EMBED_BACKOFF_MS=100` (>= 0); `EMBED_BATCH_SIZE=64`, `EMBED_QUERY_TIMEOUT_MS=350`, `EMBED_DOCUMENT_TIMEOUT_S=30` unchanged. All have defaults, so no new CI or test env is needed. 
-- One shared value again: E2-T4 set the `kong` service's `EMBED_MODEL` to a literal. In `docker-compose.yml` change it to `EMBED_MODEL: ${EMBED_MODEL:-text-embedding-3-small}`; set `.env.example` `EMBED_MODEL=text-embedding-3-small`; if `EMBED_MODEL` is in `KONG_ONLY_KEYS` (`backend/tests/test_settings.py`), remove it (it is a Settings field). Add to `tests/compose/check_compose.sh`: with `EMBED_MODEL=probe-embed-model` in the shell, `docker compose config --format json` shows that value in both `api` and `kong`. Developers update `EMBED_MODEL` in their local `.env`.
+- One shared value again: E2-T5 set the `kong` service's `EMBED_MODEL` to a literal. In `docker-compose.yml` change it to `EMBED_MODEL: ${EMBED_MODEL:-text-embedding-3-small}`; set `.env.example` `EMBED_MODEL=text-embedding-3-small`; if `EMBED_MODEL` is in `KONG_ONLY_KEYS` (`backend/tests/test_settings.py`), remove it (it is a Settings field). Add to `tests/compose/check_compose.sh`: with `EMBED_MODEL=probe-embed-model` in the shell, `docker compose config --format json` shows that value in both `api` and `kong`. Developers update `EMBED_MODEL` in their local `.env`.
 
 **Migration** (new `backend/migrations/versions/<NNNN>_openai_embed_generation.py`: the next free migration number, `down_revision` = the head at that time; never edit `0002`)
 - Upgrade: insert generation 2 (`text-embedding-3-small`, 1024, `active`); create partial HNSW index `chunks_embedding_gen2_hnsw` (same options as gen 1, `WHERE kind = 'child' AND embed_gen = 2`); set all `tenants.active_embed_gen` to 2 and the column default to 2; set generation 1 to `retired`, so `rollback` cannot point queries of the new model at old vectors (ASSUMPTION).

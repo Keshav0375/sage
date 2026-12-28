@@ -46,8 +46,8 @@ Out of scope: S3 and CloudFront deploy, `deploy-frontend.yml` and the Cognito ap
 | `ci-frontend.yml` (gate `frontend-gate`) | PR, push | lint, types, module borders, unit, integration with the mock api, coverage, build | E3-T1 |
 | `ci-frontend.yml` job `frontend-container` | PR, push | build the image and check it | E3-T12 |
 | `ci-frontend.yml` job `frontend-e2e` | PR, push | Playwright | E3-T13 |
-| `ci-backend.yml` job `backend-contract` | PR, push | export the contract, check for breaking changes; `frontend-static` checks the types | E3-T2 (file from E2-T2) |
-| `ci-security.yml` | PR, push, weekly | npm audit and trivy | E2-T2 |
+| `ci-backend.yml` job `backend-contract` | PR, push | export the contract, check for breaking changes; `frontend-static` checks the types | E3-T2 (file from E2-T3) |
+| `ci-security.yml` | PR, push, weekly | npm audit and trivy | E2-T3 |
 | `deploy-frontend.yml` | by hand, or called | deploys the frontend alone | E7 |
 
 ## ADRs

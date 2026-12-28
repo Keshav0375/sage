@@ -1,6 +1,7 @@
 ---
 key: "E5-T7"
 title: "HUMAN: label 150 judge outputs (~3-4 h)"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "M"

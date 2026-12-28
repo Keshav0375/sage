@@ -1,6 +1,7 @@
 ---
 key: "E4-T8"
 title: "Quarantine table and Pandera silver validation"
+type: "story"
 epic: "E4"
 repo: "FinAdvisor"
 size: "S"

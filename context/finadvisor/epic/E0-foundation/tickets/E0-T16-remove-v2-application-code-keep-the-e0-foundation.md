@@ -1,6 +1,7 @@
 ---
 key: "E0-T16"
 title: "Remove v2 application code from master; keep the E0 foundation"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"

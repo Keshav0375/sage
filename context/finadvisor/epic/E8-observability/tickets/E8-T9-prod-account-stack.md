@@ -1,6 +1,7 @@
 ---
 key: "E8-T9"
 title: "Create the prod AWS account stack, roles and image repos"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

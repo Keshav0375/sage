@@ -1,6 +1,7 @@
 ---
 key: "E7-T12"
 title: "Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

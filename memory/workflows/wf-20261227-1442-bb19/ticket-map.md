@@ -31,10 +31,10 @@
 | E1-T11 | E1-T11 | #386 | epic/E1-rag-core/tickets/E1-T11-cell-ready-keys-and-421-on-wrong-cell.md | unchanged key |
 | E1-T12 | E1-T12 | #380 | epic/E1-rag-core/tickets/E1-T12-spike-s-c2-cognito-same-email-claim.md | unchanged key |
 | E2-T1 | E2-T1 | #473 | epic/E2-llm-gateway/tickets/E2-T1-spike-s-k1-kong-model-egress.md | unchanged key |
-| - | E2-T2 | #513 | epic/E2-llm-gateway/tickets/E2-T2-coverage-gate-and-epic-order.md | new |
-| - | E2-T3 | #514 | epic/E2-llm-gateway/tickets/E2-T3-coverage-gate-and-epic-order.md | new |
-| E2-T2 | E2-T4 | #474 | epic/E2-llm-gateway/tickets/E2-T4-kong-model-egress-service.md | new key |
-| E2-T3 | E2-T5 | #374 | epic/E2-llm-gateway/tickets/E2-T5-spike-s-c1-citations-ttft-rate-tier.md | new key |
+| - | E2-T3 | #513 | epic/E2-llm-gateway/tickets/E2-T3-split-ci-workflows-and-gates.md | new |
+| - | E2-T4 | #514 | epic/E2-llm-gateway/tickets/E2-T4-coverage-gate-and-epic-order.md | new |
+| E2-T2 | E2-T5 | #474 | epic/E2-llm-gateway/tickets/E2-T5-kong-model-egress-service.md | new key |
+| E2-T3 | E2-T2 | #374 | epic/E2-llm-gateway/tickets/E2-T2-spikes-s-l1-s-e1.md | new key |
 | E2-T4 | E2-T6 | #375 | epic/E2-llm-gateway/tickets/E2-T6-llm-gateway-v0-interface-freeze.md | new key |
 | E2-T5 | E2-T7 | #382 | epic/E2-llm-gateway/tickets/E2-T7-cost-meter-ledger-cassettes.md | new key |
 | E2-T6 | E2-T8 | #475 | epic/E2-llm-gateway/tickets/E2-T8-openai-embeddings-through-kong.md | new key |

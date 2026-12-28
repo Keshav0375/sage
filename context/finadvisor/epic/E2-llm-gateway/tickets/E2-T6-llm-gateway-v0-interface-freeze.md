@@ -1,11 +1,12 @@
 ---
 key: "E2-T6"
 title: "llm_gateway v0: frozen types and OpenAI adapter through Kong"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E2-T5"]
+depends_on: ["E2-T2", "E2-T5"]
 arch_refs: ["deep-dive/12-ai-system.md#121-components-and-interfaces", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "deep-dive/12-ai-system.md#1210-config-keys-v31-target", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/06-interfaces-and-contracts.md#63-model-facing-contract-d1-d3-d37", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers", "deep-dive/12-ai-system.md#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060", "decision-logs.md#adr-060-control-openai-tokens-not-slots"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":375,"id":7043455513,"node_id":"I_kwDOSfd6OM8AAAABo9KaGQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/375"}
 branch: null
@@ -16,7 +17,7 @@ updated: "2026-12-27"
 Create `backend/src/llm_gateway/` with the frozen request and event types, one OpenAI-compatible streaming adapter through Kong and an incremental parser for the strict JSON answer, and remove the `anthropic` package.
 
 ## Description
-This is the interface freeze (D26) other work builds on. Every model call goes api -> Kong -> provider (12.1). The `kong/` service and the five `/llm/*` routes exist from E2-T4. Nothing calls the gateway yet; E2-T11 builds it at runtime. Read `docs/spikes/S-K1.md` (E2-T1: what passes through Kong, how `ai-proxy` treats `model`) and `docs/spikes/S-L1.md` (E2-T5) first: where they differ from the request below, the spikes win.
+This is the interface freeze (D26) other work builds on. Every model call goes api -> Kong -> provider (12.1). The `kong/` service and the five `/llm/*` routes exist from E2-T5. Nothing calls the gateway yet; E2-T11 builds it at runtime. Read `docs/spikes/S-K1.md` (E2-T1: what passes through Kong, how `ai-proxy` treats `model`) and `docs/spikes/S-L1.md` (E2-T2) first: where they differ from the request below, the spikes win.
 
 **Files (new), in `backend/src/llm_gateway/`:** `__init__.py`, `types.py`, `transport.py`, `openai_adapter.py`, `parser.py`, `gateway.py`, `prompts/static_policy_v1.md`; tests in `backend/tests/llm_gateway/`.
 
@@ -27,7 +28,7 @@ This is the interface freeze (D26) other work builds on. Every model call goes a
 
 **Interface:** `LLMGateway.stream(request) -> AsyncIterator[GatewayEvent]`.
 
-**`transport.py`** is the only code that sends HTTP to Kong (`httpx`, no `openai` SDK). `KongTransport(settings, http)`; `stream(role, body)` (async context manager yielding the `httpx.Response`, so the caller reads status and headers); `post_json(role, body, timeout_s) -> dict` (raises `httpx.HTTPStatusError`; E2-T8 and E2-T9 use it). URL `{KONG_LLM_BASE_URL}/{role}`; header `apikey: <KONG_LLM_API_KEY>` (ASSUMPTION: Kong `key-auth` default, set by E2-T4). Stream timeouts: `httpx` defaults (ASSUMPTION: no arch key).
+**`transport.py`** is the only code that sends HTTP to Kong (`httpx`, no `openai` SDK). `KongTransport(settings, http)`; `stream(role, body)` (async context manager yielding the `httpx.Response`, so the caller reads status and headers); `post_json(role, body, timeout_s) -> dict` (raises `httpx.HTTPStatusError`; E2-T8 and E2-T9 use it). URL `{KONG_LLM_BASE_URL}/{role}`; header `apikey: <KONG_LLM_API_KEY>` (ASSUMPTION: Kong `key-auth` default, set by E2-T5). Stream timeouts: `httpx` defaults (ASSUMPTION: no arch key).
 
 **Request body (`openai_adapter.py`), exactly:**
 ```json
@@ -61,10 +62,10 @@ Arch 12.4 (D43): "The request sends `prompt_cache_options: {"mode": "explicit"}`
 
 **Config (`backend/src/config.py`).** Add `KONG_LLM_BASE_URL` (default `http://localhost:8000/llm`), `KONG_LLM_API_KEY` (required, checked like other secrets), `ANSWER_MODEL=gpt-6.1-terra`, `DEGRADE_MODEL=gpt-6-luna`, `AUX_MODEL=gpt-6-luna`, `OFFLINE_MODEL=gpt-6.2-sol`, `LLM_REASONING_EFFORT=none`, `OFFLINE_REASONING_EFFORT=low`, `ANSWER_MAX_COMPLETION_TOKENS=1200`. For `KONG_LLM_BASE_URL` only, the URL check accepts plain `http` only for `localhost`, `kong` (the Kong service name in compose and in `kind`) and an internal ALB DNS name (`internal-*.elb.amazonaws.com`; the demo uses `http://<internal ALB name>/llm`, 06 6.6); every other host needs `https`. `LIFECYCLE_TABLE` lists the three chat ids with no retirement date; the source URL becomes `https://platform.openai.com/docs/deprecations` (ASSUMPTION). `src/model_lifecycle.py` checks `ANSWER_MODEL`, `DEGRADE_MODEL`, `AUX_MODEL`, `OFFLINE_MODEL`.
 
-**Remove. E2-T4 has already done the following, so do not redo it:** removed both `ANTHROPIC_*` keys from compose, `.env.example` and `.env.integration`; made `anthropic_api_key` optional; deleted the client in `main.py`; updated `test_lifespan.py`; dropped the key from the required and secret lists, the `test_service_gate.py` assert and the `compose` job teardown env; added `OPENAI_API_KEY`, `KONG_LLM_API_KEY`, the four `*_MODEL` keys and other kong keys to `.env.example` (listed in `KONG_ONLY_KEYS` in `test_settings.py`) and `KONG_LLM_API_KEY=demo-kong-llm-key` to `.env.integration`. What is left:
+**Remove. E2-T5 has already done the following, so do not redo it:** removed both `ANTHROPIC_*` keys from compose, `.env.example` and `.env.integration`; made `anthropic_api_key` optional; deleted the client in `main.py`; updated `test_lifespan.py`; dropped the key from the required and secret lists, the `test_service_gate.py` assert and the `compose` job teardown env; added `OPENAI_API_KEY`, `KONG_LLM_API_KEY`, the four `*_MODEL` keys and other kong keys to `.env.example` (listed in `KONG_ONLY_KEYS` in `test_settings.py`) and `KONG_LLM_API_KEY=demo-kong-llm-key` to `.env.integration`. What is left:
 - Remove `anthropic` from `backend/pyproject.toml`; regenerate `backend/poetry.lock` and the root `poetry.lock`.
 - Remove `anthropic_api_key`, `anthropic_base_url`, `llm_model_answer|aux|judge|fallback`, `llm_fallback_enabled`, the `LLM_*` model lines in compose and `.env.example`, and the judge-differs-from-answer rule (ASSUMPTION: E5 adds its own judge key).
-- `.github/workflows/ci-backend.yml` (split from `ci.yml` by E2-T2): in `backend-static`, `backend-unit` and `backend-integration`, replace the `ANTHROPIC_*` env with `KONG_LLM_API_KEY: ci-unused-kong-key`.
+- `.github/workflows/ci-backend.yml` (split from `ci.yml` by E2-T3): in `backend-static`, `backend-unit` and `backend-integration`, replace the `ANTHROPIC_*` env with `KONG_LLM_API_KEY: ci-unused-kong-key`.
 - `docker-compose.yml` `x-backend-env`: add `KONG_LLM_API_KEY: ${KONG_LLM_API_KEY:?}` (the same variable the `kong` service reads), `KONG_LLM_BASE_URL: http://kong:8000/llm`, and the four `*_MODEL` keys, the effort keys and `ANSWER_MAX_COMPLETION_TOKENS` as pass-through. Add the new keys that `.env.example` lacks. Remove every key that is now a Settings field from `KONG_ONLY_KEYS`.
 - Update, replacing the removed keys and model ids, in `backend/tests/`: `conftest.py` (`TEST_ENV`, `live` comment), `test_settings.py` (add `KONG_LLM_API_KEY` to the required and secret keys; defaults, URL and boot-failure tests), `test_model_lifecycle.py` (inject retired rows with `monkeypatch.setitem`; CLI tests use an unknown id), `test_probes.py`, `test_entrypoint.py` (use the Langfuse rule as the model-level error), `test_no_hardcoded_models.py` (match `gpt-<n>` and `text-embedding-` ids), `docker/check_image.sh` (drop the removed import and key, and add `-e KONG_LLM_API_KEY=check-kong-key` to `migrate_env`, or `jobs migrate` fails boot).
 - `.env.example`: `KONG_LLM_BASE_URL=http://localhost:8100/llm` (host run; Kong is on host port 8100; compose overrides it with `http://kong:8000/llm`).

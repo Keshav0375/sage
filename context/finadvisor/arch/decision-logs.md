@@ -430,9 +430,9 @@ AWS names no SSE support for this path, so test it end to end. See [deep-dive/08
 
 **Options.** (1) RRF order and an answer without a score check (rejected: an unchecked answer about money is worse than passages). (2) Passages only (chosen).
 
-**Decision.** With no rerank score the user gets passages only. When `SIMILARITY_FLOOR` is set (value from E5-T10), it is compared with the cosine similarity of the best vector hit: below it refuse, above it answer marked degraded. With no query vector there is no similarity: passages only. The reason code for passages only is the existing `retrieval_only`. Rerank is one call with no retry: target p95 < 700 ms, hard timeout `RERANK_TIMEOUT_MS=1500`. Pass rule in E2-T5 and E5-T10: timeouts plus errors <= 0.3% of at least 1,000 calls. If it fails, send a second equal call at 700 ms and use the first valid reply. If that also fails, tell Keshav the full-answer rate we can reach; do not switch the gate off. See [deep-dive/12](deep-dive/12-ai-system.md#1211-confidence-gate-d7).
+**Decision.** With no rerank score the user gets passages only. When `SIMILARITY_FLOOR` is set (value from E5-T10), it is compared with the cosine similarity of the best vector hit: below it refuse, above it answer marked degraded. With no query vector there is no similarity: passages only. The reason code for passages only is the existing `retrieval_only`. Rerank is one call with no retry: target p95 < 700 ms, hard timeout `RERANK_TIMEOUT_MS=1500`. Pass rule in E2-T2 and E5-T10: timeouts plus errors <= 0.3% of at least 1,000 calls. If it fails, send a second equal call at 700 ms and use the first valid reply. If that also fails, tell Keshav the full-answer rate we can reach; do not switch the gate off. See [deep-dive/12](deep-dive/12-ai-system.md#1211-confidence-gate-d7).
 
-**Dissent.** Each rerank timeout costs one full answer. The 1,500 ms timeout and the 0.3% rule keep the loss inside the target; both are unmeasured until E2-T5.
+**Dissent.** Each rerank timeout costs one full answer. The 1,500 ms timeout and the 0.3% rule keep the loss inside the target; both are unmeasured until E2-T2.
 
 **What it makes harder later.** The full-answer target depends on the luna failure rate. The similarity floor needs the golden set.
 

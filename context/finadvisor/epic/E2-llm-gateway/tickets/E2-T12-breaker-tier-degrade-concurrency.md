@@ -1,6 +1,7 @@
 ---
 key: "E2-T12"
 title: "Circuit breaker, terra to luna to retrieval-only, concurrency slot"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"

@@ -1,6 +1,7 @@
 ---
 key: "E2-T9"
 title: "Replace Voyage rerank with luna scoring through Kong"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
@@ -58,7 +59,7 @@ Arch (12.2): "one call scores 15 candidates (`RERANK_CANDIDATES=15`) with struct
 - `backend/tests/test_settings.py`: delete the Voyage key and URL tests; rename `test_voyage_key_loaded` (replace it with `test_env_example_keys_are_read`, without the old key in its set); add the equal-model boot case.
 - `0002_v3_schema.py` and the seed row in `test_v3_schema.py` stay: they describe the replaced generation 1.
 
-Out of scope: rerank latency and score stability on the live model (spike S-E1, E2-T5), the check of 15 against 30 candidates, the second call of D44 (only if the pass rule of E2-T5 or E5-T10 fails), the gate branch for "no score" (E2-T11), fitting on the golden set (E5-T10), PII redaction and `llm_egress_ack` before the call (E2-T11). Live run with real OpenAI: E9-T1.
+Out of scope: rerank latency and score stability on the live model (spike S-E1, E2-T2), the check of 15 against 30 candidates, the second call of D44 (only if the pass rule of E2-T2 or E5-T10 fails), the gate branch for "no score" (E2-T11), fitting on the golden set (E5-T10), PII redaction and `llm_egress_ack` before the call (E2-T11). Live run with real OpenAI: E9-T1.
 
 ## Tests
 - Unit: `backend/tests/unit/test_rerank.py`, `backend/tests/unit/test_gate.py`, `backend/tests/test_settings.py`, `backend/tests/test_model_lifecycle.py`, `backend/tests/test_probes.py`, `backend/tests/test_service_gate.py`

@@ -1,6 +1,7 @@
 ---
 key: "E7-T14"
 title: "Add env-up and the first deploy workflows"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"
@@ -40,7 +41,7 @@ Out of scope: demo users and the release manifest (E7-T15), destroy and auto `en
 ## Tests
 - Unit: none. No new application code.
 - Integration: none. The workflows touch AWS only, and `aws`, `curl` and `npm` are stubs.
-- Plan / workflow: `tests/infra/test_workflows.py`; `tests/ci/test_workflow_rules.py` (present from E2-T2).
+- Plan / workflow: `tests/infra/test_workflows.py`; `tests/ci/test_workflow_rules.py` (present from E2-T3).
 - Frontend: none. No frontend code changes; the deploy is tested as a workflow step.
 
 ## Acceptance criteria

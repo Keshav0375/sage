@@ -117,8 +117,8 @@ Before = key at commit 1d753c1. Keys not listed did not change.
 
 | Before | After | Issue | Title |
 |---|---|---|---|
-| E2-T2 | E2-T4 | #474 | Add Kong model egress routes /llm/* to the compose stack |
-| E2-T3 | E2-T5 | #374 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong |
+| E2-T2 | E2-T5 | #474 | Add Kong model egress routes /llm/* to the compose stack |
+| E2-T3 | E2-T2 | #374 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong |
 | E2-T4 | E2-T6 | #375 | llm_gateway v0: frozen types and OpenAI adapter through Kong |
 | E2-T5 | E2-T7 | #382 | Cost meter, llm_ledger appends and OpenAI replay cassettes |
 | E2-T6 | E2-T8 | #475 | Replace Voyage embeddings with OpenAI embeddings through Kong |
@@ -149,7 +149,7 @@ Before = key at commit 1d753c1. Keys not listed did not change.
 | E8-T25 | E8-T24 | #510 | Add the stub OpenAI and the load test script |
 | E8-T26 | E9-T11 | #511 | Production, paid: rollback drill |
 | E8-T27 | E8-T25 | #512 | Add the kustomize base and the kind CI job |
-| new | E2-T2 | none yet | Add the coverage gate to CI and E9 to the epic order |
+| new | E2-T3 | none yet | Add the coverage gate to CI and E9 to the epic order |
 | new | E2-T17 | none yet | Add the api routes for conversations and feedback |
 | new | E3-T2 | none yet | API contract: OpenAPI and SSE schemas, typed client, breaking-change check, mock api |
 | new | E3-T3 | none yet | Design system: tokens, base components, accessibility tests |
@@ -170,6 +170,8 @@ Before = key at commit 1d753c1. Keys not listed did not change.
 | E7-T15 | E7-T16 | see ticket | second pass |
 | E7-T16 | E7-T17 | see ticket | second pass |
 | E7-T17 | E7-T18 | see ticket | second pass |
-| new | E2-T3 | none yet | split from E2-T2 |
+| new | E2-T4 | none yet | split from E2-T2 |
 | new | E7-T14 | none yet | split from E7-T13 |
 | new | E7-T22 | none yet | split from E7-T20 |
+
+Change of 2026-12-28 (Keshav): spikes come first in every epic. In E2 the spikes S-L1 and S-E1 moved from E2-T5 to E2-T2; the CI split, the coverage gate and the Kong service are now E2-T3, E2-T4 and E2-T5. The table above has the new keys.

@@ -1,6 +1,7 @@
 ---
 key: "E1-T1"
 title: "Spike S-V1: measure Voyage embed latency, dim and free tier"
+type: "spike"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"

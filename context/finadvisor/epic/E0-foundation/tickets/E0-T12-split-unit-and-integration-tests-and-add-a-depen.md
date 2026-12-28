@@ -1,6 +1,7 @@
 ---
 key: "E0-T12"
 title: "Split unit and integration tests and add a dependency start script"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"

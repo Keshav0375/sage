@@ -1,11 +1,12 @@
 ---
 key: "E8-T25"
 title: "Add the kustomize base and the kind CI job"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E2-T4", "E2-T10", "E2-T16", "E4-T7", "E7-T5", "E7-T8"]
+depends_on: ["E2-T5", "E2-T10", "E2-T16", "E4-T7", "E7-T5", "E7-T8"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "decision-logs.md#adr-069-kubernetes-manifests-outside-the-release-path"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":512,"id":7315822686,"node_id":"I_kwDOSfd6OM8AAAABtA6YXg","url":"https://github.com/Keshav0375/FinAdvisor/issues/512"}
 branch: null
@@ -20,7 +21,7 @@ Why (ADR-069): "`deploy/k8s/` holds one kustomize base: `api`, `worker`, `kong`,
 
 Build:
 1. `deploy/k8s/kustomization.yaml` and one manifest set for each of the five: Deployments and Services (`postgres` and `valkey` with the same images as compose, no persistent volume), probes, resource requests, and a migration Job (`jobs migrate`). `worker` uses the `fa-api` image with its worker command. Config in ConfigMaps; secret values are made by the CI job and are never in git.
-2. A `kind` job in its own workflow `.github/workflows/k8s-kind.yml` (name ASSUMPTION, 14.3): build `fa-api` and `fa-kong`, load them into `kind`, `kubectl apply -k deploy/k8s`, wait for the rollouts and the migration Job, run `tests/k8s/smoke.sh` (name ASSUMPTION). Kong's upstream is a stub (`OPENAI_UPSTREAM_URL`, E2-T4) with fake keys, so no call leaves the runner. No AWS role. Actions pinned by SHA.
+2. A `kind` job in its own workflow `.github/workflows/k8s-kind.yml` (name ASSUMPTION, 14.3): build `fa-api` and `fa-kong`, load them into `kind`, `kubectl apply -k deploy/k8s`, wait for the rollouts and the migration Job, run `tests/k8s/smoke.sh` (name ASSUMPTION). Kong's upstream is a stub (`OPENAI_UPSTREAM_URL`, E2-T5) with fake keys, so no call leaves the runner. No AWS role. Actions pinned by SHA.
 3. The job is not a required check and no gate needs it. The workflow starts on a PR that changes `deploy/k8s/**`, `tests/k8s/**` or itself, and on every push to `master` and `main`.
 4. `deploy/k8s/README.md`: how to run it locally, and the rule: "if the job is red for 30 days, fix it or delete it".
 

@@ -1,6 +1,7 @@
 ---
 key: "E9-T2"
 title: "Bring up the demo on AWS, run the smoke test, destroy, prove nothing is left"
+type: "story"
 epic: "E9"
 repo: "FinAdvisor"
 size: "M"

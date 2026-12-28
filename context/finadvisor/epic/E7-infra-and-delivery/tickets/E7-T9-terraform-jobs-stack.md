@@ -1,6 +1,7 @@
 ---
 key: "E7-T9"
 title: "Terraform jobs: task definitions for run-task jobs"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

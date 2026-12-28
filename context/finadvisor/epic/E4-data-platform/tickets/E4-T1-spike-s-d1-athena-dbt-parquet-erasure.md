@@ -1,6 +1,7 @@
 ---
 key: "E4-T1"
 title: "Spike S-D1: Athena + dbt-athena and plain-Parquet erasure probe"
+type: "spike"
 epic: "E4"
 repo: "FinAdvisor"
 size: "S"

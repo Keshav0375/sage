@@ -33,8 +33,9 @@
 - 2026-12-28 v3.4 APPLIED (Keshav): all code with unit and integration tests in E2 to E8, the end-to-end demo as the last
   epic E9 (#525; E9-T7..T11 are the paid production runs, the demo does not wait for them). React SPA separate from the
   backend (arch/deep-dive/17-frontend.md), seven PR workflows with one gate each, separate index, evaluation and deploy
-  workflows, coverage gate in E2-T3. 150 tickets, 10 epics; issues, order and board #7 are published from the files.
+  workflows, coverage gate in E2-T4. 150 tickets, 10 epics; issues, order and board #7 are published from the files.
   Decision: library/research/r6/decision-v3.4-build-first-demo-last.md. Keys: epic/ticket-renumber.md.
+  Each ticket has a type (story, spike, bug): label and board field `Ticket type`. Spikes come first in every epic.
 - NEXT: E2 (LLM gateway), first ticket E2-T1 (#473). The build starts only when Keshav says so.
 - History (v1, v2, round 4) is in the git history of this file and in library/research/.
 

@@ -1,6 +1,7 @@
 ---
 key: "E7-T2"
 title: "Spike: Lambda and EventBridge inside the AWS free plan"
+type: "spike"
 epic: "E7"
 repo: "FinAdvisor"
 size: "S"

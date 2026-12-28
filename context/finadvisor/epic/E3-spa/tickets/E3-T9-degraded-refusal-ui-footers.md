@@ -1,6 +1,7 @@
 ---
 key: "E3-T9"
 title: "Degraded, refusal and error UI, footers"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "S"

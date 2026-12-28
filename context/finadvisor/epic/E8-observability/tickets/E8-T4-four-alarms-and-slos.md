@@ -1,6 +1,7 @@
 ---
 key: "E8-T4"
 title: "Four CloudWatch alarms and SLO checks to the SNS topic"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

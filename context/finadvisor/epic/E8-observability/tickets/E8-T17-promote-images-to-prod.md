@@ -1,6 +1,7 @@
 ---
 key: "E8-T17"
 title: "Promote images to prod: copy by digest, compare, sign, verify"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

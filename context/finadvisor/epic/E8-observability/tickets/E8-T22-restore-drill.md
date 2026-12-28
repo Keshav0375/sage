@@ -1,6 +1,7 @@
 ---
 key: "E8-T22"
 title: "Add the prod restore action: restore, replay, switch"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

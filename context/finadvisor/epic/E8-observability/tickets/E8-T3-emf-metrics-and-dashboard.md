@@ -1,6 +1,7 @@
 ---
 key: "E8-T3"
 title: "EMF metrics (15 names, 10 in demo) and one dashboard"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

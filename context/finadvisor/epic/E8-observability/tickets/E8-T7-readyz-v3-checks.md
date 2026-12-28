@@ -1,6 +1,7 @@
 ---
 key: "E8-T7"
 title: "readyz v3 checks: RLS, pgvector, keys, verifier, JWKS"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "S"

@@ -1,6 +1,7 @@
 ---
 key: "E5-T4"
 title: "Build labelling CLI: span-verify and judge-label modes"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "M"

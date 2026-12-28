@@ -1,6 +1,7 @@
 ---
 key: "E0-T13"
 title: "Rewrite CI: lockfile installs, service containers, all checks"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"

@@ -1,6 +1,7 @@
 ---
 key: "E8-T16"
 title: "Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

@@ -1,6 +1,7 @@
 ---
 key: "E3-T3"
 title: "Design system: tokens, base components, accessibility tests"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"

@@ -1,6 +1,7 @@
 ---
 key: "E8-T5"
 title: "Langfuse unit counter and sampler for the Hobby budget"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "S"

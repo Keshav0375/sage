@@ -1,6 +1,7 @@
 ---
 key: "E7-T18"
 title: "Structured JSON logging with redaction processor"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

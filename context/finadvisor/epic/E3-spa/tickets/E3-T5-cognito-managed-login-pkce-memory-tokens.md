@@ -1,6 +1,7 @@
 ---
 key: "E3-T5"
 title: "Cognito login with PKCE, tokens in memory"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"
