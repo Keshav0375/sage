@@ -1,0 +1,161 @@
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/epic.md E3-spa/epic.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/epic.md	2026-12-27 19:20:46
++++ E3-spa/epic.md	2026-12-27 19:23:38
+@@ -8 +8 @@
+-depends_on: ["E0"]
++depends_on: ["E0", "E1", "E2"]
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T1-replace-next-js-14-with-a-vite-react-19-ts-scaff.md E3-spa/tickets/E3-T1-replace-next-js-14-with-a-vite-react-19-ts-scaff.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T1-replace-next-js-14-with-a-vite-react-19-ts-scaff.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T1-replace-next-js-14-with-a-vite-react-19-ts-scaff.md	2026-12-27 19:23:38
+@@ -45 +45 @@
+-- `ci_gate.py changed --side frontend` gives `run=false` only when every changed file is under `backend/`, is under `docs/` but not `docs/contracts/`, or ends in `.md`. An unknown path or a push gives `run=true`.
++- This ticket adds `--side frontend` to `ci_gate.py changed` (no `--side` = the backend rule of E2-T2). It gives `run=false` only when every changed file is under `backend/`, is under `docs/` but not `docs/contracts/`, or ends in `.md`. An unknown path or a push gives `run=true`.
+@@ -63 +63 @@
+-- [ ] Given `package.json`, then no `next` or `eslint-config-next` entry exists and zustand is not used; `vite preview` returns `index.html` for GET `/t/acme` and `/c/abc` (`tests/ci/test_frontend_ci.py::test_no_old_dependencies`; a `curl` step in `frontend-build`).
++- [ ] Given `package.json`, then no `next` or `eslint-config-next` entry exists and zustand is not used; `vite preview` returns `index.html` for GET `/c/abc` and `/callback` (`tests/ci/test_frontend_ci.py::test_no_old_dependencies`; a `curl` step in `frontend-build`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T10-conversations-and-feedback-ui.md E3-spa/tickets/E3-T10-conversations-and-feedback-ui.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T10-conversations-and-feedback-ui.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T10-conversations-and-feedback-ui.md	2026-12-27 19:23:38
+@@ -40 +40 @@
+-- Integration: `frontend/src/app/conversations.integration.test.tsx` (real client code against the mock api; use the file pattern of E3-T1 for integration tests)
++- Integration: `frontend/src/app/conversations.int.test.tsx` (real client code against the mock api)
+@@ -47,2 +47,2 @@
+-- [ ] Against the mock api: open a conversation, see its history, score an answer, delete the open conversation and land on `/` with it gone from the list (`conversations.integration.test.tsx::open_score_delete`).
+-- [ ] Against the mock api: the first answer of a new chat changes the URL to `/c/<id>`, the answer node is not remounted, the list shows the new item, and feedback posts to `meta.message_id` (`conversations.integration.test.tsx::new_chat_to_history`).
++- [ ] Against the mock api: open a conversation, see its history, score an answer, delete the open conversation and land on `/` with it gone from the list (`conversations.int.test.tsx::open_score_delete`).
++- [ ] Against the mock api: the first answer of a new chat changes the URL to `/c/<id>`, the answer node is not remounted, the list shows the new item, and feedback posts to `meta.message_id` (`conversations.int.test.tsx::new_chat_to_history`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T11-frontend-monitoring.md E3-spa/tickets/E3-T11-frontend-monitoring.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T11-frontend-monitoring.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T11-frontend-monitoring.md	2026-12-27 19:25:23
+@@ -8 +8 @@
+-depends_on: ["E3-T6", "E3-T7"]
++depends_on: ["E3-T6", "E3-T7", "E3-T9"]
+@@ -33 +33 @@
+-- Vitals with the `web-vitals` package (ASSUMPTION: new dependency; INP is not simple by hand).
++- Vitals with the `web-vitals` package 6.2.3 (arch 11.1) (ASSUMPTION: new dependency; INP is not simple by hand).
+@@ -40,2 +40,2 @@
+-Out of scope: browser OpenTelemetry, errors before login, the maps upload (deploy, E7), the dashboard query (infra).
+-Live run: E9-T3.
++Out of scope: browser OpenTelemetry, errors before login, the maps upload (E7-T13), the dashboard query (E8-T3).
++Live run: none (tests of this ticket)
+@@ -45 +45 @@
+-- Integration: `backend/tests/integration/test_client_events.py` (Postgres, Valkey), `frontend/src/app/monitoring.integration.test.tsx` (mock api)
++- Integration: `backend/tests/integration/test_client_events.py` (Postgres, Valkey), `frontend/src/app/monitoring.int.test.tsx` (mock api)
+@@ -53 +53 @@
+-- [ ] Against the mock api: a failed request shows "Reference: <X-Request-Id>", and when the page is hidden one POST goes out with `keepalive`, the token and the route pattern (`monitoring.integration.test.tsx::reference_and_flush`).
++- [ ] Against the mock api: a failed request shows "Reference: <X-Request-Id>", and when the page is hidden one POST goes out with `keepalive`, the token and the route pattern (`monitoring.int.test.tsx::reference_and_flush`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T12-frontend-container-and-compose.md E3-spa/tickets/E3-T12-frontend-container-and-compose.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T12-frontend-container-and-compose.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T12-frontend-container-and-compose.md	2026-12-27 19:25:09
+@@ -32,2 +32,2 @@
+-- Profile `local-auth`: service `mock-login` (login part of `frontend/mock-api`; add it if missing): `/oauth2/authorize`, `/oauth2/token` with PKCE check, `/oauth2/revoke`, `/logout`, JWKS. It makes the key at start and signs tokens with the issuer, client id and `custom:tenant_id` that the api expects. It also needs one tenant and one user in the database: a one-shot seed service runs `frontend/mock-api/seed.sql` (ASSUMPTION).
+-- A committed env file `frontend/deploy/local-auth.env` (fake values, no secret) sets `COGNITO_*`, with `COGNITO_JWKS_URL` at `mock-login`. This profile exists only in compose and CI.
++- Profile `local-auth`: service `mock-login` (login part of `frontend/mock-api`; add it if missing): `/oauth2/authorize`, `/oauth2/token` with PKCE check, `/oauth2/revoke`, `/logout`, JWKS. `mock-login` uses `network_mode: "service:api"` (it shares the network of the `api` container) and listens on port 9100. So the api reaches it at `http://localhost:9100`, which `backend/src/config.py` allows, and no security check changes. The `api` service publishes `127.0.0.1:9100:9100`; nothing listens there without the profile. It makes the key at start and signs tokens with the issuer, client id and `custom:tenant_id` that the api expects. It also needs one tenant and one user in the database: a one-shot seed service runs `frontend/mock-api/seed.sql` (ASSUMPTION). The tenant id and `sub` that `mock-login` signs come from `MOCK_LOGIN_TENANT_ID` and `MOCK_LOGIN_SUB` (default: the seed.sql user).
++- A committed env file `frontend/deploy/local-auth.env` (fake values, no secret) sets `COGNITO_*`, with `COGNITO_JWKS_URL` = `http://localhost:9100/.well-known/jwks.json` (path as the mock defines it). `cognito.domain` of `config.json` is `http://localhost:9100`. This profile exists only in compose and CI.
+@@ -43 +43 @@
+-- Plan / workflow: `tests/ci/test_frontend_container.py`, `tests/ci/test_workflow_rules.py`
++- Plan / workflow: `tests/ci/test_frontend_container.py` (also `test_local_auth_env`), `tests/ci/test_workflow_rules.py`
+@@ -48,0 +49 @@
++- [ ] Given profile `local-auth`, then the api starts with the unchanged URL check of `backend/src/config.py` and `COGNITO_JWKS_URL` has the host `localhost` (`tests/ci/test_frontend_container.py::test_local_auth_env`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T13-playwright-specs-login-answer-refusal-401.md E3-spa/tickets/E3-T13-playwright-specs-login-answer-refusal-401.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T13-playwright-specs-login-answer-refusal-401.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T13-playwright-specs-login-answer-refusal-401.md	2026-12-27 19:25:23
+@@ -29 +29 @@
+-Second mode: with `E2E_BASE_URL` set, no server starts, only `login.spec.ts` and `answer.spec.ts` run, and login uses `E2E_USERNAME` and `E2E_PASSWORD` (ASSUMPTION). Run by hand, not in CI.
++Second mode: with `E2E_BASE_URL` set, no server starts, only `login.spec.ts` and `answer.spec.ts` run, and login uses `E2E_USERNAME` and `E2E_PASSWORD` (ASSUMPTION). Run by hand, not in CI. In this mode the question is `E2E_QUESTION` (ASSUMPTION; default a question that the first firm's documents answer) and `no_script_injection` is skipped.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T2-api-contract-and-typed-client.md E3-spa/tickets/E3-T2-api-contract-and-typed-client.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T2-api-contract-and-typed-client.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T2-api-contract-and-typed-client.md	2026-12-27 19:23:38
+@@ -32 +32 @@
+-- Each `/v1` route gets a fixed `operation_id`, a response model, the error body `{"error": {"code", "message", "request_id", "retryable"}}` for its status codes, and the bearer scheme.
++- Each `/v1` route gets a fixed `operation_id`, a response model (none for a 204 route), the error body `{"error": {"code", "message", "request_id", "retryable"}}` for its status codes, and the bearer scheme.
+@@ -47 +47 @@
+-- `frontend/src/shared/api/client.ts`: `openapi-fetch` 0.17.0 `createClient<paths>`, paths relative to the page origin. Token, errors and retry are E3-T6.
++- `frontend/src/shared/api/client.ts`: `openapi-fetch` 0.17.0 `createClient<paths>`, paths relative to the page origin. Token and the 401 rule are E3-T5; errors and retry are E3-T6.
+@@ -51 +51 @@
+-- Mock login: `/oauth2/authorize`, `/oauth2/token`, `/oauth2/revoke`, `/logout` and a JWKS. It signs ID tokens with a key made at start. It is for local use and CI only.
++- Mock login: `/oauth2/authorize`, `/oauth2/token`, `/oauth2/revoke`, `/logout` and a JWKS. It signs ID tokens with a key made at start. It is for local use and CI only. `/oauth2/token` and `/oauth2/revoke` answer the CORS preflight and send `Access-Control-Allow-Origin` for localhost origins, because the app is on another origin.
+@@ -53 +53 @@
+-Out of scope: `apiFetch` (E3-T6), SSE client (E3-T7), login in the app (E3-T5), compose service (E3-T12), `POST /v1/client-events` (E3-T11), the contract check before a deploy (17.4 rule 4, E7). Live run: E9-T1.
++Out of scope: `apiFetch` (E3-T5), SSE client (E3-T7), login in the app (E3-T5), compose service (E3-T12), `POST /v1/client-events` (E3-T11), the contract check before a deploy (17.4 rule 4, E7). Live run: E9-T1.
+@@ -61 +61 @@
+-- [ ] `test_export_contract.py::test_committed_files_match_export` passes and fails after a model field changes without a new export. `::test_every_v1_route_is_complete` fails for a `/v1` route with no `operation_id`, response model, error body or bearer scheme. `::test_chat_event_map_has_eight_events` passes, and the export runs with no secret or database variable set.
++- [ ] `test_export_contract.py::test_committed_files_match_export` passes and fails after a model field changes without a new export. `::test_every_v1_route_is_complete` fails for a `/v1` route with no `operation_id`, response model (not needed for 204), error body or bearer scheme. `::test_chat_event_map_has_eight_events` passes, and the export runs with no secret or database variable set.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T4-app-shell-and-runtime-config.md E3-spa/tickets/E3-T4-app-shell-and-runtime-config.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T4-app-shell-and-runtime-config.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T4-app-shell-and-runtime-config.md	2026-12-27 19:23:38
+@@ -44 +44 @@
+-Out of scope: login and guard (E3-T5), query client and `apiFetch` (E3-T6), disclaimer and footers (E3-T9), error reports (E3-T11), writing `config.json` at deploy (E7). Live run: E9-T2.
++Out of scope: login and guard (E3-T5), query client (E3-T6), `apiFetch` (E3-T5), disclaimer and footers (E3-T9), error reports (E3-T11), writing `config.json` at deploy (E7). Live run: E9-T2.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T5-cognito-managed-login-pkce-memory-tokens.md E3-spa/tickets/E3-T5-cognito-managed-login-pkce-memory-tokens.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T5-cognito-managed-login-pkce-memory-tokens.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T5-cognito-managed-login-pkce-memory-tokens.md	2026-12-27 19:23:38
+@@ -29 +29 @@
+-8. `frontend/src/shared/api/apiFetch.ts`: `apiFetch(path, init)` and `setTokenSource()`. `shared` never imports `features/auth`; `app` connects them (17.2). `apiFetch` adds `Authorization: Bearer <id_token>`. On a 401 it refreshes once and sends the same request once (same headers, also the same `Idempotency-Key`). A second 401 clears the session and shows the signed-out screen. If E3-T2 already made `apiFetch`, extend it.
++8. `frontend/src/shared/api/apiFetch.ts`: `apiFetch(path, init)` and `setTokenSource()`. `shared` never imports `features/auth`; `app` connects them (17.2). `apiFetch` adds `Authorization: Bearer <id_token>`. On a 401 it refreshes once and sends the same request once (same headers, also the same `Idempotency-Key`). A second 401 clears the session and shows the signed-out screen.
+@@ -31 +31 @@
+-10. Tests use the mock login and mock api of `frontend/mock-api` (17.13, 17.14). If E3-T2 did not make the `/oauth2/*` endpoints, add them here.
++10. Tests use the mock login and mock api of `frontend/mock-api` (17.13, 17.14).
+@@ -37 +37 @@
+-- Integration: `frontend/src/features/auth/auth.integration.test.tsx` (mock login and mock api)
++- Integration: `frontend/src/features/auth/auth.int.test.tsx` (mock login and mock api)
+@@ -48 +48 @@
+-- [ ] Given the mock login, when a user signs in, then the callback ends on the wanted path, the screen shows the display name from `GET /v1/me`, and after logout the signed-out screen shows (`auth.integration.test.tsx::test_login_me_logout`).
++- [ ] Given the mock login, when a user signs in, then the callback ends on the wanted path, the screen shows the display name from `GET /v1/me`, and after logout the signed-out screen shows (`auth.int.test.tsx::test_login_me_logout`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T6-api-client-layer.md E3-spa/tickets/E3-T6-api-client-layer.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T6-api-client-layer.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T6-api-client-layer.md	2026-12-27 19:23:38
+@@ -33 +33 @@
+-- Integration: `frontend/src/shared/api/apiClient.integration.test.tsx` (a component with the real client and the mock api)
++- Integration: `frontend/src/shared/api/apiClient.int.test.tsx` (a component with the real client and the mock api)
+@@ -40,2 +40,2 @@
+-- [ ] Given the mock api, then a component with `useMe()` shows the name, the request has the bearer header, and one 401 leads to one refresh and the same data (`apiClient.integration.test.tsx::test_me_with_refresh`).
+-- [ ] Given a `GET` that fails once and then works, then the data shows with no error (`apiClient.integration.test.tsx::test_get_recovers`).
++- [ ] Given the mock api, then a component with `useMe()` shows the name, the request has the bearer header, and one 401 leads to one refresh and the same data (`apiClient.int.test.tsx::test_me_with_refresh`).
++- [ ] Given a `GET` that fails once and then works, then the data shows with no error (`apiClient.int.test.tsx::test_get_recovers`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T7-fetch-sse-client-sentence-gated-rendering.md E3-spa/tickets/E3-T7-fetch-sse-client-sentence-gated-rendering.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T7-fetch-sse-client-sentence-gated-rendering.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T7-fetch-sse-client-sentence-gated-rendering.md	2026-12-27 19:23:38
+@@ -34 +34 @@
+-- **HTTP error answer** (POST or resume): no automatic retry; the `ApiError` fields `code`, `retryable`, `requestId?`, `retryAfterS?` go to the state. `INPUT_TOO_LONG`, `NOT_FOUND`, `UNREADABLE` are not retryable. The one exception is the 401 rule of E3-T5, with the same key.
++- **HTTP error answer** (POST or resume): no automatic retry; the `ApiError` fields `code`, `retryable`, `requestId?`, `retryAfterS?` go to the state. The user's retry after an HTTP error answer POSTs with a new `Idempotency-Key`. `INPUT_TOO_LONG`, `NOT_FOUND`, `UNREADABLE` are not retryable. The one exception is the 401 rule of E3-T5, with the same key.
+@@ -43 +43 @@
+-- Integration: `frontend/src/features/chat/chatStream.integration.test.tsx` (a test component with the hook, the real client and the mock api)
++- Integration: `frontend/src/features/chat/chatStream.int.test.tsx` (a test component with the hook, the real client and the mock api)
+@@ -53 +53 @@
+-- [ ] Given a 429 `RATE_LIMITED` with `Retry-After: 12`, then the state holds the code and `retryAfterS: 12` and no automatic POST is made (`sse.test.ts::test_429_retry_after`).
++- [ ] Given a 429 `RATE_LIMITED` with `Retry-After: 12`, then the state holds the code and `retryAfterS: 12` and no automatic POST is made; `retry` then POSTs with a different `Idempotency-Key` (`sse.test.ts::test_429_retry_after`).
+@@ -61,3 +61,3 @@
+-- [ ] Given `stop` or unmount, then the fetch is aborted, the state is `stopped` and no resume starts (`chatStream.integration.test.tsx::test_stop_aborts`).
+-- [ ] Given the mock api, then sentences appear one by one and the query keys of the conversation are refreshed after `done` (`chatStream.integration.test.tsx::test_stream_and_refresh`).
+-- [ ] Given a mock drop in the middle, then the hook resumes and the final text has each sentence once (`chatStream.integration.test.tsx::test_drop_and_resume`).
++- [ ] Given `stop` or unmount, then the fetch is aborted, the state is `stopped` and no resume starts (`chatStream.int.test.tsx::test_stop_aborts`).
++- [ ] Given the mock api, then sentences appear one by one and the query keys of the conversation are refreshed after `done` (`chatStream.int.test.tsx::test_stream_and_refresh`).
++- [ ] Given a mock drop in the middle, then the hook resumes and the final text has each sentence once (`chatStream.int.test.tsx::test_drop_and_resume`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T8-cited-answer-ui-sanitized-markdown.md E3-spa/tickets/E3-T8-cited-answer-ui-sanitized-markdown.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T8-cited-answer-ui-sanitized-markdown.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T8-cited-answer-ui-sanitized-markdown.md	2026-12-27 19:23:38
+@@ -32 +32 @@
+-- Integration: `frontend/src/app/chatPage.integration.test.tsx` (the composed screen with the mock api)
++- Integration: `frontend/src/app/chatPage.int.test.tsx` (the composed screen with the mock api)
+@@ -40,2 +40,2 @@
+-- [ ] Given the mock api, when a question is sent, then the status line shows, sentences with markers appear in a `role="log"` region, the applied date shows, the focus stays in the question box, and a marker opens its source (`frontend/src/app/chatPage.integration.test.tsx::test_cited_answer`).
+-- [ ] Given the first answer of a new chat, then the path is `/c/<id>` and the answer nodes are the same (`chatPage.integration.test.tsx::test_url_without_remount`).
++- [ ] Given the mock api, when a question is sent, then the status line shows, sentences with markers appear in a `role="log"` region, the applied date shows, the focus stays in the question box, and a marker opens its source (`frontend/src/app/chatPage.int.test.tsx::test_cited_answer`).
++- [ ] Given the first answer of a new chat, then the path is `/c/<id>` and the answer nodes are the same (`chatPage.int.test.tsx::test_url_without_remount`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T9-degraded-refusal-ui-footers.md E3-spa/tickets/E3-T9-degraded-refusal-ui-footers.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E3-spa/tickets/E3-T9-degraded-refusal-ui-footers.md	2026-12-27 19:20:46
++++ E3-spa/tickets/E3-T9-degraded-refusal-ui-footers.md	2026-12-27 19:25:23
+@@ -32 +32 @@
+-4. `DisclaimerFooter` (always visible under the question box) and `LicenceFooter` under an answer: one line per different `licence_class` of its citations. The classes and texts are a typed map in `licence.ts`: `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`. ASSUMPTION for the texts (the arch points to v2 wording and does not quote it): "Source: US eCFR. Unofficial compilation, not authentic." / "Source: EUR-Lex consolidated text, not authentic. CC BY 4.0." / "Source: ESMA. Text changed from the original." / "Contains public sector information licensed under the Open Government Licence v3.0." An unknown class shows no footer and logs a console warning.
++4. `DisclaimerFooter` (always visible under the question box) and `LicenceFooter` under an answer: one line per different `licence_class` of its citations. The classes and texts are a typed map in `licence.ts`: `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`, `synthetic`, `sec_filing`. ASSUMPTION for the texts (the arch points to v2 wording and does not quote it): "Source: US eCFR. Unofficial compilation, not authentic." / "Source: EUR-Lex consolidated text, not authentic. CC BY 4.0." / "Source: ESMA. Text changed from the original." / "Contains public sector information licensed under the Open Government Licence v3.0." The class names `synthetic` and `sec_filing` are new (ASSUMPTION). The text of `synthetic` is "Synthetic demo document. Not a real firm document." (ASSUMPTION) and of `sec_filing` "Source: SEC EDGAR, filed by the fund. Not investment advice." (ASSUMPTION). An unknown class shows no footer and logs a console warning.
+@@ -38 +38 @@
+-- Integration: `frontend/src/app/notices.integration.test.tsx` (the composed chat screen with the mock api)
++- Integration: `frontend/src/app/notices.int.test.tsx` (the composed chat screen with the mock api)
+@@ -51,3 +51,3 @@
+-- [ ] Given citations of `us_gov` and `ogl` (two of one class count once), then both lines show; every class in `licence.ts` has text; an unknown class shows nothing and warns (`Footer.test.tsx::test_licence_footers`).
+-- [ ] Given the mock api, then a refusal question shows the refusal and disclaimer; a cited answer shows its licence footer; a `retrieval_only` question shows the banner (`frontend/src/app/notices.integration.test.tsx::test_refusal_footer_degraded`).
+-- [ ] Given a mock 429 and then a mock `error` event, then the right notice shows and Retry gets the answer (`notices.integration.test.tsx::test_error_and_retry`).
++- [ ] Given citations of `us_gov` and `ogl` (two of one class count once), then both lines show; `licence.ts` has the six classes and each has text; an unknown class shows nothing and warns (`Footer.test.tsx::test_licence_footers`).
++- [ ] Given the mock api, then a refusal question shows the refusal and disclaimer; a cited answer shows its licence footer; a `retrieval_only` question shows the banner (`frontend/src/app/notices.int.test.tsx::test_refusal_footer_degraded`).
++- [ ] Given a mock 429 and then a mock `error` event, then the right notice shows and Retry gets the answer (`notices.int.test.tsx::test_error_and_retry`).

@@ -105,13 +105,13 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E2-T1 | Spike S-K1: Kong 3.9.5 model egress without a licence | S | - | yes |
 | E2-T2 | Split CI into backend, security and compose workflows with gates | M | - | yes |
 | E2-T3 | Add the coverage gate and E9 to the epic order | S | E2-T2 | yes |
-| E2-T4 | Add Kong model egress routes /llm/* to the compose stack | M | E2-T1 | yes |
+| E2-T4 | Add Kong model egress routes /llm/* to the compose stack | M | E2-T1, E2-T2 | yes |
 | E2-T5 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | M | E2-T4 | yes |
 | E2-T6 | llm_gateway v0: frozen types and OpenAI adapter through Kong | M | E2-T5 | yes |
 | E2-T7 | Cost meter, llm_ledger appends and OpenAI replay cassettes | S | E2-T6 | yes |
 | E2-T8 | Replace Voyage embeddings with OpenAI embeddings through Kong | M | E2-T7 | yes |
 | E2-T9 | Replace Voyage rerank with luna scoring through Kong | M | E2-T8 | yes |
-| E2-T10 | Add Valkey to compose and CI, and move the answer cache to it | M | - | yes |
+| E2-T10 | Add Valkey to compose and CI, and move the answer cache to it | M | E2-T2 | yes |
 | E2-T11 | Build the answer workflow and SSE mapper with the eight events | M | E2-T6, E2-T9, E2-T10 | yes |
 | E2-T12 | Circuit breaker, terra to luna to retrieval-only, concurrency slot | M | E2-T6, E2-T11 | yes |
 | E2-T13 | Per-tenant monthly budgets and ledger export | M | E2-T7, E2-T11, E2-T8, E2-T9 | yes |
@@ -133,7 +133,7 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E3-T8 | Cited answer UI: sanitized markdown, citation panels | M | E3-T3, E3-T7 |  |
 | E3-T9 | Degraded, refusal and error UI, footers | S | E3-T8, E2-T12 |  |
 | E3-T10 | Conversations: list, open, delete; feedback on an answer | M | E3-T6, E3-T8, E3-T9, E2-T17 |  |
-| E3-T11 | Frontend monitoring: errors, page speed, request id link to backend traces | M | E3-T6, E3-T7 |  |
+| E3-T11 | Frontend monitoring: errors, page speed, request id link to backend traces | M | E3-T6, E3-T7, E3-T9 |  |
 | E3-T12 | Frontend container and compose service | M | E3-T4, E3-T2 |  |
 | E3-T13 | Playwright: login, streamed answer, refusal, 401, history, accessibility | M | E3-T5, E3-T9, E3-T10, E3-T12 |  |
 
@@ -141,21 +141,21 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
 | E4-T1 | Spike S-D1: Athena + dbt-athena and plain-Parquet erasure probe | S | - |  |
-| E4-T2 | S2 eCFR Part 275 committed-file connector and ingest run-task | M | E1-T2, E1-T5, E2-T13 |  |
+| E4-T2 | S2 eCFR Part 275 committed-file connector and ingest run-task | M | E1-T2, E1-T5, E2-T8, E2-T13 |  |
 | E4-T3 | Connector protocol, HTTP fetch base, bronze sha256 and silver layers | M | E4-T2 |  |
 | E4-T4 | S3 EUR-Lex connector | M | E4-T3 |  |
 | E4-T5 | S4 legislation.gov.uk connector | M | E4-T3 |  |
 | E4-T6 | S1 SEC 497K fund prospectus connector, 50-fund sample | M | E4-T3 |  |
 | E4-T7 | Worker outbox relay (SKIP LOCKED) and the D28 contract | M | E4-T3, E2-T11, E2-T10 |  |
 | E4-T8 | Quarantine table and Pandera silver validation | S | E4-T3 |  |
-| E4-T9 | Athena/Glue + dbt-athena gold: corpus_stats, eval_results, llm_usage | M | E4-T1, E4-T3, E4-T8 |  |
+| E4-T9 | Athena/Glue + dbt-athena gold: corpus_stats, eval_results, llm_usage | M | E2-T2, E4-T1, E4-T3, E4-T8 |  |
 | E4-T10 | Three synthetic firms overlay: tier, jurisdiction, honeytokens | S | E1-T3, E2-T13, E4-T3 |  |
 | E4-T11 | Delete old messages and published outbox rows in batches | S | E4-T7 |  |
 
 ### E5 L-EVAL
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
-| E5-T1 | Build replay smoke harness: local target, 40 items, 0 live calls | M | E2-T7, E1-T6 |  |
+| E5-T1 | Build replay smoke harness: local target, 40 items, 0 live calls | M | E2-T2, E3-T1, E2-T7, E1-T6 |  |
 | E5-T2 | Add env target and freeze the eval report schema | S | E5-T1 |  |
 | E5-T3 | Add golden schema, validator and golden-gen with gpt-6.2-sol through Kong | M | E4-T4, E4-T5, E4-T6, E4-T10, E5-T2 |  |
 | E5-T4 | Build labelling CLI: span-verify and judge-label modes | M | E5-T2 |  |
@@ -166,14 +166,14 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E5-T9 | Calibrate judge: TPR and TNR >= 0.8 on 150 labels | M | E5-T7, E5-T8 |  |
 | E5-T10 | Run the retrieval ladder A0-A3 with paired stats | M | E5-T9, E1-T7, E1-T8, E4-T10 |  |
 | E5-T11 | Add the per-tenant exact-scan check, the C3 run and the C5 arm | M | E5-T10, E1-T7, E1-T8, E4-T10 |  |
-| E5-T12 | Add online sampling and judge scoring on messages | S | E5-T9, E4-T7, E4-T9, E2-T13 |  |
+| E5-T12 | Add online sampling and judge scoring on messages | S | E5-T9, E4-T7, E4-T9, E2-T13, E2-T17 |  |
 | E5-T13 | Make prompts Git-canonical with best-effort Langfuse mirror | S | E2-T15, E4-T9, E5-T12 |  |
 
 ### E6 L-SAFE
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
-| E6-T1 | Citation verifier bound to source labels and quotes | M | E2-T6, E2-T11 |  |
-| E6-T2 | Input guard: Presidio, injection heuristics, spotlighting, disclaimer | M | E0-T13, E2-T11 |  |
+| E6-T1 | Citation verifier bound to source labels and quotes | M | E2-T6, E2-T10, E2-T11 |  |
+| E6-T2 | Input guard: Presidio, injection heuristics, spotlighting, disclaimer | M | E0-T13, E2-T11, E5-T1, E5-T13 |  |
 | E6-T3 | Numeric gate: every number must appear in cited text | M | E6-T1, E2-T11 |  |
 | E6-T4 | Sentence-buffered PII-out scan | S | E2-T11, E6-T1, E6-T2 |  |
 | E6-T5 | Ingest scan into quarantine | S | E4-T8, E6-T2 |  |
@@ -185,16 +185,16 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 |---|---|---|---|---|
 | E7-T1 | Spike S-A1: CloudFront free plan, SSE and 30 s read timeout | S | - |  |
 | E7-T2 | Spike: Lambda and EventBridge inside the AWS free plan | S | - |  |
-| E7-T3 | Terraform bootstrap stack: state, ECR, OIDC roles, budgets | M | E0-T13 |  |
+| E7-T3 | Terraform bootstrap stack: state, ECR, OIDC roles, budgets | M | E0-T13, E2-T2 |  |
 | E7-T4 | Add terraform/github and the scheduled drift workflow | M | E7-T3 |  |
-| E7-T5 | PR CI v3 deltas: PG17 service, IaC checks, no Kafka | M | E0-T13, E7-T3 |  |
-| E7-T6 | Terraform core: VPC, RDS PG17, buckets, Cognito, SSM, ECS cluster | M | E7-T3 |  |
+| E7-T5 | PR CI v3 deltas: PG17 service, IaC checks, no Kafka | M | E0-T13, E7-T3, E2-T4 |  |
+| E7-T6 | Terraform core: VPC, RDS PG17, buckets, Cognito, SSM, ECS cluster | M | E7-T3, E4-T9 |  |
 | E7-T7 | Terraform core: IAM roles, security groups and log groups | M | E7-T6 |  |
-| E7-T8 | Make fa-kong a service image: status 8100 and graceful stop | M | E2-T4 |  |
-| E7-T9 | Terraform jobs: task definitions for run-task jobs | M | E7-T7, E7-T8 |  |
+| E7-T8 | Make fa-kong a service image: status 8100 and graceful stop | M | E2-T4, E2-T15 |  |
+| E7-T9 | Terraform jobs: task definitions for run-task jobs | M | E7-T7, E7-T8, E4-T2, E2-T10 |  |
 | E7-T10 | Terraform core: both ALBs, listeners and rules | S | E7-T7 |  |
-| E7-T11 | Terraform app: demo api and kong services | M | E7-T8, E7-T9, E7-T10, E2-T16 |  |
-| E7-T12 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client | M | E7-T1, E7-T10, E7-T11 |  |
+| E7-T11 | Terraform app: demo api and kong services | M | E7-T8, E7-T9, E7-T10, E2-T16, E4-T7 |  |
+| E7-T12 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client | M | E7-T1, E7-T10, E7-T11, E3-T12 |  |
 | E7-T13 | Add the build, migration and indexing workflows | M | E7-T9, E7-T12, E4-T10 |  |
 | E7-T14 | Add env-up and the first deploy workflows | M | E7-T13, E7-T11, E7-T12 |  |
 | E7-T15 | Add the Cognito demo users and the release manifest | S | E7-T13, E7-T14 |  |
@@ -205,18 +205,18 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E7-T20 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | S | E7-T17, E7-T2 |  |
 | E7-T21 | Add the backend deploy with rollback | M | E7-T13, E7-T14, E7-T15, E7-T16, E7-T17, E7-T19 |  |
 | E7-T22 | Add the frontend deploy, its rollback and the contract check | M | E7-T21, E3-T2 |  |
-| E7-T23 | Add the 80-smoke script and the smoke check step of _deploy | M | E7-T14, E7-T15, E7-T21, E7-T22, E2-T11, E4-T10 |  |
+| E7-T23 | Add the smoke script and the smoke check step of _deploy | M | E7-T14, E7-T15, E7-T21, E7-T22, E2-T11, E2-T15, E4-T10 |  |
 | E7-T24 | Erasure ledger, erase_subject, proof and drill | M | E4-T9, E1-T3, E7-T7, E4-T7, E7-T9 |  |
-| E7-T25 | reindex-drill and erasure-drill workflows | M | E7-T13, E1-T10, E4-T10, E7-T24, E7-T16 |  |
+| E7-T25 | reindex-drill and erasure-drill workflows | M | E7-T13, E1-T10, E4-T10, E7-T24, E7-T16, E7-T9, E7-T11 |  |
 
 ### E8 L-OBS
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
 | E8-T1 | Spike S-O1: OTLP with SigV4 to X-Ray from Python | S | - |  |
-| E8-T2 | OTel tracing to X-Ray with ADOT then logs-only fallback | M | E8-T1, E7-T11 |  |
-| E8-T3 | EMF metrics (15 names, 10 in demo) and one dashboard | M | E7-T18, E7-T11 |  |
+| E8-T2 | OTel tracing to X-Ray with ADOT then logs-only fallback | M | E8-T1, E2-T15, E7-T11 |  |
+| E8-T3 | EMF metrics (15 names, 10 in demo) and one dashboard | M | E3-T11, E7-T18, E7-T11 |  |
 | E8-T4 | Four CloudWatch alarms and SLO checks to the SNS topic | M | E8-T3 |  |
-| E8-T5 | Langfuse unit counter and sampler for the Hobby budget | S | E0-T8 |  |
+| E8-T5 | Langfuse unit counter and sampler for the Hobby budget | S | E0-T8, E5-T12 |  |
 | E8-T6 | Spend ledger export and preflight check at env-down | S | E2-T13, E7-T17, E8-T5 |  |
 | E8-T7 | readyz v3 checks: RLS, pgvector, keys, verifier, JWKS | S | E1-T3, E1-T4, E1-T5 |  |
 | E8-T8 | Replay erasures from S3 after a database restore | S | E7-T24, E8-T7 |  |
@@ -229,11 +229,11 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E8-T15 | Terraform prod app: three services in 2 zones with autoscaling | M | E7-T8, E7-T11, E8-T3, E8-T13, E8-T14 |  |
 | E8-T16 | Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling | M | E8-T3, E8-T4, E8-T5, E8-T12, E8-T15 |  |
 | E8-T17 | Promote images to prod: copy by digest, compare, sign, verify | M | E7-T19, E7-T21, E8-T9 |  |
-| E8-T18 | Add deploy-prod: approval, gate check, alarm rollback, smoke | M | E7-T9, E7-T19, E7-T22, E7-T23, E8-T14, E8-T15, E8-T16, E8-T17 |  |
+| E8-T18 | Add deploy-prod: approval, gate check, alarm rollback, smoke | M | E7-T9, E7-T19, E7-T21, E7-T22, E7-T23, E8-T14, E8-T15, E8-T16, E8-T17 |  |
 | E8-T19 | Add the weekly-digest job: rescan images, check that digests exist | S | E8-T9, E8-T18 |  |
 | E8-T20 | Add the ops-prod workflow with tenant, user and ingest jobs | M | E7-T9, E7-T25, E8-T18, E4-T2, E4-T10 |  |
 | E8-T21 | Prod cutover code: app domain, Cognito callback and edge test script | M | E7-T12, E8-T11, E8-T14, E8-T15, E8-T18, E8-T20 |  |
-| E8-T22 | Add the prod restore action: restore, replay, switch | M | E8-T8, E8-T12, E8-T13, E8-T15 |  |
+| E8-T22 | Add the prod restore action: restore, replay, switch | M | E8-T8, E8-T12, E8-T13, E8-T15, E8-T20 |  |
 | E8-T23 | Sync Langfuse datasets, score configs and model prices from git | S | E2-T15, E8-T13, E8-T14 |  |
 | E8-T24 | Add the stub OpenAI and the load test script | M | E8-T21, E8-T18, E2-T2, E2-T12, E2-T13, E2-T14, E2-T16 |  |
 | E8-T25 | Add the kustomize base and the kind CI job | M | E2-T4, E2-T10, E2-T16, E4-T7, E7-T5, E7-T8 |  |
@@ -241,13 +241,13 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 ### E9 L-DEMO
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
-| E9-T1 | Run the full stack locally: all tests, coverage and Playwright with real OpenAI | M | E2-T3, E2-T17, E3-T13, E4-T11, E5-T13, E6-T7, E7-T25, E8-T23 |  |
+| E9-T1 | Run the full stack locally: all tests, coverage and Playwright with real OpenAI | M | E2-T3, E2-T4, E2-T7, E2-T17, E3-T12, E3-T13, E4-T10, E4-T11, E5-T1, E5-T13, E6-T2, E6-T7, E7-T25, E8-T23 |  |
 | E9-T2 | Bring up the demo on AWS, run the smoke test, destroy, prove nothing is left | M | E9-T1, E7-T3, E7-T4, E7-T13, E7-T14, E7-T15, E7-T16, E7-T17, E7-T20, E7-T23, E8-T4, E8-T7 |  |
 | E9-T3 | Check traces, metrics, logs, alarms, budgets and drift on the live demo | M | E9-T2, E7-T3, E7-T4, E8-T2, E8-T3, E8-T4, E8-T5, E8-T6, E8-T7, E8-T23 |  |
-| E9-T4 | Run the full evaluation and the release gate on the live demo | M | E9-T2, E4-T9, E5-T12, E5-T13, E7-T19, E8-T4 |  |
+| E9-T4 | Run the full evaluation and the release gate on the live demo | M | E9-T2, E4-T9, E5-T3, E5-T5, E5-T7, E5-T10, E5-T12, E5-T13, E7-T19, E8-T4 |  |
 | E9-T5 | Run the demo drills: rollback, reindex, erasure, TTL reaper | M | E9-T4, E7-T20, E7-T21, E7-T22, E7-T23, E7-T24, E7-T25 |  |
 | E9-T6 | Record the end-to-end demo: login, cited answer, refusal, trace, deploy, rollback | S | E9-T3, E9-T4, E9-T5 |  |
-| E9-T7 | Production, paid: first deploy from the runbook | M | E9-T4, E8-T19, E8-T20, E8-T22, E8-T23 |  |
+| E9-T7 | Production, paid: first deploy from the runbook | M | E9-T4, E4-T11, E8-T14, E8-T17, E8-T18, E8-T19, E8-T20, E8-T22, E8-T23 |  |
 | E9-T8 | Production, paid: domain cutover and edge tests | S | E9-T7, E8-T21 |  |
 | E9-T9 | Production, paid: restore drill | S | E9-T7, E8-T22 |  |
 | E9-T10 | Production, paid: load test | M | E9-T8, E8-T24 |  |
@@ -285,7 +285,7 @@ The graph shows ticket dependencies. Work order is still one epic at a time.
 | Plan | Total | Remaining (done = 0) | Chain |
 |---|---|---|---|
 | v2 (315 tickets) | 27.0 days, 31 tickets | 23.0 days | E0-T3 .. E0-T14 -> v2-E1 -> v2-E3 -> v2-E4 -> v2-E13-T7 -> v2-E8-T4 .. v2-E8-T16 (`plan-git-check.md` Part C) |
-| v3.4 | 28.0 days, 30 tickets on the chain | 26.5 days (28 open tickets) | E2-T1 -> E2-T4 -> E2-T5 -> E2-T6 -> E2-T7 -> E2-T8 -> E2-T9 -> E2-T11 -> E2-T13 -> E4-T2 -> E4-T3 -> E4-T4 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E7-T19 -> E7-T21 -> E7-T22 -> E7-T23 -> E8-T18 -> E8-T20 -> E8-T21 -> E8-T24 -> E9-T10 -> E9-T11 (full total chain: E0-T3 -> E0-T4 -> E0-T5 -> E0-T11 -> E0-T12 -> E0-T13 -> E0-T14 -> E0-T16 -> E1-T2 -> E1-T3 -> E1-T4 -> E1-T6 -> E5-T1 -> E5-T2 -> E5-T3 -> E5-T5 -> E5-T6 -> E5-T7 -> E5-T9 -> E5-T10 -> E7-T19 -> E7-T21 -> E7-T22 -> E7-T23 -> E8-T18 -> E8-T20 -> E8-T21 -> E8-T24 -> E9-T10 -> E9-T11) |
+| v3.4 | 30.5 days, 34 tickets on the chain | 30.5 days (33 open tickets) | E2-T2 -> E2-T4 -> E2-T5 -> E2-T6 -> E2-T7 -> E2-T8 -> E2-T9 -> E2-T11 -> E2-T13 -> E4-T2 -> E4-T3 -> E4-T8 -> E4-T9 -> E7-T6 -> E7-T7 -> E7-T9 -> E7-T11 -> E7-T12 -> E7-T13 -> E7-T14 -> E7-T15 -> E7-T17 -> E8-T10 -> E8-T14 -> E8-T15 -> E8-T16 -> E8-T18 -> E8-T20 -> E8-T22 -> E9-T7 -> E9-T8 -> E9-T10 -> E9-T11 (full total chain: E0-T3 -> E0-T4 -> E0-T5 -> E0-T11 -> E0-T12 -> E0-T13 -> E0-T14 -> E0-T16 -> E1-T2 -> E1-T5 -> E4-T2 -> E4-T3 -> E4-T8 -> E4-T9 -> E7-T6 -> E7-T7 -> E7-T9 -> E7-T11 -> E7-T12 -> E7-T13 -> E7-T14 -> E7-T15 -> E7-T17 -> E8-T10 -> E8-T14 -> E8-T15 -> E8-T16 -> E8-T18 -> E8-T20 -> E8-T22 -> E9-T7 -> E9-T8 -> E9-T10 -> E9-T11) |
 
 Recomputed by script from the ticket frontmatter on 2026-12-27, with the same weights as v2. The chain goes through the human labelling tickets (E5-T5..T7, ~10-11 h, the longest serial item; if labelling is late, the ladder's retrieval metrics, with no judge, still run, 13.9), the E7 release and deploy tickets, the E8 production code and ends in paid production (E9-T10, E9-T11); the demo (E9-T1 to T6) does not wait for that end.
 

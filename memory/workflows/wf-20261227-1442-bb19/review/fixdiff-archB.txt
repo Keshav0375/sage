@@ -1,0 +1,19 @@
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/arch-B/14-delivery-workflows.md	2026-12-27 19:22:24
++++ ../arch/deep-dive/14-delivery-workflows.md	2026-12-27 19:25:14
+@@ -36 +36 @@
+-| `ci-infra.yml` | `iac` (`terraform fmt -check`, validate, tflint, checkov, plan JSON tests; no AWS credentials), `workflows` (actionlint, `tests/ci`, `tests/infra` script tests and the header compare test of [17.9](17-frontend.md#179-security-headers-csp-sanitizing)) | `infra-gate` | E7-T5 |
++| `ci-infra.yml` | `iac` (`terraform fmt -check`, validate, tflint, checkov, plan JSON tests; no AWS credentials), `workflows` (actionlint, `tests/ci`, `tests/infra` script tests and the header compare test of [17.9](17-frontend.md#179-security-headers-csp-sanitizing)) | `infra-gate` | E7-T3, E7-T5 |
+@@ -117 +117 @@
+-| 1f | `deploy-backend.yml` then `deploy-frontend.yml` | digests, `frontend_sha` | the backend side (`app` stack), then the frontend side ([17.11](17-frontend.md#1711-deploy-and-rollback-of-each-side-alone)); both through `_deploy` |
++| 1f | `deploy-backend.yml` then `deploy-frontend.yml` | `manifest`, `scope`; `frontend_sha` (frontend side) | the backend side (`app` stack), then the frontend side ([17.11](17-frontend.md#1711-deploy-and-rollback-of-each-side-alone)); both through `_deploy` |
+@@ -181 +181 @@
+-3. Destroy `app` and `jobs`; destroy `edge` (CloudFront disable + delete, WAF) in parallel, because `app` takes the client id as a value that destroy does not need (ASSUMPTION, measure). Then deregister the task definition revisions of the env by family name (`skip_destroy = true` leaves them ACTIVE; ASSUMPTION, E7-T23 proves it).
++3. Destroy `app` and `jobs`; destroy `edge` (CloudFront disable + delete, WAF) in parallel, because `app` takes the client id as a value that destroy does not need (ASSUMPTION, measure). Then deregister the task definition revisions of the env by family name (`skip_destroy = true` leaves them ACTIVE; ASSUMPTION, E9-T5 proves it live).
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/arch-B/16-everything-as-code.md	2026-12-27 19:22:24
++++ ../arch/deep-dive/16-everything-as-code.md	2026-12-27 19:23:34
+@@ -67 +67 @@
+-**Terraform owns the task definition and the service. The deploy workflow supplies the digest.** No `ignore_changes` on either, and no registration by hand or by another tool. All task definitions set `skip_destroy = true` (ASSUMPTION; E7-T23 proves it).
++**Terraform owns the task definition and the service. The deploy workflow supplies the digest.** No `ignore_changes` on either, and no registration by hand or by another tool. All task definitions set `skip_destroy = true` (ASSUMPTION; E9-T5 proves it live).
+@@ -94 +94 @@
+-| 15 | Until E7-T4, add each new gate to the branch rules of `master` and `main` by `gh api` (command in the PR); E7-T4 imports the rules | each new gate | `terraform/github/` does not exist before E7-T4 |
++| 15 | Until E7-T4, add each new gate to the branch rules of `master` and `main` by `gh api` (command in the PR); E7-T4 takes over the rules | each new gate | `terraform/github/` does not exist before E7-T4 |

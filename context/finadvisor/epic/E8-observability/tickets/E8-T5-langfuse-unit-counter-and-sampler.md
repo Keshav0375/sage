@@ -33,11 +33,12 @@ Out of scope: wrapper creation (E0-T8), the `langfuse-tracer` plugin (E2-T15), t
 Live run: E9-T3.
 
 ## Tests
-- Unit: `backend/tests/observability/test_langfuse_budget.py` (`test_degrade_order`, `test_cap_stops_sending`, `test_failure_isolated`, `test_hash_sampling`, `test_sample_header_matches_sdk`, `test_model_calls_counted`, `test_units_per_turn_under_budget`)
+- Unit: `backend/tests/observability/test_langfuse_budget.py` (`test_degrade_order`, `test_cap_stops_sending`, `test_failure_isolated`, `test_hash_sampling`, `test_sample_header_matches_sdk`, `test_model_calls_counted`, `test_units_per_turn_under_budget`, `test_online_sampler_wired`)
 - Integration: `backend/tests/observability/test_langfuse_budget.py`, Postgres container (`test_persist_and_month_reset`, `test_fa_app_grant`, `test_fa_worker_grant`)
 
 ## Acceptance criteria
 - [ ] Given a counter at 0.81 x cap, when an online judge score is offered, then `allow` is false while a refusal trace is still allowed; at 0.91 cache-hit detail is refused, at 0.96 non-error traces too (`backend/tests/observability/test_langfuse_budget.py::test_degrade_order`).
+- [ ] Given a counter at 0.81 x cap, then the `unit_budget_ok()` that the sampler of E5-T12 gets returns false, and below 0.8 x cap it returns true (`::test_online_sampler_wired`).
 - [ ] Given a counter at the cap, when any event is offered, then `allow` is false and `langfuse_cap` is logged once, not per event (`::test_cap_stops_sending`).
 - [ ] Given the Langfuse client raises, when a request runs, then it returns normally and `langfuse_drop` is logged (`::test_failure_isolated`).
 - [ ] Given a counter restored by `import_state` after a simulated env restart, then the count equals the exported value, and a new month key starts at 0 (`::test_persist_and_month_reset`, Postgres test container).

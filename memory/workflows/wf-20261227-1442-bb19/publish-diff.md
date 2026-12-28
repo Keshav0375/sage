@@ -94,7 +94,7 @@
 | E7-T20 | 373 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T20-ttl-reaper.md |
 | E7-T21 | 371 | Add _deploy and deploy-demo with rollback per object | Add the backend deploy with rollback | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T21-release-and-rollback.md |
 | E7-T22 | - | - | Add the frontend deploy, its rollback and the contract check | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T22-frontend-deploy-and-contract-check.md |
-| E7-T23 | 492 | Add the smoke check step and the live rollback drill | Add the 80-smoke script and the smoke check step of _deploy | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T23-smoke-check-and-rollback-drill.md |
+| E7-T23 | 492 | Add the smoke check step and the live rollback drill | Add the smoke script and the smoke check step of _deploy | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T23-smoke-check-and-rollback-drill.md |
 | E7-T24 | 403 | Erasure ledger, erase_subject, proof and drill | Erasure ledger, erase_subject, proof and drill | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T24-erasure-ledger-proof-drill.md |
 | E7-T25 | 404 | reindex-drill and erasure-drill workflows | reindex-drill and erasure-drill workflows | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T25-reindex-and-erasure-drill-workflows.md |
 | E7-T3 | 366 | Terraform bootstrap stack: state, ECR, OIDC roles, budgets | Terraform bootstrap stack: state, ECR, OIDC roles, budgets | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T3-terraform-bootstrap-stack.md |
@@ -153,7 +153,7 @@
 - E2-T2: Split CI into backend, security and compose workflows with gates (size M, depends on -; context/finadvisor/epic/E2-llm-gateway/tickets/E2-T2-coverage-gate-and-epic-order.md)
 - E2-T3: Add the coverage gate and E9 to the epic order (size S, depends on E2-T2; context/finadvisor/epic/E2-llm-gateway/tickets/E2-T3-coverage-gate-and-epic-order.md)
 - E3-T10: Conversations: list, open, delete; feedback on an answer (size M, depends on E3-T6, E3-T8, E3-T9, E2-T17; context/finadvisor/epic/E3-spa/tickets/E3-T10-conversations-and-feedback-ui.md)
-- E3-T11: Frontend monitoring: errors, page speed, request id link to backend traces (size M, depends on E3-T6, E3-T7; context/finadvisor/epic/E3-spa/tickets/E3-T11-frontend-monitoring.md)
+- E3-T11: Frontend monitoring: errors, page speed, request id link to backend traces (size M, depends on E3-T6, E3-T7, E3-T9; context/finadvisor/epic/E3-spa/tickets/E3-T11-frontend-monitoring.md)
 - E3-T12: Frontend container and compose service (size M, depends on E3-T4, E3-T2; context/finadvisor/epic/E3-spa/tickets/E3-T12-frontend-container-and-compose.md)
 - E3-T2: API contract: OpenAPI and SSE schemas, typed client, breaking-change check, mock api (size M, depends on E3-T1, E2-T11, E2-T16, E2-T17; context/finadvisor/epic/E3-spa/tickets/E3-T2-api-contract-and-typed-client.md)
 - E3-T3: Design system: tokens, base components, accessibility tests (size M, depends on E3-T1; context/finadvisor/epic/E3-spa/tickets/E3-T3-design-system-base-components.md)
@@ -162,9 +162,9 @@
 - E7-T14: Add env-up and the first deploy workflows (size M, depends on E7-T13, E7-T11, E7-T12; context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T14-env-up-and-first-deploy-workflows.md)
 - E7-T22: Add the frontend deploy, its rollback and the contract check (size M, depends on E7-T21, E3-T2; context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T22-frontend-deploy-and-contract-check.md)
 - E9-T10: Production, paid: load test (size M, depends on E9-T8, E8-T24; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T10-prod-load-test.md)
-- E9-T1: Run the full stack locally: all tests, coverage and Playwright with real OpenAI (size M, depends on E2-T3, E2-T17, E3-T13, E4-T11, E5-T13, E6-T7, E7-T25, E8-T23; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md)
+- E9-T1: Run the full stack locally: all tests, coverage and Playwright with real OpenAI (size M, depends on E2-T3, E2-T4, E2-T7, E2-T17, E3-T12, E3-T13, E4-T10, E4-T11, E5-T1, E5-T13, E6-T2, E6-T7, E7-T25, E8-T23; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md)
 - E9-T3: Check traces, metrics, logs, alarms, budgets and drift on the live demo (size M, depends on E9-T2, E7-T3, E7-T4, E8-T2, E8-T3, E8-T4, E8-T5, E8-T6, E8-T7, E8-T23; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T3-live-observability-check.md)
-- E9-T4: Run the full evaluation and the release gate on the live demo (size M, depends on E9-T2, E4-T9, E5-T12, E5-T13, E7-T19, E8-T4; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T4-live-evaluation-and-release-gate.md)
+- E9-T4: Run the full evaluation and the release gate on the live demo (size M, depends on E9-T2, E4-T9, E5-T3, E5-T5, E5-T7, E5-T10, E5-T12, E5-T13, E7-T19, E8-T4; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T4-live-evaluation-and-release-gate.md)
 - E9-T5: Run the demo drills: rollback, reindex, erasure, TTL reaper (size M, depends on E9-T4, E7-T20, E7-T21, E7-T22, E7-T23, E7-T24, E7-T25; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T5-demo-drills.md)
 - E9-T6: Record the end-to-end demo: login, cited answer, refusal, trace, deploy, rollback (size S, depends on E9-T3, E9-T4, E9-T5; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T6-record-the-demo.md)
 - E9-T8: Production, paid: domain cutover and edge tests (size S, depends on E9-T7, E8-T21; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T8-prod-cutover-and-edge-tests.md)
@@ -172,17 +172,20 @@
 
 ## depends_on changes
 
+- E2-T10: [] -> ['E2-T2']
 - E2-T11: ['E2-T4', 'E2-T7', 'E2-T8'] -> ['E2-T6', 'E2-T9', 'E2-T10']
 - E2-T12: ['E2-T4', 'E2-T9'] -> ['E2-T6', 'E2-T11']
 - E2-T13: ['E2-T5', 'E2-T9', 'E2-T6', 'E2-T7'] -> ['E2-T7', 'E2-T11', 'E2-T8', 'E2-T9']
 - E2-T14: ['E2-T9', 'E2-T8'] -> ['E2-T11', 'E2-T10']
 - E2-T15: ['E2-T2', 'E2-T5'] -> ['E2-T4', 'E2-T7']
 - E2-T16: ['E2-T9', 'E2-T12'] -> ['E2-T11', 'E2-T14']
+- E2-T4: ['E2-T1'] -> ['E2-T1', 'E2-T2']
 - E2-T5: ['E2-T2'] -> ['E2-T4']
 - E2-T6: ['E2-T3'] -> ['E2-T5']
 - E2-T7: ['E2-T4'] -> ['E2-T6']
 - E2-T8: ['E2-T5'] -> ['E2-T7']
 - E2-T9: ['E2-T6'] -> ['E2-T8']
+- E3 (epic): ['E0'] -> ['E0', 'E1', 'E2']
 - E3-T1: ['E0-T16'] -> ['E0-T16', 'E2-T2', 'E2-T3']
 - E3-T13: ['E3-T5', 'E3-T2'] -> ['E3-T5', 'E3-T9', 'E3-T10', 'E3-T12']
 - E3-T5: ['E3-T1', 'E1-T12'] -> ['E3-T2', 'E3-T4', 'E1-T12']
@@ -190,16 +193,18 @@
 - E3-T8: ['E3-T3'] -> ['E3-T3', 'E3-T7']
 - E3-T9: ['E3-T4', 'E2-T10'] -> ['E3-T8', 'E2-T12']
 - E4-T10: ['E1-T3', 'E2-T11', 'E4-T3'] -> ['E1-T3', 'E2-T13', 'E4-T3']
-- E4-T2: ['E1-T2', 'E1-T5', 'E2-T11'] -> ['E1-T2', 'E1-T5', 'E2-T13']
+- E4-T2: ['E1-T2', 'E1-T5', 'E2-T11'] -> ['E1-T2', 'E1-T5', 'E2-T8', 'E2-T13']
 - E4-T7: ['E4-T3', 'E2-T9', 'E2-T8'] -> ['E4-T3', 'E2-T11', 'E2-T10']
-- E5-T1: ['E2-T5', 'E1-T6'] -> ['E2-T7', 'E1-T6']
-- E5-T12: ['E5-T9', 'E4-T7', 'E4-T9', 'E2-T11'] -> ['E5-T9', 'E4-T7', 'E4-T9', 'E2-T13']
+- E4-T9: ['E4-T1', 'E4-T3', 'E4-T8'] -> ['E2-T2', 'E4-T1', 'E4-T3', 'E4-T8']
+- E5-T1: ['E2-T5', 'E1-T6'] -> ['E2-T2', 'E3-T1', 'E2-T7', 'E1-T6']
+- E5-T12: ['E5-T9', 'E4-T7', 'E4-T9', 'E2-T11'] -> ['E5-T9', 'E4-T7', 'E4-T9', 'E2-T13', 'E2-T17']
 - E5-T13: ['E2-T13', 'E4-T9', 'E5-T12'] -> ['E2-T15', 'E4-T9', 'E5-T12']
-- E6-T1: ['E2-T4', 'E2-T9'] -> ['E2-T6', 'E2-T11']
-- E6-T2: ['E0-T13', 'E2-T9'] -> ['E0-T13', 'E2-T11']
+- E6-T1: ['E2-T4', 'E2-T9'] -> ['E2-T6', 'E2-T10', 'E2-T11']
+- E6-T2: ['E0-T13', 'E2-T9'] -> ['E0-T13', 'E2-T11', 'E5-T1', 'E5-T13']
 - E6-T3: ['E6-T1', 'E2-T9'] -> ['E6-T1', 'E2-T11']
 - E6-T4: ['E2-T9', 'E6-T1', 'E6-T2'] -> ['E2-T11', 'E6-T1', 'E6-T2']
-- E7-T11: ['E7-T8', 'E7-T9', 'E7-T10', 'E2-T14'] -> ['E7-T8', 'E7-T9', 'E7-T10', 'E2-T16']
+- E7-T11: ['E7-T8', 'E7-T9', 'E7-T10', 'E2-T14'] -> ['E7-T8', 'E7-T9', 'E7-T10', 'E2-T16', 'E4-T7']
+- E7-T12: ['E7-T1', 'E7-T10', 'E7-T11'] -> ['E7-T1', 'E7-T10', 'E7-T11', 'E3-T12']
 - E7-T13: ['E7-T9', 'E7-T11', 'E7-T12', 'E4-T10'] -> ['E7-T9', 'E7-T12', 'E4-T10']
 - E7-T15: ['E7-T13'] -> ['E7-T13', 'E7-T14']
 - E7-T17: ['E7-T13', 'E7-T14'] -> ['E7-T13', 'E7-T14', 'E7-T15']
@@ -207,21 +212,27 @@
 - E7-T19: ['E5-T10', 'E7-T13', 'E7-T14'] -> ['E5-T10', 'E7-T14', 'E7-T15']
 - E7-T20: ['E7-T16', 'E7-T2'] -> ['E7-T17', 'E7-T2']
 - E7-T21: ['E7-T13', 'E7-T14', 'E7-T15', 'E7-T16', 'E7-T18', 'E7-T19'] -> ['E7-T13', 'E7-T14', 'E7-T15', 'E7-T16', 'E7-T17', 'E7-T19']
-- E7-T23: ['E7-T21'] -> ['E7-T14', 'E7-T15', 'E7-T21', 'E7-T22', 'E2-T11', 'E4-T10']
-- E7-T25: ['E7-T13', 'E1-T10', 'E4-T10', 'E7-T23', 'E7-T15'] -> ['E7-T13', 'E1-T10', 'E4-T10', 'E7-T24', 'E7-T16']
-- E7-T8: ['E2-T2'] -> ['E2-T4']
+- E7-T23: ['E7-T21'] -> ['E7-T14', 'E7-T15', 'E7-T21', 'E7-T22', 'E2-T11', 'E2-T15', 'E4-T10']
+- E7-T25: ['E7-T13', 'E1-T10', 'E4-T10', 'E7-T23', 'E7-T15'] -> ['E7-T13', 'E1-T10', 'E4-T10', 'E7-T24', 'E7-T16', 'E7-T9', 'E7-T11']
+- E7-T3: ['E0-T13'] -> ['E0-T13', 'E2-T2']
+- E7-T5: ['E0-T13', 'E7-T3'] -> ['E0-T13', 'E7-T3', 'E2-T4']
+- E7-T6: ['E7-T3'] -> ['E7-T3', 'E4-T9']
+- E7-T8: ['E2-T2'] -> ['E2-T4', 'E2-T15']
+- E7-T9: ['E7-T7', 'E7-T8'] -> ['E7-T7', 'E7-T8', 'E4-T2', 'E2-T10']
 - E8-T10: ['E8-T9', 'E7-T4', 'E7-T16'] -> ['E8-T9', 'E7-T4', 'E7-T17']
 - E8-T13: ['E7-T7', 'E7-T9', 'E7-T15', 'E8-T12', 'E7-T23', 'E8-T8', 'E8-T11'] -> ['E7-T7', 'E7-T9', 'E7-T16', 'E8-T12', 'E7-T24', 'E8-T8', 'E8-T11']
-- E8-T18: ['E7-T9', 'E7-T19', 'E7-T22', 'E8-T14', 'E8-T15', 'E8-T16', 'E8-T17'] -> ['E7-T9', 'E7-T19', 'E7-T22', 'E7-T23', 'E8-T14', 'E8-T15', 'E8-T16', 'E8-T17']
+- E8-T18: ['E7-T9', 'E7-T19', 'E7-T22', 'E8-T14', 'E8-T15', 'E8-T16', 'E8-T17'] -> ['E7-T9', 'E7-T19', 'E7-T21', 'E7-T22', 'E7-T23', 'E8-T14', 'E8-T15', 'E8-T16', 'E8-T17']
+- E8-T2: ['E8-T1', 'E7-T11'] -> ['E8-T1', 'E2-T15', 'E7-T11']
 - E8-T20: ['E7-T9', 'E7-T24', 'E8-T18', 'E4-T2', 'E4-T10'] -> ['E7-T9', 'E7-T25', 'E8-T18', 'E4-T2', 'E4-T10']
 - E8-T21: ['E7-T12', 'E8-T11', 'E8-T14', 'E8-T15', 'E8-T18', 'E8-T21'] -> ['E7-T12', 'E8-T11', 'E8-T14', 'E8-T15', 'E8-T18', 'E8-T20']
-- E8-T22: ['E8-T8', 'E8-T12', 'E8-T13', 'E8-T15', 'E8-T21'] -> ['E8-T8', 'E8-T12', 'E8-T13', 'E8-T15']
+- E8-T22: ['E8-T8', 'E8-T12', 'E8-T13', 'E8-T15', 'E8-T21'] -> ['E8-T8', 'E8-T12', 'E8-T13', 'E8-T15', 'E8-T20']
 - E8-T23: ['E2-T13', 'E8-T13', 'E8-T14'] -> ['E2-T15', 'E8-T13', 'E8-T14']
 - E8-T24: ['E8-T22', 'E8-T18', 'E2-T10', 'E2-T11', 'E2-T12', 'E2-T14'] -> ['E8-T21', 'E8-T18', 'E2-T2', 'E2-T12', 'E2-T13', 'E2-T14', 'E2-T16']
 - E8-T25: ['E2-T2', 'E2-T8', 'E2-T14', 'E4-T7', 'E7-T8'] -> ['E2-T4', 'E2-T10', 'E2-T16', 'E4-T7', 'E7-T5', 'E7-T8']
-- E8-T3: ['E7-T17', 'E7-T11'] -> ['E7-T18', 'E7-T11']
+- E8-T3: ['E7-T17', 'E7-T11'] -> ['E3-T11', 'E7-T18', 'E7-T11']
+- E8-T5: ['E0-T8'] -> ['E0-T8', 'E5-T12']
 - E8-T6: ['E2-T11', 'E7-T16', 'E8-T5'] -> ['E2-T13', 'E7-T17', 'E8-T5']
 - E8-T8: ['E7-T23', 'E8-T7'] -> ['E7-T24', 'E8-T7']
 - E9-T11: ['E8-T25', 'E8-T21'] -> ['E9-T7', 'E9-T10']
 - E9-T2: ['E7-T13', 'E7-T14', 'E7-T16', 'E2-T9', 'E1-T4', 'E4-T2', 'E5-T2', 'E6-T1', 'E6-T2', 'E3-T2', 'E3-T4', 'E0-T8', 'E7-T17', 'E2-T14'] -> ['E9-T1', 'E7-T3', 'E7-T4', 'E7-T13', 'E7-T14', 'E7-T15', 'E7-T16', 'E7-T17', 'E7-T20', 'E7-T23', 'E8-T4', 'E8-T7']
-- E9-T7: ['E8-T20'] -> ['E9-T4', 'E8-T19', 'E8-T20', 'E8-T22', 'E8-T23']
+- E9-T7: ['E8-T20'] -> ['E9-T4', 'E4-T11', 'E8-T14', 'E8-T17', 'E8-T18', 'E8-T19', 'E8-T20', 'E8-T22', 'E8-T23']
