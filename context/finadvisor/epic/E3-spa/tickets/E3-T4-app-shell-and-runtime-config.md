@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E3-T3"]
 arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/17-frontend.md#172-module-tree-and-import-rules", "deep-dive/17-frontend.md#173-routes-and-screens", "deep-dive/17-frontend.md#1710-configjson-build-once-cache-rules", "deep-dive/17-frontend.md#1711-deploy-and-rollback-of-each-side-alone", "deep-dive/17-frontend.md#1714-tests-and-coverage"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":518,"id":7324012248,"node_id":"I_kwDOSfd6OM8AAAABtIuO2A","url":"https://github.com/Keshav0375/FinAdvisor/issues/518"}
 branch: null
 pr: null
 updated: "2026-12-27"

@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: ["E9-T7", "E8-T22"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1482-recovery-and-restore-drill-d48"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":532,"id":7324022303,"node_id":"I_kwDOSfd6OM8AAAABtIu2Hw","url":"https://github.com/Keshav0375/FinAdvisor/issues/532"}
 branch: null
 pr: null
 updated: "2026-12-27"

@@ -1,0 +1,238 @@
+open files 130 new 21 no phase []
+live body differs from the old file: ['E2', 'E4', 'E5', 'E7', 'E8']
+sensitive or @: {}
+open file, closed issue: []
+done, other title: []
+body > 65000: [] Counter({'1 Walking skeleton': 46, '3 LLMOps loop': 23, 'Production code': 18, '2 Quality core': 14, '0 Spikes': 6, 'Demo': 6, 'Production runs (paid)': 5, '4 Data platform': 4})
+created E2-T2 513
+created E2-T3 514
+created E2-T17 515
+created E3-T2 516
+created E3-T3 517
+created E3-T4 518
+created E3-T6 519
+created E3-T10 520
+created E3-T11 521
+created E3-T12 522
+created E7-T14 523
+created E7-T22 524
+created E9 525
+created E9-T1 526
+created E9-T3 527
+created E9-T4 528
+created E9-T5 529
+created E9-T6 530
+created E9-T8 531
+created E9-T9 532
+created E9-T10 533
+edited 355 [E2] LLM gateway and answer workflow
+edited 473 [Fin-E2T01] Spike S-K1: Kong 3.9.5 model egress without a licence
+edited 513 [Fin-E2T02] Split CI into backend, security and compose workflows with gates
+edited 514 [Fin-E2T03] Add the coverage gate and E9 to the epic order
+edited 474 [Fin-E2T04] Add Kong model egress routes /llm/* to the compose stack
+edited 374 [Fin-E2T05] Spikes S-L1 and S-E1: answer, embed and rerank through Kong
+edited 375 [Fin-E2T06] llm_gateway v0: frozen types and OpenAI adapter through Kong
+edited 382 [Fin-E2T07] Cost meter, llm_ledger appends and OpenAI replay cassettes
+edited 475 [Fin-E2T08] Replace Voyage embeddings with OpenAI embeddings through Kong
+edited 476 [Fin-E2T09] Replace Voyage rerank with luna scoring through Kong
+edited 481 [Fin-E2T10] Add Valkey to compose and CI, and move the answer cache to it
+edited 390 [Fin-E2T11] Build the answer workflow and SSE mapper with the eight events
+edited 376 [Fin-E2T12] Circuit breaker, terra to luna to retrieval-only, concurrency slot
+edited 383 [Fin-E2T13] Per-tenant monthly budgets and ledger export
+edited 482 [Fin-E2T14] Limit requests per user and tenant in the api
+edited 378 [Fin-E2T15] Add the langfuse-tracer Kong plugin for one generation per model call
+edited 483 [Fin-E2T16] Add the api edge middleware: header strip, body limit, fuse, request id
+edited 515 [Fin-E2T17] Add the api routes for conversations and feedback
+edited 361 [E3] Frontend: React app, separate from the backend
+edited 190 [Fin-E3T01] Scaffold the React app with modules, import rules, coverage and its own CI job
+edited 516 [Fin-E3T02] API contract: OpenAPI and SSE schemas, typed client, breaking-change check, mock api
+edited 517 [Fin-E3T03] Design system: tokens, base components, accessibility tests
+edited 518 [Fin-E3T04] App shell: routes, layout, error boundary, config.json at run time
+edited 433 [Fin-E3T05] Cognito login with PKCE, tokens in memory
+edited 519 [Fin-E3T06] API client layer: token, error codes, retry rules, query cache
+edited 434 [Fin-E3T07] SSE client with sentence-gated rendering
+edited 435 [Fin-E3T08] Cited answer UI: sanitized markdown, citation panels
+edited 437 [Fin-E3T09] Degraded, refusal and error UI, footers
+edited 520 [Fin-E3T10] Conversations: list, open, delete; feedback on an answer
+edited 521 [Fin-E3T11] Frontend monitoring: errors, page speed, request id link to backend traces
+edited 522 [Fin-E3T12] Frontend container and compose service
+edited 438 [Fin-E3T13] Playwright: login, streamed answer, refusal, 401, history, accessibility
+edited 357 [E4] Data platform
+edited 393 [Fin-E4T01] Spike S-D1: Athena + dbt-athena and plain-Parquet erasure probe
+edited 395 [Fin-E4T02] S2 eCFR Part 275 committed-file connector and ingest run-task
+edited 396 [Fin-E4T03] Connector protocol, HTTP fetch base, bronze sha256 and silver layers
+edited 397 [Fin-E4T04] S3 EUR-Lex connector
+edited 398 [Fin-E4T05] S4 legislation.gov.uk connector
+edited 399 [Fin-E4T06] S1 SEC 497K fund prospectus connector, 50-fund sample
+edited 400 [Fin-E4T07] Worker outbox relay (SKIP LOCKED) and the D28 contract
+edited 401 [Fin-E4T08] Quarantine table and Pandera silver validation
+edited 402 [Fin-E4T09] Athena/Glue + dbt-athena gold: corpus_stats, eval_results, llm_usage
+edited 394 [Fin-E4T10] Three synthetic firms overlay: tier, jurisdiction, honeytokens
+edited 484 [Fin-E4T11] Delete old messages and published outbox rows in batches
+edited 358 [E5] Evaluation and LLMOps (L-EVAL)
+edited 405 [Fin-E5T01] Build replay smoke harness: local target, 40 items, 0 live calls
+edited 407 [Fin-E5T02] Add env target and freeze the eval report schema
+edited 408 [Fin-E5T03] Add golden schema, validator and golden-gen with gpt-6.2-sol through Kong
+edited 410 [Fin-E5T04] Build labelling CLI: span-verify and judge-label modes
+edited 411 [Fin-E5T05] HUMAN: span-verify 150 core golden items (~6 h)
+edited 412 [Fin-E5T06] Run the judge over 150 system outputs with gpt-6.2-sol
+edited 413 [Fin-E5T07] HUMAN: label 150 judge outputs (~3-4 h)
+edited 414 [Fin-E5T08] Build stats module: paired, cluster-aware, Holm m=3
+edited 415 [Fin-E5T09] Calibrate judge: TPR and TNR >= 0.8 on 150 labels
+edited 416 [Fin-E5T10] Run the retrieval ladder A0-A3 with paired stats
+edited 485 [Fin-E5T11] Add the per-tenant exact-scan check, the C3 run and the C5 arm
+edited 418 [Fin-E5T12] Add online sampling and judge scoring on messages
+edited 406 [Fin-E5T13] Make prompts Git-canonical with best-effort Langfuse mirror
+edited 359 [E6] Safety: verifiers, guards and safety eval sets
+edited 419 [Fin-E6T01] Citation verifier bound to source labels and quotes
+edited 420 [Fin-E6T02] Input guard: Presidio, injection heuristics, spotlighting, disclaimer
+edited 421 [Fin-E6T03] Numeric gate: every number must appear in cited text
+edited 422 [Fin-E6T04] Sentence-buffered PII-out scan
+edited 423 [Fin-E6T05] Ingest scan into quarantine
+edited 424 [Fin-E6T06] Injection ASR and PII eval sets with per-guard report
+edited 425 [Fin-E6T07] Refusal policy, role policy, licence footers, OWASP map test
+edited 354 [E7] Infrastructure and delivery
+edited 362 [Fin-E7T01] Spike S-A1: CloudFront free plan, SSE and 30 s read timeout
+edited 365 [Fin-E7T02] Spike: Lambda and EventBridge inside the AWS free plan
+edited 366 [Fin-E7T03] Terraform bootstrap stack: state, ECR, OIDC roles, budgets
+edited 486 [Fin-E7T04] Add terraform/github and the scheduled drift workflow
+edited 363 [Fin-E7T05] PR CI v3 deltas: PG17 service, IaC checks, no Kafka
+edited 367 [Fin-E7T06] Terraform core: VPC, RDS PG17, buckets, Cognito, SSM, ECS cluster
+edited 487 [Fin-E7T07] Terraform core: IAM roles, security groups and log groups
+edited 43 [Fin-E7T08] Make fa-kong a service image: status 8100 and graceful stop
+edited 488 [Fin-E7T09] Terraform jobs: task definitions for run-task jobs
+edited 489 [Fin-E7T10] Terraform core: both ALBs, listeners and rules
+edited 368 [Fin-E7T11] Terraform app: demo api and kong services
+edited 369 [Fin-E7T12] Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client
+edited 370 [Fin-E7T13] Add the build, migration and indexing workflows
+edited 523 [Fin-E7T14] Add env-up and the first deploy workflows
+edited 490 [Fin-E7T15] Add the Cognito demo users and the release manifest
+edited 491 [Fin-E7T16] Add jobs schema-check with a committed schema fingerprint
+edited 372 [Fin-E7T17] env-down and sweep: destroy in order, prove zero leftovers
+edited 207 [Fin-E7T18] Structured JSON logging with redaction processor
+edited 417 [Fin-E7T19] Add release gate, eval-run workflow and deterministic CI gate
+edited 373 [Fin-E7T20] TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed
+edited 371 [Fin-E7T21] Add the backend deploy with rollback
+edited 524 [Fin-E7T22] Add the frontend deploy, its rollback and the contract check
+edited 492 [Fin-E7T23] Add the smoke script and the smoke check step of _deploy
+edited 403 [Fin-E7T24] Erasure ledger, erase_subject, proof and drill
+edited 404 [Fin-E7T25] reindex-drill and erasure-drill workflows
+edited 360 [E8] Observability and production
+edited 426 [Fin-E8T01] Spike S-O1: OTLP with SigV4 to X-Ray from Python
+edited 427 [Fin-E8T02] OTel tracing to X-Ray with ADOT then logs-only fallback
+edited 428 [Fin-E8T03] EMF metrics (15 names, 10 in demo) and one dashboard
+edited 429 [Fin-E8T04] Four CloudWatch alarms and SLO checks to the SNS topic
+edited 430 [Fin-E8T05] Langfuse unit counter and sampler for the Hobby budget
+edited 431 [Fin-E8T06] Spend ledger export and preflight check at env-down
+edited 432 [Fin-E8T07] readyz v3 checks: RLS, pgvector, keys, verifier, JWKS
+edited 493 [Fin-E8T08] Replay erasures from S3 after a database restore
+edited 494 [Fin-E8T09] Create the prod AWS account stack, roles and image repos
+edited 495 [Fin-E8T10] Add the prod destroy guard and drift check
+edited 496 [Fin-E8T11] Terraform dns-prod: zone and certificates
+edited 497 [Fin-E8T12] Terraform prod core: network, RDS Multi-AZ and Valkey
+edited 498 [Fin-E8T13] Terraform prod core: secrets, roles, jobs and the schema-check schedule
+edited 499 [Fin-E8T14] Add the infra-prod workflow with approval
+edited 500 [Fin-E8T15] Terraform prod app: three services in 2 zones with autoscaling
+edited 501 [Fin-E8T16] Prod alarms, OpenAI tier-cap alarm, Langfuse Core sampling
+edited 502 [Fin-E8T17] Promote images to prod: copy by digest, compare, sign, verify
+edited 503 [Fin-E8T18] Add deploy-prod: approval, gate check, alarm rollback, smoke
+edited 504 [Fin-E8T19] Add the weekly-digest job: rescan images, check that digests exist
+edited 505 [Fin-E8T20] Add the ops-prod workflow with tenant, user and ingest jobs
+edited 507 [Fin-E8T21] Prod cutover code: app domain, Cognito callback and edge test script
+edited 508 [Fin-E8T22] Add the prod restore action: restore, replay, switch
+edited 509 [Fin-E8T23] Sync Langfuse datasets, score configs and model prices from git
+edited 510 [Fin-E8T24] Add the stub OpenAI and the load test script
+edited 512 [Fin-E8T25] Add the kustomize base and the kind CI job
+edited 525 [E9] End-to-end demo
+edited 526 [Fin-E9T01] Run the full stack locally: all tests, coverage and Playwright with real OpenAI
+edited 436 [Fin-E9T02] Bring up the demo on AWS, run the smoke test, destroy, prove nothing is left
+edited 527 [Fin-E9T03] Check traces, metrics, logs, alarms, budgets and drift on the live demo
+edited 528 [Fin-E9T04] Run the full evaluation and the release gate on the live demo
+edited 529 [Fin-E9T05] Run the demo drills: rollback, reindex, erasure, TTL reaper
+edited 530 [Fin-E9T06] Record the end-to-end demo: login, cited answer, refusal, trace, deploy, rollback
+edited 506 [Fin-E9T07] Production, paid: first deploy from the runbook
+edited 531 [Fin-E9T08] Production, paid: domain cutover and edge tests
+edited 532 [Fin-E9T09] Production, paid: restore drill
+edited 533 [Fin-E9T10] Production, paid: load test
+edited 511 [Fin-E9T11] Production, paid: rollback drill
+parent E2-T17 None -> 355
+parent E2-T2 None -> 355
+parent E2-T3 None -> 355
+parent E3-T10 None -> 361
+parent E3-T11 None -> 361
+parent E3-T12 None -> 361
+parent E3-T2 None -> 361
+parent E3-T3 None -> 361
+parent E3-T4 None -> 361
+parent E3-T6 None -> 361
+parent E7-T14 None -> 354
+parent E7-T22 None -> 354
+parent E9-T1 None -> 525
+parent E9-T10 None -> 525
+parent E9-T11 360 -> 525
+parent E9-T2 354 -> 525
+parent E9-T3 None -> 525
+parent E9-T4 None -> 525
+parent E9-T5 None -> 525
+parent E9-T6 None -> 525
+parent E9-T7 360 -> 525
+parent E9-T8 None -> 525
+parent E9-T9 None -> 525
+options Epic
+options Lane
+options Phase
+board E2-T2 8
+board E2-T3 8
+board E2-T4 1
+board E2-T5 1
+board E2-T6 1
+board E2-T7 1
+board E2-T8 1
+board E2-T9 1
+board E2-T10 1
+board E2-T11 1
+board E2-T12 1
+board E2-T13 1
+board E2-T14 1
+board E2-T15 1
+board E2-T16 1
+board E2-T17 8
+board E3-T2 8
+board E3-T3 8
+board E3-T4 8
+board E3-T5 1
+board E3-T6 8
+board E3-T7 1
+board E3-T8 1
+board E3-T9 1
+board E3-T10 8
+board E3-T11 8
+board E3-T12 8
+board E3-T13 1
+board E7-T14 8
+board E7-T15 1
+board E7-T16 1
+board E7-T17 1
+board E7-T18 1
+board E7-T22 8
+board E7-T23 1
+board E7-T24 1
+board E7-T25 1
+board E8-T21 3
+board E8-T22 1
+board E8-T23 1
+board E8-T24 1
+board E8-T25 3
+board E9 5
+board E9-T1 9
+board E9-T2 5
+board E9-T3 9
+board E9-T4 9
+board E9-T5 9
+board E9-T6 9
+board E9-T7 3
+board E9-T8 9
+board E9-T9 9
+board E9-T10 9
+board E9-T11 5
+DONE

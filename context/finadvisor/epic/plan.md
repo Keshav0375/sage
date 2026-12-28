@@ -220,7 +220,7 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E8-T6 | Spend ledger export and preflight check at env-down | S | E2-T13, E7-T17, E8-T5 |  |
 | E8-T7 | readyz v3 checks: RLS, pgvector, keys, verifier, JWKS | S | E1-T3, E1-T4, E1-T5 |  |
 | E8-T8 | Replay erasures from S3 after a database restore | S | E7-T24, E8-T7 |  |
-| E8-T9 | Create the prod AWS account stack, roles and image repos | M | E7-T3 |  |
+| E8-T9 | Create the prod AWS account stack, roles and image repos | M | E7-T3, E7-T13 |  |
 | E8-T10 | Add the prod destroy guard and drift check | S | E8-T9, E7-T4, E7-T17 |  |
 | E8-T11 | Terraform dns-prod: zone and certificates | S | E8-T9 |  |
 | E8-T12 | Terraform prod core: network, RDS Multi-AZ and Valkey | M | E7-T6, E7-T10, E8-T9 |  |
@@ -235,13 +235,13 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E8-T21 | Prod cutover code: app domain, Cognito callback and edge test script | M | E7-T12, E8-T11, E8-T14, E8-T15, E8-T18, E8-T20 |  |
 | E8-T22 | Add the prod restore action: restore, replay, switch | M | E8-T8, E8-T12, E8-T13, E8-T15, E8-T20 |  |
 | E8-T23 | Sync Langfuse datasets, score configs and model prices from git | S | E2-T15, E8-T13, E8-T14 |  |
-| E8-T24 | Add the stub OpenAI and the load test script | M | E8-T21, E8-T18, E2-T2, E2-T12, E2-T13, E2-T14, E2-T16 |  |
+| E8-T24 | Add the stub OpenAI and the load test script | M | E2-T2, E2-T12, E2-T13, E2-T14, E2-T16, E8-T18, E8-T20, E8-T21 |  |
 | E8-T25 | Add the kustomize base and the kind CI job | M | E2-T4, E2-T10, E2-T16, E4-T7, E7-T5, E7-T8 |  |
 
 ### E9 L-DEMO
 | Key | Title | Size | Depends on | Slice 1 |
 |---|---|---|---|---|
-| E9-T1 | Run the full stack locally: all tests, coverage and Playwright with real OpenAI | M | E2-T3, E2-T4, E2-T7, E2-T17, E3-T12, E3-T13, E4-T10, E4-T11, E5-T1, E5-T13, E6-T2, E6-T7, E7-T25, E8-T23 |  |
+| E9-T1 | Run the full stack locally: all tests, coverage and Playwright with real OpenAI | M | E2-T3, E2-T4, E2-T7, E2-T15, E2-T17, E3-T12, E3-T13, E4-T9, E4-T10, E4-T11, E5-T1, E5-T13, E6-T2, E6-T7, E7-T25, E8-T4, E8-T23, E8-T24 |  |
 | E9-T2 | Bring up the demo on AWS, run the smoke test, destroy, prove nothing is left | M | E9-T1, E7-T3, E7-T4, E7-T13, E7-T14, E7-T15, E7-T16, E7-T17, E7-T20, E7-T23, E8-T4, E8-T7 |  |
 | E9-T3 | Check traces, metrics, logs, alarms, budgets and drift on the live demo | M | E9-T2, E7-T3, E7-T4, E8-T2, E8-T3, E8-T4, E8-T5, E8-T6, E8-T7, E8-T23 |  |
 | E9-T4 | Run the full evaluation and the release gate on the live demo | M | E9-T2, E4-T9, E5-T3, E5-T5, E5-T7, E5-T10, E5-T12, E5-T13, E7-T19, E8-T4 |  |
@@ -285,7 +285,7 @@ The graph shows ticket dependencies. Work order is still one epic at a time.
 | Plan | Total | Remaining (done = 0) | Chain |
 |---|---|---|---|
 | v2 (315 tickets) | 27.0 days, 31 tickets | 23.0 days | E0-T3 .. E0-T14 -> v2-E1 -> v2-E3 -> v2-E4 -> v2-E13-T7 -> v2-E8-T4 .. v2-E8-T16 (`plan-git-check.md` Part C) |
-| v3.4 | 30.5 days, 34 tickets on the chain | 30.5 days (33 open tickets) | E2-T2 -> E2-T4 -> E2-T5 -> E2-T6 -> E2-T7 -> E2-T8 -> E2-T9 -> E2-T11 -> E2-T13 -> E4-T2 -> E4-T3 -> E4-T8 -> E4-T9 -> E7-T6 -> E7-T7 -> E7-T9 -> E7-T11 -> E7-T12 -> E7-T13 -> E7-T14 -> E7-T15 -> E7-T17 -> E8-T10 -> E8-T14 -> E8-T15 -> E8-T16 -> E8-T18 -> E8-T20 -> E8-T22 -> E9-T7 -> E9-T8 -> E9-T10 -> E9-T11 (full total chain: E0-T3 -> E0-T4 -> E0-T5 -> E0-T11 -> E0-T12 -> E0-T13 -> E0-T14 -> E0-T16 -> E1-T2 -> E1-T5 -> E4-T2 -> E4-T3 -> E4-T8 -> E4-T9 -> E7-T6 -> E7-T7 -> E7-T9 -> E7-T11 -> E7-T12 -> E7-T13 -> E7-T14 -> E7-T15 -> E7-T17 -> E8-T10 -> E8-T14 -> E8-T15 -> E8-T16 -> E8-T18 -> E8-T20 -> E8-T22 -> E9-T7 -> E9-T8 -> E9-T10 -> E9-T11) |
+| v3.4 | 34.5 days, 38 tickets on the chain | 34.5 days (37 open tickets) | E2-T2 -> E2-T4 -> E2-T5 -> E2-T6 -> E2-T7 -> E2-T8 -> E2-T9 -> E2-T11 -> E2-T13 -> E4-T2 -> E4-T3 -> E4-T8 -> E4-T9 -> E7-T6 -> E7-T7 -> E7-T9 -> E7-T11 -> E7-T12 -> E7-T13 -> E7-T14 -> E7-T15 -> E7-T17 -> E8-T10 -> E8-T14 -> E8-T15 -> E8-T16 -> E8-T18 -> E8-T20 -> E8-T21 -> E8-T24 -> E9-T1 -> E9-T2 -> E9-T4 -> E9-T7 -> E9-T8 -> E9-T10 -> E9-T11 (full total chain: E0-T3 -> E0-T4 -> E0-T5 -> E0-T11 -> E0-T12 -> E0-T13 -> E0-T14 -> E0-T16 -> E1-T2 -> E1-T5 -> E4-T2 -> E4-T3 -> E4-T8 -> E4-T9 -> E7-T6 -> E7-T7 -> E7-T9 -> E7-T11 -> E7-T12 -> E7-T13 -> E7-T14 -> E7-T15 -> E7-T17 -> E8-T10 -> E8-T14 -> E8-T15 -> E8-T16 -> E8-T18 -> E8-T20 -> E8-T21 -> E8-T24 -> E9-T1 -> E9-T2 -> E9-T4 -> E9-T7 -> E9-T8 -> E9-T10 -> E9-T11) |
 
 Recomputed by script from the ticket frontmatter on 2026-12-27, with the same weights as v2. The chain goes through the human labelling tickets (E5-T5..T7, ~10-11 h, the longest serial item; if labelling is late, the ladder's retrieval metrics, with no judge, still run, 13.9), the E7 release and deploy tickets, the E8 production code and ends in paid production (E9-T10, E9-T11); the demo (E9-T1 to T6) does not wait for that end.
 

@@ -7,7 +7,7 @@ repo: "FinAdvisor"
 status: "todo"
 depends_on: ["E0", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/13-evaluation-and-llmops.md#136-release-gate", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/17-frontend.md#1711-deploy-and-rollback-of-each-side-alone", "deep-dive/09-observability.md#91-tracing"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":525,"id":7324017277,"node_id":"I_kwDOSfd6OM8AAAABtIuifQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/525"}
 updated: "2026-12-27"
 ---
 ## Summary

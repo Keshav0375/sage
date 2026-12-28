@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E3-T1"]
 arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/17-frontend.md#172-module-tree-and-import-rules", "deep-dive/17-frontend.md#178-design-system-and-accessibility", "deep-dive/17-frontend.md#179-security-headers-csp-sanitizing", "deep-dive/17-frontend.md#1714-tests-and-coverage"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":517,"id":7324011544,"node_id":"I_kwDOSfd6OM8AAAABtIuMGA","url":"https://github.com/Keshav0375/FinAdvisor/issues/517"}
 branch: null
 pr: null
 updated: "2026-12-27"

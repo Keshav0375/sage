@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: []
 arch_refs: ["deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/17-frontend.md#172-module-tree-and-import-rules", "deep-dive/16-everything-as-code.md#164-manual-steps"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":513,"id":7324008853,"node_id":"I_kwDOSfd6OM8AAAABtIuBlQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/513"}
 branch: null
 pr: null
 updated: "2026-12-27"

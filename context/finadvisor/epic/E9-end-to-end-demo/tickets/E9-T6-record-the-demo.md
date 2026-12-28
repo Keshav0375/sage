@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: ["E9-T3", "E9-T4", "E9-T5"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/17-frontend.md#1711-deploy-and-rollback-of-each-side-alone", "deep-dive/09-observability.md#91-tracing"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":530,"id":7324020839,"node_id":"I_kwDOSfd6OM8AAAABtIuwZw","url":"https://github.com/Keshav0375/FinAdvisor/issues/530"}
 branch: null
 pr: null
 updated: "2026-12-27"

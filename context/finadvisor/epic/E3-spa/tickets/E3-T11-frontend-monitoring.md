@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E3-T6", "E3-T7", "E3-T9"]
 arch_refs: ["deep-dive/17-frontend.md#1712-frontend-errors-page-speed-link-to-backend-traces", "deep-dive/17-frontend.md#175-api-client-error-codes-retry-query-cache", "deep-dive/17-frontend.md#174-api-contract", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/09-observability.md#91-tracing"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":521,"id":7324014413,"node_id":"I_kwDOSfd6OM8AAAABtIuXTQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/521"}
 branch: null
 pr: null
 updated: "2026-12-27"

@@ -5,7 +5,7 @@ updated: "2026-12-27"
 
 # Epics (v3.4, AWS)
 
-GitHub project: https://github.com/users/Keshav0375/projects/7 (synced to v3.3 on 2026-12-27).
+GitHub project: https://github.com/users/Keshav0375/projects/7 (synced to v3.4 on 2026-12-28).
 
 Ticket keys on GitHub: `Fin-E{n}T{XX}` (file key `E1-T3` = issue title `[Fin-E1T03] ...`). Keshav codes the tickets on branch `master` (`main` stays default until v3 is done). PR titles into master must start with `[Fin-E{n}T{XX}]`; green PRs auto-merge and move the ticket (opened → In progress, merged → Dev complete). Board flow: Ready → In progress → Dev complete → In review → Closed, one epic at a time (FinAdvisor `.github/scripts/epic_flow.py`).
 

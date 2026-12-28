@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E3-T4", "E3-T2"]
 arch_refs: ["deep-dive/17-frontend.md#1713-local-container-and-compose", "deep-dive/17-frontend.md#179-security-headers-csp-sanitizing", "deep-dive/17-frontend.md#1710-configjson-build-once-cache-rules", "deep-dive/17-frontend.md#177-login-and-tokens", "deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":522,"id":7324015188,"node_id":"I_kwDOSfd6OM8AAAABtIuaVA","url":"https://github.com/Keshav0375/FinAdvisor/issues/522"}
 branch: null
 pr: null
 updated: "2026-12-27"
@@ -29,7 +29,7 @@ Implements 17.13: "It is for local use and CI only, is scanned by trivy, and nev
 
 **Compose**
 - Service `frontend`: `127.0.0.1:${FRONTEND_HOST_PORT:-8080}`, starts when `api` is healthy.
-- Profile `local-auth`: service `mock-login` (login part of `frontend/mock-api`; add it if missing): `/oauth2/authorize`, `/oauth2/token` with PKCE check, `/oauth2/revoke`, `/logout`, JWKS. `mock-login` uses `network_mode: "service:api"` (it shares the network of the `api` container) and listens on port 9100. So the api reaches it at `http://localhost:9100`, which `backend/src/config.py` allows, and no security check changes. The `api` service publishes `127.0.0.1:9100:9100`; nothing listens there without the profile. It makes the key at start and signs tokens with the issuer, client id and `custom:tenant_id` that the api expects. It also needs one tenant and one user in the database: a one-shot seed service runs `frontend/mock-api/seed.sql` (ASSUMPTION). The tenant id and `sub` that `mock-login` signs come from `MOCK_LOGIN_TENANT_ID` and `MOCK_LOGIN_SUB` (default: the seed.sql user).
+- Profile `local-auth`: service `mock-login` (login part of `frontend/mock-api`; add it if missing): `/oauth2/authorize`, `/oauth2/token` with PKCE check, `/oauth2/revoke`, `/logout`, JWKS. `mock-login` uses `network_mode: "service:api"` (it shares the network of the `api` container) and listens on port 9100. So the api reaches it at `http://localhost:9100`, which `backend/src/config.py` allows, and no security check changes. Only the override file `docker-compose.local-auth.yml` adds the publish `127.0.0.1:9100:9100` to the `api` service (`docker-compose.yml` does not have it). Every `local-auth` run uses `-f docker-compose.yml -f docker-compose.local-auth.yml --profile local-auth`, so two stacks without the profile still run side by side (`tests/compose/check_compose.sh`). It makes the key at start and signs tokens with the issuer, client id and `custom:tenant_id` that the api expects. It also needs one tenant and one user in the database: a one-shot seed service runs `frontend/mock-api/seed.sql` (ASSUMPTION). The tenant id and `sub` that `mock-login` signs come from `MOCK_LOGIN_TENANT_ID` and `MOCK_LOGIN_SUB` (default: the seed.sql user).
 - A committed env file `frontend/deploy/local-auth.env` (fake values, no secret) sets `COGNITO_*`, with `COGNITO_JWKS_URL` = `http://localhost:9100/.well-known/jwks.json` (path as the mock defines it). `cognito.domain` of `config.json` is `http://localhost:9100`. This profile exists only in compose and CI.
 
 **CI**: job `frontend-container` in `ci-frontend.yml` builds and runs the check script; `frontend-gate` needs it. trivy in `ci-security.yml` scans the image.

@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E7-T21", "E3-T2"]
 arch_refs: ["deep-dive/17-frontend.md#1711-deploy-and-rollback-of-each-side-alone", "deep-dive/17-frontend.md#1710-configjson-build-once-cache-rules", "deep-dive/17-frontend.md#174-api-contract", "deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "decision-logs.md#adr-078-frontend-and-backend-are-two-separate-systems", "decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":524,"id":7324016571,"node_id":"I_kwDOSfd6OM8AAAABtIufuw","url":"https://github.com/Keshav0375/FinAdvisor/issues/524"}
 branch: null
 pr: null
 updated: "2026-12-27"

@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E9-T8", "E8-T24"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1481-load-test-before-each-load-step", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":533,"id":7324022951,"node_id":"I_kwDOSfd6OM8AAAABtIu4pw","url":"https://github.com/Keshav0375/FinAdvisor/issues/533"}
 branch: null
 pr: null
 updated: "2026-12-27"
@@ -25,7 +25,7 @@ For: prod profile. Why ([07 7.0](../../../arch/deep-dive/07-scaling-failure-mode
 1. Announce a maintenance window: with `load_test=true` every user gets stub answers, and during the revert `/llm/*` calls fail until the new `kong` tasks run.
 2. PR 1: `load_test=true` (stub, `OPENAI_UPSTREAM_URL`, raised `waf_rate_limit`, `RATE_LIMIT_USER_PER_MIN`, `RATE_LIMIT_TENANT_PER_MIN`). Merge. `gh workflow run infra-prod.yml` FIRST, then `gh workflow run deploy-prod.yml -f manifest=current -f scope=backend`.
 3. Run `python tests/load/run.py` at 1.5 QPS for 30 minutes with one task stopped and one `aws elasticache test-failover` (flags as the runbook gives them). `run.py` enables the test users, sets random passwords in memory and disables them after the run. Also run the fuse check and the idle keep-alive check (public 300 s and api 305 s; internal 120 s and Kong 125 s). Keep `load-report.json`.
-4. 2 vCPU check: after step 3, PR 1b sets `load_step=L2` in `terraform/app/` only; merge, `gh workflow run deploy-prod.yml -f manifest=current -f scope=backend`; check the task sizes of 07 and the `open_streams` target (60 per 2 vCPU task, 30 per process) with `API_WORKERS=2`; write the final value. PR 2 reverts PR 1 and PR 1b (ASSUMPTION).
+4. 2 vCPU check: after step 3, PR 1b sets `load_step=L2` in `terraform/app/` only; merge, `gh workflow run deploy-prod.yml -f manifest=current -f scope=backend`; run `python tests/load/run.py` again with the stub still on, and raise the QPS until `open_streams` is above 60 per task and the service scales out (rate and time: ASSUMPTION, written in the report); check the task sizes of 07 and the `open_streams` target (60 per 2 vCPU task, 30 per process) with `API_WORKERS=2`; write the final value. PR 2 reverts PR 1 and PR 1b (ASSUMPTION).
 5. PR 2: revert. `deploy-prod` FIRST, then `infra-prod` (the security group cannot be deleted while the stub runs). Do this also after a failed or stopped test. No hand change.
 6. Live check with the stub removed: `run.py` at 1 QPS for 10 minutes. Then `gh workflow run drift.yml`.
 

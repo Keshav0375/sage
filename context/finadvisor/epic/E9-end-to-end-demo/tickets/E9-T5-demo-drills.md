@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E9-T4", "E7-T20", "E7-T21", "E7-T22", "E7-T23", "E7-T24", "E7-T25"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/17-frontend.md#1711-deploy-and-rollback-of-each-side-alone"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":529,"id":7324020185,"node_id":"I_kwDOSfd6OM8AAAABtIut2Q","url":"https://github.com/Keshav0375/FinAdvisor/issues/529"}
 branch: null
 pr: null
 updated: "2026-12-27"
@@ -27,11 +27,11 @@ The drills dispatch `deploy-demo.yml` (inputs `env_id`, `manifest`, `scope`, `fr
 1. Bad `api` image: on a throwaway branch `drill/bad-api`, make the `api` health check fail (never merge it). Run `gh workflow run env-up.yml --ref drill/bad-api -f env_id=<d1> -f corpus=skeleton -f fail_at=index -f keep_on_fail=true`. Its `_build.yml` part pushes the images and uploads `images.json`; keep the run id (ASSUMPTION: this is how a bad image gets a run id). The pushed `fa-api` image is the bad `api` image of step 5: `_build.yml` runs beside `infra.yml`, so it finishes before the forced failure, and ECR (in `bootstrap`) keeps the image after destroy. Do the AC1 checks, then `gh workflow run env-down.yml -f env_id=<d1>`.
 2. `gh workflow run env-up.yml -f env_id=<d2> -f corpus=skeleton -f fail_at=index -f keep_on_fail=false` (AC2).
 3. `gh workflow run env-up.yml -f env_id=<d3> -f corpus=skeleton -f ttl_hours=1`. Do nothing; wait for the reaper (AC3).
-4. On `<env>`: deploy twice with `deploy-demo.yml -f env_id=<env> -f manifest=current -f scope=all` if it has only one deploy.
+4. On `<env>`: run `gh workflow run deploy-demo.yml -f env_id=<env> -f manifest=current -f scope=all` once (AC15), and once more if the env then has only one deploy.
 5. `gh workflow run deploy-demo.yml -f env_id=<env> -f manifest=new:<run id of step 1> -f scope=all` (AC4, AC5).
 6. List version ids with `aws s3api list-object-versions --bucket $BUCKET --prefix releases/<env>.json`. Deploy an earlier version id, then `current` (AC7).
 7. Secret drill: by the runbook, add `v2` to `secret_versions`, set `secret_current`, `gh workflow run infra.yml -f env_id=<env>`, `deploy-demo.yml -f env_id=<env> -f manifest=current -f scope=backend`. Then set `secret_current` back in git and repeat (AC8).
-8. Backend alone: note the present manifest version id, then `gh workflow run deploy-demo.yml -f env_id=<env> -f manifest=new:<run id> -f scope=backend`, where `<run id>` is the run id of `gh workflow run env-up.yml -f env_id=<d4> -f corpus=skeleton -f fail_at=index -f keep_on_fail=false` on a newer master sha. To roll back, run it with `-f manifest=<noted version id> -f scope=backend` (AC9).
+8. Backend alone: note the present manifest version id, then `gh workflow run deploy-demo.yml -f env_id=<env> -f manifest=new:<run id> -f scope=backend`, where `<run id>` is the run id of `gh workflow run env-up.yml -f env_id=<d4> -f corpus=skeleton -f fail_at=index -f keep_on_fail=false` on a newer master sha (if `master` has not moved since `<env>` was deployed, merge a commit first). To roll back, run it with `-f manifest=<noted version id> -f scope=backend` (AC9).
 9. Frontend alone: `gh workflow run deploy-demo.yml -f env_id=<env> -f manifest=current -f scope=spa -f frontend_sha=<newer master sha>`, then the same with `-f frontend_sha=<previous sha>`. Then run `deploy-demo.yml -f env_id=<env> -f scope=spa -f manifest=<earlier version id>` once (AC10, AC11).
 10. `gh workflow run reindex-drill.yml -f env_id=<env>`; during the flip send searches in the UI (AC12).
 11. `gh workflow run erasure-drill.yml -f env_id=<env>` (AC13).

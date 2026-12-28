@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E9-T2", "E7-T3", "E7-T4", "E8-T2", "E8-T3", "E8-T4", "E8-T5", "E8-T6", "E8-T7", "E8-T23"]
 arch_refs: ["deep-dive/09-observability.md#91-tracing", "deep-dive/09-observability.md#92-metrics-and-logs"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":527,"id":7324018718,"node_id":"I_kwDOSfd6OM8AAAABtIuoHg","url":"https://github.com/Keshav0375/FinAdvisor/issues/527"}
 branch: null
 pr: null
 updated: "2026-12-27"
@@ -26,9 +26,9 @@ Keshav starts every step. Cost: AWS free plan credits plus OpenAI calls, and two
 3. Read the Langfuse units of those turns and commit `docs/spikes/langfuse-units.md`.
 4. `python scripts/ops/langfuse_sync.py` once on the real demo project, then once with `--check`. Host and keys come from the environment. Write down the confirmed endpoints.
 5. Alarm: `aws cloudwatch set-alarm-state --alarm-name fa-llm-spend --state-value ALARM --state-reason "E9-T3 test"`.
-6. Spend carry-over: run the `ledger-import` task (E7-T9) with `["src.llm_gateway.ledger_export","export"]`, note `mtd` (at least 3 ledger rows), `env-down`. Read that object (the `langfuse-units/<YYYY-MM>.json` of AC13). Then `env-up` with a new env id, run the task with `["src.llm_gateway.ledger_export","export","--key","ledger/drill/after-import.jsonl"]`, then `mtd --key ledger/drill/after-import.jsonl`.
+6. Spend carry-over: run the `ledger-import` task (E7-T9) with `["src.llm_gateway.ledger_export","export"]`, note `mtd` (at least 3 ledger rows), `env-down`. Read that object (the `langfuse-units/<YYYY-MM>.json` of AC13). Then `env-up` with a new env id `<id2>`, run the task with `["src.llm_gateway.ledger_export","export","--key","ledger/drill/after-import.jsonl"]`, then `mtd --key ledger/drill/after-import.jsonl`.
 7. Drift: `gh workflow run bootstrap.yml` (role `plan-ro`) and `gh workflow run drift.yml`. Then change one ruleset (or branch protection) by hand in GitHub, run `drift.yml`, run `terraform -chdir=terraform/github apply`, run `drift.yml` again.
-7b. Budget: first run the `ledger-import` task with `["src.llm_gateway.ledger_export","export"]` and read `langfuse-units/<YYYY-MM>.json` (AC13). Upload `s3://$PERSIST_BUCKET/ledger/drill/budget.jsonl` with one line in the row format of E2-T13: a new uuid `id`, `tenant_id` of the first firm, `turn_id` null, `month` the first day of this month, `estimated` false, `provider` and `model` `drill`, tokens 0, `cost_usd` "4.00". Run the task with `["src.llm_gateway.ledger_export","import","--key","ledger/drill/budget.jsonl"]`. Ask one question as a user of the first firm, then as a user of the second firm. Then end with `env-down.yml -f env_id=<id> -f skip_ledger_export=true`, so the drill row never reaches the monthly ledger (ASSUMPTION), and delete the drill object.
+7b. Budget: first run the `ledger-import` task with `["src.llm_gateway.ledger_export","export"]` and read `langfuse-units/<YYYY-MM>.json` (AC13). Upload `s3://$PERSIST_BUCKET/ledger/drill/budget.jsonl` with one line in the row format of E2-T13: a new uuid `id`, `tenant_id` of the first firm, `turn_id` null, `month` the first day of this month, `estimated` false, `provider` and `model` `drill`, tokens 0, `cost_usd` "4.00". Run the task with `["src.llm_gateway.ledger_export","import","--key","ledger/drill/budget.jsonl"]`. Ask one question not asked before in this env as a user of the first firm, then as a user of the second firm. Then end with `env-down.yml -f env_id=<id2> -f skip_ledger_export=true`, so the drill row never reaches the monthly ledger (ASSUMPTION), and delete the drill object.
 8. The sweep.
 
 **When a step fails.** Stop. Open a fix PR with a regression test in the epic that owns the code. Run the step again. This ticket writes no feature code, no test code and no workflow code.
