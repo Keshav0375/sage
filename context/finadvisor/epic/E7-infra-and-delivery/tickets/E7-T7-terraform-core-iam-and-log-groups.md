@@ -50,7 +50,7 @@ Declare the variables `edge_mode` (default `cloudfront`, result of E7-T1) and `d
 3. CloudWatch log groups `/fa/<env_id>/<family>` for every service and job family (also `index-flip`), with `retention_in_days=3` in the demo.
 4. Outputs (added to `core-outputs.json`): security groups, role ARNs, log groups.
 
-Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T10, also in `terraform/core/`); task definitions (E7-T9, E7-T11, E7-T23); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8). The first apply and destroy on AWS; live run: E9-T2.
+Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T10, also in `terraform/core/`); task definitions (E7-T9, E7-T11, E7-T25); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8). The first apply and destroy on AWS; live run: E9-T2.
 
 ## Tests
 - Unit: none. Terraform only.

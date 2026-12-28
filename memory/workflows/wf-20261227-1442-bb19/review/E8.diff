@@ -1,0 +1,505 @@
+##### E8-T1 (was E8-T1): epic/E8-observability/tickets/E8-T1-spike-s-o1-otlp-sigv4-to-xray.md  
+@@ -28,0 +29,4 @@
++## Tests
++- Unit: none. The spike is throwaway code in `spikes/s-o1/`, and `backend/` does not import it.
++- Integration: none. The spike only measures the X-Ray endpoint of a sandbox account. E8-T2 tests the production code.
++
+##### E8-T2 (was E8-T2): epic/E8-observability/tickets/E8-T2-otel-tracing-to-xray.md  
+@@ -31,0 +32,7 @@
++Live run: E9-T3.
++
++## Tests
++- Unit: `backend/tests/observability/test_otel.py`
++- Integration: `tests/compose/check_compose.sh` (case `trace_joins`)
++- Plan / workflow: `tests/infra/test_adot.py`
++
+@@ -37 +44 @@
+-- [ ] Given `TRACE_EXPORTER=none`, then no network call is made and logs still carry `trace_id`.
++- [ ] Given `TRACE_EXPORTER=none`, then no network call is made and logs still carry `trace_id` (`backend/tests/observability/test_otel.py::test_exporter_none`).
+@@ -41,0 +49 @@
++- [ ] Given the compose Kong with a stub OpenAI and a stub Langfuse, when one `/llm/*` call is made with the api's `traceparent`, then the `langfuse-tracer` generation at the stub has the same trace id (`tests/compose/check_compose.sh`, case `trace_joins`).
+##### E8-T3 (was E8-T3): epic/E8-observability/tickets/E8-T3-emf-metrics-and-dashboard.md  
+@@ -29,0 +30,7 @@
++Live run: E9-T3.
++
++## Tests
++- Unit: `backend/tests/observability/test_metrics.py`
++- Integration: `backend/tests/integration/test_metrics_valkey.py`
++- Plan / workflow: `tests/infra/test_dashboard.py`
++
+@@ -38,2 +45,3 @@
+-- [ ] Given `terraform validate` and `terraform plan` on the `app` stack, then the plan creates exactly one `aws_cloudwatch_dashboard` and `dashboard.tf` holds no alarm resource.
+-- [ ] Given a built env after a smoke chat, when `aws cloudwatch list-metrics --namespace FinAdvisor` runs, then at most 10 distinct metric names are listed.
++- [ ] Given `terraform validate` and the `app` plan JSON, then the plan creates exactly one `aws_cloudwatch_dashboard` and `dashboard.tf` holds no alarm resource (`tests/infra/test_dashboard.py::test_one_dashboard`).
++- [ ] Given `ENV_PROFILE=demo`, when every one of the 15 names is emitted and the stdout EMF lines are read, then at most 10 distinct metric names appear, all in namespace `FinAdvisor` with only the dimension `env_id` (`backend/tests/observability/test_metrics.py::test_demo_at_most_ten`).
++- [ ] Given a Valkey client that points to a closed port, when a call site runs with `prod`, then `valkey_errors_total` is emitted and the call does not raise; with the compose Valkey up, nothing is emitted (`backend/tests/integration/test_metrics_valkey.py::test_valkey_errors_counted`).
+##### E8-T4 (was E8-T4): epic/E8-observability/tickets/E8-T4-four-alarms-and-slos.md  
+@@ -36,0 +37,7 @@
++Live run: E9-T3 (alarms and SNS), E9-T4 (SLO check on the env), E9-T2 (destroy and sweep).
++
++## Tests
++- Unit: `tests/test_slo_check.py`
++- Integration: `backend/tests/observability/test_spend_gauge.py` (Postgres container)
++- Plan / workflow: `tests/infra/test_alarms.py`, `terraform/app/tests/alarms.tftest.hcl`
++
+@@ -38,2 +45,2 @@
+-- [ ] Given `terraform plan` on the `app` stack, then exactly 4 `aws_cloudwatch_metric_alarm` resources with the names above, each with `alarm_actions` equal to the bootstrap topic ARN (`tests/infra/test_alarms.py` parses `terraform show -json`).
+-- [ ] Given `terraform test` on the `app` stack in CI, then it passes a run for `profile = demo` with the 4 alarms (`terraform/app/tests/alarms.tftest.hcl`).
++- [ ] Given `terraform plan` on the `app` stack, then exactly 4 `aws_cloudwatch_metric_alarm` resources with the names above, each with `alarm_actions` equal to the bootstrap topic ARN (`tests/infra/test_alarms.py::test_four_alarms` parses `terraform show -json`).
++- [ ] Given `terraform test` on the `app` stack in CI, then it passes a run for `profile = demo` with the 4 alarms (`terraform/app/tests/alarms.tftest.hcl`, run `demo_has_four_alarms`).
+@@ -46,2 +53,2 @@
+-- [ ] Given a built env, when `aws cloudwatch set-alarm-state` forces `fa-llm-spend` to ALARM, then the SNS subscriber receives one message (manual check on a built demo env, result noted in the PR).
+-- [ ] Given `env-down` then `sweep`, then no `fa-*` alarm remains and the SNS topic still exists.
++- [ ] Given the demo plan JSON, then the SNS topic is read by a data source, the plan creates no `aws_sns_topic`, and `fa-llm-spend` has `actions_enabled` not false and exactly that one ARN in `alarm_actions` (`tests/infra/test_alarms.py::test_spend_alarm_reaches_topic`).
++- [ ] Given the `app` plan JSON and `alarms.tf`, then every alarm is a resource of the `app` stack (so `env-down` destroys it), none has `prevent_destroy`, and the SNS topic is not a resource of this stack (`tests/infra/test_alarms.py::test_alarms_destroyed_topic_kept`).
+##### E8-T5 (was E8-T5): epic/E8-observability/tickets/E8-T5-langfuse-unit-counter-and-sampler.md  
+@@ -30 +30,7 @@
+-Out of scope: wrapper creation (E0-T8), the `langfuse-tracer` plugin (E2-T15), the online judge (E5), measuring units per request (the measurement note is `docs/spikes/langfuse-units.md`).
++Out of scope: wrapper creation (E0-T8), the `langfuse-tracer` plugin (E2-T15), the online judge (E5), measuring units per request on real traffic.
++
++Live run: E9-T3.
++
++## Tests
++- Unit: `backend/tests/observability/test_langfuse_budget.py` (`test_degrade_order`, `test_cap_stops_sending`, `test_failure_isolated`, `test_hash_sampling`, `test_sample_header_matches_sdk`, `test_model_calls_counted`, `test_units_per_turn_under_budget`)
++- Integration: `backend/tests/observability/test_langfuse_budget.py`, Postgres container (`test_persist_and_month_reset`, `test_fa_app_grant`, `test_fa_worker_grant`)
+@@ -39 +45 @@
+-- [ ] Given 20 smoke requests, then `docs/spikes/langfuse-units.md` is committed with the measured units per request, plugin generations included, against the ~100 per request budget (`test -s docs/spikes/langfuse-units.md`).
++- [ ] Given a full turn with every traced step and every model call, through a stub Kong and the stub Langfuse, then the units counted for that turn, model calls included, are at most 100 (the per-request budget) (`backend/tests/observability/test_langfuse_budget.py::test_units_per_turn_under_budget`).
+##### E8-T6 (was E8-T6): epic/E8-observability/tickets/E8-T6-spend-ledger-export-at-env-down.md  
+@@ -28,0 +29,7 @@
++Live run: E9-T3.
++
++## Tests
++- Unit: none. The logic reads and writes Postgres and S3, so the integration tests cover it.
++- Integration: `backend/tests/integration/test_preflight.py`
++- Plan / workflow: `tests/infra/test_workflows.py`, `tests/infra/test_env_down_order.py`
++
+@@ -33,2 +40,2 @@
+-- [ ] Given the S3 write fails during `env-down`, then the workflow fails before any destroy step (workflow dry-run test in `tests/infra/test_env_down_order.py`).
+-- [ ] Given a built env with 3 ledger rows, when `env-down` then `env-up` run, then month-to-date after import equals the earlier total (run on a demo env, both totals noted in the PR).
++- [ ] Given the S3 write fails during `env-down`, then the workflow fails before any destroy step (workflow dry-run test, `tests/infra/test_env_down_order.py::test_export_failure_stops`).
++- [ ] Given a DB with 3 ledger rows, when `export` runs to S3 and `import` runs into a new seeded empty DB (the state after `env-down` then `env-up`), then month-to-date after import equals the earlier total (`backend/tests/integration/test_preflight.py::test_export_import_keeps_mtd`, moto S3).
+##### E8-T7 (was E8-T7): epic/E8-observability/tickets/E8-T7-readyz-v3-checks.md  
+@@ -21 +21 @@
+-Nothing calls `/healthz` or `/readyz` through CloudFront and no CloudFront behaviour is added for them: `/readyz` is read inside the env by the ECS container health check of `api` (E7-T11), and `80-smoke` reads the ALB target health and calls a `/v1/*` route (E9-T2).
++Nothing calls `/healthz` or `/readyz` through CloudFront and no CloudFront behaviour is added for them: `/readyz` is read inside the env by the ECS container health check of `api` (E7-T11), and `80-smoke` reads the ALB target health and calls a `/v1/*` route (E7-T23).
+@@ -30,0 +31,6 @@
++Live run: E9-T3.
++
++## Tests
++- Unit: `backend/tests/api/test_readyz.py`; kept and must still pass: `backend/tests/test_probes.py`
++- Integration: `backend/tests/api/test_readyz.py`, Postgres container (`test_force_rls_asserted`, `test_bypassrls_role`); kept and must still pass: `backend/tests/test_probes_integration.py`
++
+@@ -37 +43 @@
+-- [ ] Given all checks pass, then 200 with every check `ok` (`db`, `models` and the seven new names); `/healthz` returns 200 even when the DB is down (`test_readyz.py::test_healthz_independent`).
++- [ ] Given all checks pass (`test_readyz.py::test_all_ok`), then 200 with every check `ok` (`db`, `models` and the seven new names); `/healthz` returns 200 even when the DB is down (`test_readyz.py::test_healthz_independent`).
+@@ -40 +46 @@
+-- [ ] Given two calls within 5 s, then the DB check runs once (`test_readyz.py::test_result_cached`), and the kept `backend/tests/test_probes.py` and `test_probes_integration.py` still pass (the new checks are stubbed ok in them).
++- [ ] Given two calls within 5 s, then the DB check runs once (`test_readyz.py::test_result_cached`), and the kept `backend/tests/test_probes.py` (for example `test_healthz_touches_no_dependency`) and `backend/tests/test_probes_integration.py` (all its tests) still pass (the new checks are stubbed ok in them).
+##### E8-T8 (was E8-T8): epic/E8-observability/tickets/E8-T8-erasure-replay-after-restore.md  
+@@ -40,0 +41,6 @@
++Live run: E9-T9.
++
++## Tests
++- Unit: none. Replay needs Postgres, Valkey and S3, so the integration tests cover it.
++- Integration: `backend/tests/integration/test_erasure_replay.py` (compose Postgres and Valkey, moto S3)
++
+##### E8-T9 (was E8-T9): epic/E8-observability/tickets/E8-T9-prod-account-stack.md  
+@@ -16 +16 @@
+-Keshav has a separate paid AWS account with Terraform state, deploy roles and image repos.
++The bootstrap stack can build a separate paid AWS account's Terraform state, deploy roles and image repos.
+@@ -21 +21 @@
+-Manual steps (Keshav, 16.4): open the account on the Paid plan, set MFA on root, apply the stack from his machine with the plan in the PR, and confirm the SNS email. Write the steps in `terraform/README.md`.
++Write the manual steps (Keshav, 16.4) in `terraform/README.md`: open the account on the Paid plan, set MFA on root, apply the stack from his machine, and confirm the SNS email.
+@@ -33 +33,6 @@
+-Out of scope: RDS and Valkey (E8-T12), the app (E8-T15), image copy and signature check (E8-T17), the deploy workflow (E8-T18), AWS Organizations and SCPs, the account id guard and the drift check (E8-T10).
++Out of scope: RDS and Valkey (E8-T12), the app (E8-T15), image copy and signature check (E8-T17), the deploy workflow (E8-T18), AWS Organizations and SCPs, the account id guard and the drift check (E8-T10). Live run: E9-T7.
++
++## Tests
++- Unit: none. The change is Terraform and a README.
++- Integration: none. The code is Terraform only; no runtime code touches Postgres, Valkey, Kong or S3.
++- Plan / workflow: `tests/infra/test_bootstrap_prod_plan.py`
+@@ -38 +43 @@
+-- [ ] Given the prod plan JSON, then both ECR repos are immutable with scan on push and the two lifecycle rules, and signing, the Resource Explorer index, the cost tag and Transaction Search exist (`test_bootstrap_prod_plan.py::test_images_and_account_setup`); a lifecycle preview on the real repos runs (`aws ecr start-lifecycle-policy-preview`, output in the PR).
++- [ ] Given the prod plan JSON, then both ECR repos are immutable with scan on push and the two lifecycle rules, and signing, the Resource Explorer index, the cost tag and Transaction Search exist (`test_bootstrap_prod_plan.py::test_images_and_account_setup`); the lifecycle policy JSON selects only `prod-*` tags with a keep count of 30, and untagged images older than 14 days (`test_bootstrap_prod_plan.py::test_lifecycle_rules`).
+@@ -41 +46 @@
+-- [ ] Given the real account, then `aws freetier get-account-plan-state` shows a paid plan (output in the PR).
++- [ ] Given `terraform/README.md`, then its prod steps name the Paid plan, MFA on root, the apply from Keshav's machine and the SNS email confirmation (`test_bootstrap_prod_plan.py::test_readme_manual_steps`).
+##### E8-T10 (was E8-T10): epic/E8-observability/tickets/E8-T10-prod-destroy-guard-and-drift.md  
+@@ -22 +22 @@
+-1. Put the prod account id in `infra/accounts.json` (`prod_account_id`, E7-T13). `scripts/infra/guard.py::refuse_prod` then stops `env-up`, `env-down`, `sweep`, `cost-check` and both reapers. Rebuild the reaper Lambda package if E7-T20 made one.
++1. Commit `prod_account_id: null` in `infra/accounts.json` (E7-T13). Build the guard code: with a 12-digit `prod_account_id`, `scripts/infra/guard.py::refuse_prod` stops `env-up`, `env-down`, `sweep`, `cost-check` and both reapers. Test it with a test copy of the file.
+@@ -27 +27,6 @@
+-Out of scope: the account, roles, IAM Deny and image repos (E8-T9); fixing a difference.
++Out of scope: the account, roles, IAM Deny and image repos (E8-T9); fixing a difference. Live run: E9-T7 (also the real prod account id and the reaper Lambda rebuild, if E7-T20 made one).
++
++## Tests
++- Unit: none. The guard code exists; its tests are under Plan / workflow.
++- Integration: none. No code touches Postgres, Valkey, Kong or S3.
++- Plan / workflow: `tests/infra/test_guard.py`, `tests/infra/test_drift_workflow.py`
+@@ -30,3 +35,3 @@
+-- [ ] Given `infra/accounts.json`, then `prod_account_id` is a 12-digit string and `refuse_prod` with that id exits non-zero (`tests/infra/test_guard.py::test_committed_prod_id`).
+-- [ ] Given the drift workflow and no `releases/prod.json`, then its prod job uses `plan-ro`, needs no approval and plans neither `jobs` nor `app` (`tests/infra/test_drift_workflow.py::test_prod_part`); the first real run shows 0 changes (run link in the PR).
+-- [ ] Given the real account, then `env-down` dispatched with prod credentials stops at the guard (output in the PR).
++- [ ] Given `infra/accounts.json`, then `prod_account_id` is `null` or a 12-digit string; given a copy of the file with a 12-digit prod id, `refuse_prod` with that id exits non-zero (`tests/infra/test_guard.py::test_committed_prod_id`).
++- [ ] Given the drift workflow and no `releases/prod.json`, then its prod job uses `plan-ro`, needs no approval and plans neither `jobs` nor `app`; it plans with `-detailed-exitcode`, so a difference makes the job red (`tests/infra/test_drift_workflow.py::test_prod_part`).
++- [ ] Given a stubbed `aws` CLI whose `get-caller-identity` returns the prod id of a test copy of `infra/accounts.json`, when `env-down` runs, then it exits non-zero and makes no other AWS call (`tests/infra/test_guard.py::test_env_down_stops_in_prod`).
+##### E8-T11 (was E8-T11): epic/E8-observability/tickets/E8-T11-terraform-dns-prod.md  
+@@ -21 +21 @@
+-Needs a domain name from Keshav. Buying it is a manual step (16.4 step 9).
++The live run needs a domain name from Keshav; buying it is a manual step (16.4 step 9). The code and the tests need only the variable and use an example domain.
+@@ -34 +34,6 @@
+-Out of scope: every alias record (`origin.` and the internal Kong name: E8-T14, in `core`; `app.`: E8-T21, in `edge`), the workflow that applies the stack (E8-T14), buying the domain.
++Out of scope: every alias record (`origin.` and the internal Kong name: E8-T14, in `core`; `app.`: E8-T21, in `edge`), the workflow that applies the stack (E8-T14), buying the domain. Live run: E9-T7.
++
++## Tests
++- Unit: none. The change is Terraform and a README.
++- Integration: none. No code touches Postgres, Valkey, Kong or S3.
++- Plan / workflow: `tests/infra/test_dns_prod_plan.py`
+@@ -43,2 +47,0 @@
+-The real apply and the `ISSUED` check run in E8-T14.
+-
+##### E8-T12 (was E8-T12): epic/E8-observability/tickets/E8-T12-terraform-prod-data.md  
+@@ -38 +38,6 @@
+-Out of scope: the secrets, roles, jobs and the `schema-check` schedule (E8-T13), the services (E8-T15), alias records, HTTPS listeners and the workflow that applies this (E8-T14), restore grants and the drill (E8-T22). Trigger to re-plan: connections over 60% of the maximum outside a deploy.
++Out of scope: the secrets, roles, jobs and the `schema-check` schedule (E8-T13), the services (E8-T15), alias records, HTTPS listeners and the workflow that applies this (E8-T14), restore grants and the drill (E8-T22). Live run: E9-T7. Trigger to re-plan: connections over 60% of the maximum outside a deploy.
++
++## Tests
++- Unit: none. The change is Terraform.
++- Integration: none. The stack creates Postgres, Valkey and S3 resources, but no runtime code changes.
++- Plan / workflow: `tests/infra/test_core_prod_plan.py`, `tests/infra/test_core_plan.py`
+@@ -48,2 +52,0 @@
+-The real apply checks run in E8-T14.
+-
+##### E8-T13 (was E8-T13): epic/E8-observability/tickets/E8-T13-terraform-prod-secrets-roles-jobs.md  
+@@ -21 +21 @@
+-1. SSM SecureString parameters with the names of E7-T6, with prod OpenAI project keys. Rotatable names are versioned: `secret_versions`, `secret_current` and `KONG_LLM_API_KEY_NEXT` (only when set) work as in E7-T6. `ERASURE_HASH_SALT` (E7-T24) and the RDS master password (`DB_ADMIN_PASSWORD`, the sensitive input of E8-T12) are among these parameters. No value is a Terraform random value as in the demo: the DB passwords, the RDS master password, `SMOKE_USER_PASSWORD`, `ERASURE_HASH_SALT` and the Valkey password, like the keys, come from GitHub `prod` environment secrets and are written as write-only arguments (`value_wo` with a version); no `random_password` with `profile=prod`, except for the secret header below. So the value is not in state and the `plan-ro` drift plan needs none (ASSUMPTION of 16.3; this ticket proves it). `VALKEY_URL` = `rediss://<user>:<password>@<primary endpoint>:6379`. The `SMOKE_USER_PASSWORD` name is as E7-T6 (ASSUMPTION); E8-T18 and E8-T20 read it (15.6). Exception (8.4): `core` itself makes the CloudFront secret header.
++1. SSM SecureString parameters with the names of E7-T6, with prod OpenAI project keys. Rotatable names are versioned: `secret_versions`, `secret_current` and `KONG_LLM_API_KEY_NEXT` (only when set) work as in E7-T6. `ERASURE_HASH_SALT` (E7-T24) and the RDS master password (`DB_ADMIN_PASSWORD`, the sensitive input of E8-T12) are among these parameters. No value is a Terraform random value as in the demo: the DB passwords, the RDS master password, `SMOKE_USER_PASSWORD`, `ERASURE_HASH_SALT` and the Valkey password, like the keys, come from GitHub `prod` environment secrets and are written as write-only arguments (`value_wo` with a version); no `random_password` with `profile=prod`, except for the secret header below. So the value is not in state and the `plan-ro` drift plan needs none (ASSUMPTION of 16.3; the plan tests check it). `VALKEY_URL` = `rediss://<user>:<password>@<primary endpoint>:6379`. The `SMOKE_USER_PASSWORD` name is as E7-T6 (ASSUMPTION); E8-T18 and E8-T20 read it (15.6). Exception (8.4): `core` itself makes the CloudFront secret header.
+@@ -28 +28,6 @@
+-Out of scope: the database and Valkey (E8-T12), the services (E8-T15), the workflow that applies `core` (E8-T14), restore grants and the drill (E8-T22).
++Out of scope: the database and Valkey (E8-T12), the services (E8-T15), the workflow that applies `core` (E8-T14), restore grants and the drill (E8-T22). Live run: E9-T7.
++
++## Tests
++- Unit: none. The change is Terraform. The job commands are tested in E7-T24 and E8-T8.
++- Integration: none. The stack grants access to Postgres, Valkey and S3, but no runtime code changes.
++- Plan / workflow: `tests/infra/test_core_prod_plan.py`, `tests/infra/test_jobs_prod_plan.py`
+@@ -31 +36,2 @@
+-- [ ] Given a prod plan made with marker secret values, then no marker is in the resource values of the plan JSON (`planned_values`, `resource_changes`) or in the state (root variables are not checked; the plan JSON is never uploaded as an artifact), every `aws_ssm_parameter` except the secret header uses `value_wo` (also `SMOKE_USER_PASSWORD`, `ERASURE_HASH_SALT` and `DB_ADMIN_PASSWORD`), there is no `random_password` other than the secret header, and `VALKEY_URL` is a SecureString built with `rediss://` (`test_core_prod_plan.py::test_secrets_write_only`).
++- [ ] Given a prod plan made with marker secret values, then no marker is in the resource values of the plan JSON (`planned_values`, `resource_changes`; root variables are not checked; the plan JSON is never uploaded as an artifact), every `aws_ssm_parameter` except the secret header uses `value_wo` (also `SMOKE_USER_PASSWORD`, `ERASURE_HASH_SALT` and `DB_ADMIN_PASSWORD`), there is no `random_password` other than the secret header, and `VALKEY_URL` is a SecureString built with `rediss://` (`test_core_prod_plan.py::test_secrets_write_only`).
++- [ ] Given a prod plan made with no secret variables, as the `plan-ro` drift plan makes it, then the plan succeeds (`test_core_prod_plan.py::test_plan_without_secret_vars`).
+@@ -38,2 +43,0 @@
+-The real apply checks of `core` run in E8-T14. E8-T18 applies `jobs` for the first time. E9-T7 checks the real failure message.
+-
+##### E8-T14 (was E8-T14): epic/E8-observability/tickets/E8-T14-infra-prod-workflow.md  
+@@ -29 +29,6 @@
+-Out of scope: the `cutover` input, the `app.<domain>` alias and record and the Cognito callback (E8-T21), `jobs` and `app` (E8-T18), the zone and certificates (E8-T11).
++Out of scope: the `cutover` input, the `app.<domain>` alias and record and the Cognito callback (E8-T21), `jobs` and `app` (E8-T18), the zone and certificates (E8-T11). Live run: E9-T7.
++
++## Tests
++- Unit: none. The change is Terraform, a workflow and a runbook.
++- Integration: none. No runtime code changes.
++- Plan / workflow: `tests/infra/test_infra_prod.py`, `tests/infra/test_core_prod_plan.py`, `tests/infra/test_edge_prod_plan.py`
+@@ -38,4 +43 @@
+-- [ ] Given the first real run, then it pauses for approval and ends green (run link in the PR), and `aws acm describe-certificate` shows `ISSUED` for the three certificates (output in the PR).
+-- [ ] Given a second run with no change, then every stack shows 0 changes (run link in the PR).
+-- [ ] Given the applied stack, then `terraform show -json` of the state holds no secret value except the header, and `terraform plan` with `plan-ro` and no secret variables shows 0 changes (both checks in the PR).
+-- [ ] Given the real apply, then `aws rds describe-db-instances` shows `MultiAZ: true` and `aws elasticache describe-replication-groups` shows automatic failover `enabled` (outputs in the PR).
++- [ ] Given the `.tf` files of `dns-prod`, `core` and `edge`, then none calls a function that changes on each run (`timestamp()`, `plantimestamp()`, `uuid()`, `bcrypt()`), so a second apply with no change has no difference from them (`tests/infra/test_infra_prod.py::test_no_changing_values`).
+##### E8-T15 (was E8-T15): epic/E8-observability/tickets/E8-T15-terraform-prod-app.md  
+@@ -42 +42,6 @@
+-Out of scope: ALBs, certificates, roles (`core`), alarms (E8-T16), alarm rollback (E8-T18), metric emission (E8-T3).
++Out of scope: ALBs, certificates, roles (`core`), alarms (E8-T16), alarm rollback (E8-T18), metric emission (E8-T3). Live run: E9-T7.
++
++## Tests
++- Unit: `backend/tests/test_entrypoint.py`
++- Integration: none. The fuse is in process; the change does not touch Postgres, Valkey, Kong or S3 code.
++- Plan / workflow: `tests/infra/test_app_prod_plan.py`
+@@ -49 +54 @@
+-- [ ] Given `API_WORKERS=2`, then `run_api` starts uvicorn with 2 workers and each process has a chat fuse of 300; unset gives 1 worker and 600 (`backend/tests/unit/test_entrypoint.py::test_api_workers`).
++- [ ] Given `API_WORKERS=2`, then `run_api` starts uvicorn with 2 workers and each process has a chat fuse of 300; unset gives 1 worker and 600 (`backend/tests/test_entrypoint.py::test_api_workers`).
+@@ -51 +56 @@
+-- [ ] Given a running count higher than the minimum, when a second apply is planned, then the plan does not lower it (ESTIMATE, not tested; `test_app_prod_plan.py::test_apply_keeps_count`).
++- [ ] Given a running count higher than the minimum, when a second apply is planned, then the plan does not lower it (ESTIMATE, not proved on AWS; `test_app_prod_plan.py::test_apply_keeps_count`).
+@@ -53,2 +57,0 @@
+-The real checks run in E9-T7.
+-
+##### E8-T16 (was E8-T16): epic/E8-observability/tickets/E8-T16-prod-alarms-and-langfuse-sampling.md  
+@@ -48 +48,6 @@
+-Out of scope: alarm rollback in ECS (E8-T18), metric emission (E8-T3, E8-T4), log retention, the SNS email confirmation (manual, 16.4).
++Out of scope: alarm rollback in ECS (E8-T18), metric emission (E8-T3, E8-T4), log retention, the SNS email confirmation (manual, 16.4). Live run: E9-T7.
++
++## Tests
++- Unit: none. The change is Terraform.
++- Integration: none. No runtime code changes; the sample rate is a setting of E8-T5.
++- Plan / workflow: `terraform/app/tests/alarms_prod.tftest.hcl`, `tests/infra/test_alarms.py`
+@@ -51,4 +56,4 @@
+-- [ ] Given `profile = prod`, when `terraform test` runs `terraform/app/tests/alarms_prod.tftest.hcl` (mocked AWS provider), then there are exactly 14 `aws_cloudwatch_metric_alarm` resources with the names above, each with the SNS topic as action and the missing-data rule above.
+-- [ ] Given `profile = demo`, then the same test finds exactly the 4 alarms of E8-T4.
+-- [ ] Given `profile = prod`, then the expressions of `fa-429-rate`, `fa-valkey` and `fa-llm-errors` and the thresholds of all 14 match the table (`alarms_prod.tftest.hcl`).
+-- [ ] Given `load_step` L1, L2, L3, then the sample rate is 0.10, 0.10, 0.02 and the tier-cap threshold is 3500, 140000, 140000, and `api` and `worker` have `ENV_PROFILE=prod` and `LANGFUSE_UNIT_CAP=5000000` (`alarms_prod.tftest.hcl`).
++- [ ] Given `profile = prod`, when `terraform test` runs `terraform/app/tests/alarms_prod.tftest.hcl` (mocked AWS provider), then there are exactly 14 `aws_cloudwatch_metric_alarm` resources with the names above, each with the SNS topic as action and the missing-data rule above (run `prod_has_14_alarms`).
++- [ ] Given `profile = demo`, then `alarms_prod.tftest.hcl` finds exactly the 4 alarms of E8-T4 (run `demo_has_4_alarms`).
++- [ ] Given `profile = prod`, then the expressions of `fa-429-rate`, `fa-valkey` and `fa-llm-errors` and the thresholds of all 14 match the table (`alarms_prod.tftest.hcl`, run `prod_expressions_and_thresholds`).
++- [ ] Given `load_step` L1, L2, L3, then the sample rate is 0.10, 0.10, 0.02 and the tier-cap threshold is 3500, 140000, 140000, and `api` and `worker` have `ENV_PROFILE=prod` and `LANGFUSE_UNIT_CAP=5000000` (`alarms_prod.tftest.hcl`, run `load_steps`).
+@@ -58,2 +62,0 @@
+-The real checks run in E9-T7.
+-
+##### E8-T17 (was E8-T17): epic/E8-observability/tickets/E8-T17-promote-images-to-prod.md  
+@@ -35 +35,6 @@
+-Out of scope: the repositories, retention, repository policy and signing setup (E8-T9), the gate report check (E8-T18), the SPA build (E8-T18), the weekly scan (E8-T19).
++Out of scope: the repositories, retention, repository policy and signing setup (E8-T9), the gate report check (E8-T18), the SPA build (E8-T18), the weekly scan (E8-T19). Live run: E9-T7.
++
++## Tests
++- Unit: none. The script tests are under Plan / workflow.
++- Integration: none. The code touches ECR only; a stubbed registry and a stubbed verify tool stand in.
++- Plan / workflow: `tests/infra/test_promote.py`
+@@ -42 +47 @@
+-- [ ] Given an image in a prod repository outside the signing filter (throwaway `fa-unsigned-test`, deleted after), when the verify command runs, then it fails (command and output in the PR).
++- [ ] Given the trust policy file under `infra/`, then it names only the prod signer and the two repos `fa-api` and `fa-kong`, and it rejects an unsigned image; given a stubbed verify tool that reports no signature for `fa-unsigned-test`, the script exits non-zero (`tests/infra/test_promote.py::test_unsigned_image_fails`).
+##### E8-T18 (was E8-T18): epic/E8-observability/tickets/E8-T18-deploy-prod-workflow.md  
+@@ -8,2 +8,2 @@
+-depends_on: ["E7-T9", "E7-T19", "E7-T23", "E8-T14", "E8-T15", "E8-T16", "E8-T17"]
+-arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order"]
++depends_on: ["E7-T9", "E7-T19", "E7-T22", "E7-T23", "E8-T14", "E8-T15", "E8-T16", "E8-T17"]
++arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order", "deep-dive/17-frontend.md#1711-deploy-and-rollback-of-each-side-alone"]
+@@ -16 +16 @@
+-An approved `deploy-prod` run puts a build that passed the demo release gate into prod through `_deploy`, proves it with a smoke question, and rolls back by itself when the deploy is bad.
++`deploy-prod` is built so that an approved run puts a build that passed the demo release gate into prod through `_deploy`, proves it with a smoke question, and rolls back by itself when the deploy is bad.
+@@ -22,2 +22,2 @@
+-1. `.github/workflows/deploy-prod.yml`: `workflow_dispatch` only, inputs `manifest` and `scope` (same values as `_deploy`; `new` takes the run id of a green gate report, in the form E7-T21 defines). Its job calls `_deploy` with `env=prod`, the GitHub environment `prod` with a required reviewer, and the role `prod-deploy`. It stops unless the account id equals `prod_account_id` of `infra/accounts.json`.
+-2. Gate check, before promotion (E8-T17), prod only: the run id must be a successful `eval-run` run of this repository; its report artifact must have verdict pass and hold the `fa-api` and `fa-kong` digests and the git sha. Else fail.
++1. `.github/workflows/deploy-prod.yml`: `workflow_dispatch` only, inputs `manifest` and `scope` (same values as `_deploy`; `new` takes the run id of a green gate report, in the form E7-T21 defines). It is the approved environment caller. It calls `deploy-backend.yml` (every scope but `spa`) and `deploy-frontend.yml` (scope `all` or `spa`), with `env=prod`; with `all` the frontend comes after the backend (15.6). Both go through `_deploy` (E7-T21, E7-T22). It runs no indexing and no evaluation. The GitHub environment `prod` has a required reviewer; the role is `prod-deploy`. GitHub does not allow `environment:` on a job with `uses:`, so each job that assumes `prod-deploy` declares `environment: prod`, in `deploy-prod.yml` or in the called workflow when `env=prod` (ASSUMPTION). It stops unless the account id equals `prod_account_id` of `infra/accounts.json`.
++2. Gate check, before promotion (E8-T17), prod only (no gate report is required elsewhere: `env-up` and `deploy-demo` have no gate, and this ticket adds none): the run id must be a successful `eval-run` run of this repository; its report artifact must have verdict pass and hold the `fa-api` and `fa-kong` digests and the git sha. Else fail.
+@@ -26,3 +26,3 @@
+-5. Prod smoke check, in the smoke check step of `_deploy` (15.6, E7-T23): tenant `smoke` with a $5 monthly budget (ASSUMPTION) and its one Cognito user (job: E8-T20; first real run: E9-T7). Login: admin-initiated auth, the first method of `80-smoke` (ASSUMPTION), with the password from SSM. Grants of `prod-deploy` for it: `cognito-idp:AdminInitiateAuth` on the prod pool and `ssm:GetParameter` on that parameter (add to `terraform/bootstrap/`, applied from a laptop with the plan in the PR); the `edge` app client must allow `ADMIN_USER_PASSWORD_AUTH`. Ask one fixed question that the public corpus answers, with the run id in the text, so the answer cache cannot serve it. Pass = `citation` and `done`, not `degraded`, and a new ledger row, read by the `smoke-ledger-check` run-task by `turn_id` (tenant id from the user's token). Host: the CloudFront default domain until the cutover, then `app.`.
+-6. SPA in prod: E7-T21 builds the SPA step of `_deploy` (build for `new`, store `releases/spa/<sha>.zip`, sync, invalidate, reuse of the stored zip). Here, set it for `env=prod`: the zip is in the prod bootstrap bucket (the persist bucket, E8-T9) and the `VITE_COGNITO_*` values come from the prod `edge` outputs. Change one case: `current` with scope `spa` rebuilds the SPA from the manifest sha with the present `edge` outputs and replaces the zip of that sha. A run with scope `spa` only, before the first prod manifest exists, fails with a clear message and writes no manifest, also no partial one.
+-7. `docs/runbooks/deploy-prod.md`: first deploy (14.4.1), a normal deploy, `current` after a key rotation, rollback by hand (run `deploy-prod` with a manifest version id that passed before, never an old sha; order SPA, worker, api, kong, jobs), what stays (the migration), data damage (E8-T22).
++5. Prod smoke check, in the smoke check step of `_deploy` (15.6, E7-T23): tenant `smoke` with a $5 monthly budget (ASSUMPTION) and its one Cognito user (job: E8-T20; first real run: E9-T7). Login: admin-initiated auth, the first method of `80-smoke` (ASSUMPTION), with the password from SSM. Grants of `prod-deploy` for it: `cognito-idp:AdminInitiateAuth` on the prod pool and `ssm:GetParameter` on that parameter (add to `terraform/bootstrap/`; the apply from a laptop is a live step, E9-T7); the `edge` app client must allow `ADMIN_USER_PASSWORD_AUTH`. Ask one fixed question that the public corpus answers, with the run id in the text, so the answer cache cannot serve it. Pass = `citation` and `done`, not `degraded`, and a new ledger row, read by the `smoke-ledger-check` run-task by `turn_id` (tenant id from the user's token). Host: the CloudFront default domain until the cutover, then `app.`.
++6. SPA in prod: E7-T22 builds the SPA step of `_deploy` (build for `new`, store `releases/spa/<sha>.zip`, sync, invalidate, reuse of the stored zip). Here, set it for `env=prod`: the zip is in the prod bootstrap bucket (the persist bucket, E8-T9). The zip holds no environment value (ADR-078): the step writes `config.json` at deploy, from the prod `edge` outputs, never cached (E3-T4). `current` with scope `spa` takes the stored zip of the manifest sha and writes `config.json` again from the present `edge` outputs. A run with scope `spa` only, before the first prod manifest exists, fails with a clear message and writes no manifest, also no partial one.
++7. The runbook `docs/runbooks/deploy-prod.md` is written by E8-T20.
+@@ -30 +30 @@
+-Failure: a gate or expand-only failure stops before any change in prod data or services. A failed step or smoke check rolls back every service that the run changed (E7-T21). The first deploy has no older manifest: a failure only stops the job; DNS does not point to prod yet.
++Failure: a gate or expand-only failure stops before any change in prod data or services. A failed step or smoke check rolls back every object that the failed side changed; backend and frontend each have their own rollback (ADR-078, E7-T21, E7-T22). The first deploy has no older manifest: a failure only stops the job; DNS does not point to prod yet.
+@@ -32 +32,6 @@
+-Out of scope: canary, blue/green, deploy on merge, promotion (E8-T17), tenants and users (E8-T20), the first full deploy (E9-T7), cutover (E8-T21), the forced bad image test (E7-T23, demo), the rollback drill (E9-T11).
++Out of scope: canary, blue/green, deploy on merge, promotion (E8-T17), tenants and users and the runbook (E8-T20), indexing, evaluation, cutover (E8-T21), the forced bad image test (code E7-T23, live run E9-T5). Live run: E9-T7 (first deploy, bootstrap apply), E9-T11 (rollback drill).
++
++## Tests
++- Unit: `tests/infra/test_deploy_prod.py` (`test_workflow_shape`, `test_gate`, `test_expand_only`, `test_smoke_check`, `test_scope_data`, `test_prod_spa_zip`, `test_spa_without_manifest`, `test_gate_prod_only`).
++- Integration: none. The new code reads files and calls only AWS APIs (ECR, ECS, S3, Cognito), which the stubbed CLI covers. The ledger read of the smoke check has its integration test in E7-T23.
++- Plan / workflow: `tests/infra/test_app_prod_plan.py` (`test_alarm_rollback`), `tests/infra/test_bootstrap_prod_plan.py` (`test_smoke_grants`), `tests/infra/test_edge_prod_plan.py` (`test_admin_password_auth`).
+@@ -35 +40 @@
+-- [ ] Given `actionlint`, then it passes, actions are pinned by SHA, the trigger is `workflow_dispatch` only, the deploy job has `environment: prod` and calls `_deploy` with `env: prod`, and no `terraform apply` is outside `_deploy` (`tests/infra/test_deploy_prod.py::test_workflow_shape`).
++- [ ] Given `actionlint`, then it passes, actions are pinned by SHA, the trigger is `workflow_dispatch` only, it calls `deploy-backend.yml` and `deploy-frontend.yml` with `env: prod` by scope as in item 1, every job that assumes `prod-deploy` has `environment: prod`, no job calls `index.yml`, `eval-run.yml` or an ingest task, and no `terraform apply` is outside `_deploy` (`tests/infra/test_deploy_prod.py::test_workflow_shape`).
+@@ -36,0 +42 @@
++- [ ] Given `env-up.yml`, `deploy-demo.yml` and a stubbed `_deploy` run with `env=demo`, then no gate report is read or required; only the prod path runs the gate check (`tests/infra/test_deploy_prod.py::test_gate_prod_only`).
+@@ -40,2 +46,3 @@
+-- [ ] Given the real prod account after `infra-prod`, when `deploy-prod` runs with `manifest=new` and `scope=data`, then `aws ecr describe-images` shows the same two digests in demo and prod with the tag `prod-<sha>`, the signature verify step passes, `jobs`, migrate and schema-check pass and no manifest is written (run link in the PR).
+-- [ ] Given a stubbed `aws` CLI and `env=prod`, then the zip goes to the prod bootstrap bucket, and `current` with scope `spa` builds from the manifest sha and replaces the zip of that sha (`tests/infra/test_deploy_prod.py::test_prod_spa_zip`).
++- [ ] Given a stubbed `aws` and `terraform` and `scope=data`, then both image digests of the report are copied to prod ECR with the tag `prod-<sha>` and the signature verify passes before any apply, then `jobs`, migrate and schema-check run in that order and no manifest is written; a failed verify stops before any apply (`tests/infra/test_deploy_prod.py::test_scope_data`).
++- [ ] Given the prod plan JSON, then `prod-deploy` has `cognito-idp:AdminInitiateAuth` on the prod pool only and `ssm:GetParameter` on the smoke password parameter, and the `edge` app client allows `ADMIN_USER_PASSWORD_AUTH` (`tests/infra/test_bootstrap_prod_plan.py::test_smoke_grants`, `tests/infra/test_edge_prod_plan.py::test_admin_password_auth`).
++- [ ] Given a stubbed `aws` CLI and `env=prod`, then the zip goes to the prod bootstrap bucket, `config.json` holds the prod `edge` values, and `current` with scope `spa` uses the stored zip of the manifest sha with no build and writes `config.json` again (`tests/infra/test_deploy_prod.py::test_prod_spa_zip`).
+##### E8-T19 (was E8-T19): epic/E8-observability/tickets/E8-T19-weekly-digest-job.md  
+@@ -21,0 +22,2 @@
++First step: find in the ECR scan findings API reference the field that tells that a fix exists, and the basic scan price on the ECR pricing page (UNCONFIRMED in 15.4). Write both in the docstring of the script. If basic scan has no such field, stop and report.
++
+@@ -24 +26 @@
+-   - deployed digests = the images of the task definitions that the three services run now, and of the latest revision of each `jobs` family. Find images through the `jobs` definitions too, not only through services: after the `scope=data` run of E8-T18 only the `jobs` definitions exist, and a service that does not exist is skipped;
++   - deployed digests = the images of the task definitions that the three services run now, and of the latest revision of each `jobs` family. Find images through the `jobs` definitions too, not only through services: after a `scope=data` deploy only the `jobs` definitions exist, and a service that does not exist is skipped;
+@@ -32 +34,5 @@
+-Out of scope: enhanced (Inspector) scan, automatic fix or redeploy, the retention rules (E8-T9), the demo registry.
++Out of scope: enhanced (Inspector) scan, automatic fix or redeploy, the retention rules (E8-T9), the demo registry. Live run: E9-T7.
++
++## Tests
++- Unit: `tests/infra/test_weekly_digest.py` (`test_workflow_shape`, `test_last_three_revisions`, `test_findings`, `test_scan_errors`, `test_empty_account`, `test_jobs_definitions_only`, `test_fix_field_and_price`), with stubbed and recorded responses.
++- Integration: none. The job touches only ECR and ECS, no Postgres, Valkey, Kong or S3.
+@@ -40 +46,2 @@
+-- [ ] Given a real dispatch after the `scope=data` run of E8-T18 (both images are in the prod ECR then), then the job finds them through the `jobs` definitions and reads the findings of both images; the PR shows one real finding record with the field that tells that a fix exists, and the basic scan price from the ECR pricing page (UNCONFIRMED in 15.4; run link in the PR).
++- [ ] Given recorded ECR and ECS responses where only the `jobs` task definitions exist and no service exists, then the script finds both images through them and reads the findings of both (`tests/infra/test_weekly_digest.py::test_jobs_definitions_only`).
++- [ ] Given a recorded findings response in the API reference shape, then the script reads the fix field that its docstring names, and the docstring has the basic scan price with its page (`tests/infra/test_weekly_digest.py::test_fix_field_and_price`).
+##### E8-T20 (was E8-T20): epic/E8-observability/tickets/E8-T20-ops-prod-tenants-users-corpus.md  
+@@ -16 +16 @@
+-An approved `ops-prod` run creates prod tenants and users and loads the public corpus.
++`ops-prod` is built to create prod tenants and users and load the public corpus after an approval, and the prod deploy runbook is written.
+@@ -28 +28,6 @@
+-7. Smoke tenant and user (15.6): "tenant `smoke` with a $5 monthly budget (ASSUMPTION), one Cognito user, the login method of `80-smoke`, password in SSM". The job reads the password from an SSM SecureString through the task `secrets`; it is never a workflow input or a log line. The `user-create` definition also has `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID` and `COGNITO_REGION`, and the secret `SMOKE_USER_PASSWORD`; the smoke user has tier 1, jurisdictions US. Add the read of that parameter to the `user-create` execution role in `core`; run `infra-prod` before the job (E9-T7 step 3).
++7. Smoke tenant and user (15.6): "tenant `smoke` with a $5 monthly budget (ASSUMPTION), one Cognito user, the login method of `80-smoke`, password in SSM". The job reads the password from an SSM SecureString through the task `secrets`; it is never a workflow input or a log line. The `user-create` definition also has `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID` and `COGNITO_REGION`, and the secret `SMOKE_USER_PASSWORD`; the smoke user has tier 1, jurisdictions US. Add the read of that parameter to the `user-create` execution role in `core`; run `infra-prod` before the job (runbook step 3).
++
++8. `docs/runbooks/deploy-prod.md` (a document; do not run it here; E9-T7 follows it and corrects it). Sections:
++   - First deploy (14.4.1), in this order. Step 0, in order: open the separate prod account on the Paid plan; set MFA on root; buy the domain; apply `terraform/bootstrap/` with `profile=prod` from a laptop (it holds the grants of E8-T18, T19, T22), keep the plan; confirm the SNS email; commit the real 12-digit `prod_account_id` in `infra/accounts.json` (rebuild the reaper Lambda package if E7-T20 made one). Until that commit `infra-prod` stops. Step 1: `infra-prod` (`dns-prod`, `core`, `edge`; E8-T14); it pauses for approval. While certificate validation waits, point the registrar at the zone name servers (`aws route53 get-hosted-zone`); on a timeout run again, nothing is created twice. Then check: the three certificates (`origin.`, `app.`, internal Kong name) are `ISSUED`; `aws rds describe-db-instances` shows `MultiAZ: true`; `aws elasticache describe-replication-groups` shows automatic failover `enabled`; a second run shows 0 changes in every stack; the state holds no secret value except the header, and `terraform plan` with `plan-ro` and no secret variables shows 0 changes. Step 2: `deploy-prod` with `manifest=new`, `scope=data` (`jobs`, migrate, schema-check); it writes no manifest. Step 3: `infra-prod` again (E8-T20 changed `core`), then `ops-prod` `tenant-create` (`public`, `smoke`, the first real tenants), `user-create` (the smoke user and the first users), `ingest`. Step 4: `deploy-prod` with `scope=all`; the first `app` apply makes all three services, the smoke check runs once, after it (ASSUMPTION), and writes the baseline manifest. A failed first deploy stops the job; there is no older manifest and DNS does not point to prod.
++   - Checks after step 4: smoke check with `citation` and `done`, not `degraded`, a new ledger row; `releases/<env>.json` holds the baseline manifest; `deploy-prod` with `manifest=new`, `scope=spa`, then `aws s3api head-object` on `releases/spa/<sha>.zip` and `GET https://<CloudFront domain>/` is 200; healthy tasks, `api` and `kong` in 2 zones; `drift` shows 0 changes and the same task counts; the per-minute `SampleCount` of `open_streams` equals the number of `api` processes; `set-alarm-state` on `fa-openai-tier-cap` gives the subscriber one message; a `schema-check` task stopped with a non-zero exit code gives one message.
++   - A normal deploy. `current` after a key rotation. Rollback by hand: run `deploy-prod` with a manifest version id that passed before, never an old sha; order SPA, `worker`, `api`, `kong`, `jobs`. What stays: the migration. Data damage: E8-T22.
+@@ -32 +37,6 @@
+-Out of scope: the first real run (E9-T7), `restore` (E8-T22), the job behind `index-flip` (E7-T25).
++Out of scope: `restore` (E8-T22), the job behind `index-flip` (E7-T25). Live run: E9-T7.
++
++## Tests
++- Unit: `tests/ci/test_ops_prod.py` (`test_workflow_shape`, `test_actions`, `test_runbook_first_deploy`).
++- Integration: `backend/tests/integration/test_ops_jobs.py` (`test_tenant_create`, `test_user_create`, `test_list_users_without_tenant`, `test_smoke_user`); `tests/compose/check_compose.sh` (step `ops-jobs-help`).
++- Plan / workflow: `tests/infra/test_ops_jobs_plan.py` (`test_roles`).
+@@ -39 +49 @@
+-- [ ] Given the built api image, then `docker run <image> jobs tenant-create --help` and `docker run <image> jobs user-create --help` exit 0 (ASSUMPTION on the command names; commands in the PR).
++- [ ] Given the built api image, then `docker run <image> jobs tenant-create --help` and `docker run <image> jobs user-create --help` exit 0 (ASSUMPTION on the command names; `tests/compose/check_compose.sh`, step `ops-jobs-help`).
+@@ -42,0 +53 @@
++- [ ] Given `docs/runbooks/deploy-prod.md`, then it has steps 0 to 4 in order, step 0 (Paid plan, MFA on root, domain, `bootstrap` with `profile=prod` and the grants, SNS email, `prod_account_id`, reaper package), the step 1 name server delegation and checks (certificates `ISSUED`, `MultiAZ`, failover `enabled`, second run 0 changes, no secret in state, `plan-ro` plan), the checks after step 4 and the sections of item 8, and each workflow, action and input that it names exists in `.github/workflows/` (`tests/ci/test_ops_prod.py::test_runbook_first_deploy`).
+##### E8-T21 (was E8-T22): epic/E8-observability/tickets/E8-T21-prod-edge-https.md  
+@@ -3 +3 @@
+-title: "Prod cutover: app domain and Cognito callback, test the edge"
++title: "Prod cutover code: app domain, Cognito callback and edge test script"
+@@ -6 +6 @@
+-size: "S"
++size: "M"
+@@ -8 +8 @@
+-depends_on: ["E7-T12", "E8-T11", "E8-T14", "E8-T15", "E8-T18", "E9-T7"]
++depends_on: ["E7-T12", "E8-T11", "E8-T14", "E8-T15", "E8-T18", "E8-T20"]
+@@ -16 +16 @@
+-Prod is served on `app.<domain>`, and tests show that the origin takes HTTPS only and the WAF blocks an IP that sends too many requests.
++The code can serve prod on `app.<domain>`, and a script can test that the origin takes HTTPS only and the WAF blocks an IP that sends too many requests.
+@@ -26,4 +26,4 @@
+-3. A later `infra-prod` run must keep the cutover, also when the operator does not set the input. The drift plan (`drift`, role `plan-ro`) must then show no change. So after the first cutover run, commit `cutover = true` in the prod variables of `terraform/edge/`; the input only forces it for that first run.
+-4. After the cutover the smoke check of `_deploy` uses `app.<domain>` (15.6). Change its host setting (E8-T18).
+-5. Add the cutover step to `docs/runbooks/deploy-prod.md`. Run it only after the baseline deploy of E9-T7 passed.
+-6. After the `infra-prod` cutover run, run `deploy-prod` with `manifest=current` and `scope=spa`. It rebuilds the SPA from the sha of the manifest with the present `edge` outputs, so with `https://app.<domain>` (the SPA step of E8-T18), and replaces the zip of that sha.
++3. A later `infra-prod` run must keep the cutover, also when the operator does not set the input. The drift plan (`drift`, role `plan-ro`) must then show no change. The prod variables of `terraform/edge/` hold `cutover`, committed as `false` here; the live cutover commits `true` after its first run (runbook step). The input only forces it for that first run.
++4. The smoke check host of `_deploy` comes from the `edge` output `public_url`, so it uses `app.<domain>` after the cutover (15.6, E8-T18).
++5. Add the cutover step to `docs/runbooks/deploy-prod.md` (E8-T20): run `infra-prod` with `cutover`, only after the baseline deploy passed; then `deploy-prod` with `manifest=current`, `scope=spa`, which writes `config.json` again with the present `edge` outputs (E8-T18, ADR-078); commit `cutover = true`; run `infra-prod` and `drift` and expect 0 changes; run the edge test script.
++6. `scripts/infra/edge_test.py` (new, name ASSUMPTION), input: the domain. Checks: `GET https://app.<domain>/v1/me` returns 401; `http://origin.<domain>` and `https://origin.<domain>` give no answer; the smoke user logs in and asks on `app.<domain>`; with `--waf`, more than 2,000 requests from one IP within 5 minutes get blocked. It prints one line per check and exits 1 on a fail.
+@@ -33 +33,6 @@
+-Out of scope: certificates and zone (E8-T11), ALB listeners (E8-T14), a private ALB with a CloudFront VPC origin (first security review).
++Out of scope: certificates and zone (E8-T11), ALB listeners (E8-T14), a private ALB with a CloudFront VPC origin (first security review). Live run: E9-T8. This ticket does not wait for the first prod deploy.
++
++## Tests
++- Unit: `tests/infra/test_edge_test.py` (`test_me_and_origin`, `test_smoke_question`, `test_waf`), `tests/infra/test_deploy_prod.py` (`test_spa_redirect_uri`).
++- Integration: none. The change is Terraform, a workflow input and a script that sends HTTPS requests; recorded responses cover it.
++- Plan / workflow: `tests/infra/test_edge_prod_plan.py` (`test_cutover`, `test_rate_rule_and_https_origin`, `test_cutover_persisted`).
+@@ -38,5 +43,4 @@
+-- [ ] Given the repo after the cutover, then the committed prod value is `cutover = true` and the workflow passes no `cutover` value when the input is false (`tests/infra/test_edge_prod_plan.py::test_cutover_persisted`).
+-- [ ] Given the cutover is done, when `infra-prod` runs again without the input and `drift` runs, then both show 0 changes (run links in the PR).
+-- [ ] Given the live stack, then `curl -si https://app.<domain>/v1/me` returns 401, `curl http://origin.<domain>` and `curl https://origin.<domain>` from a laptop get no answer, and the smoke user can log in and ask on `app.<domain>` (outputs in the PR).
+-- [ ] Given more than 2,000 requests from one IP to `app.<domain>` within 5 minutes, then WAF blocks that IP (command and WAF metric in the PR).
+-- [ ] Given stubbed `edge` outputs with `app.<domain>`, then the built bundle holds `https://app.<domain>/callback` and not the CloudFront domain (`test_deploy_prod.py::test_spa_redirect_uri`).
++- [ ] Given the committed prod variables, then `cutover` is set there (`false` in this ticket), the workflow passes no `cutover` value when the input is false, and with a committed `true` and no input the plan keeps the alias, the `app.` record and the callback (`tests/infra/test_edge_prod_plan.py::test_cutover_persisted`).
++- [ ] Given recorded responses (401; refused or timed-out origin; a login and an answer with `citation` and `done`), then the script exits 0; given an origin that answers or a status other than 401, it exits 1 and names the check (`tests/infra/test_edge_test.py::test_me_and_origin`, `::test_smoke_question`).
++- [ ] Given recorded responses where requests are blocked after the limit, then the `--waf` check passes; where 2,500 requests are all served, it fails (`tests/infra/test_edge_test.py::test_waf`).
++- [ ] Given stubbed `edge` outputs with `app.<domain>`, then the written `config.json` holds no CloudFront domain, any redirect URI in it is `https://app.<domain>/callback`, and the smoke check host is `app.<domain>` (`tests/infra/test_deploy_prod.py::test_spa_redirect_uri`).
+##### E8-T22 (was E8-T23): epic/E8-observability/tickets/E8-T22-restore-drill.md  
+@@ -3 +3 @@
+-title: "Add the prod restore action and drill: restore, replay, switch"
++title: "Add the prod restore action: restore, replay, switch"
+@@ -8 +8 @@
+-depends_on: ["E8-T8", "E8-T12", "E8-T13", "E8-T15", "E9-T7"]
++depends_on: ["E8-T8", "E8-T12", "E8-T13", "E8-T15"]
+@@ -16 +16 @@
+-`ops-prod` `restore` brings the prod database back to a point in time, replays erasures, switches the app through code and records how long it took.
++`ops-prod` `restore` is built to bring the prod database back to a point in time, replay erasures and record how long it took, with the switch written as code.
+@@ -28 +28 @@
+-2. IAM grants for this action on `prod-deploy` in `terraform/bootstrap/` (applied from a laptop): restore and describe the instance, tag it, run, describe and stop the two jobs, `iam:PassRole` for their roles, `ecs:RunTask` and `iam:PassRole` for `erase`, write `drills/`, delete `fa-drill-*` instances (`rds:DeleteDBInstance` on that name only). The deny rules of E8-T9 stay.
++2. IAM grants for this action on `prod-deploy` in `terraform/bootstrap/` (the apply from a laptop is a live step, E9-T7): restore and describe the instance, tag it, run, describe and stop the two jobs, `iam:PassRole` for their roles, `ecs:RunTask` and `iam:PassRole` for `erase`, write `drills/`, delete `fa-drill-*` instances (`rds:DeleteDBInstance` on that name only). The deny rules of E8-T9 stay.
+@@ -30 +30 @@
+-4. `docs/runbooks/restore.md`: the steps above, the synthetic-document setup for a drill, and the next drill date (every 3 months, started by a person). A failed run with `switch=true` leaves its instance; delete it by hand.
++4. `docs/runbooks/restore.md`: the steps above, the switch blocks of item 3 as `docs/runbooks/restore-switch.tf.example` (name ASSUMPTION), the drill steps and checks below, the synthetic-document setup for a drill, and the next drill date (every 3 months, started by a person). A failed run with `switch=true` leaves its instance; delete it by hand.
+@@ -32 +32 @@
+-Drill: before it, load one committed synthetic document into tenant `smoke` with `ops-prod` `ingest` (input `fixture`, E8-T20, ASSUMPTION), then note the restore time. In `drill` mode `restore_drill.py` first runs the `erase` job for that `doc_key` (command override `["src.erasure","run","--tenant",T,"--doc-key",K]`), so a tombstone is newer than the restore point; `T` is the tenant id of `smoke` and `K` the `doc_key` of that document. The operator passes the printed `doc_key` to `restore`; `restore_drill.py` fails before `erase` if the key has no rows in prod (`python -m src.erasure check`, exit 1 expected). The launch drill runs with `switch=true`, then does the switch PR. Later drills run with `switch=false` (ASSUMPTION).
++Drill (the runbook text; the live drill is E9-T9): before it, load one committed synthetic document into tenant `smoke` with `ops-prod` `ingest` (input `fixture`, E8-T20, ASSUMPTION), then note the restore time. In `drill` mode `restore_drill.py` first runs the `erase` job for that `doc_key` (command override `["src.erasure","run","--tenant",T,"--doc-key",K]`), so a tombstone is newer than the restore point; `T` is the tenant id of `smoke` and `K` the `doc_key` of that document. The operator passes the printed `doc_key` to `restore`; `restore_drill.py` fails before `erase` if the key has no rows in prod (`python -m src.erasure check`, exit 1 expected). The launch drill runs with `switch=true`, then does the switch PR; the plan of that PR destroys no database and the demo plan of `terraform/core/` does not change. After it: every `api` task is HEALTHY, a smoke question passes, `drift` shows 0 changes and no `fa-drill-*` instance is left. Later drills run with `switch=false` (ASSUMPTION).
+@@ -36 +36,6 @@
+-Out of scope: a second region, the replay code (E8-T8), backup settings (E8-T12), deleting the old instance after a real switch.
++Out of scope: a second region, the replay code (E8-T8), backup settings (E8-T12), deleting the old instance after a real switch. Live run: E9-T9.
++
++## Tests
++- Unit: `tests/infra/test_restore_drill.py` (`test_order_and_cleanup`, `test_only_drill_names`, `test_erased_data_fails`, `test_missing_key_fails_before_erase`, `test_report_and_targets`), with a stubbed `aws` CLI.
++- Integration: `backend/tests/integration/test_erasure_check.py` (`test_rows_exit_1`, `test_erased_exit_0`, `test_replay_then_check`), on Postgres.
++- Plan / workflow: `tests/infra/test_bootstrap_prod_plan.py` (`test_restore_grants`), `tests/infra/test_restore_switch.py` (`test_validate_with_switch_blocks`, `test_prod_only_and_no_destroy`, `test_runbook`).
+@@ -43 +48,2 @@
+-- [ ] Given a test database, when `python -m src.erasure check` runs for a document with rows, then it exits 1; for an erased document it prints the counts and exits 0 (`backend/tests/integration/test_erasure_check.py`).
++- [ ] Given a test database, when `python -m src.erasure check` runs for a document with rows, then it exits 1; for an erased document it prints the counts and exits 0 (`backend/tests/integration/test_erasure_check.py::test_rows_exit_1`, `::test_erased_exit_0`).
++- [ ] Given a Postgres database where an erased document is back (as after a restore) and its tombstone is newer than the restore time, when `src.erasure replay --since` and then `check` run, then `check` exits 0 (`backend/tests/integration/test_erasure_check.py::test_replay_then_check`).
+@@ -45 +51 @@
+-- [ ] Given `terraform validate`, then it passes with the `removed` and `import` blocks, and the plan of the switch PR destroys no database (plan in the PR), and the demo plan of `terraform/core/` has no import and is the same as before the switch PR.
++- [ ] Given a temporary copy of `terraform/core/` with the blocks of `restore-switch.tf.example`, then `terraform validate` passes (no AWS); the new resource and the `import` block have `for_each` on `var.profile == "prod"`, `removed` names the prod resource only with `destroy = false`, and the prod address keeps `prevent_destroy` and `deletion_protection` (`tests/infra/test_restore_switch.py::test_validate_with_switch_blocks`, `::test_prod_only_and_no_destroy`).
+@@ -47 +53 @@
+-- [ ] Given the real drill before launch, with `switch=true` and the switch PR, then the ECS container health check of every `api` task is HEALTHY on the new instance, a smoke question passes, `drift` shows 0 changes, the report shows pass with the measured RTO and no `fa-drill-*` instance is left (report and run links in the PR).
++- [ ] Given `docs/runbooks/restore.md`, then it has the steps of items 1 and 3, the drill steps and checks, and the next drill date rule (`tests/infra/test_restore_switch.py::test_runbook`).
+##### E8-T23 (was E8-T24): epic/E8-observability/tickets/E8-T23-langfuse-sync.md  
+@@ -29 +29,5 @@
+-Out of scope: the Langfuse wrapper and masking (E2-T15, E8-T5), prompts (git is canonical, E5-T13), eval runs.
++Out of scope: the Langfuse wrapper and masking (E2-T15, E8-T5), prompts (git is canonical, E5-T13), eval runs. Live run: E9-T3 (demo project), E9-T7 (prod project).
++
++## Tests
++- Unit: `tests/ci/test_langfuse_sync.py` (`test_schema`, `test_idempotent_and_dry_run`, `test_check`, `test_prices_match_table`, `test_recorded_endpoints`), with a stub Langfuse and recorded responses.
++- Integration: none. The script touches only the Langfuse API, no Postgres, Valkey, Kong or S3.
+@@ -36 +40 @@
+-- [ ] Given the real demo project, then one sync and one `--check` pass, and the confirmed endpoints are written down (run link in the PR).
++- [ ] Given recorded responses in the shape of the current Langfuse API docs for each list, create and update endpoint, then one sync and one `--check` pass, each request has the method and path that the script's docstring or `docs/runbooks/langfuse-sync.md` names, and an API error exits non-zero (`tests/ci/test_langfuse_sync.py::test_recorded_endpoints`).
+##### E8-T24 (was E8-T25): epic/E8-observability/tickets/E8-T24-load-test.md  
+@@ -3 +3 @@
+-title: "Load test prod with a stub OpenAI (launch gate)"
++title: "Add the stub OpenAI and the load test script"
+@@ -8 +8 @@
+-depends_on: ["E8-T21", "E8-T18", "E2-T12", "E2-T13", "E2-T14", "E2-T16"]
++depends_on: ["E8-T21", "E8-T18", "E2-T2", "E2-T12", "E2-T13", "E2-T14", "E2-T16"]
+@@ -16 +16 @@
+-Each load step is proven at 1.5x its peak, with failures, before real users get it.
++A stub OpenAI and a load script can prove each load step at 1.5x its peak, with failures, and a short run on the local compose stack tests them.
+@@ -28,3 +28,3 @@
+-7. Task sizes and scaling (all ESTIMATE): check the sizes of 07, the `open_streams` target (60 per 2 vCPU task, 30 per process) with `API_WORKERS=2`, and write the final value. For this check run `api` with 2 vCPU (`load_step=L2` in `terraform/app/` only), committed and reverted in the PR pair of item 4. CPU over 250 ms per turn means the L3 floor is 18 tasks.
+-8. Live check: stub removed, 10 min at 1 QPS.
+-9. CI: the `compose` job runs `tests/load/test_stub_openai.py` and `test_run.py`.
++7. Task sizes and scaling (all ESTIMATE): `run.py` and `docs/runbooks/launch-gate.md` must support a check of the sizes of 07 and of the `open_streams` target (60 per 2 vCPU task, 30 per process) with `API_WORKERS=2`, and a place for the final value. The check runs `api` with 2 vCPU (`load_step=L2` in `terraform/app/` only), committed and reverted in the PR pair of item 4. CPU over 250 ms per turn means the L3 floor is 18 tasks. Live run: E9-T10.
++8. Live check: `run.py` and `docs/runbooks/launch-gate.md` must support a run with the stub removed, 10 min at 1 QPS. Live run: E9-T10.
++9. CI (14.3): add a step for `tests/load` to the existing `compose` job of `ci-compose.yml` (file from E2-T2). It runs `tests/load/test_stub_openai.py` and `test_run.py` on the compose stack of that job; install there what they need. `ci-compose.yml` runs on every PR. No new job.
+@@ -33 +33 @@
+-Run it before launch (L1) and before each later step.
++The runbook says: run it before launch (L1) and before each later step. The real test, the 2 vCPU check and the 10-minute live check are E9-T10; `run.py` does them and records them.
+@@ -35 +35,6 @@
+-Out of scope: tuning work after a fail (new tickets), the rollback drill (E9-T11), the restore drill (E8-T22).
++Out of scope: tuning work after a fail (new tickets), the rollback drill (E9-T11), the restore drill (E8-T22). Live run: E9-T10.
++
++## Tests
++- Unit: `tests/load/test_stub_openai.py` (`test_replies_parse_and_verify`), `tests/load/test_run.py` (`test_thresholds`, `test_user_passwords`, `test_faults_and_report_fields`, `test_idle_502`, `test_cost_from_ledger`, `test_runbook_restore_step`).
++- Integration: `tests/load/test_run.py` (`test_report_on_compose`, `test_fuse_429_on_compose`), on the compose stack with Postgres, Valkey and Kong.
++- Plan / workflow: `tests/infra/test_load_stub_plan.py` (`test_stub_off_and_on`, `test_l2_scaling`, `test_keepalive_over_idle`), `tests/ci/test_ci_workflow.py::WorkflowPolicyTest::test_compose_runs_load_tests`.
+@@ -38 +43 @@
+-- [ ] Given the stub, then its chat, rerank and embeddings replies parse with the gateway clients and carry `usage` and rate-limit headers; the chat reply cites the first source of the prompt with a quote from it and the verifier accepts its answer (`tests/load/test_stub_openai.py`).
++- [ ] Given the stub, then its chat, rerank and embeddings replies parse with the gateway clients and carry `usage` and rate-limit headers; the chat reply cites the first source of the prompt with a quote from it and the verifier accepts its answer (`tests/load/test_stub_openai.py::test_replies_parse_and_verify`).
+@@ -42,7 +47,8 @@
+-- [ ] Given the real L1 test (1.5 QPS, 30 minutes, one task stopped, one failover), then the report is pass and records all values above; more requests than the fuse value per task get 429 (report in the PR).
+-- [ ] Given `api` at 2 vCPU with `API_WORKERS=2`, then CloudWatch shows `open_streams` per process and the service scales out on it; the final target value is in the report.
+-- [ ] Given connections idle past both ALB timeouts, then the next requests give no 502 (`HTTPCode_ELB_502_Count` = 0 on both ALBs, in the report).
+-- [ ] Given the load test and a later `infra-prod` and `drift` run, then both show 0 changes: the stub and the raised limits are gone (run links in the PR).
+-- [ ] Given the prod plan with `load_test=false`, then there is no stub resource, no extra rule and no `OPENAI_UPSTREAM_URL`; with `true`, all are there (`tests/infra/test_load_stub_plan.py`).
+-- [ ] Given a failing test in `tests/load/test_stub_openai.py` or `test_run.py`, then the CI `compose` job fails (`tests/ci/test_ci_workflow.py::test_compose_runs_load_tests`).
+-- [ ] Given the live check, then 10 minutes at 1 QPS passes and its cost from `llm_ledger` is in the report.
++- [ ] Given a stubbed `aws` CLI and recorded results, then `run.py` stops one task and calls `aws elasticache test-failover` during the run, and the report has every value of the pass rule and of the report list above (`tests/load/test_run.py::test_faults_and_report_fields`).
++- [ ] Given compose with a low fuse value, when requests go over it, then the api answers 429 and the report counts it (`tests/load/test_run.py::test_fuse_429_on_compose`).
++- [ ] Given the prod plan with `load_step=L2`, then `api` has 2 vCPU, `API_WORKERS=2` and scales on `open_streams` with target 60 (`tests/infra/test_load_stub_plan.py::test_l2_scaling`).
++- [ ] Given the prod plan, then the public ALB idle timeout is 300 s with api keep-alive 305 s, and the internal one 120 s with Kong 125 s (`tests/infra/test_load_stub_plan.py::test_keepalive_over_idle`); given `run.py` with the idle wait set short in the test, then it sends the next request after the wait and a 502 gives verdict fail (`tests/load/test_run.py::test_idle_502`).
++- [ ] Given `docs/runbooks/launch-gate.md`, then it has the maintenance window first, the two PRs with their `infra-prod` and `deploy-prod` order, the `drift` check with 0 changes after the revert, and the 10-minute live check at 1 QPS with its cost from `llm_ledger` (`tests/load/test_run.py::test_runbook_restore_step`).
++- [ ] Given the prod plan with `load_test=false`, then there is no stub resource, no extra rule and no `OPENAI_UPSTREAM_URL`; with `true`, all are there (`tests/infra/test_load_stub_plan.py::test_stub_off_and_on`).
++- [ ] Given a failing test in `tests/load/test_stub_openai.py` or `test_run.py`, then the `compose` job of `ci-compose.yml` fails (`tests/ci/test_ci_workflow.py::WorkflowPolicyTest::test_compose_runs_load_tests`).
++- [ ] Given recorded ledger rows of a run, then the report has its cost from `llm_ledger` (`tests/load/test_run.py::test_cost_from_ledger`).
+##### E8-T25 (was E8-T27): epic/E8-observability/tickets/E8-T25-kustomize-base-and-kind-job.md  
+@@ -8 +8 @@
+-depends_on: ["E2-T4", "E2-T10", "E2-T16", "E4-T7", "E7-T8"]
++depends_on: ["E2-T4", "E2-T10", "E2-T16", "E4-T7", "E7-T5", "E7-T8"]
+@@ -23,2 +23,2 @@
+-2. A `kind` job in its own workflow (`.github/workflows/kind.yml`): build `fa-api` and `fa-kong`, load them into `kind`, `kubectl apply -k deploy/k8s`, wait for the rollouts and the migration Job, run a smoke script. Kong's upstream is a stub (`OPENAI_UPSTREAM_URL`, E2-T4) with fake keys, so no call leaves the runner. No AWS role. Actions pinned by SHA.
+-3. The job is not a required check.
++2. A `kind` job in `.github/workflows/ci-infra.yml` (E7-T5): build `fa-api` and `fa-kong`, load them into `kind`, `kubectl apply -k deploy/k8s`, wait for the rollouts and the migration Job, run `tests/k8s/smoke.sh` (name ASSUMPTION). Kong's upstream is a stub (`OPENAI_UPSTREAM_URL`, E2-T4) with fake keys, so no call leaves the runner. No AWS role. Actions pinned by SHA. The `infra-gate` job needs `kind`.
++3. The job is not itself a required check. So that it gates no merge of product code (ADR-069), in a PR it runs only when `deploy/k8s/**`, `tests/k8s/**` or `ci-infra.yml` changes, and it runs on every push to `master` and `main`; a skipped job passes the gate (ASSUMPTION). No path filter on the workflow itself.
+@@ -27 +27 @@
+-Failure: a red job blocks no merge and no deploy.
++Failure: a red job blocks no merge of product code and no deploy.
+@@ -30,0 +31,5 @@
++## Tests
++- Unit: `tests/ci/test_k8s.py` (`test_base_shape`, `test_outside_release_path`).
++- Integration: `tests/k8s/smoke.sh` (steps `rollouts`, `healthz`, `unknown-path`, `llm-with-key`, `llm-without-key`) in the `kind` job, with Postgres, Valkey and Kong.
++- Plan / workflow: `tests/ci/test_workflow_rules.py` (`test_gate_needs_all_jobs`, `test_gate_results`).
++
+@@ -33,3 +38,4 @@
+-- [ ] Given the CI job, then all rollouts and the migration Job complete, `GET /healthz` on `api` is 200 and an unknown path is 404 (run link in the PR).
+-- [ ] Given the cluster, when the smoke script calls `/llm/embeddings` from the `api` pod with the fake key, then the stub answers 200; without a key Kong answers 401 (run link in the PR).
+-- [ ] Given the repository rulesets (`terraform/github/`), then the `kind` job is not a required check, and `kind.yml` has no AWS credentials (`test_k8s.py::test_outside_release_path`).
++- [ ] Given the `kind` job, then all rollouts and the migration Job complete, `GET /healthz` on `api` is 200 and an unknown path is 404 (`tests/k8s/smoke.sh`, steps `rollouts`, `healthz`, `unknown-path`).
++- [ ] Given the cluster, when the smoke script calls `/llm/embeddings` from the `api` pod with the fake key, then the stub answers 200; without a key Kong answers 401 (`tests/k8s/smoke.sh`, steps `llm-with-key`, `llm-without-key`).
++- [ ] Given the repository rulesets (`terraform/github/`) and `ci-infra.yml`, then `kind` is not a required check, the job has no AWS credentials, and its path condition is as in item 3 (`tests/ci/test_k8s.py::test_outside_release_path`).
++- [ ] Given `ci-infra.yml`, then `infra-gate` needs the `kind` job, passes when it is skipped by path and fails when it fails or is cancelled (`tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs`, `::test_gate_results`).

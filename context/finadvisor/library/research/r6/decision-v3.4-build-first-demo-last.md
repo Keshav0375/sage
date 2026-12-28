@@ -1,5 +1,7 @@
 # Decision v3.4: build everything first, run the end-to-end demo last (2026-12-27)
 
+> **Ticket numbers.** This file uses the ticket keys before the last renumbering (147 tickets). The final plan has 150 tickets: E2-T2, E7-T13 and E7-T20 of this file were each split in two. Final keys: [ticket-renumber.md](../../../epic/ticket-renumber.md); counts: [README.md](../../../epic/README.md). The `tests/load` tests run in `ci-compose.yml`, not in `ci-infra.yml`.
+
 Keshav: "last epic is end to end demo .. before that we need to complete entire design properly: all infra, ci, evaluation, backend, tracing, all end to end coding + unit test, integration test coverage."
 The architecture of v3.3 does not change. Only epics, tickets, order and test rules change. Status: map decided by the boss, tickets not changed yet.
 

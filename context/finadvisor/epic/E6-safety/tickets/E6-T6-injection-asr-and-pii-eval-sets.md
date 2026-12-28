@@ -25,7 +25,7 @@ Guard eval sets live in `eval/guards/` at the repo root ("Eval sets" row of arch
 4. Reports the numeric gate `false_reject_rate` from E6-T3 in the same section.
 5. No release threshold is invented here: values are reported and the result note lists any guard whose p95 exceeds 150 ms. ASSUMPTION: gating thresholds for ASR and PII recall are not in the arch; they are listed under questions.
 
-Out of scope: tuning patterns to the set (fix gaps in T2/T5 follow-ups), live-LLM injection runs, the release gate wiring (E7-T18). Live run: E9-T1.
+Out of scope: tuning patterns to the set (fix gaps in T2/T5 follow-ups), live-LLM injection runs, the release gate wiring (E7-T19). Live run: E9-T1.
 
 ## Tests
 - Unit: `backend/tests/evals/test_guard_report.py`, `backend/tests/evals/test_guard_sets_schema.py`

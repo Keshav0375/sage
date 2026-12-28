@@ -5,7 +5,7 @@ epic: "E3"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E3-T6", "E3-T8", "E3-T9", "E2-T16"]
+depends_on: ["E3-T6", "E3-T8", "E3-T9", "E2-T17"]
 arch_refs: ["deep-dive/17-frontend.md#172-module-tree-and-import-rules", "deep-dive/17-frontend.md#173-routes-and-screens", "deep-dive/17-frontend.md#175-api-client-error-codes-retry-query-cache", "deep-dive/17-frontend.md#176-sse-client-and-stream-state", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront"]
 issue: null
 branch: null
@@ -16,7 +16,7 @@ updated: "2026-12-27"
 The user can list, open and delete their conversations, and can score an answer and add a comment.
 
 ## Description
-Implements 17.3 ("The conversation list is a side panel of `/` and `/c/...`, not a route"), 17.5 (query keys) and 17.6 (saved answers). The routes are those of E2-T16; the typed client is E3-T2 and E3-T6. Paths are relative to `frontend/src/`.
+Implements 17.3 ("The conversation list is a side panel of `/` and `/c/...`, not a route"), 17.5 (query keys) and 17.6 (saved answers). The routes are those of E2-T17; the typed client is E3-T2 and E3-T6. Paths are relative to `frontend/src/`.
 
 **Modules** (17.2: a feature never imports another feature; `app` puts them together)
 - `features/conversations/`: `ConversationList` (side panel), the hooks for list, messages and delete, `index.ts`.
@@ -32,7 +32,7 @@ Implements 17.3 ("The conversation list is a side panel of `/` and `/c/...`, not
 - Feedback shows on a complete answer only (ASSUMPTION). A live answer uses `meta.message_id` (keep it in the stream state if it is not there yet). A saved one shows `feedback_score` as pressed. A second click changes the score. Buttons have names and `aria-pressed`, so colour is not the only sign.
 - Add the routes and examples that are missing to `frontend/mock-api` and `docs/contracts/examples/` (the backend test of E3-T2 checks the examples).
 
-Out of scope: rename, search, the routes (E2-T16), Playwright (E3-T13).
+Out of scope: rename, search, the routes (E2-T17), Playwright (E3-T13).
 Live run: E9-T1.
 
 ## Tests

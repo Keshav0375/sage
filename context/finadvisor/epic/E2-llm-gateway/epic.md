@@ -14,23 +14,24 @@ updated: "2026-12-27"
 Lane L-GATEWAY: every model call goes api -> Kong `/llm/*` -> OpenAI. One in-process `llm_gateway` (`LLMGateway.stream(GatewayRequest)`) returns a cited answer from a strict JSON contract, with a breaker, a `gpt-6.1-terra` to `gpt-6-luna` to retrieval-only ladder, a token shed ladder, a monthly budget per tenant and a spend ledger. Valkey holds the answer cache, the request limits and the SSE resume stream. `POST /v1/chat` streams it over the SSE contract the SPA builds to. Only the Kong container holds the OpenAI key. Kong is internal only; users reach the api, which does the edge jobs. The backend PR checks are split by job, each with one required gate, and a coverage limit.
 
 ## Scope
-Sixteen tickets, in build order. `master` stays green after each one.
+Seventeen tickets, in build order. `master` stays green after each one.
 - E2-T1: spike S-K1, model part: prove on `kong:3.9.5` with a stub that Kong can carry every model call.
-- E2-T2: split `ci.yml` into `ci-backend.yml`, `ci-security.yml` and `ci-compose.yml` with gate jobs, coverage gate, branch rules for `master` and `main`, E9 in the epic order.
-- E2-T3: the `kong/` service with five protected `/llm/*` routes, in compose and `ci-kong.yml`.
-- E2-T4: spikes S-L1 and S-E1 through Kong (answer, embedding and rerank latency and quality; rate limit).
-- E2-T5: gateway v0, the `GatewayRequest`/`GatewayEvent` freeze, strict JSON parser; removes the `anthropic` package.
-- E2-T6: price table, `llm_ledger` appends inside the Kong transport, OpenAI cassettes.
-- E2-T7: `text-embedding-3-small` embeddings through Kong, new embedding generation.
-- E2-T8: `gpt-6-luna` rerank through Kong, demo gate refit; removes the last Voyage code.
-- E2-T9: Valkey in compose and CI, and the answer cache moved to it (drops `answer_cache`).
-- E2-T10: answer workflow and SSE mapper (SSE contract freeze), Valkey resume stream, no-score gate.
-- E2-T11: breaker, tier degrade, concurrency slot, token shed ladder.
-- E2-T12: per-tenant monthly budgets and ledger export/import.
-- E2-T13: request limits per user and tenant in the api after the token check.
-- E2-T14: custom Kong plugin `langfuse-tracer`, one generation per call with no text.
-- E2-T15: api edge middleware: header strip, body limit, fuse, request id.
-- E2-T16: api routes for conversations and feedback.
+- E2-T2: split `ci.yml` into `ci-backend.yml`, `ci-security.yml` and `ci-compose.yml` with gate jobs, branch rules for `master` and `main`, and the backend import check.
+- E2-T3: coverage gate (all lines and changed lines) in `backend-gate`, and E9 in the epic order.
+- E2-T4: the `kong/` service with five protected `/llm/*` routes, in compose and `ci-kong.yml`.
+- E2-T5: spikes S-L1 and S-E1 through Kong (answer, embedding and rerank latency and quality; rate limit).
+- E2-T6: gateway v0, the `GatewayRequest`/`GatewayEvent` freeze, strict JSON parser; removes the `anthropic` package.
+- E2-T7: price table, `llm_ledger` appends inside the Kong transport, OpenAI cassettes.
+- E2-T8: `text-embedding-3-small` embeddings through Kong, new embedding generation.
+- E2-T9: `gpt-6-luna` rerank through Kong, demo gate refit; removes the last Voyage code.
+- E2-T10: Valkey in compose and CI, and the answer cache moved to it (drops `answer_cache`).
+- E2-T11: answer workflow and SSE mapper (SSE contract freeze), Valkey resume stream, no-score gate.
+- E2-T12: breaker, tier degrade, concurrency slot, token shed ladder.
+- E2-T13: per-tenant monthly budgets and ledger export/import.
+- E2-T14: request limits per user and tenant in the api after the token check.
+- E2-T15: custom Kong plugin `langfuse-tracer`, one generation per call with no text.
+- E2-T16: api edge middleware: header strip, body limit, fuse, request id.
+- E2-T17: api routes for conversations and feedback.
 
 Out of scope:
 - E3: SSE client and UI.
@@ -62,30 +63,30 @@ Out of scope:
 ## Workflows
 | Workflow file | What starts it | What it does | Ticket |
 |---|---|---|---|
-| `ci-backend.yml` | PR and push to `main`, `master` | lint and types, unit, integration, migrations, coverage; gate `backend-gate` | E2-T2 (E3-T2 adds the API contract) |
+| `ci-backend.yml` | PR and push to `main`, `master` | lint and types, unit, integration, migrations, coverage; gate `backend-gate` | E2-T2, E2-T3 (E3-T2 adds the API contract) |
 | `ci-security.yml` | PR, push, weekly | pip-audit, gitleaks, trivy; gate `security-gate` | E2-T2 (npm audit comes with the frontend, E3) |
 | `ci-compose.yml` | PR and push | the full stack starts and is healthy; gate `compose-gate` | E2-T2 |
-| `ci-kong.yml` | PR and push | config parse, plugin unit tests, integration with a stub OpenAI; gate `kong-gate` | E2-T3 (E2-T14 adds the plugin) |
+| `ci-kong.yml` | PR and push | config parse, plugin unit tests, integration with a stub OpenAI; gate `kong-gate` | E2-T4 (E2-T15 adds the plugin) |
 
 `ci.yml` is removed. Only the gate jobs and `ticket-title` (into `master`) are required checks. None of these files deploys, indexes or evaluates.
 
 ## Exit criteria
 All run locally in docker compose, with a stub upstream or cassettes and no OpenAI key, except E2-T2, which needs GitHub branch settings (no AWS). Paths are in the FinAdvisor repo; `pytest` runs from `backend/`.
-- [ ] Every acceptance criterion of E2-T2 passes: the gates `backend-gate`, `security-gate` and `compose-gate` are required on `master` and `main`, direct pushes are blocked, and the coverage limits hold (E2-T2).
-- [ ] `bash tests/kong/check_kong.sh` passes: 401 without `apikey`, 200 with either consumer key, 404 for `/v1/*`, the offline route 404 when off, one upstream request on a 500, and all rendered variants pass `kong config parse` (E2-T3).
-- [ ] `tests/compose/check_compose.sh` passes with `kong` healthy and fails if any other service gets `OPENAI_API_KEY` (E2-T3).
-- [ ] `bash tests/kong/check_langfuse_tracer.sh` passes: one generation per call, no `X-FA-*` upstream, no text exported, a Langfuse failure does not change the call (E2-T14).
-- [ ] `pytest tests/llm_gateway/test_payload.py tests/llm_gateway/test_parser.py tests/llm_gateway/test_retry.py` passes: exact strict-schema request; malformed output releases no unverified text (E2-T5).
-- [ ] `pytest tests/llm_gateway/test_transport_ledger.py tests/llm_gateway/test_cassettes.py tests/integration/test_llm_ledger.py` passes: chat, embedding and rerank calls are each ledgered; cassettes replay offline (E2-T6).
-- [ ] `pytest tests/unit/test_embed.py tests/unit/test_rerank.py tests/integration/test_v3_schema.py` passes, with the FTS-only and RRF fallbacks (E2-T7, E2-T8).
-- [ ] `python scripts/fit_gate.py --check` and `python scripts/check_gate_committed.py` exit 0; the gate set is still labelled demo (E2-T8).
-- [ ] `pytest tests/chat_pipeline tests/integration/test_chat.py` passes: SSE event order, refusal and `sufficient=false` paths, idempotent replay, resume, a turn with Valkey stopped, passages only with no rerank score, no leak of question text (E2-T10). The 40-fixture smoke belongs to E5.
-- [ ] `pytest tests/llm_gateway/test_breaker.py tests/llm_gateway/test_degrade.py tests/llm_gateway/test_concurrency.py tests/llm_gateway/test_shed.py tests/chat_pipeline/test_busy.py` passes (E2-T11).
-- [ ] `pytest tests/integration/test_budget.py tests/integration/test_ledger_export.py` passes: a tenant at its budget makes no paid call and gets passages only, others are not affected; parallel reserves never pass the limit; export and import keep each tenant's total (E2-T12).
-- [ ] Every acceptance criterion of E2-T9 passes: the answer cache is in Valkey, a stopped Valkey is a miss, and `answer_cache` is dropped (E2-T9).
-- [ ] Every acceptance criterion of E2-T13 passes: 429 with `Retry-After` over the user or tenant limit, fail open when Valkey is down (E2-T13).
-- [ ] `pytest tests/unit/test_edge.py tests/test_entrypoint.py` passes: forged headers are stripped, 413 over 16 KB, the fuse per process, the request id check, the ping, keep-alive 305 s (E2-T15).
-- [ ] Every acceptance criterion of E2-T16 passes (E2-T16).
-- [ ] `bash backend/scripts/spikes/s_k1/run.sh` and `pytest tests/spikes` pass; `docs/spikes/S-K1.md`, `S-L1.md` and `S-E1.md` are committed with their ADR addendum text. Without an OpenAI key every live number is marked `UNVERIFIED` (E2-T1, E2-T4).
+- [ ] Every acceptance criterion of E2-T2 passes: the gates `backend-gate`, `security-gate` and `compose-gate` are required on `master` and `main`, direct pushes are blocked, and the coverage limits hold (E2-T3).
+- [ ] `bash tests/kong/check_kong.sh` passes: 401 without `apikey`, 200 with either consumer key, 404 for `/v1/*`, the offline route 404 when off, one upstream request on a 500, and all rendered variants pass `kong config parse` (E2-T4).
+- [ ] `tests/compose/check_compose.sh` passes with `kong` healthy and fails if any other service gets `OPENAI_API_KEY` (E2-T4).
+- [ ] `bash tests/kong/check_langfuse_tracer.sh` passes: one generation per call, no `X-FA-*` upstream, no text exported, a Langfuse failure does not change the call (E2-T15).
+- [ ] `pytest tests/llm_gateway/test_payload.py tests/llm_gateway/test_parser.py tests/llm_gateway/test_retry.py` passes: exact strict-schema request; malformed output releases no unverified text (E2-T6).
+- [ ] `pytest tests/llm_gateway/test_transport_ledger.py tests/llm_gateway/test_cassettes.py tests/integration/test_llm_ledger.py` passes: chat, embedding and rerank calls are each ledgered; cassettes replay offline (E2-T7).
+- [ ] `pytest tests/unit/test_embed.py tests/unit/test_rerank.py tests/integration/test_v3_schema.py` passes, with the FTS-only and RRF fallbacks (E2-T8, E2-T9).
+- [ ] `python scripts/fit_gate.py --check` and `python scripts/check_gate_committed.py` exit 0; the gate set is still labelled demo (E2-T9).
+- [ ] `pytest tests/chat_pipeline tests/integration/test_chat.py` passes: SSE event order, refusal and `sufficient=false` paths, idempotent replay, resume, a turn with Valkey stopped, passages only with no rerank score, no leak of question text (E2-T11). The 40-fixture smoke belongs to E5.
+- [ ] `pytest tests/llm_gateway/test_breaker.py tests/llm_gateway/test_degrade.py tests/llm_gateway/test_concurrency.py tests/llm_gateway/test_shed.py tests/chat_pipeline/test_busy.py` passes (E2-T12).
+- [ ] `pytest tests/integration/test_budget.py tests/integration/test_ledger_export.py` passes: a tenant at its budget makes no paid call and gets passages only, others are not affected; parallel reserves never pass the limit; export and import keep each tenant's total (E2-T13).
+- [ ] Every acceptance criterion of E2-T10 passes: the answer cache is in Valkey, a stopped Valkey is a miss, and `answer_cache` is dropped (E2-T10).
+- [ ] Every acceptance criterion of E2-T14 passes: 429 with `Retry-After` over the user or tenant limit, fail open when Valkey is down (E2-T14).
+- [ ] `pytest tests/unit/test_edge.py tests/test_entrypoint.py` passes: forged headers are stripped, 413 over 16 KB, the fuse per process, the request id check, the ping, keep-alive 305 s (E2-T16).
+- [ ] Every acceptance criterion of E2-T17 passes (E2-T17).
+- [ ] `bash backend/scripts/spikes/s_k1/run.sh` and `pytest tests/spikes` pass; `docs/spikes/S-K1.md`, `S-L1.md` and `S-E1.md` are committed with their ADR addendum text. Without an OpenAI key every live number is marked `UNVERIFIED` (E2-T1, E2-T5).
 
 Measured later, not E2 exit criteria (arch 12.13, `env` target): first-token p50 < 2.0 s and p95 < 3.5 s after warm-up, full answer p95 < 8 s. Owner: E9 (live run: E9-T2 for timings, E9-T4 for evaluation), on the environment of E7 with the smoke set from E5.

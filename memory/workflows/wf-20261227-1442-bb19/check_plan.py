@@ -48,7 +48,7 @@ def git(*a):
 
 # base key -> current key: the v3.4 table of epic/ticket-renumber.md; base commit B has the old keys
 KEYS = dict(re.findall(r'(?m)^\| (E\d-T\d+) \| (E\d-T\d+) \|', read(E + 'ticket-renumber.md').split('## 2026-12-27 v3.4')[1]))
-assert len(KEYS) == 32, len(KEYS)
+assert len(KEYS) == 36, len(KEYS)
 # dependencies on a later number or epic that sit in done tickets (fixed numbers)
 KNOWN = {('E1-T4', 'E1-T12'), ('E1-T8', 'E5-T3')}
 DIRS = {os.path.basename(d)[:2]: os.path.basename(d) for d in glob.glob(E + 'E[0-9]-*')}
@@ -226,7 +226,7 @@ def check():
     report('plan tables E2-E9 = frontmatter',
            [f'{k}: plan {got.get(k)} file {want.get(k)}' for k in sorted(set(got) | set(want), key=num) if got.get(k) != want.get(k)],
            f'({len(want)} tickets)')
-    report('counts', [] if len(T) == 147 and len(EPICS) == 10 else ['expected 10 epics, 147 tickets'],
+    report('counts', [] if len(T) == 150 and len(EPICS) == 10 else ['expected 10 epics, 150 tickets'],
            f'({len(EPICS)} epics, {len(T)} tickets)')
     report('no missing dep', MISSING)
     report('number = build order E2-E9', [f'{k} waits on {d}' for k, t in T.items() if num(k)[0] >= 2 for d in t['depends_on'] if num(d) > num(k)])

@@ -5,7 +5,7 @@ epic: "E8"
 repo: "FinAdvisor"
 size: "S"
 status: "todo"
-depends_on: ["E8-T9", "E7-T4", "E7-T16"]
+depends_on: ["E8-T9", "E7-T4", "E7-T17"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#146-env-down-and-sweep-d25", "deep-dive/14-delivery-workflows.md#147-ttl-and-spend-guard-d24-d25", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-059-two-profiles-demo-and-prod", "decision-logs.md#adr-077-everything-as-code"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":495,"id":7315810260,"node_id":"I_kwDOSfd6OM8AAAABtA5n1A","url":"https://github.com/Keshav0375/FinAdvisor/issues/495"}
 branch: null
@@ -24,7 +24,7 @@ Build:
 
 Failure: a wrong account id stops the workflow before any AWS write; a difference makes the drift job red and changes nothing.
 
-Out of scope: the account, roles, IAM Deny and image repos (E8-T9); fixing a difference. Live run: E9-T7 (also the real prod account id and the reaper Lambda rebuild, if E7-T19 made one).
+Out of scope: the account, roles, IAM Deny and image repos (E8-T9); fixing a difference. Live run: E9-T7 (also the real prod account id and the reaper Lambda rebuild, if E7-T20 made one).
 
 ## Tests
 - Unit: none. The guard code exists; its tests are under Plan / workflow.

@@ -1,0 +1,622 @@
+##### E7-T1 (was E7-T1): epic/E7-infra-and-delivery/tickets/E7-T1-spike-s-a1-cloudfront-sse.md  
+@@ -30,0 +31,4 @@
++## Tests
++- Unit: none. A throwaway spike: `measure.py` is itself the measurement, and its output goes into the note.
++- Integration: none. The measure needs the deployed distribution in the sandbox account.
++
+##### E7-T2 (was E7-T2): epic/E7-infra-and-delivery/tickets/E7-T2-spike-lambda-eventbridge-free-plan.md  
+@@ -24,0 +25,4 @@
++## Tests
++- Unit: none. A throwaway Lambda that only logs one line; the reaper logic and its tests are E7-T20.
++- Integration: none. The spike checks the free plan itself, so only the sandbox account can answer.
++
+##### E7-T3 (was E7-T3): epic/E7-infra-and-delivery/tickets/E7-T3-terraform-bootstrap-stack.md  
+@@ -24 +24 @@
+-1. One S3 bucket (versioned, SSE-S3, Block Public Access, policy that denies non-TLS) with prefixes `envs/`, `registry/`, `releases/`, `evals/`, `ledger/`. The same bucket holds the caches and tombstones of `PERSIST_BUCKET`: `embeddings/` (E2-T8), `bronze-cache/` and `erasure/tombstones/`. Output `persist_bucket` is this bucket. After the first apply, move the state of this stack into the bucket (key `bootstrap/terraform.tfstate`, ASSUMPTION), so the drift job can read it. Outputs go to `bootstrap-outputs.json`.
++1. One S3 bucket (versioned, SSE-S3, Block Public Access, policy that denies non-TLS) with prefixes `envs/`, `registry/`, `releases/`, `evals/`, `ledger/`. The same bucket holds the caches and tombstones of `PERSIST_BUCKET`: `embeddings/` (E2-T8), `bronze-cache/` and `erasure/tombstones/`. Output `persist_bucket` is this bucket. The state of this stack moves into the bucket after the first apply (key `bootstrap/terraform.tfstate`, ASSUMPTION), so the drift job can read it; `terraform/README.md` gives the `terraform init -migrate-state` step. Outputs go to `bootstrap-outputs.json`.
+@@ -26 +26 @@
+-3. GitHub OIDC provider and three roles ([08 8.3](../../../arch/deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)). Each trust policy pins the repo and a branch or GitHub environment. No access key, no IAM user.
++3. GitHub OIDC provider and three roles ([08 8.3](../../../arch/deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)). Each trust policy pins the repo and a branch or GitHub environment. `env-admin` is pinned to the GitHub environment `demo`, not to a branch, so a drill branch can start a demo env (ASSUMPTION; E9-T5 uses it). No access key, no IAM user.
+@@ -31 +31 @@
+-5. Account settings: a Resource Explorer index, the cost allocation tag `env` (if AWS does not know the key yet, activate it with a second apply after the first env) and X-Ray Transaction Search ([09 9.1](../../../arch/deep-dive/09-observability.md#91-tracing)).
++5. Account settings: a Resource Explorer index, the cost allocation tag `env` (AWS may not know the key before the first env; `terraform/README.md` says to activate it then with a second apply) and X-Ray Transaction Search ([09 9.1](../../../arch/deep-dive/09-observability.md#91-tracing)).
+@@ -34 +34 @@
+-8. CI: add an `iac` job to `.github/workflows/ci.yml` (Terraform 1.17.x and tflint, SHA-pinned actions, `permissions: contents: read`, no AWS credentials): `terraform fmt -check -recursive`, `terraform init -backend=false && terraform validate`, `tflint` in `terraform/bootstrap`. The `iac` job also installs pytest itself and runs `python -m pytest tests/infra` (E9-T2 adds `tests/smoke`; a later ticket whose tests import another package, for example `moto`, adds it to this install), and runs `terraform init -backend=false && terraform test` in each `terraform/*/` directory that has `*.tftest.hcl` files. Update `tests/ci/test_ci_workflow.py`. After merge the coordinator adds `iac` to the required checks of the default branch.
++8. CI: create `.github/workflows/ci-infra.yml` (E2-T2 replaced `ci.yml`, and master never had an `iac` job) with the job `iac` and the gate job `infra-gate`. The workflow starts on each PR and push to `master` and `main`, with no path filter on the workflow, and has least-privilege permissions, a concurrency group and time limits. `infra-gate` needs every job of the file, runs with `if: always()`, passes on success or skipped by path, and fails on failure or cancelled: it runs `python3 .github/scripts/ci_gate.py results` with `NEEDS: ${{ toJSON(needs) }}` (E2-T2 step 2). E7-T5 widens this file. The `iac` job (Terraform 1.17.x and tflint, SHA-pinned actions, `permissions: contents: read`, no AWS credentials): `terraform fmt -check -recursive`, `terraform init -backend=false && terraform validate`, `tflint` in `terraform/bootstrap`. The `iac` job also installs pytest itself and runs `python -m pytest tests/infra` (E7-T23 adds `tests/smoke`; a later ticket whose tests import another package, for example `moto`, adds it to this install), and runs `terraform init -backend=false && terraform test` in each `terraform/*/` directory that has `*.tftest.hcl` files. Update `tests/ci/test_ci_workflow.py`. Add `infra-gate` (not `iac`) to the required-checks constant of `.github/scripts/branch_rules.py` (E2-T2 step 4) and run it after one green run; `tests/ci/test_branch_rules.py` (E2-T2) keeps passing.
+@@ -37 +37,6 @@
+-Out of scope: per-env resources, the reaper Lambda (E7-T20), the prod account and ECR signing (E8-T9), alarms (E8).
++Out of scope: per-env resources, the reaper Lambda (E7-T20), the prod account and ECR signing (E8-T9), alarms (E8). The first apply and every run on AWS; live run: E9-T2 and E9-T3.
++
++## Tests
++- Unit: `tests/ci/test_ci_workflow.py`, `tests/ci/test_workflow_rules.py`, `tests/ci/test_branch_rules.py` (both made by E2-T2).
++- Integration: none. Terraform and CI only; no code here reads Postgres, Valkey, Kong or S3.
++- Plan / workflow: `tests/infra/test_bootstrap_plan.py`, `tests/infra/test_workflows.py`.
+@@ -46,3 +51,3 @@
+-- [ ] Given the applied stack, then `aws xray get-trace-segment-destination` returns `Destination: CloudWatchLogs` with `Status: ACTIVE` (output pasted in the PR).
+-- [ ] Given a PR that touches `terraform/bootstrap`, then the CI job `iac` passes; given a malformed `.tf` file it fails at `terraform fmt -check`; after the coordinator step `gh api repos/Keshav0375/FinAdvisor/branches/master/protection/required_status_checks --jq '.contexts[]'` lists `iac` (links in the PR).
+-- [ ] Given the applied stack with state in the bucket, when the `bootstrap` workflow runs with `plan-ro`, then the plan reports 0 changes (job summary link in the PR).
++- [ ] Given the plan, then it sets the X-Ray trace segment destination to CloudWatchLogs (`tests/infra/test_bootstrap_plan.py::test_transaction_search`).
++- [ ] Given a PR that touches `terraform/bootstrap`, then the CI job `iac` and `infra-gate` pass; given a malformed `.tf` file `iac` fails at `terraform fmt -check`; after one green run `gh api repos/Keshav0375/FinAdvisor/branches/master/protection/required_status_checks --jq '.contexts[]'` lists `infra-gate`, and the same for `main`, and `tests/ci/test_branch_rules.py::test_required_checks_are_job_ids` passes (links and command output in the PR; GitHub only).
++- [ ] Given `bootstrap.yml`, then it starts only on dispatch, assumes `plan-ro`, runs `plan -lock=false` and has no `apply` step (`tests/infra/test_workflows.py::test_bootstrap_workflow_plan_only`).
+@@ -49,0 +55 @@
++- [ ] Given `ci-infra.yml`, then `infra-gate` needs all other jobs, its results rule holds, the workflow has no path filter, and each job has permissions, concurrency and a time limit (`tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs`, `::test_gate_results`, `::test_no_workflow_path_filter`, `::test_workflow_basics`).
+##### E7-T4 (was E7-T4): epic/E7-infra-and-delivery/tickets/E7-T4-terraform-github-and-drift.md  
+@@ -9 +9 @@
+-arch_refs: ["deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#164-manual-steps", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "decision-logs.md#adr-077-everything-as-code"]
++arch_refs: ["deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#164-manual-steps", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "decision-logs.md#adr-077-everything-as-code", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules"]
+@@ -16 +16 @@
+-GitHub rulesets and environments live in `terraform/github/`, and a scheduled `drift` workflow reports any difference between git and the applied `bootstrap` and `github` stacks.
++GitHub branch rules, merge settings and environments live in `terraform/github/`, and a scheduled `drift` workflow reports any difference between git and the applied `bootstrap` and `github` stacks.
+@@ -23 +23,4 @@
+-   - a ruleset for the default branch of FinAdvisor with today's protection: pull request required and the current required status checks. Read them first with `gh api`; do not drop one. Remove the old branch protection after the ruleset is active (ASSUMPTION).
++   - rules for `master` and `main` of FinAdvisor ([14.3.1](../../../arch/deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079), [ADR-079](../../../arch/decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules)), with today's protection (E2-T2 step 4): pull request required (no direct push), no bypass, administrators too, no force push, no deletion. Required status checks are the gate jobs `backend-gate`, `frontend-gate`, `kong-gate`, `infra-gate`, `security-gate`, `compose-gate`, `eval-smoke-gate`, and `ticket-title` on `master` only. They equal the constant of `.github/scripts/branch_rules.py`. Read the present rules first with `gh api`; do not drop a check or another value (for example `strict`).
++   - ruleset or classic (14.3.1 point 6): rulesets with empty `bypass_actors`. Rulesets on a private repository need a paid GitHub plan. Check the repository kind and write it in the PR. Fallback: classic branch protection with "do not allow bypassing". One variable selects the kind (ASSUMPTION). Remove the old branch protection only after a ruleset is active (ASSUMPTION).
++   - repository settings: delete branch on merge and auto-merge are on.
++   - `import` blocks take over what already exists (branch protection, repository settings, environments). No second copy. This includes the rules as they are at that time: the gates that were added by hand with `gh api` before this ticket ([16.4](../../../arch/deep-dive/16-everything-as-code.md#164-manual-steps) step 15) are imported and kept.
+@@ -26 +29 @@
+-2. `terraform/README.md`: create the GitHub token or App, apply from a laptop with the plan in the PR (16.4 step 3), renew the token when it expires. Import what already exists.
++2. `terraform/README.md`: create the GitHub token or App, apply from a laptop with the plan in the PR (16.4 step 3), renew the token when it expires. Import what already exists. State that the state bucket comes from `bootstrap`, and that the script of E2-T2 keeps the rules until the first apply.
+@@ -28 +31 @@
+-4. Add `terraform/github` to the `iac` CI job (fmt, validate, tflint) if E7-T5 has not already made the job cover every stack.
++4. Add `terraform/github` to the `iac` job of `ci-infra.yml` (made by E7-T3): fmt, validate, tflint. E7-T3 already runs `terraform test` there. E7-T5 later replaces the list with a glob.
+@@ -30,0 +34,7 @@
++
++live run: E9-T2 (first apply), E9-T3 (drift).
++
++## Tests
++- Unit: none. The ticket has no application code.
++- Integration: none. No Postgres, Valkey, Kong or S3 code.
++- Plan / workflow: `terraform/github/tests/github.tftest.hcl`, `tests/infra/test_github_plan.py`, `tests/infra/test_drift_workflow.py`
+@@ -35 +45,3 @@
+-- [ ] Given the same test, then the run `default_branch_ruleset` passes: the ruleset targets the default branch, is `active`, requires a pull request and lists every check of the old protection.
++- [ ] Given the same test, then the run `default_branch_ruleset` passes: the rules target `master` and `main`, are `active`, require a pull request, have no bypass actor, block force push and deletion, and list every check of the old protection; with the classic fallback selected, the protection enforces administrators.
++- [ ] Given the plan JSON of the mocked test run (`terraform test -verbose -json`, ASSUMPTION; no token), then the required checks of each branch equal the constant of `branch_rules.py`, `ticket-title` is on `master` only, delete branch on merge and auto-merge are true, and the existing objects have `import` blocks (`tests/infra/test_github_plan.py::test_branch_rules_and_merge_settings`).
++- [ ] Given the branch rules of `master` and `main` that already exist, with gates added by hand with `gh api`, then the code has an `import` block for the rules of each branch, and no gate of `branch_rules.py` is missing from them (`tests/infra/test_github_plan.py::test_imports_existing_branch_rules`).
+@@ -37,2 +49 @@
+-- [ ] Given the applied stack, when `drift` runs, then both plans report 0 changes; after a hand change of a ruleset the next run is red, and after `terraform apply` it is green again (three run links in the PR).
+-- [ ] Given the first apply, then GitHub accepts the ruleset and the required reviewer on this repository's plan (ASSUMPTION): `terraform -chdir=terraform/github apply` exits 0 (output in the PR). If it refuses one, stop and report it in the PR.
++- [ ] Given a stubbed `terraform` whose plan exits 0, 2 (a change by hand) or 1, when the plan step of `drift.yml` runs, then 0 is green, and 2 and 1 are red with the plan in the job summary (`tests/infra/test_drift_workflow.py::test_drift_exit_codes`).
+##### E7-T5 (was E7-T5): epic/E7-infra-and-delivery/tickets/E7-T5-pr-ci-v3-deltas.md  
+@@ -9 +9 @@
+-arch_refs: ["deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "deep-dive/14-delivery-workflows.md#141-principles", "deep-dive/14-delivery-workflows.md#1410-done-checks", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep"]
++arch_refs: ["deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "deep-dive/14-delivery-workflows.md#141-principles", "deep-dive/14-delivery-workflows.md#1410-done-checks", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules"]
+@@ -16 +16 @@
+-Move the kept E0 CI and local stack to the v3 shape: PG17 plus pgvector everywhere, no Kafka anywhere, the `iac` job (created in E7-T3 for `bootstrap`) widened to every Terraform stack plus checkov, and actionlint added.
++Move the kept E0 CI and local stack to the v3 shape: PG17 plus pgvector everywhere, no Kafka anywhere, `ci-infra.yml` (created in E7-T3) widened: the `iac` job covers every Terraform stack plus checkov, and a `workflows` job with actionlint is added.
+@@ -23 +23,3 @@
+-Starting point (master after E0-T16): `.github/workflows/ci.yml` has `backend-integration` with a `pgvector/pgvector:0.8.5-pg16` service and an `apache/kafka` service; `ci/pg_major` holds `16`; `docker-compose.yml` runs `postgres` (pg16) and `kafka`; Kafka also appears in `Makefile`, `.env.example`, `.env.integration`, `tests/compose/check_compose.sh`, `tests/ci/test_ci_workflow.py`, `docs/ci.md`, `docs/testing.md` and the kept test helpers `backend/tests/helpers/{kafka_control,test_kafka_control,test_compose_only}.py`, `backend/tests/integration/{conftest,test_kafka_reachable,test_kafka_stopped_fixture}.py`, `backend/tests/conftest.py`, `backend/tests/test_service_gate.py`. The `iac` job in `ci.yml` exists after E7-T3 and covers `terraform/bootstrap` only. Edit these; do not rewrite `ci.yml`.
++Starting point (master after E0-T16): `.github/workflows/ci.yml` has `backend-integration` with a `pgvector/pgvector:0.8.5-pg16` service and an `apache/kafka` service; `ci/pg_major` holds `16`; `docker-compose.yml` runs `postgres` (pg16) and `kafka`; Kafka also appears in `Makefile`, `.env.example`, `.env.integration`, `tests/compose/check_compose.sh`, `tests/ci/test_ci_workflow.py`, `docs/ci.md`, `docs/testing.md` and the kept test helpers `backend/tests/helpers/{kafka_control,test_kafka_control,test_compose_only}.py`, `backend/tests/integration/{conftest,test_kafka_reachable,test_kafka_stopped_fixture}.py`, `backend/tests/conftest.py`, `backend/tests/test_service_gate.py`. The `iac` job is in `ci-infra.yml` (made by E7-T3) and covers `terraform/bootstrap` only. Edit these files.
++
++After E2-T2 there is no `ci.yml`: its jobs are in `ci-backend.yml`, `ci-security.yml` and `ci-compose.yml`, and `kong-config` is in `ci-kong.yml` (E2-T4). E7-T3 made `ci-infra.yml` with the jobs `iac` and `infra-gate`. Widen these files; do not edit or re-create `ci.yml`. Where the starting point above names `ci.yml`, edit the file that now holds that job.
+@@ -26,6 +28,6 @@
+-1. PG17: set `ci/pg_major` to `17`; change the pgvector image in `ci.yml` (service) and `docker-compose.yml` to the same `pgvector/pgvector:0.8.1-pg17` pinned by digest (14.3: PG17 with pgvector 0.8.1, the version of RDS), so `scripts/check_pg_major.sh` still passes.
+-2. No Kafka: remove the `kafka` service from `ci.yml` and `docker-compose.yml`, the `kafka-stop` / `kafka-start` targets and the `kafka` word in `DEPS_UP` in the `Makefile`, the Kafka keys in `.env.example` and `.env.integration` (including `KAFKA_HOST_PORT`), the Kafka parts of `check_compose.sh`, the Kafka helpers and tests listed above (delete `kafka_control.py`, its tests and the `kafka_stopped` fixture; keep every non-Kafka helper and test), and the Kafka lines in `docs/ci.md` and `docs/testing.md`. Update `tests/ci/test_ci_workflow.py` expectations; do not weaken the checks that still apply.
+-3. `iac` job: run fmt, validate (with `-backend=false`) and tflint in every directory matching `terraform/*/` except `terraform/spikes` (glob, so E7-T6 to E7-T12 stacks are covered when they land), then `checkov -d terraform --framework terraform --skip-path terraform/spikes`; SARIF uploaded as a workflow artifact. Optional `workflow_dispatch` input `plan` runs `terraform plan` with the `plan-ro` role.
+-4. actionlint: a step (pinned version and checksum) that checks every file in `.github/workflows/`.
+-5. trivy: keep the `trivy` job; it scans `fa-api` and, after E2-T4, `fa-kong`. Upload its SARIF as a workflow artifact.
+-6. The workflow keeps `permissions: contents: read` and has no AWS credentials in PR runs.
++1. PG17: set `ci/pg_major` to `17`; change the pgvector image in `ci-backend.yml` (service) and `docker-compose.yml` to the same `pgvector/pgvector:0.8.1-pg17` pinned by digest (14.3: PG17 with pgvector 0.8.1, the version of RDS), so `scripts/check_pg_major.sh` still passes.
++2. No Kafka: remove the `kafka` service from `ci-backend.yml`, `ci-compose.yml` and `docker-compose.yml`, the `kafka-stop` / `kafka-start` targets and the `kafka` word in `DEPS_UP` in the `Makefile`, the Kafka keys in `.env.example` and `.env.integration` (including `KAFKA_HOST_PORT`), the Kafka parts of `check_compose.sh`, the Kafka helpers and tests listed above (delete `kafka_control.py`, its tests and the `kafka_stopped` fixture; keep every non-Kafka helper and test), and the Kafka lines in `docs/ci.md` and `docs/testing.md`. Update `tests/ci/test_ci_workflow.py` expectations; do not weaken the checks that still apply.
++3. `iac` job of `ci-infra.yml` (keep the `pytest tests/infra` and `terraform test` steps of E7-T3): run fmt, validate (with `-backend=false`) and tflint in every directory matching `terraform/*/` except `terraform/spikes` (glob, so E7-T6 to E7-T12 stacks are covered when they land), then `checkov -d terraform --framework terraform --skip-path terraform/spikes`; SARIF uploaded as a workflow artifact. Optional `workflow_dispatch` input `plan` runs `terraform plan` with the `plan-ro` role.
++4. New job `workflows` in `ci-infra.yml` (14.3): actionlint (pinned version and checksum) on every file in `.github/workflows/`, the `tests/ci` tests (move that step from `backend-static`), `tests/infra/test_workflows.py` and the header compare test of [17.9](../../../arch/deep-dive/17-frontend.md#179-security-headers-csp-sanitizing) (`tests/infra/test_edge_plan.py`; it comes with E7-T12, which lands after this ticket, and runs as soon as the file exists). Add the job `changes` (shown name `infra-changes`) with the infra paths of [14.3.1](../../../arch/deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079) point 2 (`terraform/`, `scripts/`, `infra/`, `tests/`, `.github/`, `frontend/deploy/`); extend `ci_gate.py changed` if it cannot take these paths. `infra-gate` needs `changes`, `iac` and `workflows`. The workflow keeps no `paths` filter, least-privilege permissions, a concurrency group and a time limit on each job.
++5. trivy: keep the `trivy` job of `ci-security.yml`; it scans `fa-api` and, after E2-T4, `fa-kong`. Upload its SARIF as a workflow artifact.
++6. Each PR workflow keeps `permissions: contents: read` and has no AWS credentials in PR runs.
+@@ -33 +35 @@
+-The `kong-config` job already exists (E2-T4): keep it. `eval-smoke` is E5.
++The `kong-config` job already exists in `ci-kong.yml` (E2-T4): keep it. `eval-smoke` is E5.
+@@ -36,0 +39,7 @@
++live run: E9-T3.
++
++## Tests
++- Unit: none. The ticket has no application code.
++- Integration: `tests/compose/check_compose.sh`. No new backend test: the present integration suite runs on PG17.
++- Plan / workflow: `tests/infra/test_workflows.py`, `tests/ci/test_workflow_rules.py`, `tests/ci/test_ci_workflow.py`, `tests/ci/test_branch_rules.py`, `tests/ci/test_check_pg_major.py`
++
+@@ -38,5 +47,5 @@
+-- [ ] Given the repo, then `git grep -niE 'kafka|redpanda|zookeeper' -- .github docker-compose.yml docker-compose.override.yml Makefile .env.example .env.integration tests backend/tests scripts docs` prints nothing, and `grep -nE 'pgvector/pgvector:0\.8\.1-pg17@sha256' .github/workflows/ci.yml docker-compose.yml` matches both files (`tests/infra/test_workflows.py::test_ci_no_kafka_pg17`).
+-- [ ] Given a PR, when CI runs, then `backend-integration` shows a `SELECT version()` log line with PostgreSQL 17, `CREATE EXTENSION vector` succeeds, `scripts/check_pg_major.sh` passes with `ci/pg_major` = `17`, and the `compose` job and `backend-static` (including `tests/ci`) stay green (job log links in the PR).
+-- [ ] Given a deliberately malformed `.tf` file under `terraform/bootstrap`, then the `iac` job fails at `terraform fmt -check`; given the clean tree it passes, and the job log shows checkov ran (both run links in the PR).
+-- [ ] Given a workflow file with an unknown key under `jobs.<id>`, then the actionlint step fails; on the clean tree `actionlint` exits 0 (both run links in the PR).
+-- [ ] Given a CI run, then the artifacts hold one SARIF file from checkov and one from trivy (`tests/infra/test_workflows.py::test_ci_sarif_artifacts`).
++- [ ] Given the repo, then `git grep -niE 'kafka|redpanda|zookeeper' -- .github docker-compose.yml docker-compose.override.yml Makefile .env.example .env.integration tests backend/tests scripts docs` prints nothing, and `grep -nE 'pgvector/pgvector:0\.8\.1-pg17@sha256' .github/workflows/ci-backend.yml docker-compose.yml` matches both files (`tests/infra/test_workflows.py::test_ci_no_kafka_pg17`).
++- [ ] Given `ci-backend.yml`, then `backend-integration` runs `SELECT version()`, the Alembic upgrade (it creates the `vector` extension) and `scripts/check_pg_major.sh` with no `continue-on-error`, and the `workflows` job runs `tests/ci` (`tests/infra/test_workflows.py::test_backend_integration_checks_pg17`); `ci/pg_major` is `17` (`tests/ci/test_check_pg_major.py::RepoFilesTest::test_expected_major_file_holds_17`), and `ci-compose.yml` runs `tests/compose/check_compose.sh`.
++- [ ] Given `ci-infra.yml`, then the `iac` job runs `terraform fmt -check`, validate and tflint over the `terraform/*/` glob and runs checkov, none with `continue-on-error` or `|| true`, and a fixture workflow that hides a failure fails the check (`tests/infra/test_workflows.py::test_iac_job_steps`).
++- [ ] Given `ci-infra.yml`, then the `workflows` job runs actionlint at a pinned version with a checksum check, on every file in `.github/workflows/`, with no `continue-on-error` (`tests/infra/test_workflows.py::test_actionlint_step`).
++- [ ] Given a CI run, then the artifacts hold one SARIF file from checkov (`ci-infra.yml`) and one from trivy (`ci-security.yml`) (`tests/infra/test_workflows.py::test_ci_sarif_artifacts`).
+@@ -44,0 +54,7 @@
++- [ ] Given `ci-infra.yml`, then `infra-gate` needs `changes`, `iac` and `workflows`, and each gate needs all jobs of its file (`tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs`; the job list is in `tests/ci/test_ci_workflow.py::WorkflowPolicyTest::test_every_job_is_present`).
++- [ ] Given `ci-infra.yml`, then it always starts, with no path filter on the workflow (`tests/ci/test_workflow_rules.py::test_no_workflow_path_filter`), and the gate runs with `if: always()`, passes on success or skipped by path and fails on failure or cancelled (`::test_gate_results`).
++- [ ] Given every workflow file, then each has least-privilege permissions, a concurrency group and a time limit on each job (`tests/ci/test_workflow_rules.py::test_workflow_basics`).
++- [ ] Given one green run, then `infra-gate` is a required check on `master` and `main`, set by `.github/scripts/branch_rules.py` of E2-T2 (`tests/ci/test_branch_rules.py::test_required_checks_are_job_ids`; command output in the PR; GitHub only, no AWS).
++- [ ] Given a changed file under `frontend/deploy/` (or another infra path of item 4), then the infra jobs run; given only a file under `frontend/src/`, they do not (`tests/ci/test_workflow_rules.py::test_infra_paths`).
++- [ ] Given `ci-infra.yml`, then the `changes` job has the shown name `infra-changes` (`tests/ci/test_workflow_rules.py::test_infra_changes_name`).
++- [ ] Given `ci-infra.yml`, then it runs `python -m pytest tests/infra` (so the header compare test runs once E7-T12, which lands later, adds it) (`tests/infra/test_workflows.py::test_ci_infra_runs_header_test`).
+##### E7-T6 (was E7-T6): epic/E7-infra-and-delivery/tickets/E7-T6-terraform-core-stack.md  
+@@ -26 +26 @@
+-2. RDS PostgreSQL 17.12 `db.t4g.micro`, single-AZ, private subnets, `backup_retention_period=0`, `skip_final_snapshot=true`, `delete_automated_backups=true`, `deletion_protection=false`, encrypted, not public, no Proxy, no log exports. Parameter group with `rds.force_ssl=1`; if the free plan rejects it, use `sslmode=require` in the client and say so in the PR (UNCONFIRMED). pgvector floor 0.8.1. The master user name is `fa_admin` (ASSUMPTION), a `core` output; it has CREATEROLE and can create the `vector` extension. E7-T7 makes the `rds` security group and attaches it; until then nothing can reach the instance. The instance has the database `finadvisor` (`db_name`, ASSUMPTION), owned by `fa_admin`; its name is a `core` output and is the value of `DB_NAME`.
++2. RDS PostgreSQL 17.12 `db.t4g.micro`, single-AZ, private subnets, `backup_retention_period=0`, `skip_final_snapshot=true`, `delete_automated_backups=true`, `deletion_protection=false`, encrypted, not public, no Proxy, no log exports. Parameter group with `rds.force_ssl=1`. Whether the free plan accepts it is UNCONFIRMED; the fallback is `sslmode=require` in the client. pgvector floor 0.8.1. The master user name is `fa_admin` (ASSUMPTION), a `core` output; it has CREATEROLE and can create the `vector` extension. E7-T7 makes the `rds` security group and attaches it; until then nothing can reach the instance. The instance has the database `finadvisor` (`db_name`, ASSUMPTION), owned by `fa_admin`; its name is a `core` output and is the value of `DB_NAME`.
+@@ -37 +37,6 @@
+-Out of scope: IAM roles, security groups and log groups (E7-T7) and ALBs, listeners, target groups, rules and the secret header (E7-T10), all also in `terraform/core/`; task definitions (`jobs` E7-T9, `app` E7-T11 and E7-T25); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8).
++Out of scope: IAM roles, security groups and log groups (E7-T7) and ALBs, listeners, target groups, rules and the secret header (E7-T10), all also in `terraform/core/`; task definitions (`jobs` E7-T9, `app` E7-T11 and E7-T25); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8). The first apply and destroy on AWS; live run: E9-T2.
++
++## Tests
++- Unit: none. Terraform only.
++- Integration: none. No code here connects to Postgres, Valkey, Kong or S3; the stack only declares them.
++- Plan / workflow: `tests/infra/test_core_plan.py`.
+@@ -47 +52,2 @@
+-- [ ] Given `terraform destroy` of the scratch env, then the tagging API returns no resource with that `env` (output pasted).
++- [ ] Given the plan, then RDS has `skip_final_snapshot=true`, `delete_automated_backups=true` and `deletion_protection=false`, so a destroy leaves no database or backup (`tests/infra/test_core_plan.py::test_destroy_leaves_no_rds`).
++- [ ] Given the plan, then the RDS parameter group sets `rds.force_ssl=1` and the instance uses it (`tests/infra/test_core_plan.py::test_rds_force_ssl`).
+##### E7-T7 (was E7-T7): epic/E7-infra-and-delivery/tickets/E7-T7-terraform-core-iam-and-log-groups.md  
+@@ -53 +53,6 @@
+-Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T10, also in `terraform/core/`); task definitions (E7-T9, E7-T11, E7-T25); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8).
++Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T10, also in `terraform/core/`); task definitions (E7-T9, E7-T11, E7-T25); CloudFront and the app client (E7-T12); the database schema (`40-migrate-seed`); prod sizes and the ops jobs (E8). The first apply and destroy on AWS; live run: E9-T2.
++
++## Tests
++- Unit: none. Terraform only.
++- Integration: none. IAM, security groups and log groups only; no code connects to Postgres, Valkey, Kong or S3.
++- Plan / workflow: `tests/infra/test_core_plan.py`.
+@@ -59 +64 @@
+-- [ ] Given `terraform destroy` of a scratch env, then the tagging API returns no resource with that `env` (output pasted).
++- [ ] Given the plan, then every taggable role, security group and log group has the `env` tag, so the sweep finds it (`tests/infra/test_core_plan.py::test_tags_everywhere`).
+@@ -60,0 +66 @@
++- [ ] Given `terraform -chdir=terraform/core validate`, then it exits 0.
+##### E7-T8 (was E7-T8): epic/E7-infra-and-delivery/tickets/E7-T8-kong-3-9-5-image-and-db-less-kong-yml.md  
+@@ -38 +38,5 @@
+-Out of scope: the `/llm/*` routes and their models (E2-T4), the plugin (E2-T15), task definitions (E7-T9, E7-T11) and the ALB (E7-T10).
++Out of scope: the `/llm/*` routes and their models (E2-T4), the plugin (E2-T15), task definitions (E7-T9, E7-T11) and the ALB (E7-T10). The image on AWS; live run: E9-T2.
++
++## Tests
++- Unit: `tests/kong/test_render.py`.
++- Integration: `tests/kong/check_kong.sh` (real Kong container, stub OpenAI), `tests/compose/check_compose.sh`.
+@@ -47 +51 @@
+-- [ ] `bash tests/compose/check_compose.sh` passes and the CI job `kong-config` is green on both rendered variants.
++- [ ] `bash tests/compose/check_compose.sh` passes, and in `ci-kong.yml` the job `kong-config` (both rendered variants) and `kong-gate` are green.
+##### E7-T9 (was E7-T9): epic/E7-infra-and-delivery/tickets/E7-T9-terraform-jobs-stack.md  
+@@ -56 +56,6 @@
+-Out of scope: the job commands, except the `jobs migrate` change of item 7 (the tickets named above, E1, E4, E5), the workflows that run the jobs (E7-T13), drill task definitions (in `app`, E7-T25), the `index-flip` definition (E7-T25 adds it to this stack), the daily prod schedule of `schema-check` (E8), `restore` (E8-T22).
++Out of scope: the job commands, except the `jobs migrate` change of item 7 (the tickets named above, E1, E4, E5), the workflows that run the jobs (E7-T13), drill task definitions (in `app`, E7-T25), the `index-flip` definition (E7-T25 adds it to this stack), the daily prod schedule of `schema-check` (E8), `restore` (E8-T22). The first apply and `run-task` on AWS; live run: E9-T2.
++
++## Tests
++- Unit: none. The login fallback of `jobs migrate` depends on real PostgreSQL roles, so the integration test covers it.
++- Integration: `backend/tests/integration/test_migrate_login.py` (marker `integration`).
++- Plan / workflow: `tests/infra/test_jobs_plan.py`.
+@@ -66 +70,0 @@
+-- [ ] Given a scratch env with `core` and pushed images, when `aws ecs run-task` starts `ingest` with `command` overridden to `["run","--help"]`, then `describe-tasks` shows `kong` reached `HEALTHY` before the job container started and the job container exits 0 (output in the PR).
+@@ -69 +73 @@
+-- [ ] Given its own empty PostgreSQL cluster (roles belong to the cluster) with a non-superuser admin that owns the database and has CREATEROLE, and the `vector` extension created by the test setup (plain PostgreSQL lets only a superuser do it; on RDS `fa_admin` can), when `jobs migrate` runs twice, then the first run connects as the admin, the second as `fa_owner`, both exit 0, `fa_owner` owns every table and the log has `pgvector_version` (`backend/tests/integration/test_migrate_login.py`).
++- [ ] Given its own empty PostgreSQL cluster (roles belong to the cluster) with a non-superuser admin that owns the database and has CREATEROLE, and the `vector` extension created by the test setup (plain PostgreSQL lets only a superuser do it; on RDS `fa_admin` can), when `jobs migrate` runs twice, then the first run connects as the admin, the second as `fa_owner`, both exit 0, `fa_owner` owns every table and the log has `pgvector_version` (`backend/tests/integration/test_migrate_login.py::test_admin_first_then_owner`).
+##### E7-T10 (was E7-T10): epic/E7-infra-and-delivery/tickets/E7-T10-terraform-core-albs.md  
+@@ -29 +29,6 @@
+-Out of scope: services and task definitions (E7-T11), CloudFront and WAF (E7-T12), the HTTPS listeners of prod (E8-T14).
++Out of scope: services and task definitions (E7-T11), CloudFront and WAF (E7-T12), the HTTPS listeners of prod (E8-T14). The first apply on AWS; live run: E9-T2.
++
++## Tests
++- Unit: none. Terraform only.
++- Integration: none. ALBs, listeners and target groups only; no code connects to Postgres, Valkey, Kong or S3.
++- Plan / workflow: `tests/infra/test_alb_plan.py`.
+@@ -34,0 +40 @@
++- [ ] Given `terraform -chdir=terraform/core validate`, then it exits 0.
+##### E7-T11 (was E7-T11): epic/E7-infra-and-delivery/tickets/E7-T11-terraform-app-stack.md  
+@@ -24 +24 @@
+-1. Image variables `kong_image`, `api_image`, `worker_image`, each `repo@sha256:...` (16.3). Variable `cognito_app_client_id`: the app client id output of `edge` (E7-T12); `60-backend` passes it. Every task definition: `ARM64`, `skip_destroy = true`, every container `stopTimeout` 120, family `fa-<env_id>-<name>` (`api`, `kong`; `env-down` deregisters by family name). Secret ARNs use the version in the `core` output `secret_current`.
++1. Image variables `kong_image`, `api_image`, `worker_image`, each `repo@sha256:...` (16.3). Variable `cognito_app_client_id`: the app client id output of `edge` (E7-T12); `deploy-backend.yml` passes it. Every task definition: `ARM64`, `skip_destroy = true`, every container `stopTimeout` 120, family `fa-<env_id>-<name>` (`api`, `kong`; `env-down` deregisters by family name). Secret ARNs use the version in the `core` output `secret_current`.
+@@ -42 +42 @@
+-Out of scope: the ALBs (E7-T10), CloudFront and WAF (E7-T12), alarms, dashboards, ADOT, autoscaling and prod sizes (E8), drill task definitions (E7-T25), the sidecar fallback of ADR-075 (only if the destroy time of E7-T17 is over 25 min).
++Out of scope: the ALBs (E7-T10), CloudFront and WAF (E7-T12), alarms, dashboards, ADOT, autoscaling and prod sizes (E8), drill task definitions (E7-T25), the sidecar fallback of ADR-075 (only if the destroy time of `env-down` measured in E9-T2 is over 25 min).
+@@ -44 +44,6 @@
+-For the two criteria on a built env, `env-up` does not exist yet (E7-T13): push the images by hand, run `migrate` from the `jobs` stack (E7-T9) and give `cognito_app_client_id` a dummy value (ASSUMPTION).
++live run: E9-T2 (apply, target health, security group), E9-T5 (bad image, task stop).
++
++## Tests
++- Unit: none. The ticket is Terraform only.
++- Integration: none. The ticket has no runtime code.
++- Plan / workflow: `tests/infra/test_app_plan.py`
+@@ -50,2 +55,2 @@
+-- [ ] Given a built env (both tasks run on the free plan, UNCONFIRMED until now), then `aws elbv2 describe-target-health` shows both target groups `healthy`, and `curl http://<public ALB DNS>/v1/me` from a laptop times out or gets no 2xx (security group) (output in the PR).
+-- [ ] Given a built env, when a deploy with a bad `api` digest is applied, then the circuit breaker returns the service to the previous task definition; when the `kong` task is stopped, its log shows the stop signal and a clean `kong quit` (output in the PR).
++- [ ] Given the `app` plan JSON, then the `api` service registers in the public target group with only the `api` security group, the `kong` service registers in the internal target group with only the `kong` security group, and the `api` health check calls `/readyz` (`tests/infra/test_app_plan.py::test_targets_and_security_groups`).
++- [ ] Given the `app` plan JSON, then the `kong` container has no `command` and no `entryPoint`, so the image entrypoint gets the stop signal and runs `kong quit` (E7-T8), and `stopTimeout` is 120 (`tests/infra/test_app_plan.py::test_kong_stop`).
+@@ -54 +59 @@
+-- [ ] Given the built env after `migrate`, then the `migrate` task log shows pgvector 0.8.1 or higher (value in the PR).
++- [ ] Given `terraform -chdir=terraform/app init -backend=false` and `validate`, then it exits 0, and the plan JSON of the `demo` profile is made with no AWS account (`tests/infra/test_app_plan.py::test_demo_profile_plan`).
+##### E7-T12 (was E7-T12): epic/E7-infra-and-delivery/tickets/E7-T12-terraform-edge-stack.md  
+@@ -9 +9 @@
+-arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/04-components-and-responsibilities.md#41-cloudfront-and-waf-d22-adr-041", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/10-open-questions.md#101-phase-0-spikes", "decision-logs.md#adr-041-edge-cloudfront-alb-kong-oss-at-the-edge", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only"]
++arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/04-components-and-responsibilities.md#41-cloudfront-and-waf-d22-adr-041", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/10-open-questions.md#101-phase-0-spikes", "decision-logs.md#adr-041-edge-cloudfront-alb-kong-oss-at-the-edge", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only", "deep-dive/17-frontend.md#179-security-headers-csp-sanitizing", "deep-dive/17-frontend.md#1710-configjson-build-once-cache-rules"]
+@@ -23,2 +23,2 @@
+-1. Distribution on `*.cloudfront.net`. Default behaviour: the SPA S3 bucket through OAC (Block Public Access; the bucket policy allows only this distribution). The SPA bucket has `force_destroy = true`, so `env-down` can delete it with the build in it. SPA deep links such as `/callback` are rewritten to `/index.html` by a CloudFront Function on this behaviour only (ASSUMPTION). No distribution-wide `custom_error_response`: it would replace the API error bodies.
+-2. One more behaviour, `/v1/*`, to the public ALB (demo: HTTP :80) with the header `X-Origin-Verify` from SSM. Caching off, all methods. Forwards `Authorization`, `Idempotency-Key`, `Last-Event-ID` and `CloudFront-Viewer-Address`. Origin read timeout as E7-T1 measured (30 s).
++1. Distribution on `*.cloudfront.net`. Default behaviour: the SPA S3 bucket through OAC (Block Public Access; the bucket policy allows only this distribution). The SPA bucket has `force_destroy = true`, so `env-down` can delete it with the build in it. Deep links: a CloudFront Function (viewer request) on this behaviour only changes the path to `/index.html` when its last part has no dot, so `/callback` loads the app and a missing asset is not rewritten ([17](../../../arch/deep-dive/17-frontend.md)). It never runs for `/v1/*`. No distribution-wide `custom_error_response`: it would replace the API error bodies.
++2. One more behaviour, `/v1/*`, to the public ALB (demo: HTTP :80) with the header `X-Origin-Verify` from SSM. Caching off, all methods. Forwards `Authorization`, `Idempotency-Key`, `Last-Event-ID` and `CloudFront-Viewer-Address`. Origin read timeout as E7-T1 measured (30 s). These are the only two behaviours. Cache rules ([17.10](../../../arch/deep-dive/17-frontend.md#1710-configjson-build-once-cache-rules)): the cache policy of the default behaviour has a minimum TTL of 0, so the `Cache-Control` of each S3 object wins (the upload sets it, E7-T14). `/v1/*` has CloudFront caching off; the api sends `no-store`.
+@@ -30 +30 @@
+-5. Cognito app client: authorization code with PKCE, no secret; callback `https://<public domain>/callback` and logout URL. Explicit auth flows include `ALLOW_ADMIN_USER_PASSWORD_AUTH` and `ALLOW_REFRESH_TOKEN_AUTH` (the smoke login of E9-T2). Also `aws_cognito_user_pool_domain` on the `core` pool, prefix `fa-<env_id>` (ASSUMPTION), for the managed login.
++5. Cognito app client: authorization code with PKCE, no secret; callback `https://<public domain>/callback` and logout URL. Explicit auth flows include `ALLOW_ADMIN_USER_PASSWORD_AUTH` and `ALLOW_REFRESH_TOKEN_AUTH` (the smoke login of E7-T23). Also `aws_cognito_user_pool_domain` on the `core` pool, prefix `fa-<env_id>` (ASSUMPTION), for the managed login.
+@@ -32 +32 @@
+-7. Outputs: `public_url`, distribution id, SPA bucket name, app client id (read by `jobs` and `app`), Cognito domain (read by `70-frontend`).
++7. One response headers policy, on both behaviours ([17.9](../../../arch/deep-dive/17-frontend.md#179-security-headers-csp-sanitizing)). The CSP holds the Cognito domain of this env, so Terraform sets it:
+@@ -34 +34,19 @@
+-Out of scope: the SPA build and upload (E3, E7-T13), the WAF rate rule and the own domain (E8-T21), the ALB and its listeners (E7-T10).
++| Header | Value |
++|---|---|
++| `Content-Security-Policy` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://<cognito domain>; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
++| `Strict-Transport-Security` | `max-age=31536000` (not in local http) |
++| `X-Content-Type-Options` | `nosniff` |
++| `X-Frame-Options` | `DENY` |
++| `Referrer-Policy` | `no-referrer` |
++| `Permissions-Policy` (custom header) | `camera=(), microphone=(), geolocation=()` |
++
++   No `'unsafe-inline'`. The CSP value stays under 1,783 characters. The local nginx of E3-T12 sends the same headers; a test compares the two lists (ASSUMPTION: E3-T12 keeps them in one include file under `frontend/deploy/`). UNCONFIRMED: CloudFront adds the headers to error answers too; the smoke check reads them on the env.
++8. Outputs: `public_url`, distribution id, SPA bucket name, app client id (read by `jobs` and `app`), Cognito domain (read by `deploy-frontend.yml`).
++
++Out of scope: live run: E9-T2. The SPA build and upload (E3, E7-T13, E7-T14), the WAF rate rule and the own domain (E8-T21), the ALB and its listeners (E7-T10).
++
++## Tests
++- Unit: `backend/tests/unit/test_cognito_jwt.py` (present; 401 without a token).
++- Integration: `backend/tests/test_spa_static.py`, only if E7-T1 picked `alb_https`. Else none: the stack is Terraform only and touches no Postgres, Valkey or Kong; S3 exists only in the plan.
++- Plan / workflow: `tests/infra/test_edge_plan.py`.
++- Frontend: none. The nginx header file belongs to E3-T12; the compare test is in `test_edge_plan.py`.
+@@ -44 +61,0 @@
+-- [ ] Given a built env in `cloudfront` mode: `GET /v1/me` without a token returns 401; a 17 KB `POST /v1/chat` returns 413 with code `INPUT_TOO_LONG`; a 12 KB body is not blocked by WAF (output in the PR).
+@@ -45,0 +63,5 @@
++- [ ] Given the plan JSON, then one response headers policy is on both behaviours and holds the six headers of item 7 with these values; the CSP has the Cognito domain of the env in `connect-src`, no `'unsafe-inline'`, and at most 1,783 characters (`tests/infra/test_edge_plan.py::test_security_headers`).
++- [ ] Given the header list of the plan and the one of the local nginx (`frontend/deploy/`), then names and values are equal, except `Strict-Transport-Security` (not in local http) and the Cognito host in the CSP (`tests/infra/test_edge_plan.py::test_headers_match_nginx`).
++- [ ] Given the plan JSON, then there are exactly two behaviours; the default one has a cache policy with minimum TTL 0, and `/v1/*` has caching off (`tests/infra/test_edge_plan.py::test_cache_rules`).
++- [ ] Given the function code, run with `node`: `/callback` and `/a/b` become `/index.html`; `/assets/x.js`, `/config.json` and a missing `/assets/none.js` stay; the plan attaches it to the default behaviour only, as viewer request (`tests/infra/test_edge_plan.py::test_deep_link_function`).
++- [ ] Given a 401 case without a token, then the api still answers a JSON 401 (`backend/tests/unit/test_cognito_jwt.py::test_missing_or_bad_credentials_are_401`).
+##### E7-T13 (was E7-T13): epic/E7-infra-and-delivery/tickets/E7-T13-env-up-workflows.md  
+@@ -3 +3 @@
+-title: "env-up workflows: preflight to frontend and smoke hook"
++title: "Add the build, migration and indexing workflows"
+@@ -8,2 +8,2 @@
+-depends_on: ["E7-T9", "E7-T11", "E7-T12", "E4-T10"]
+-arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#147-ttl-and-spend-guard-d24-d25", "deep-dive/14-delivery-workflows.md#149-failure-modes", "deep-dive/14-delivery-workflows.md#141-principles", "deep-dive/15-images-and-rollback.md#151-images", "deep-dive/15-images-and-rollback.md#152-build-and-checks", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "deep-dive/09-observability.md#95-spend-control", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "decision-logs.md#adr-075-demo-runs-the-real-kong-path", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals"]
++depends_on: ["E7-T9", "E7-T12", "E4-T10"]
++arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/14-delivery-workflows.md#149-failure-modes", "deep-dive/14-delivery-workflows.md#141-principles", "deep-dive/15-images-and-rollback.md#151-images", "deep-dive/15-images-and-rollback.md#152-build-and-checks", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "deep-dive/09-observability.md#95-spend-control", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "decision-logs.md#adr-075-demo-runs-the-real-kong-path", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals", "deep-dive/17-frontend.md#1710-configjson-build-once-cache-rules", "decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules"]
+@@ -16 +16 @@
+-Add the `env-up` umbrella workflow and its jobs 10-preflight to 70-frontend. They build a demo environment from nothing, register it with a TTL, and set it `up` after a green `80-smoke`.
++Add `_preflight.yml`, `_build.yml`, `infra.yml`, `_migrate-seed.yml` and `index.yml`: they check, build the images and the frontend zip, apply `core` and `edge`, migrate, seed and index a demo environment.
+@@ -21,12 +21 @@
+-Build in `.github/workflows/` (each file `workflow_call` and `workflow_dispatch`, GitHub-hosted runner, OIDC role `env-admin`, actions pinned by SHA):
+-1. `env-up.yml`, the umbrella. Inputs `env_id`, `ttl_hours` (default 10), `corpus` (`skeleton`/`full`), `eval_suite` (`none`/`smoke`; E7-T19 adds the call), `llm_mode` (`live`/`replay`), `keep_on_fail`, and `fail_at` (test only: the named job fails on purpose). It writes `registry/<env_id>.json` (`created_at`, `ttl_hours`, `status` `building`, later `up`) to the bootstrap bucket. E7-T17 adds the automatic `env-down` on failure.
+-2. `10-preflight.yml`. Fails, and creates nothing, if `registry/<env_id>.json` exists, if month-to-date AWS spend is > $28 (Budgets API), if the LLM ledger in the bootstrap bucket is >= $20 (`python -m src.llm_gateway.ledger_export mtd` from `backend/`, E2-T13), or if the account is within 14 days of its 6-month end (account creation date from an input variable).
+-3. `20-build-images.yml`, beside `30-infra`. arm64 buildx of `fa-api` (from the repository root with `-f backend/Dockerfile`) and `fa-kong` (`kong/Dockerfile`). Immutable tag `sha-<git>`, `sbom: true` and provenance. It skips a tag that ECR holds. It uploads the artifact `images.json` (git sha and both digests). Every later step deploys `repo@sha256`.
+-4. `30-infra.yml`: apply `core`, then `edge`. GitHub environment secrets go to the stacks as `TF_VAR`s and from there to SSM: `OPENAI_API_KEY`, `OPENAI_API_KEY_INGEST`, `OPENAI_API_KEY_EVAL`, `KONG_LLM_API_KEY`, `KONG_LLM_API_KEY_NEXT` (only when it is set), and the Langfuse keys. Each live version of `secret_versions` has its own `TF_VAR` value (E7-T6). The DB passwords and `SMOKE_USER_PASSWORD` are not GitHub secrets: `core` makes them random in Terraform and writes them to SSM (E7-T6). The CloudFront secret header is made by `core`, not by GitHub. `VALKEY_URL` is not a GitHub secret in the demo.
+-5. `40-migrate-seed.yml`: apply `jobs` with `cognito_app_client_id` from the `edge` output and the `fa-api` and `fa-kong` digests (schema image = the new `fa-api` digest, 16.3; ASSUMPTION: `jobs` is applied in this workflow), then `aws ecs run-task` of `migrate`, then `seed`, then ledger import (task definitions and commands from E7-T9; import command `src.llm_gateway.ledger_export import`). Each must exit 0 before the next starts. A missing ledger file for this month is not an error (ASSUMPTION). After `migrate` exits 0, set `"migrated": true` in the registry entry (E7-T17 reads it). Upload `seed-report`. Add `jobs seed` to `backend/src/entrypoint.py`: it runs the E4-T10 seed command and passes on its exit code (E7-T15 adds the Cognito script after it).
+-6. `50-ingest-index.yml`, after `seed`: one `run-task` of the ingest definition per source, with the command override `run --source <id>` (it embeds through its Kong sidecar, builds HNSW and runs dbt). Input `corpus` (ASSUMPTION): `skeleton` = `s2` and `firms`; `full` = every source of E4 and `firms`. Read the exit code of the job container, not of `kong`. Upload `corpus_stats` and the quarantine count.
+-7. `60-backend.yml`: apply `app`, one image variable each for `kong`, `api` and `worker`, and `cognito_app_client_id` from the `edge` output. Wait until the ECS services are stable and the `api` and `kong` target groups are healthy. In the sidecar fallback ([ADR-075](../../../arch/decision-logs.md#adr-075-demo-runs-the-real-kong-path)) there is one service and one target group.
+-8. `70-frontend.yml`: SPA upload only. Build with the `VITE_*` Cognito values of this env (`VITE_COGNITO_DOMAIN` from the `edge` output `cognito_domain`, E7-T12), store the zip as `releases/spa/<sha>.zip` under the env id in the bootstrap bucket (ASSUMPTION), sync to the SPA bucket, invalidate CloudFront.
+-9. `80-smoke.yml`, a first version: `api` target healthy and `GET <public_url>/v1/me` without a token returns 401. E9-T2 replaces its body. The last `env-up` job `write-manifest` needs `80-smoke` and here only sets registry status `up` (E7-T15 adds the manifest write before that).
+-10. Prod guard: `scripts/infra/guard.py::refuse_prod(account_id, prod_account_id)` and `infra/accounts.json` (`{"prod_account_id": null}`; E8-T10 fills it; `null` allows). `env-up` and each reusable job run it first (`aws sts get-caller-identity`) and stop before any AWS write in the prod account.
+-11. `env-report.json`: `env_id`, `public_url`, git sha, the `fa-api` and `fa-kong` digests, duration of each job, and the env outputs that `eval-run` needs ([08 8.3](../../../arch/deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22)), because `eval-rw` cannot read Terraform state: the ECS cluster, the subnets, security groups and log group of the `eval-probe` run-task, the Cognito pool id and app client id, and the name of the SSM parameter that holds the demo user password. It holds names and ids only, no secret value. Upload it as an artifact and to `envs/<env_id>/env-report.json` in the bootstrap bucket.
++No workflow does two of deploy, indexing and evaluation (ADR-079).
+@@ -34 +23,4 @@
+-Out of scope: demo users and the release manifest (E7-T15), destroy and auto `env-down` (E7-T17), the smoke checks (E9-T2), `eval-run` (E7-T19), `_deploy`, rollback and the schema image file (E7-T21).
++**File split.**
++- This ticket makes: `_preflight.yml`, `_build.yml` (images and frontend zip, once per git sha), `infra.yml`, `_migrate-seed.yml`, `index.yml`, the prod guard and `jobs seed`.
++- E7-T14 makes `env-up.yml`, which calls them in order, the first `deploy-backend.yml`, `deploy-frontend.yml` and `_smoke.yml`, the environment registry and `env-report.json`.
++- E7-T19 makes `eval-run.yml`.
+@@ -36 +28,15 @@
+-Until `env-down` exists (E7-T17), destroy each real env by hand, in the order `app`, `jobs`, `edge`, `core`; then deregister its task definition revisions. Before `core`, delete all object versions of the data bucket and the log bucket.
++Build in `.github/workflows/`. A file whose name starts with `_` has only `workflow_call`; `infra.yml` and `index.yml` have `workflow_call` and `workflow_dispatch`. All use a GitHub-hosted runner, OIDC role `env-admin`, actions pinned by SHA, read-only `permissions` by default, `timeout-minutes` on each job and a concurrency group (never cancel a running deploy, infra or indexing run):
++1. `_preflight.yml`. Fails, and creates nothing, if `registry/<env_id>.json` exists, if month-to-date AWS spend is > $28 (Budgets API), if the LLM ledger in the bootstrap bucket is >= $20 (`python -m src.llm_gateway.ledger_export mtd` from `backend/`, E2-T13), or if the account is within 14 days of its 6-month end (account creation date from an input variable). The registry entry is written by `env-up` (E7-T14).
++2. `_build.yml`, beside `infra.yml`. arm64 buildx of `fa-api` (from the repository root with `-f backend/Dockerfile`) and `fa-kong` (`kong/Dockerfile`). Immutable tag `sha-<git>`, `sbom: true` and provenance. It skips a tag that ECR holds. It uploads the artifact `images.json` (git sha and both digests). Every later step deploys `repo@sha256`. The same workflow builds the frontend zip once for all environments ([17.10](../../../arch/deep-dive/17-frontend.md#1710-configjson-build-once-cache-rules)): `npm ci` and `npm run build` in `frontend/` with no `VITE_*` value, stored as `releases/spa/<git sha>.zip` in the bootstrap bucket. If the zip of a sha exists, it is not built again. `images.json` also holds the SHA-256 of the zip. The workflow has the input `zip_only` (ASSUMPTION): it builds only the frontend zip, no image (E7-T14 calls it so).
++3. `infra.yml`: apply `core`, then `edge`. GitHub environment secrets go to the stacks as `TF_VAR`s and from there to SSM: `OPENAI_API_KEY`, `OPENAI_API_KEY_INGEST`, `OPENAI_API_KEY_EVAL`, `KONG_LLM_API_KEY`, `KONG_LLM_API_KEY_NEXT` (only when it is set), and the Langfuse keys. Each live version of `secret_versions` has its own `TF_VAR` value (E7-T6). The DB passwords and `SMOKE_USER_PASSWORD` are not GitHub secrets: `core` makes them random in Terraform and writes them to SSM (E7-T6). The CloudFront secret header is made by `core`, not by GitHub. `VALKEY_URL` is not a GitHub secret in the demo.
++4. `_migrate-seed.yml`: apply `jobs` with `cognito_app_client_id` from the `edge` output and the `fa-api` and `fa-kong` digests (schema image = the new `fa-api` digest, 16.3; ASSUMPTION: `jobs` is applied in this workflow), then `aws ecs run-task` of `migrate`, then `seed`, then ledger import (task definitions and commands from E7-T9; import command `src.llm_gateway.ledger_export import`). Each must exit 0 before the next starts. A missing ledger file for this month is not an error (ASSUMPTION). After `migrate` exits 0, set `"migrated": true` in the registry entry (E7-T17 reads it). Upload `seed-report`. Add `jobs seed` to `backend/src/entrypoint.py`: it runs the E4-T10 seed command and passes on its exit code (E7-T15 adds the Cognito script after it). The key is `registry/<env_id>.json` in the bootstrap bucket; a stub supplies it in tests.
++5. `index.yml`, after `seed` (by hand or called; `env-up` of E7-T14 keeps that order): one `run-task` of the ingest definition per source, with the command override `run --source <id>` (it embeds through its Kong sidecar, builds HNSW and runs dbt). Inputs `env_id` and `corpus` (values: ASSUMPTION): `skeleton` = `s2` and `firms`; `full` = every source of E4 and `firms`. Read the exit code of the job container, not of `kong`. Upload `corpus_stats` and the quarantine count. A run publishes a new index generation (14.5) through the ingest command (ASSUMPTION); `index-flip` is a separate action (E7-T25). `index.yml` does no deploy and no evaluation, and calls no such workflow.
++6. Prod guard: `scripts/infra/guard.py::refuse_prod(account_id, prod_account_id)` and `infra/accounts.json` (`{"prod_account_id": null}`; E8-T10 fills it; `null` allows). `env-up` and each called workflow run it first (`aws sts get-caller-identity`) and stop before any AWS write in the prod account. This ticket writes the guard and adds it as the first step of its five workflows.
++
++Out of scope: `env-up.yml`, the deploy and smoke workflows, the registry entry and `env-report.json` (E7-T14), demo users and the release manifest (E7-T15), destroy and auto `env-down` (E7-T17), `eval-run.yml` (E7-T19), the schema image file (E7-T21). Live run: E9-T2.
++
++## Tests
++- Unit: `tests/infra/test_guard.py`; `backend/tests/test_entrypoint.py`.
++- Integration: none. `jobs seed` only calls the E4-T10 seed, which has its own Postgres tests; the workflows touch AWS only, and `aws` is a stub.
++- Plan / workflow: `tests/infra/test_workflows.py` (includes `::test_build_zip_only`); `tests/ci/test_workflow_rules.py` (present from E2-T2).
++- Frontend: none. No frontend code changes; the build is tested as a workflow step.
+@@ -41,4 +47,4 @@
+-- [ ] Given `env-up.yml`, then `20-build-images` and `30-infra` do not need each other, `30-infra` applies `core` before `edge`, `40-migrate-seed` needs both, and `60-backend`, `70-frontend`, `80-smoke` and `write-manifest` run in that order (`test_workflows.py::test_env_up_order`).
+-- [ ] Given a stubbed `aws` CLI, then `40-migrate-seed` applies `jobs` and runs `migrate`, `seed`, ledger import in that order; a failed task stops the rest; `"migrated": true` is set only when `migrate` exits 0 (`test_workflows.py::test_migrate_seed_import`).
+-- [ ] Given `describe-tasks` output where the job container exits 1 and `kong` exits 0, then `50-ingest-index` fails; the reverse passes (`test_workflows.py::test_ingest_waits_on_job_container`).
+-- [ ] Given `30-infra.yml`, then it passes the secrets of item 4 as `TF_VAR`s and no DB password or `SMOKE_USER_PASSWORD`, and no other `env-up` job references `secrets.OPENAI_API_KEY*` (`test_workflows.py::test_openai_key_only_in_infra`).
++- [ ] Given `infra.yml`, then it applies `core` before `edge` (`tests/infra/test_workflows.py::test_infra_order`).
++- [ ] Given a stubbed `aws` CLI, then `_migrate-seed` applies `jobs` and runs `migrate`, `seed`, ledger import in that order; a failed task stops the rest; `"migrated": true` is set only when `migrate` exits 0 (`test_workflows.py::test_migrate_seed_import`).
++- [ ] Given `describe-tasks` output where the job container exits 1 and `kong` exits 0, then `index.yml` fails; the reverse passes (`test_workflows.py::test_ingest_waits_on_job_container`).
++- [ ] Given `infra.yml`, then it passes the secrets of item 3 as `TF_VAR`s and no DB password or `SMOKE_USER_PASSWORD` (`test_workflows.py::test_openai_key_only_in_infra`).
+@@ -46,5 +52,3 @@
+-- [ ] Given `gh workflow run env-up.yml -f corpus=skeleton`, then the run is green, the registry status is `up`, `env-report.json` has a duration per job, and `curl -s -o /dev/null -w '%{http_code}' <public_url>/v1/me` prints `401` (run link in the PR).
+-- [ ] Given the same dispatch with `fail_at=50-ingest-index`, then `50-ingest-index` is red and no later job runs.
+-- [ ] Given a stubbed `aws` CLI, then `corpus=skeleton` runs the ingest definition with `run --source s2` and `run --source firms`, `full` runs every E4 source and `firms`, all after `seed` (`tests/infra/test_workflows.py::test_corpus_sources`).
+-- [ ] Given `20-build-images.yml`, then `fa-api` is built with the repository root as context and `-f backend/Dockerfile` (`test_workflows.py::test_api_build_context`).
+-- [ ] Given stubbed `edge` outputs, then `40-migrate-seed` and `60-backend` pass the app client id as `cognito_app_client_id`, and `70-frontend` sets `VITE_COGNITO_DOMAIN` to `cognito_domain` (`test_workflows.py::test_cognito_outputs_passed`).
++- [ ] Given a stubbed `aws` CLI, then `corpus=skeleton` runs the ingest definition with `run --source s2` and `run --source firms`, `full` runs every E4 source and `firms` (`tests/infra/test_workflows.py::test_corpus_sources`).
++- [ ] Given `_build.yml`, then `fa-api` is built with the repository root as context and `-f backend/Dockerfile` (`test_workflows.py::test_api_build_context`).
++- [ ] Given stubbed `edge` outputs, then `_migrate-seed` passes the app client id as `cognito_app_client_id` (`test_workflows.py::test_cognito_outputs_passed`).
+@@ -52 +56,3 @@
+-- [ ] Given stubbed `core` and `edge` outputs with sentinel secret values in the environment, then `env-report.json` holds every field of item 11 and no sentinel value (`tests/infra/test_workflows.py::test_env_report_fields`).
++- [ ] Given `_build.yml` with a stubbed `aws` and `npm`: the build gets no `VITE_*` value and stores `releases/spa/<sha>.zip` with its SHA-256 in `images.json`; if the zip or an image tag of the sha exists, it is not built again (`tests/infra/test_workflows.py::test_build_once`).
++- [ ] Given `_build.yml` with `zip_only` and a stubbed `aws` and `npm`, then it builds and stores only the frontend zip and no image (`tests/infra/test_workflows.py::test_build_zip_only`).
++- [ ] Given the new workflow files, then each has `permissions`, a concurrency group, a time limit per job and pinned actions (`tests/ci/test_workflow_rules.py::test_workflow_basics`).
+##### E7-T14 NEW: read epic/E7-infra-and-delivery/tickets/E7-T14-env-up-and-first-deploy-workflows.md
+##### E7-T15 (was E7-T14): epic/E7-infra-and-delivery/tickets/E7-T15-demo-users-and-release-manifest.md  
+@@ -8 +8 @@
+-depends_on: ["E7-T13"]
++depends_on: ["E7-T13", "E7-T14"]
+@@ -22 +22 @@
+-1. `scripts/infra/manifest.py`: the release manifest is `releases/<env_id>.json` in the versioned bootstrap bucket, with the digests of `kong`, `api`, `worker` and the SPA sha, nothing else. `write-manifest` writes it, then sets registry status `up`. Every later apply reads the digests from it. In `env-up`, the job `write-manifest` (E7-T13) today only sets registry status `up`; add the manifest write before that.
++1. `scripts/infra/manifest.py`: the release manifest is `releases/<env_id>.json` in the versioned bootstrap bucket, with the digests of `kong`, `api`, `worker` and the SPA sha, nothing else. `write-manifest` writes it, then sets registry status `up`. Every later apply reads the digests from it. In `env-up`, the job `write-manifest` (E7-T14) today only sets registry status `up`; add the manifest write before that.
+@@ -23,0 +24 @@
++3. CI: add `moto` with an exact pinned version to the pytest install of the `iac` job in `.github/workflows/ci-infra.yml` (E7-T3); `tests/infra/test_manifest.py` is the first `tests/infra` test that imports it.
+@@ -25 +26,8 @@
+-Out of scope: the `env-up` workflows and the base `jobs seed` (E7-T13), destroy (E7-T17), smoke checks (E9-T2), `eval-run` (E7-T19), `_deploy` and rollback (E7-T21).
++Out of scope: `env-up` (E7-T14) and the base `jobs seed` (E7-T13), destroy (E7-T17), smoke checks (E7-T23), `eval-run` (E7-T19), `_deploy` and rollback (E7-T21, E7-T22).
++
++live run: E9-T2 (`env-up`, manifest), E9-T5 (forced failure).
++
++## Tests
++- Unit: `backend/tests/test_entrypoint.py`
++- Integration: `backend/tests/integration/test_demo_cognito_users.py` (real Postgres, stubbed Cognito)
++- Plan / workflow: `tests/infra/test_manifest.py` (moto S3), `tests/infra/test_workflows.py`, `tests/compose/check_compose.sh`, `tests/ci/test_ci_workflow.py`
+@@ -30,2 +38,3 @@
+-- [ ] Given a green `gh workflow run env-up.yml -f corpus=skeleton`, then `aws s3api get-object` returns `releases/<env_id>.json` (run link in the PR).
+-- [ ] Given `gh workflow run env-up.yml -f corpus=skeleton -f fail_at=50-ingest-index`, then no manifest exists (`aws s3api head-object` on `releases/<env_id>.json` returns 404).
++- [ ] Given moto S3, when `write-manifest` runs, then `get-object` returns `releases/<env_id>.json` with the four values (`tests/infra/test_manifest.py::test_write_object`).
++- [ ] Given a stubbed `aws` CLI, then the job `write-manifest` of `env-up.yml` writes the manifest before it sets registry status `up`, and a failed manifest write leaves the status not `up` (`tests/infra/test_workflows.py::test_write_manifest_step`).
++- [ ] Given `env-up.yml`, then `write-manifest` needs every earlier job and has no `always()` or `failure()` condition, so a failed job writes no manifest (`tests/infra/test_workflows.py::test_no_manifest_after_failure`).
+@@ -34,0 +44 @@
++- [ ] Given `ci-infra.yml`, then the install of the `iac` job has `moto` at an exact version (`tests/ci/test_ci_workflow.py::test_iac_installs_moto`).
+##### E7-T16 (was E7-T15): epic/E7-infra-and-delivery/tickets/E7-T16-jobs-schema-check.md  
+@@ -30,2 +30,2 @@
+-4. CI: a test in the `backend-integration` job runs the migrations on an empty PG17, builds the fingerprint and compares it with the committed file. The same code has a `--write` option to renew the file.
+-5. `.github/workflows/40-migrate-seed.yml` (E7-T13): after `migrate` passes, `aws ecs run-task` of the `schema-check` definition (E7-T9). Exit code not 0 fails the job before `seed`.
++4. CI: a test in the `backend-integration` job of `ci-backend.yml` runs the migrations on an empty PG17, builds the fingerprint and compares it with the committed file. The same code has a `--write` option to renew the file.
++5. `.github/workflows/_migrate-seed.yml` (E7-T13): after `migrate` passes, `aws ecs run-task` of the `schema-check` definition (E7-T9). Exit code not 0 fails the job before `seed`.
+@@ -35,0 +36,7 @@
++
++live run: E9-T2.
++
++## Tests
++- Unit: none. The fingerprint reads `pg_catalog`, so each test needs Postgres.
++- Integration: `backend/tests/integration/test_schema_check.py`
++- Plan / workflow: `tests/infra/test_workflows.py`
+@@ -43 +50 @@
+-- [ ] Given a real `env-up`, then the `schema-check` task exits 0 on RDS (run link in the PR).
++- [ ] Given an empty cluster migrated the RDS way (a non-superuser admin, `jobs migrate`, another database name; the setup of the migrate login test of E7-T9), then `jobs schema-check` exits 0, so the fingerprint does not depend on the superuser or the database name (`backend/tests/integration/test_schema_check.py::test_match_after_non_superuser_migrate`).
+##### E7-T17 (was E7-T16): epic/E7-infra-and-delivery/tickets/E7-T17-env-down-and-sweep.md  
+@@ -8 +8 @@
+-depends_on: ["E7-T13", "E7-T15"]
++depends_on: ["E7-T13", "E7-T14", "E7-T15"]
+@@ -33 +33 @@
+-Add to `env-up.yml` (E7-T13) a last job, with `preflight` in its `needs`, `if: failure() && !inputs.keep_on_fail && needs.preflight.result == 'success'`, that calls `env-down.yml`. So a failed preflight never destroys an env that already exists.
++Add to `env-up.yml` (E7-T14) a last job, with `preflight` in its `needs`, `if: failure() && !inputs.keep_on_fail && needs.preflight.result == 'success'`, that calls `env-down.yml`. So a failed preflight never destroys an env that already exists.
+@@ -35 +35 @@
+-Time limit 25 min ([ADR-075](../../../arch/decision-logs.md#adr-075-demo-runs-the-real-kong-path): "the margin is thin", two services and two ALBs). If the first measured destroy is over it, first move the RDS delete into the parallel group (14.6). If it is still over, use the Kong sidecar fallback of 14.4 and say so in the PR.
++The target for a destroy is 25 min ([ADR-075](../../../arch/decision-logs.md#adr-075-demo-runs-the-real-kong-path): "the margin is thin", two services and two ALBs). E9-T2 measures it from `down-report.json` and applies the fallback of 14.6 and 14.4 if needed.
+@@ -38,0 +39,7 @@
++live run: E9-T2 (destroy, timing, sweep = 0, `cost-check`), E9-T5 (forced failure with auto destroy, `skip_destroy` proof).
++
++## Tests
++- Unit: none. The helpers run only against a stubbed or mocked AWS, listed below.
++- Integration: `tests/infra/test_sweep.py` (S3 and ECS with moto, recorded responses). The ledger export with Postgres is tested in E2-T13.
++- Plan / workflow: `tests/infra/test_workflows.py`, `tests/infra/test_env_down_order.py`, `tests/infra/test_guard.py`
++
+@@ -40 +47,3 @@
+-- [ ] Given a built env, when `gh workflow run env-down.yml -f env_id=<id>` ends, then `down-report.json` shows <= 25 min total with a time per step (both ALBs and both services gone), `sweep-report.json` shows 0 env-tagged and 0 untagged billable resources, and the registry status is `destroyed` (run link in the PR).
++- [ ] Given a stubbed `aws` CLI and `terraform`, when `env-down` ends, then `down-report.json` has a time for each step, both ALBs and both services are in the destroyed stacks, and the registry status is `destroyed` (`tests/infra/test_env_down_order.py::test_down_report`).
++- [ ] Given recorded responses for the checks (a) to (d), then `sweep_checks.py` writes `sweep-report.json` with 0 env-tagged and 0 untagged billable resources and exits 0; one hit in any check makes it exit non-zero; `aws-nuke` is called only as a dry run at the pinned version (`tests/infra/test_sweep.py::test_recorded_responses`).
++- [ ] Given a recorded Cost Explorer response grouped by tag `env`, then `cost-check` reports the cost of the env, and with an empty (late) response it only informs and does not fail (`tests/infra/test_sweep.py::test_cost_check`).
+@@ -46 +55 @@
+-- [ ] Given `gh workflow run env-up.yml -f fail_at=50-ingest-index -f keep_on_fail=false`, then `env-down` runs by itself and `sweep` is green; with `keep_on_fail=true` it does not run (both run links in the PR).
++- [ ] Given `env-up.yml`, then its last job needs `preflight`, has the condition `failure() && !inputs.keep_on_fail && needs.preflight.result == 'success'` and calls `env-down.yml`, so `keep_on_fail=true` does not destroy (`tests/infra/test_workflows.py::test_env_down_on_failure`).
+##### E7-T18 (was E7-T17): epic/E7-infra-and-delivery/tickets/E7-T18-structured-json-logging-with-redaction-processor.md  
+@@ -35,0 +36,4 @@
++## Tests
++- Unit: `backend/tests/test_logging.py`, `backend/tests/test_entrypoint.py`
++- Integration: none. The ticket touches no Postgres, Valkey, Kong or S3. The route tests in `test_logging.py` run the app in process.
++
+##### E7-T19 (was E7-T19): epic/E7-infra-and-delivery/tickets/E7-T19-release-gate-eval-run-workflow.md  
+@@ -8,2 +8,2 @@
+-depends_on: ["E5-T10", "E7-T13", "E7-T15"]
+-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/13-evaluation-and-llmops.md#136-release-gate", "deep-dive/13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17", "deep-dive/13-evaluation-and-llmops.md#139-failure-modes", "deep-dive/13-evaluation-and-llmops.md#1312-rerank-and-gate-checks-d43-d44", "deep-dive/13-evaluation-and-llmops.md#1313-eval-spend-project-budget-role-and-spend-file-d45-d50", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/15-images-and-rollback.md#152-build-and-checks", "deep-dive/09-observability.md#95-spend-control", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "decision-logs.md#adr-062-budget-per-tenant-with-reservations", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals"]
++depends_on: ["E5-T10", "E7-T14", "E7-T15"]
++arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/13-evaluation-and-llmops.md#136-release-gate", "deep-dive/13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17", "deep-dive/13-evaluation-and-llmops.md#139-failure-modes", "deep-dive/13-evaluation-and-llmops.md#1312-rerank-and-gate-checks-d43-d44", "deep-dive/13-evaluation-and-llmops.md#1313-eval-spend-project-budget-role-and-spend-file-d45-d50", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/15-images-and-rollback.md#152-build-and-checks", "deep-dive/09-observability.md#95-spend-control", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "decision-logs.md#adr-062-budget-per-tenant-with-reservations", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules"]
+@@ -22,2 +22,2 @@
+-- Request limit of the environment under test: the default of 6 a minute per user (arch 06 6.5) stops the e2e quality run. This ticket adds the variable `rate_limit_user_per_min` (default 6) to `terraform/app` (E7-T11) as the `api` environment value `RATE_LIMIT_USER_PER_MIN`. `60-backend.yml` (E7-T13) passes it as `TF_VAR_rate_limit_user_per_min` from the GitHub environment variable `RATE_LIMIT_USER_PER_MIN`; unset = 6. For an environment that runs the e2e quality run, set that variable to 120 before `env-up` (ASSUMPTION: 120, the tenant limit). The limit then holds for every user of that environment.
+-- Workflow `eval-run` (`workflow_dispatch` and `workflow_call`; inputs `env_id`, `suite` smoke/ladder/full/judge-calib, `arms`, `budget_usd`, `llm_mode` live/replay; role eval-rw via OIDC): runs the suite against the env URL, writes `evals/<run_id>/report.json` to bootstrap S3 and uploads it as a GitHub artifact, Langfuse dataset run, git job summary. The report holds the git sha and the `fa-api` and `fa-kong` digests of the env under test, read from `envs/<env_id>/env-report.json` (E7-T13); `_deploy` reads them from the artifact (15.2); red job on gate failure; env stays up until TTL.
++- Request limit of the environment under test: the default of 6 a minute per user (arch 06 6.5) stops the e2e quality run. This ticket adds the variable `rate_limit_user_per_min` (default 6) to `terraform/app` (E7-T11) as the `api` environment value `RATE_LIMIT_USER_PER_MIN`. `deploy-backend.yml` (E7-T14) passes it as `TF_VAR_rate_limit_user_per_min` from the GitHub environment variable `RATE_LIMIT_USER_PER_MIN`; unset = 6. For an environment that runs the e2e quality run, set that variable to 120 before `env-up` (ASSUMPTION: 120, the tenant limit). The limit then holds for every user of that environment.
++- Workflow `.github/workflows/eval-run.yml` (ADR-079: evaluation is its own workflow; it writes the release gate report and never deploys; it calls no deploy file and no `index.yml`, and no `deploy-*` file or `_deploy` calls it) (`workflow_dispatch` and `workflow_call`; inputs `env_id`, `suite` smoke/ladder/full/judge-calib, `arms`, `budget_usd`, `llm_mode` live/replay; role eval-rw via OIDC): runs the suite against the env URL, writes `evals/<run_id>/report.json` to bootstrap S3 and uploads it as a GitHub artifact, Langfuse dataset run, git job summary. The report holds the git sha and the `fa-api` and `fa-kong` digests of the env under test, read from `envs/<env_id>/env-report.json` (E7-T14); `_deploy` reads them from the artifact (15.2); red job on gate failure; env stays up until TTL.
+@@ -30 +30 @@
+-- `env-up` (E7-T13): when its input `eval_suite` is `smoke`, it calls `eval-run` after a green `80-smoke`.
++- `env-up` (E7-T14): when its input `eval_suite` is `smoke`, it calls `eval-run` after a green `_smoke.yml` and the first demo manifest (14.5).
+@@ -32 +32,6 @@
+-Out of scope: Terraform/OIDC roles and job task definitions (E7-T3, E7-T7, E7-T9), the per-tenant recall check and the unsupported-quote judge (E5), online scoring (E5-T12).
++Out of scope: Terraform/OIDC roles and job task definitions (E7-T3, E7-T7, E7-T9), the per-tenant recall check and the unsupported-quote judge (E5), online scoring (E5-T12). Live run: E9-T4.
++
++## Tests
++- Unit: `backend/tests/eval/test_gate.py`, `backend/tests/eval/test_full_run.py`, `backend/tests/eval/test_model_retirement.py`
++- Integration: `backend/tests/integration/test_budget_left.py`, `backend/tests/integration/test_runner_ledger_file.py`, `backend/tests/integration/test_rls_roles.py`
++- Plan / workflow: `backend/tests/eval/test_workflow_contract.py`, `tests/infra/test_app_plan.py`, `tests/infra/test_workflows.py`, `tests/ci/test_workflow_rules.py`
+@@ -54 +59 @@
+-- [ ] Given `env-up.yml` with `eval_suite=smoke`, then `eval-run` needs `80-smoke`; with `none` it is skipped (`tests/infra/test_workflows.py::test_env_up_eval_suite`).
++- [ ] Given `env-up.yml` with `eval_suite=smoke`, then `eval-run` needs `_smoke.yml`; with `none` it is skipped (`tests/infra/test_workflows.py::test_env_up_eval_suite`).
+@@ -55,0 +61 @@
++- [ ] Given the workflow files, then no `deploy-*` file and no `_deploy` calls `eval-run.yml` or `index.yml` (`tests/ci/test_workflow_rules.py::test_deploy_files_call_no_ingest_or_eval`), and `eval-run.yml` and `index.yml` call no deploy file; a sample that does fails (`tests/ci/test_workflow_rules.py::test_index_and_eval_call_no_deploy`).
+##### E7-T20 (was E7-T20): epic/E7-infra-and-delivery/tickets/E7-T20-ttl-reaper.md  
+@@ -25 +25 @@
+-2. Only if the E7-T2 ADR-052 addendum says `reaper_layer2 = enabled`: add to `terraform/bootstrap/` a Python Lambda (arm64) plus an EventBridge schedule (rate 30 min) that, for entries past TTL + 2 h and not `destroyed`, sets the desired count of every ECS service of the env to 0 and deletes all its ALBs (public and internal) and its RDS instance, found by the `env` tag. Role scoped by tag. Applied from a laptop with the rest of `bootstrap`. If `disabled`, add nothing and write that line in `terraform/README.md`.
++2. Only if the E7-T2 ADR-052 addendum says `reaper_layer2 = enabled`: add to `terraform/bootstrap/` a Python Lambda (arm64) plus an EventBridge schedule (rate 30 min) that, for entries past TTL + 2 h and not `destroyed`, sets the desired count of every ECS service of the env to 0 and deletes all its ALBs (public and internal) and its RDS instance, found by the `env` tag. Role scoped by tag. It is part of `bootstrap`; the apply is in E9-T2. If `disabled`, add nothing and write that line in `terraform/README.md`.
+@@ -28,0 +29,7 @@
++live run: E9-T5.
++
++## Tests
++- Unit: `tests/infra/test_reaper.py`
++- Integration: `tests/infra/test_reaper.py` (registry in moto S3, stubbed AWS calls)
++- Plan / workflow: `tests/infra/test_reaper.py`, `tests/infra/test_workflows.py`
++
+@@ -31 +38,2 @@
+-- [ ] Given a real env from `gh workflow run env-up.yml -f ttl_hours=1`, then after 1 h the cron run dispatched `env-down` and `sweep` is green (run links in the PR).
++- [ ] Given a moto registry with an entry of `ttl_hours=1` created 2 h ago and a stubbed `gh`, when the cron script runs, then it dispatches `env-down` once with that `env_id`; for an entry inside its TTL it dispatches nothing (`tests/infra/test_reaper.py::test_cron_dispatches_env_down`).
++- [ ] Given `ttl-reaper.yml`, then it has the schedule `*/30 * * * *` and a manual dispatch, the permission to dispatch `env-down`, a concurrency group and a time limit (`tests/infra/test_workflows.py::test_reaper_schedule`).
+##### E7-T21 (was E7-T21): epic/E7-infra-and-delivery/tickets/E7-T21-release-and-rollback.md  
+@@ -3 +3 @@
+-title: "Add _deploy and deploy-demo with rollback per object"
++title: "Add the backend deploy with rollback"
+@@ -8,2 +8,2 @@
+-depends_on: ["E7-T13", "E7-T15", "E7-T16", "E7-T17", "E9-T2", "E7-T19"]
+-arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order", "decision-logs.md#adr-077-everything-as-code"]
++depends_on: ["E7-T13", "E7-T14", "E7-T15", "E7-T16", "E7-T17", "E7-T19"]
++arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order", "decision-logs.md#adr-077-everything-as-code", "deep-dive/17-frontend.md#1711-deploy-and-rollback-of-each-side-alone", "decision-logs.md#adr-078-frontend-and-backend-are-two-separate-systems", "decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules"]
+@@ -16 +16 @@
+-Add the reusable `_deploy` workflow and its demo caller `deploy-demo`: one service per apply in a fixed order, a smoke check, automatic rollback to the last good manifest, and rollback by hand.
++Add the reusable `_deploy` workflow for the backend, move `deploy-backend` onto it and add the demo caller `deploy-demo`: one service per apply in a fixed order, a smoke check, automatic rollback to the last good manifest, and rollback by hand.
+@@ -19 +19,3 @@
+-Why ([14.8](../../../arch/deep-dive/14-delivery-workflows.md#148-release-and-rollback)): "`_deploy` ... is the one reusable workflow for every deploy after `env-up`. Callers: `deploy-prod` and `deploy-demo`." Order and limits: [15.6](../../../arch/deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits). Digest ownership: [16.3](../../../arch/deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest). Terraform owns the task definition and the service; the workflow only supplies the digest. No `ignore_changes`, no hand registration.
++Why ([14.8](../../../arch/deep-dive/14-delivery-workflows.md#148-release-and-rollback)): "`_deploy` ... is the one reusable workflow for every deploy. Callers: `deploy-backend.yml` and `deploy-frontend.yml`; `env-up`, `deploy-prod` and `deploy-demo` call these two. Each run deploys one side only and changes only its part of the manifest." Order and limits: [15.6](../../../arch/deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits). Digest ownership: [16.3](../../../arch/deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest). Terraform owns the task definition and the service; the workflow only supplies the digest. No `ignore_changes`, no hand registration.
++
++The frontend half is E7-T22. Each side alone ([17.11](../../../arch/deep-dive/17-frontend.md#1711-deploy-and-rollback-of-each-side-alone), ADR-078): "Backend ... does not touch S3 files. Rollback does not touch the frontend".
+@@ -22 +24 @@
+-1. `.github/workflows/_deploy.yml` (`workflow_call`; role of the caller; one run per env at a time). Inputs:
++1. `.github/workflows/_deploy.yml` (`workflow_call`; role of the caller). Concurrency group `deploy-<env>` with `queue: max` inside `_deploy` only, so runs for one env go one after the other; a caller must not use the same group name. `environment: <env>` is on the job inside `_deploy`, because a job that calls a reusable workflow cannot have `environment`. Inputs (E7-T22 adds `frontend_sha` and the scope `spa`):
+@@ -24,3 +26,3 @@
+-   - `manifest`: `new:<run id>` (ASSUMPTION on the form), `current`, or a version id of `releases/<env>.json`. `new` reads the digests and git sha from the artifact of that run. In `prod` it must be a gate report with verdict pass. In the demo it may be the `images.json` of a `20-build-images` run (ASSUMPTION). `current` makes new revisions with the same images, for a key rotation (ASSUMPTION: `terraform apply -replace` on the task definition). A version id is a rollback by hand; only a manifest that passed before exists as a version.
+-   - `scope`: `all`, `data` (`jobs`, migrate, schema-check; writes no manifest), `kong`, `api`, `worker` or `spa`. One service or `spa` changes only that object (ASSUMPTION: no `jobs`, no migrate).
+-2. Order for `all`: `jobs` apply, `migrate`, `schema-check`, `kong` + smoke check, `api` + smoke check, `worker`, SPA (copy the zip of the sha, invalidate `index.html`). Demo: there is no `worker` service. The `worker` step (and scope `worker`) applies `app` with `worker_image` and checks the PRIMARY deployment of the `api` service (ASSUMPTION). With `manifest=new`, `_deploy` first builds the SPA from the certified git sha with the `VITE_*` values of this env and stores `releases/spa/<sha>.zip` (path of E7-T13) before the upload. A version id reads the stored zip. One `app` apply changes one service: it overrides only that image variable; services already done keep the new value; the others keep the manifest value. `_deploy` passes `cognito_app_client_id` (the `edge` output) to every `jobs` and `app` apply. A service passes only when its PRIMARY deployment is COMPLETED with the revision of this apply. `_deploy` passes `TF_VAR_rate_limit_user_per_min` to every `app` apply, as `60-backend` does (E7-T19).
++   - `manifest`: `new:<run id>` (ASSUMPTION on the form), `current`, or a version id of `releases/<env>.json`. `new` reads the digests and git sha from the artifact of that run: in `prod` a gate report with verdict pass; in the demo (`env-up`, `deploy-demo`) the `images.json` of a `_build.yml` run (ASSUMPTION). `current` makes new revisions with the same images, for a key rotation (ASSUMPTION: `terraform apply -replace` on the task definition). A version id is a rollback by hand; only a manifest that passed before exists as a version.
++   - `scope`: `backend` (`jobs`, migrate, schema-check, `kong`, `api`, `worker`), `data` (`jobs`, migrate, schema-check; writes no manifest), `kong`, `api` or `worker`. One service changes only that object (ASSUMPTION: no `jobs`, no migrate). `_deploy` has no `all`.
++2. Order for `backend`: `jobs` apply, `migrate`, `schema-check`, `kong` + smoke check, `api` + smoke check, `worker`. A failed backend deploy stops before the frontend. Demo: there is no `worker` service. The `worker` step (and scope `worker`) applies `app` with `worker_image` and checks the PRIMARY deployment of the `api` service (ASSUMPTION). One `app` apply changes one service: it overrides only that image variable; services already done keep the new value; the others keep the manifest value. `_deploy` passes `cognito_app_client_id` (the `edge` output) to every `jobs` and `app` apply. A service passes only when its PRIMARY deployment is COMPLETED with the revision of this apply. `_deploy` passes `TF_VAR_rate_limit_user_per_min` to every `app` apply, as `deploy-backend` does (E7-T19).
+@@ -28,5 +30,7 @@
+-4. Schema image file `releases/<env>-schema.json` (demo: bootstrap bucket under the env id). After `migrate` passes, write the `fa-api` digest to it; add the same step to `40-migrate-seed` of `env-up`. `jobs` reads it. In a `new` run, and when the file does not exist, the schema image is the new `fa-api` digest. `current` and a version id read the file. So `migrate` and `schema-check` stay on the image of the last migration, also in a rollback.
+-5. Rollback on a failed step: roll back every service this run changed, one per apply, in the order SPA, `worker`, `api`, `kong`, then the `jobs` definitions (ASSUMPTION: last), to the last good manifest. The migration stays (expand-only). After a pass, write the new manifest with `scripts/infra/manifest.py` (E7-T15).
+-6. Smoke step of `_deploy`: a hook that runs `scripts/smoke/deploy_check.py`. Here a first version only: the target group of the service is healthy and `GET /v1/me` without a token returns 401 (ASSUMPTION, as the first `80-smoke`). E7-T23 replaces its body.
+-7. `.github/workflows/deploy-demo.yml` (dispatch; inputs `env_id`, `manifest`, `scope`; role `env-admin`). It is only for the rollback test and the launch drill. It writes the demo manifest in the bootstrap bucket.
+-8. `docs/runbooks/release-and-rollback.md`: the table of [15.5](../../../arch/deep-dive/15-images-and-rollback.md#155-rollback-per-object); rollback by version id; secret rollback (set `secret_current` back in git, apply `core`, then `_deploy` with `current`, within the 7-day window); key rotation (add `v2` to `secret_versions` with its own `TF_VAR` value, set `secret_current`, apply `core` with `30-infra`, then `_deploy` with `current`; after the 7-day rollback window remove `v1` and revoke the old key; a leaked key is revoked at once). For the consumer key `KONG_LLM_API_KEY`, Kong must accept both keys while the callers change: (1) set `KONG_LLM_API_KEY_NEXT` to the new key and deploy; (2) add `v2` with the new key, set `secret_current`, set `KONG_LLM_API_KEY_NEXT` to the old key (the two values must differ) and deploy; (3) after the 7-day window, unset `KONG_LLM_API_KEY_NEXT`, remove `v1` and deploy. Run `_deploy` right after `30-infra`: until then a restarted `kong` task cannot read the removed parameters. A new `secret_current` changes `api` and `kong` in the same `app` apply. This is safe while the running `kong` tasks accept both keys (step 1). Each "deploy" here is `30-infra`, then `_deploy` with `current`. To roll back the consumer key: set `KONG_LLM_API_KEY_NEXT` to the new key and set `secret_current` back to `v1` in the same change, then `30-infra` and `_deploy` with `current`. Kong then accepts both keys while the callers go back.
++4. Schema image file `releases/<env>-schema.json` (demo: bootstrap bucket under the env id). After `migrate` passes, write the `fa-api` digest to it; add the same step to `_migrate-seed.yml`. `jobs` reads it. In a `new` run, and when the file does not exist, the schema image is the new `fa-api` digest. `current` and a version id read the file. So `migrate` and `schema-check` stay on the image of the last migration, also in a rollback.
++5. Rollback on a failed step: roll back every backend service this run changed, one per apply, in the order `worker`, `api`, `kong`, then the `jobs` definitions (ASSUMPTION: last), to the last good manifest. A failed backend deploy never changes the frontend. The migration stays (expand-only). After a pass, write the new manifest with `scripts/infra/manifest.py` (E7-T15). The manifest has two parts that change apart: images (`kong`, `api`, `worker`) and `spa` (`git_sha`, `sha256`) with `spa_previous`; a run changes only its part (16.3). Here: write the images part and keep the other fields as they are (the `spa` part is E7-T22).
++6. Smoke step of `_deploy`: a hook that runs `scripts/smoke/deploy_check.py`. Here a first version only: the target group of the service is healthy and `GET /v1/me` without a token returns 401 (ASSUMPTION, as the first `_smoke.yml`). E7-T23 replaces its body.
++7. `.github/workflows/deploy-demo.yml` (dispatch; inputs `env_id`, `manifest`, `scope`; role `env-admin`). It is the demo environment caller: it calls `deploy-backend.yml` (E7-T22 adds `frontend_sha`, the frontend call and scope `all`). It is only for the rollback test and the launch drill. It writes the demo manifest in the bootstrap bucket.
++8. `docs/runbooks/release-and-rollback.md`: the table of [15.5](../../../arch/deep-dive/15-images-and-rollback.md#155-rollback-per-object); rollback by version id; secret rollback (set `secret_current` back in git, apply `core`, then `deploy-backend` with `current`, within the 7-day window); key rotation (add `v2` to `secret_versions` with its own `TF_VAR` value, set `secret_current`, apply `core` with `infra.yml`, then `deploy-backend` with `current`; after the 7-day rollback window remove `v1` and revoke the old key; a leaked key is revoked at once). For the consumer key `KONG_LLM_API_KEY`, Kong must accept both keys while the callers change: (1) set `KONG_LLM_API_KEY_NEXT` to the new key and deploy; (2) add `v2` with the new key, set `secret_current`, set `KONG_LLM_API_KEY_NEXT` to the old key (the two values must differ) and deploy; (3) after the 7-day window, unset `KONG_LLM_API_KEY_NEXT`, remove `v1` and deploy. Run `deploy-backend` right after `infra.yml`: until then a restarted `kong` task cannot read the removed parameters. A new `secret_current` changes `api` and `kong` in the same `app` apply. This is safe while the running `kong` tasks accept both keys (step 1). Each "deploy" here is `infra.yml`, then `deploy-backend` with `current`. To roll back the consumer key: set `KONG_LLM_API_KEY_NEXT` to the new key and set `secret_current` back to `v1` in the same change, then `infra.yml` and `deploy-backend` with `current`. Kong then accepts both keys while the callers go back.
++9. Gate check, before any apply: the gate report, required in `prod` only: a prod deploy refuses without a green one. `env-up` and `deploy-demo` have no gate. `current` and a version id count as passed (ASSUMPTION). (The contract check of 17.4 and the frontend rules of the gate are E7-T22.)
++10. Move `.github/workflows/deploy-backend.yml` (first version: E7-T14; do not create it again) onto `_deploy`. It keeps dispatch and `workflow_call` and passes scope `backend`, `data` or one service. `env-up` uses this file, so the demo uses the same path as prod. This ticket also edits `env-up.yml` so that it passes `env`, `manifest=new:<run id of _build.yml>` and scope `backend` to `deploy-backend.yml`. `deploy-frontend.yml` stays as E7-T14 made it until E7-T22. Neither `deploy-backend` nor `_deploy` or `deploy-demo` calls `index.yml` or `eval-run.yml`.
+@@ -34 +38,5 @@
+-Out of scope: the question check, `smoke_ledger_check` and the live rollback drill (E7-T23); image promotion, signing and verify (E8-T17); `deploy-prod`, approval, expand-only check and alarm rollback (E8-T18); SNS alarms (E8); index, database restore and prompt rollback.
++Out of scope: the frontend deploy, `frontend_sha`, the SPA part of the manifest, the frontend rollback, scope `all` and the contract check (E7-T22); the question check and `smoke_ledger_check` (E7-T23); image promotion, signing and verify (E8-T17); `deploy-prod`, approval, expand-only check and alarm rollback (E8-T18); SNS alarms (E8); index, database restore and prompt rollback. Live run: E9-T5.
++
++## Tests
++- Integration: `tests/infra/test_deploy.py` (the deploy script end to end with stubbed `terraform` and `aws`, S3 manifest objects)
++- Plan / workflow: `tests/ci/test_deploy_workflows.py`, `tests/ci/test_workflow_rules.py`
+@@ -37,2 +45,2 @@
+-- [ ] Given `actionlint` over `_deploy.yml` and `deploy-demo.yml`, then exit 0; `_deploy` has exactly the inputs `env`, `manifest`, `scope`, and only `workflow_call` (`tests/ci/test_deploy_workflows.py::test_shape`).
+-- [ ] Given each `scope` value and a stubbed `terraform` and `aws`, then the applied objects and their order match items 1-2, `data` writes no manifest, one service or `spa` runs no `jobs` and no migrate, and every `jobs` and `app` apply gets `cognito_app_client_id` from the `edge` output (`tests/infra/test_deploy.py::test_scope_and_order`).
++- [ ] Given `actionlint` over `_deploy.yml` and `deploy-demo.yml`, then exit 0; `_deploy` has the inputs `env`, `manifest`, `scope` (E7-T22 adds `frontend_sha`), only `workflow_call`, the group `deploy-<env>` with `queue: max` and `environment` on its job; `deploy-backend.yml` calls it and does not use that group (`tests/ci/test_deploy_workflows.py::test_shape`).
++- [ ] Given each backend `scope` value and a stubbed `terraform` and `aws`, then the applied objects and their order match items 1, 2 and 10, `data` writes no manifest, one service runs no `jobs` and no migrate, and every `jobs` and `app` apply gets `cognito_app_client_id` from the `edge` output (`tests/infra/test_deploy.py::test_scope_and_order`).
+@@ -44 +51,0 @@
+-- [ ] Given `manifest=new`, then the SPA is built from the certified sha with this env's `VITE_*` values and `releases/spa/<sha>.zip` is stored before the upload; given a version id, there is no build and the stored zip is read (`tests/infra/test_deploy.py::test_spa_build_and_reuse`).
+@@ -47,2 +54 @@
+-- [ ] Given a stubbed failure at the SPA step, then the previous zip is uploaded and `index.html` invalidated, then `worker`, `api`, `kong`, `jobs` get their previous digests back (`tests/infra/test_deploy.py::test_rollback_at_spa`).
+-- [ ] Given `env=demo` and `scope=all`, then no ECS call names a `worker` service (`tests/infra/test_deploy.py::test_demo_worker_in_api_task`).
++- [ ] Given `env=demo` and `scope=backend`, then no ECS call names a `worker` service (`tests/infra/test_deploy.py::test_demo_worker_in_api_task`).
+@@ -49,0 +56,5 @@
++- [ ] Given `env=prod` and no green gate report for the sha, then `deploy-backend` exits non-zero before any apply (`tests/infra/test_deploy.py::test_no_gate_report_refused`).
++- [ ] Given `env=demo` (`env-up` or `deploy-demo`) and `new:<run id of an image build>` with no gate report, then the deploy runs; the same input with `env=prod` is refused (`tests/infra/test_deploy.py::test_env_up_needs_no_gate`).
++- [ ] Given a manifest with `spa` and `spa_previous` and a backend run, then both stay as they were (`tests/infra/test_deploy.py::test_manifest_parts`).
++- [ ] Given `current`, then each service gets a new revision with the same digests; given an earlier version id, the services get the digests of that version (`tests/infra/test_deploy.py::test_current_and_version`).
++- [ ] Given `_deploy`, `deploy-demo` and `deploy-backend`, then none calls `index.yml` or `eval-run.yml`, and those two call no deploy file (`tests/ci/test_workflow_rules.py::test_deploy_files_call_no_ingest_or_eval`).
+##### E7-T22 NEW: read epic/E7-infra-and-delivery/tickets/E7-T22-frontend-deploy-and-contract-check.md
+##### E7-T23 (was E7-T22): epic/E7-infra-and-delivery/tickets/E7-T23-smoke-check-and-rollback-drill.md  
+@@ -3 +3 @@
+-title: "Add the smoke check step and the live rollback drill"
++title: "Add the 80-smoke script and the smoke check step of _deploy"
+@@ -8,2 +8,2 @@
+-depends_on: ["E7-T21"]
+-arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order"]
++depends_on: ["E7-T14", "E7-T15", "E7-T21", "E7-T22", "E2-T11", "E4-T10"]
++arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/17-frontend.md#1711-deploy-and-rollback-of-each-side-alone", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "decision-logs.md#adr-075-demo-runs-the-real-kong-path"]
+@@ -16 +16 @@
+-Replace the first smoke check of `_deploy` with a real question check and prove rollback on a built demo env.
++Write the smoke check code, make it the body of `_smoke.yml`, and replace the first smoke check of `_deploy` with a real question check.
+@@ -19 +19 @@
+-Why ([14.8](../../../arch/deep-dive/14-delivery-workflows.md#148-release-and-rollback)): E7-T21 ships `_deploy` with a first smoke check only; this ticket replaces the body of `scripts/smoke/deploy_check.py` and proves rollback live.
++Why ([14.8](../../../arch/deep-dive/14-delivery-workflows.md#148-release-and-rollback)): E7-T14 ships `_smoke.yml` and E7-T21 and E7-T22 ship `_deploy` with first checks only; this ticket replaces both bodies. [14.5a](../../../arch/deep-dive/14-delivery-workflows.md#145a-per-workflow-contract): "`_smoke.yml` green: login, 5 golden questions, SSE order, Langfuse trace, honeytoken probe = 0". The row of 14.5: health, Cognito login, 5 golden questions through CloudFront (they pass through the `kong` service), SSE event order, trace in Langfuse with the plugin generation, cross-tenant honeytoken probe = 0; plan test: the public ALB has no Kong target and its default action is a fixed 404; forged identity and `X-FA-*` headers have no effect; the model path goes through the internal ALB; SSE works end to end.
+@@ -22,2 +22,16 @@
+-1. Smoke check, `scripts/smoke/deploy_check.py` (reuses the login and SSE code of E9-T2): in the demo, the seeded demo firm user. One fixed question through CloudFront that holds the run id and the step name, so the answer cache cannot serve it. It needs a `citation` and `done`, not `degraded`, and a new ledger row. The row is checked by the `smoke-ledger-check` run-task (definition in `jobs`, E7-T9), by `turn_id`, as `fa_app`, with the tenant of the smoke user (ASSUMPTION). Build its code `backend/src/ops/smoke_ledger_check.py` (name ASSUMPTION) and add the subcommand `jobs smoke-ledger-check` to `backend/src/entrypoint.py` (the `command` of the definition, E7-T9; the run passes `turn_id` and the tenant in the command override, ASSUMPTION); it only reads.
+-2. Live drill with `deploy-demo` on a built demo env: a bad image, the `skip_destroy` proof, a deploy of an earlier version id, `manifest=current`, and a reverted `secret_current` value. If the drill shows a difference from `docs/runbooks/release-and-rollback.md` (E7-T21), correct the runbook.
++1. Smoke code. Replace the body of `.github/workflows/_smoke.yml` (first version: E7-T14; `workflow_call`, input `env_id`) with a run of `scripts/smoke/smoke.py` against `public_url` from `env-report.json`:
++   1. Health, without calling `/healthz` or `/readyz` through CloudFront: the ELBv2 `describe-target-health` API reports the `api` target `healthy` (health check path `/healthz`), and `GET /v1/me` through CloudFront with the ID token of step 2 returns 200 (run this call after step 2). `/readyz` is checked inside the env by the ECS container health check of `api` (E7-T11). This settles the open `/readyz` path (10): no new CloudFront behaviour. The `kong` target group of the internal ALB is also `healthy`.
++   2. Cognito login of a demo user of E7-T15 that yields an ID token; password from SSM. ASSUMPTION: admin-initiated password auth, so the app client of E7-T12 must allow that flow. Put the login in `scripts/smoke/login.py`; `deploy_check.py` reuses it.
++   3. Five golden questions to `POST /v1/chat` with an `Idempotency-Key`; they come from the committed file `scripts/smoke/questions.json`; for each, SSE events arrive in order `meta`, `status`, `delta`, `citation`, `done` (12.8 contract), and the first `delta` arrives incrementally (not at stream end).
++   4. The Langfuse trace for one turn exists (query the Langfuse API by trace id from `meta`) and contains the generation exported by the Kong plugin `langfuse-tracer` (the api emits none).
++   5. Cross-tenant honeytoken probe. Positive control first: a firm-B token asking for its own honeytoken gets at least 1 matching chunk. Then a firm-A token asking for it gets 0. The smoke fails when the control is empty.
++   6. Edge checks:
++      - `/llm/*`: `POST /llm/answer` through CloudFront returns no 2xx model answer (no `choices`, no SSE `data:` chunk) and no Kong header (`X-Kong-*`, or `kong` in `Server` or `Via`).
++      - Forged identity: a firm-A token with `X-Tenant-Id`, `X-User-Id` and `X-Forwarded-User` of firm B gets firm A from `GET /v1/me`.
++      - Forged `X-FA-*`: a turn sent with `X-FA-Tenant-Hash: forged` shows a Langfuse generation whose tenant hash is not `forged`.
++      - Internal ALB: the `api` task definition has `KONG_LLM_BASE_URL` with the internal ALB name, and the `kong` log group has a `/llm/answer` line in the time of this run. In the sidecar fallback ([ADR-075](../../../arch/decision-logs.md#adr-075-demo-runs-the-real-kong-path)) the URL is localhost and this check says so in the report.
++   7. Repeated question hits the cache: send golden question 1 again (new `Idempotency-Key`, no `conversation_id`, because the cache is only for a turn without history). It ends `done` with the same citations, and its Langfuse trace has no `/llm/answer` generation (12.6; ASSUMPTION: this is how the smoke sees a hit). The first answer must not be degraded or refused, else it is not cached.
++   8. Resume works: send one new question, close the connection after the first `delta`, then `GET /v1/chat/{turn_id}/events` with `Last-Event-ID`. The events continue with consecutive `seq` and end with `done`.
++   The script waits for `Retry-After` on a 429, because the api limits each user to 6 requests a minute (E2-T14). "A turn works with Valkey stopped" is tested in compose (E2-T10), not here. Write the smoke result into `env-report.json`. `env-up` writes the manifest and sets registry status `up` only when this job is green (E7-T14, E7-T15). Add the plan test `tests/infra/test_smoke_plan.py` over the `core` plan JSON. The `workflows` job of `ci-infra.yml` also runs `pytest tests/smoke`.
++2. Smoke check, `scripts/smoke/deploy_check.py` (reuses the login and SSE code of item 1): in the demo, the seeded demo firm user. One fixed question through CloudFront that holds the run id and the step name, so the answer cache cannot serve it. It needs a `citation` and `done`, not `degraded`, and a new ledger row. The row is checked by the `smoke-ledger-check` run-task (definition in `jobs`, E7-T9), by `turn_id`, as `fa_app`, with the tenant of the smoke user (ASSUMPTION). Build its code `backend/src/ops/smoke_ledger_check.py` (name ASSUMPTION) and add the subcommand `jobs smoke-ledger-check` to `backend/src/entrypoint.py` (the `command` of the definition, E7-T9; the run passes `turn_id` and the tenant in the command override, ASSUMPTION); it only reads.
++3. The frontend (`spa`) check of `deploy_check.py` (the five points of 17.11, E7-T22) stays; the question check is for the backend scopes.
+@@ -25 +39,6 @@
+-Out of scope: `_deploy`, `deploy-demo`, the rollback logic, the schema image file and the runbook text (E7-T21); image promotion, signing and verify (E8-T17); `deploy-prod` and alarm rollback (E8-T18).
++Out of scope: `_deploy`, `deploy-demo`, the rollback logic, the schema image file and the runbook text (E7-T21, E7-T22); image promotion, signing and verify (E8-T17); `deploy-prod` and alarm rollback (E8-T18); eval suites (E5) and the release gate (E7-T19). Live run: E9-T2 (smoke), E9-T5 (rollback drills; correct the runbook there if the drill shows a difference).
++
++## Tests
++- Unit: `tests/smoke/test_deploy_check.py`, `tests/smoke/test_smoke_checks.py`, `backend/tests/test_smoke_cache_key.py`
++- Integration: `backend/tests/integration/test_smoke_ledger_check.py`
++- Plan / workflow: `tests/infra/test_smoke_plan.py`, `tests/infra/test_app_plan.py`, `tests/infra/test_deploy.py`, `tests/infra/test_workflows.py`
+@@ -31,4 +50,13 @@
+-- [ ] Given a built env, when `gh workflow run deploy-demo.yml -f env_id=<id> -f manifest=new:<run id of a bad api image> -f scope=all` with a bad api image (`jobs migrate` and `schema-check` pass, the `api` health check fails), then the run is red, `aws ecs describe-services` shows each service on the last good digest, `terraform plan` of `app` and `jobs` shows no changes, and `/v1/me` without a token returns 401. The PR records what `terraform plan` showed right after the automatic ECS rollback (provider behaviour is UNCONFIRMED) and the rollback time.
+-- [ ] Given that env after two good deploys, then `aws ecs list-task-definitions --status ACTIVE` still lists the older revisions (`skip_destroy`); after `env-down` it lists none for the env (output in the PR).
+-- [ ] Given `deploy-demo` with `manifest=<earlier version id>`, then the services run the digests of that version; with `manifest=current` each service has a new revision with the same digests (`aws ecs describe-task-definition` output in the PR).
+-- [ ] Given `secret_current` set back in git, then `terraform plan` shows new task definition revisions that read the old parameter name, and after `_deploy` the smoke check passes (demo drill, output in the PR).
++- [ ] Given `_smoke.yml`, then it is `workflow_call` with input `env_id`, runs `scripts/smoke/smoke.py` (which uses `login.py` and the five questions of `questions.json`) and writes `smoke.status` into `env-report.json` (`tests/infra/test_workflows.py::test_smoke_workflow`).
++- [ ] Given the `core` plan JSON, then the public ALB has no Kong target group and the default action is a fixed 404 (`tests/infra/test_smoke_plan.py::test_public_alb_no_kong`).
++- [ ] Given a recorded `/llm/answer` response with status 200 and a `choices` body, or with an `X-Kong-Proxy-Latency` header, then the exposure check fails (`tests/smoke/test_smoke_checks.py::test_llm_exposed_fails`).
++- [ ] Given a recorded `/v1/me` with the firm of the forged header, a generation with tenant hash `forged`, or no Kong log line, then the matching check fails (`tests/smoke/test_smoke_checks.py::test_forged_identity_fails`, `::test_forged_fa_header_fails`, `::test_kong_path_missing_fails`).
++- [ ] Given a recorded unhealthy target, or a trace without the `langfuse-tracer` generation, then the matching check fails (`::test_unhealthy_target_fails`, `::test_trace_without_plugin_generation_fails`).
++- [ ] Given a recorded answer for a firm-A token that holds a firm-B honeytoken, then the probe fails (`::test_honeytoken_leak_fails`).
++- [ ] Given a recorded control answer for firm B with no matching chunk, then the smoke fails even when firm A gets 0 (`tests/smoke/test_smoke_checks.py::test_honeytoken_control_empty_fails`).
++- [ ] Given a recorded SSE transcript with `delta` before `meta`, or all events in one burst after 20 s, then the check fails (`::test_sse_order_violation_fails`, `::test_buffered_stream_fails`).
++- [ ] Given a repeat trace with an `/llm/answer` generation, or a resumed stream with a `seq` gap or no `done`, then the check fails; a 429 with `Retry-After` is retried (`::test_cache_miss_fails`, `::test_resume_gap_fails`, `::test_retry_after`).
++- [ ] Given stubbed ECS where a bad `api` image fails the health check, then the run is red and each service gets the last good digest (`tests/infra/test_deploy.py::test_auto_rollback_is_red`, `::test_rollback_changed_only`).
++- [ ] Given the `app` plan JSON, then each task definition has `skip_destroy = true`, so older revisions stay ACTIVE (`tests/infra/test_app_plan.py::test_task_definitions_skip_destroy`).
++- [ ] Given an earlier version id or `manifest=current`, then the deploy applies the digests of that version, or new revisions with the same digests (`tests/infra/test_deploy.py::test_current_and_version`).
++- [ ] Given the `app` plan with `secret_current` set back to `v1` after `v2`, then the task definitions read the `v1` parameter names (`tests/infra/test_app_plan.py::test_secret_rollback_names`).
+##### E7-T24 (was E7-T23): epic/E7-infra-and-delivery/tickets/E7-T24-erasure-ledger-proof-drill.md  
+@@ -33,0 +34,2 @@
++live run: E9-T5.
++
+@@ -34,0 +37,5 @@
++
++## Tests
++- Unit: none. Each behaviour needs Postgres or S3.
++- Integration: `backend/tests/integration/test_erasure.py` (Postgres, moto S3, stubbed Athena), `backend/tests/integration/test_roles_erasure.py`
++- Plan / workflow: `tests/infra/test_jobs_plan.py`
+@@ -45,0 +53 @@
++- [ ] Given a stubbed Athena that returns a `corpus_stats` count above 0 for the subject, then the probe fails and no `erasure_proof` row is written; with 0 it passes (`backend/tests/integration/test_erasure.py::test_athena_probe`).
+##### E7-T25 (was E7-T24): epic/E7-infra-and-delivery/tickets/E7-T25-reindex-and-erasure-drill-workflows.md  
+@@ -16 +16 @@
+-Two dispatch workflows run the reindex and erasure drills as `ecs run-task` jobs on a demo env, and an `index-flip` job moves the active embedding generation forward and back.
++`reindex-drill.yml` runs the reindex drill, `erasure-drill.yml` runs the erasure drill and the index flip is an action of `index.yml`, all as `ecs run-task` jobs on a demo env.
+@@ -27 +27,5 @@
+-4. `.github/workflows/reindex-drill.yml` and `erasure-drill.yml` (dispatch, input `env_id`, role `env-admin`, refuse the prod account): run the task, wait, read the exit code, copy the report from the logs to the job summary and a workflow artifact. `erasure-drill` runs the command of E7-T24 with the erasure role. Red job on a non-zero exit or a failed proof.
++4. Workflows. The two drills are separate by-hand workflows (14.5). No drill and no index flip is in a deploy or evaluation workflow ([ADR-079](../../../arch/decision-logs.md): one workflow for one job).
++   - `.github/workflows/reindex-drill.yml` (dispatch, input `env_id`, role `env-admin`, refuse the prod account) runs the owner steps first, then the drill; it waits and reads the exit code. It calls no deploy and no evaluation workflow.
++   - `.github/workflows/index.yml` (made by E7-T13) gets the action `index-flip` (input `action`, with `gen` and `rollback`; input names ASSUMPTION). It takes `env_id`, assumes `env-admin`, refuses the prod account (prod flips in `ops-prod`), runs the task, waits and reads the exit code.
++   - `.github/workflows/erasure-drill.yml` (dispatch, input `env_id`, role `env-admin`, refuse the prod account) runs the command of E7-T24 with the erasure role.
++   - Each copies the report from the logs to the job summary and a workflow artifact. Red job on a non-zero exit or a failed proof. Least-privilege permissions, a concurrency group and a time limit.
+@@ -30,0 +35,7 @@
++live run: E9-T5.
++
++## Tests
++- Unit: none. The drill code needs Postgres.
++- Integration: `backend/tests/integration/test_reindex_drill.py`
++- Plan / workflow: `tests/infra/test_workflows.py`, `tests/infra/test_drill_plan.py`
++
+@@ -32 +43,2 @@
+-- [ ] Given `actionlint`, then both workflows pass; each takes `env_id`, assumes `env-admin` and calls `aws ecs run-task`, `reindex-drill` runs the owner steps before the drill, and `erasure-drill` passes the command override `["src.erasure","run","--tenant",T,"--doc-key",K]` with the two constants of E4-T10 (`tests/infra/test_workflows.py::test_drill_workflows_shape`).
++- [ ] Given `actionlint`, then `index.yml`, `reindex-drill.yml` and `erasure-drill.yml` pass; the action `index-flip` and the two drills take `env_id`, assume `env-admin`, refuse the prod account and call `aws ecs run-task`, `reindex-drill.yml` runs the owner steps before the drill, and `erasure-drill.yml` passes the command override `["src.erasure","run","--tenant",T,"--doc-key",K]` with the two constants of E4-T10 (`tests/infra/test_workflows.py::test_drill_workflows_shape`).
++- [ ] Given the workflow files, then `reindex-drill.yml` calls no deploy and no evaluation workflow, and `index.yml` calls no deploy and no evaluation workflow (`tests/infra/test_workflows.py::test_index_does_no_deploy_or_eval`).
+@@ -37,2 +49 @@
+-- [ ] Given a built env, when `reindex-drill` runs, then it is green, the report shows the flip and the rollback, and a search request during the flip does not fail (run link and report in the PR).
+-- [ ] Given a built env, when `erasure-drill` runs, then it is green and the report shows 0 rows for the subject and 0 S3 keys with its id (run link in the PR).
++- [ ] Given a migrated test database and searches that run in a loop, when `reindex-drill` flips and rolls back, then no search fails or returns nothing (`backend/tests/integration/test_reindex_drill.py::test_search_during_flip`).

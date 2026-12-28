@@ -77,7 +77,7 @@ React Router in declarative mode (`BrowserRouter`), package `react-router` only.
 | File | Content | Made by |
 |---|---|---|
 | `docs/contracts/openapi.json` | all `/v1` routes, bodies, error body, bearer login | `app.openapi()` in an export command, no server needed |
-| `docs/contracts/sse-events.json` | JSON Schema (2020-12) of the eight events of [6.2](06-interfaces-and-contracts.md#62-sse-event-contract-d5) | the same Pydantic models (`sse_schema.py`, E2-T10) |
+| `docs/contracts/sse-events.json` | JSON Schema (2020-12) of the eight events of [6.2](06-interfaces-and-contracts.md#62-sse-event-contract-d5) | the same Pydantic models (`sse_schema.py`, E2-T11) |
 | `docs/contracts/examples/` | example answers and recorded streams (`.json`, `.sse`) | written by hand, checked by a backend test against the models |
 | `docs/contracts/oasdiff-ignore.txt` | accepted breaking changes, each with a reason | by hand, in the PR |
 
@@ -125,7 +125,7 @@ A browser `EventSource` cannot `POST` or send `Authorization`, so the client rea
 8. **Stop or leave the page:** the client stops reading. The turn goes on in the api and is saved and paid, so the Stop button says "Stop showing", and the saved answer shows when the messages load again.
 9. After `done`, `refusal` or a failure the client refreshes the messages. The live answer stays on the screen until the saved one is there.
 
-Feedback needs the id of the message. `meta` gets one more field, `message_id`: the api makes the id at the start of the turn (contract target, E2-T10). A saved answer comes back as one text with a numbered source list; the marker after each sentence exists only in a live answer, because the saved message has no sentence borders ([5.3](05-data-model-and-storage.md#53-tables)).
+Feedback needs the id of the message. `meta` gets one more field, `message_id`: the api makes the id at the start of the turn (contract target, E2-T11). A saved answer comes back as one text with a numbered source list; the marker after each sentence exists only in a live answer, because the saved message has no sentence borders ([5.3](05-data-model-and-storage.md#53-tables)).
 
 ### 17.7 Login and tokens
 

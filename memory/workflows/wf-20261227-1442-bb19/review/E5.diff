@@ -1,0 +1,172 @@
+##### E5-T1 (was E5-T1): epic/E5-evaluation-llmops/tickets/E5-T1-replay-smoke-harness-local-target.md  
+@@ -9 +9 @@
+-arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness"]
++arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/16-everything-as-code.md#164-manual-steps"]
+@@ -22 +22 @@
+-- CLI `eval run --suite {smoke,ladder,full,judge-calib} --target {local,env} --arms ... --budget-usd N --llm-mode {live,replay}`. This ticket implements only `--suite smoke --target local`; other suites/targets exit with a clear "not implemented" error.
++- CLI `eval run --suite {smoke,ladder,full,judge-calib} --target {local,env} --arms ... --budget-usd N --llm-mode {live,replay,record}`. This ticket implements only `--suite smoke --target local`; other suites/targets exit with a clear "not implemented" error.
+@@ -25,2 +25,8 @@
+-- Cassette hash mismatch fails the run (13.9: "PR smoke fails on cassette hash mismatch; re-record by manual dispatch"). `record` mode is a manual input only, never default.
+-- Add the `eval-smoke` job of 14.3 PR CI to `.github/workflows/ci.yml` (it does not exist on the pruned master; update `tests/ci/test_ci_workflow.py` to expect it): `eval run --suite smoke --target local --llm-mode replay`, <= 5 min.
++- Cassette hash mismatch fails the run (13.9: "PR smoke fails on cassette hash mismatch; re-record by manual dispatch"). `record` mode is a manual input only, never default: `eval run --suite smoke --target local --llm-mode record` calls the local Kong and writes the `eval/replay/` files again; it refuses to run in CI. Here a stub upstream tests it; E9-T1 runs it with real OpenAI.
++- Create the new workflow `.github/workflows/eval-smoke.yml` for the `eval-smoke` check of 14.3 PR CI (ADR-079: one workflow for one job; update `tests/ci/test_ci_workflow.py` to expect the file). It only evaluates: no deploy, no indexing.
++  - Starts on every pull request to `master` and `main`. No path filter on the workflow itself.
++  - Job `eval-smoke` (pgvector service container, no secrets): `eval run --suite smoke --target local --llm-mode replay`, `timeout-minutes: 5`. It has `needs: changes` and is skipped when `changes` gives `run=false`.
++  - Job `changes` (shown name `eval-smoke-changes`) runs `ci_gate.py changed --side eval-smoke`: `run=true` when a changed file is under `backend/`, `prompts/`, `eval/` or `docs/contracts/` (14.3.1 point 2), or is this workflow file, and on a push; else `run=false`.
++  - Last job `eval-smoke-gate`: `needs` every other job of the file, `if: always()`, runs `ci_gate.py results`: passes when each needed job passed or was skipped by path, fails on a failed, cancelled or unexpectedly skipped job.
++  - Least-privilege `permissions`, a `concurrency` group and a time limit on each job.
++  - After one green run, add `eval-smoke-gate` to the required checks of `master` and `main` (GitHub only, no AWS). Manual step until E7-T4 takes it over (16.4): the owner makes the new gate required by `gh api`: add it to the list in `.github/scripts/branch_rules.py` and run the script.
+@@ -29 +35,6 @@
+-Out of scope: report schema and `env` target (E5-T2), golden set, stats, judge, ladder, release gate.
++Out of scope: report schema and `env` target (E5-T2), `eval-run.yml` (E7-T19), golden set, stats, judge, ladder, release gate.
++
++## Tests
++- Unit: none. Every smoke case runs against the database, so all are in the integration file.
++- Integration: `backend/tests/eval/test_smoke_replay.py` (marker `integration`, pgvector service container).
++- Plan / workflow: `tests/ci/test_workflow_rules.py` (made by E2-T2), `tests/ci/test_ci_workflow.py`, `tests/ci/test_branch_rules.py`.
+@@ -33,0 +45 @@
++- [ ] Given a stub upstream, when the suite runs with `--llm-mode record`, then it writes one file per fixture with the current `prompt_version` and no key in a file, and with `CI=true` it exits non-zero and writes nothing (`test_smoke_replay.py::test_record_mode`).
+@@ -36 +48,8 @@
+-- [ ] Given a PR, when CI runs, then job `eval-smoke` is present, required and finishes in <= 5 min (`.github/workflows/ci.yml` job `eval-smoke`; check on the PR run).
++- [ ] Given `.github/workflows/eval-smoke.yml`, when parsed, then job `eval-smoke` runs `eval run --suite smoke --target local --llm-mode replay` with `timeout-minutes: 5` and no secret (`tests/ci/test_ci_workflow.py::test_eval_smoke_workflow`); the PR run shows it finished in <= 5 min.
++- [ ] Given `eval-smoke.yml`, then job `eval-smoke-gate` needs every other job of the file (`tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs`).
++- [ ] Given `eval-smoke.yml`, then the workflow has no path filter and starts on every PR (`tests/ci/test_workflow_rules.py::test_no_workflow_path_filter`).
++- [ ] Given needed jobs that are success or skipped by path, then `eval-smoke-gate` (`if: always()`) passes; given failure or cancelled, it fails (`tests/ci/test_workflow_rules.py::test_gate_results`).
++- [ ] Given `eval-smoke.yml`, then it has least-privilege permissions, a concurrency group and time limits (`tests/ci/test_workflow_rules.py::test_workflow_basics`).
++- [ ] Given one green run, when the required-check script of E2-T2 runs, then `eval-smoke-gate` is a required check on `master` and `main` (command output in the PR).
++- [ ] Given changed files under `backend/`, `prompts/`, `eval/` or `docs/contracts/`, or `eval-smoke.yml` itself, or a push, then `changes` gives `run=true`; only other files give `run=false` (`tests/ci/test_workflow_rules.py::test_changed_paths_eval_smoke`).
++- [ ] Given the branch rules list, then it holds `eval-smoke-gate` (`tests/ci/test_branch_rules.py::test_required_checks_are_job_ids`).
+##### E5-T2 (was E5-T2): epic/E5-evaluation-llmops/tickets/E5-T2-env-target-and-eval-report-schema.md  
+@@ -23 +23 @@
+-`env` target: `--target env --base-url URL`, runs the smoke suite against the live API with a test principal; needs the ingested corpus. Config: `EVAL_TARGET`, `EVAL_BUDGET_USD`.
++`env` target: `--target env --base-url URL`, runs the smoke suite against the API at that URL with a test principal; the API needs the ingested corpus. This ticket proves it against a stub server. Config: `EVAL_TARGET`, `EVAL_BUDGET_USD`.
+@@ -27 +27,5 @@
+-Out of scope: gate computation (E7-T19), the `eval-run` workflow (E7-T19), stats (E5-T8).
++Out of scope: gate computation (E7-T19), the `eval-run` workflow (E7-T19), stats (E5-T8); live run: E9-T4.
++
++## Tests
++- Unit: `backend/tests/eval/test_report.py`, `backend/tests/eval/test_env_target.py` (stub HTTP server).
++- Integration: `backend/tests/eval/test_report.py::test_s3_write_and_skip` (moto S3).
+@@ -36,0 +41 @@
++- [ ] Given a stub Langfuse, when a `--target env` run writes its report, then the dataset-run scores are pushed; given a Langfuse error, then it only logs a warning and the run succeeds (`backend/tests/eval/test_report.py::test_langfuse_scores_best_effort`).
+##### E5-T3 (was E5-T3): epic/E5-evaluation-llmops/tickets/E5-T3-golden-schema-validator-and-golden-gen.md  
+@@ -23 +23 @@
+-`golden-gen` workflow (`.github/workflows/golden-gen.yml`, inputs `n_candidates` default 600 and `budget_usd`, `required: true`, no default):
++`golden-gen` workflow (`.github/workflows/golden-gen.yml`, inputs `n_candidates` default 600 and `budget_usd`, `required: true`, no default; least-privilege permissions, a concurrency group and a time limit, ADR-079):
+@@ -31 +31 @@
+-CI: the `eval-smoke` job (E5-T1) also runs `eval golden validate eval/golden/` (16.2). While `eval/golden/` holds no `*.jsonl` file yet, the command says so and exits 0 (ASSUMPTION).
++CI: the `eval-smoke` job of `eval-smoke.yml` (E5-T1) also runs `eval golden validate eval/golden/` (16.2). While `eval/golden/` holds no `*.jsonl` file yet, the command says so and exits 0 (ASSUMPTION).
+@@ -35 +35 @@
+-Out of scope: human verification (E5-T4/T5), the committed 400-item set itself (produced when the workflow is run and the verified PR merges).
++Out of scope: human verification (E5-T4/T5), the committed 400-item set itself (produced when the workflow is run and the verified PR merges); live run: E9-T4 (the spend-file upload to the real bucket).
+@@ -37,0 +38,5 @@
++
++## Tests
++- Unit: `backend/tests/eval/test_golden_validator.py`, `backend/tests/eval/test_golden_gen.py` (stub LLM and stub Kong), `backend/tests/eval/test_run_cap.py`.
++- Integration: `backend/tests/integration/test_runner_ledger_file.py` (Postgres).
++- Plan / workflow: `backend/tests/eval/test_workflow_contract.py`, `tests/ci/test_ci_workflow.py`, `tests/ci/test_workflow_rules.py`.
+@@ -52 +57,2 @@
+-- [ ] Given `.github/workflows/ci.yml`, then job `eval-smoke` runs `eval golden validate eval/golden/`; with no item file it exits 0, and with a set that breaks a rule it exits non-zero (`tests/ci/test_ci_workflow.py::test_eval_smoke_runs_golden_validator`, `backend/tests/eval/test_golden_validator.py::test_empty_dir_passes`).
++- [ ] Given `.github/workflows/eval-smoke.yml`, then job `eval-smoke` runs `eval golden validate eval/golden/`; with no item file it exits 0, and with a set that breaks a rule it exits non-zero (`tests/ci/test_ci_workflow.py::test_eval_smoke_runs_golden_validator`, `backend/tests/eval/test_golden_validator.py::test_empty_dir_passes`).
++- [ ] Given `golden-gen.yml`, then it has least-privilege permissions, a concurrency group and a time limit (`tests/ci/test_workflow_rules.py::test_workflow_basics`).
+##### E5-T4 (was E5-T4): epic/E5-evaluation-llmops/tickets/E5-T4-labelling-cli-span-verify-and-judge-label.md  
+@@ -13 +13 @@
+-updated: "2026-12-25"
++updated: "2026-12-27"
+@@ -28,0 +29,4 @@
++## Tests
++- Unit: `backend/tests/eval/test_label_cli.py`.
++- Integration: none. The CLI and the check scripts do file I/O only.
++
+##### E5-T5 (was E5-T5): epic/E5-evaluation-llmops/tickets/E5-T5-human-span-verify-150-core-items.md  
+@@ -19 +19 @@
+-HUMAN work, ~6 h serial (13.2: "Human-verified core: 150 items with verified evidence spans"). Schedule it right after `golden-gen` (13.2 Schedule). The verification is human work. The only code is the mirror command `scripts/mirror_eval_data.py` (name is an ASSUMPTION): it uploads `eval/golden/` to `golden/` in `PERSIST_BUCKET` and compares sha256. The bucket comes later (E7-T3), so the command is tested against a stubbed S3 and runs for real once the bucket exists.
++HUMAN work, ~6 h serial (13.2: "Human-verified core: 150 items with verified evidence spans"). Schedule it right after `golden-gen` (13.2 Schedule). The verification is human work. The only code is the mirror command `scripts/mirror_eval_data.py` (name is an ASSUMPTION): it uploads `eval/golden/` to `golden/` in `PERSIST_BUCKET` and compares sha256. This ticket tests the command against a stubbed S3.
+@@ -21,2 +21,6 @@
+-Steps: run `golden-gen` (E5-T3), pick 150 candidates across all three jurisdictions (>= 30 per slice kept in the full set) and many clusters, run `eval label span-verify`, then open a PR adding `labels/span-verify.jsonl` and the merged `eval/golden/*.jsonl` (400 items, 150 with `verified: true`). The golden set is git canonical and mirrored to bootstrap S3 with that command.
+-Out of scope: judge labels (E5-T7), changing validator rules.
++Steps: run `golden-gen` (E5-T3), pick 150 candidates across all three jurisdictions (>= 30 per slice kept in the full set) and many clusters, run `eval label span-verify`, then open a PR adding `labels/span-verify.jsonl` and the merged `eval/golden/*.jsonl` (400 items, 150 with `verified: true`). The golden set is git canonical; that command mirrors it to bootstrap S3.
++Out of scope: judge labels (E5-T7), changing validator rules; live run: E9-T4 (the mirror to the real bucket).
++
++## Tests
++- Unit: `backend/tests/eval/test_committed_labels.py` (the validator test of the committed `labels/span-verify.jsonl` and `eval/golden/`).
++- Integration: `backend/tests/eval/test_mirror_eval_data.py` (stubbed S3).
+@@ -28,0 +33 @@
++- [ ] Given the committed `labels/span-verify.jsonl` and `eval/golden/`, when the test runs the label validator (`--expect 150`), the golden validator and `check_golden_verified.py` on them, then all pass (`backend/tests/eval/test_committed_labels.py::test_span_verify_files`).
+##### E5-T6 (was E5-T6): epic/E5-evaluation-llmops/tickets/E5-T6-judge-run-150-outputs-opus-batch.md  
+@@ -13 +13 @@
+-updated: "2026-12-25"
++updated: "2026-12-27"
+@@ -24,0 +25,4 @@
++## Tests
++- Unit: `backend/tests/eval/test_judge.py` (stub LLM client).
++- Integration: `backend/tests/eval/test_judge.py::test_judge_uses_offline_route` (stubbed Kong).
++
+##### E5-T7 (was E5-T7): epic/E5-evaluation-llmops/tickets/E5-T7-human-judge-labels-150-outputs.md  
+@@ -19 +19 @@
+-HUMAN work, ~3-4 h (13.2, 13.3: "150 balanced labels, 40-45% dev"). Runs right after phase 2 once the E5-T6 outputs exist. The labelling is human work. The only code adds `labels/judge.jsonl` to the mirror command of E5-T5 (`scripts/mirror_eval_data.py`), tested against a stubbed S3; it runs for real once the bootstrap bucket exists (E7-T3). The ticket is closed when the data files are merged and the checks below pass.
++HUMAN work, ~3-4 h (13.2, 13.3: "150 balanced labels, 40-45% dev"). Runs right after phase 2 once the E5-T6 outputs exist. The labelling is human work. The only code adds `labels/judge.jsonl` to the mirror command of E5-T5 (`scripts/mirror_eval_data.py`), tested against a stubbed S3. The ticket is closed when the data files are merged and the checks below pass.
+@@ -22 +22,5 @@
+-Out of scope: computing TPR/TNR (E5-T9).
++Out of scope: computing TPR/TNR (E5-T9); live run: E9-T4 (the mirror to the real bucket).
++
++## Tests
++- Unit: `backend/tests/eval/test_committed_labels.py` (the validator test of the committed `labels/judge.jsonl`).
++- Integration: `backend/tests/eval/test_mirror_eval_data.py` (stubbed S3).
+@@ -28,0 +33 @@
++- [ ] Given the committed `labels/judge.jsonl`, when the test runs the label validator (`--expect 150`) and `check_judge_labels.py` on it, then both pass (`backend/tests/eval/test_committed_labels.py::test_judge_file`).
+##### E5-T8 (was E5-T8): epic/E5-evaluation-llmops/tickets/E5-T8-stats-module-paired-cluster-holm.md  
+@@ -13 +13 @@
+-updated: "2026-12-25"
++updated: "2026-12-27"
+@@ -26,0 +27,4 @@
++## Tests
++- Unit: `backend/tests/eval/test_stats.py`.
++- Integration: none. Pure functions, no I/O.
++
+##### E5-T9 (was E5-T9): epic/E5-evaluation-llmops/tickets/E5-T9-judge-calibration-tpr-tnr.md  
+@@ -26,0 +27,4 @@
++## Tests
++- Unit: `backend/tests/eval/test_calibration.py`.
++- Integration: `backend/tests/eval/test_calibration.py::test_luna_rerun_uses_aux_route` (stubbed Kong).
++
+@@ -32,0 +37 @@
++- [ ] Given a stubbed Kong, when the 150 labels are re-run with `gpt-6-luna`, then every call goes to `/llm/aux` (`backend/tests/eval/test_calibration.py::test_luna_rerun_uses_aux_route`).
+##### E5-T10 (was E5-T10): epic/E5-evaluation-llmops/tickets/E5-T10-ladder-run-a0-a3.md  
+@@ -25 +25 @@
+-Out of scope: a language-aware (EN, DE, FR) text search arm (trigger: the first DE or FR document; the corpus is English); gate verdict (E7-T19), answer/judge metrics (final pipeline only, in the full suite); C1, C3 and C5 (E5-T11).
++Out of scope: a language-aware (EN, DE, FR) text search arm (trigger: the first DE or FR document; the corpus is English); gate verdict (E7-T19), answer/judge metrics (final pipeline only, in the full suite); C1, C3 and C5 (E5-T11); live run: E9-T4 (report and spend upload to the real bucket).
+@@ -38,0 +39,4 @@
++
++## Tests
++- Unit: `backend/tests/eval/test_ladder.py` (stub retriever and stub Kong).
++- Integration: `backend/tests/eval/test_ladder.py::test_live_run_spend_file` (stubbed Kong, moto S3).
+##### E5-T11 (was E5-T11): epic/E5-evaluation-llmops/tickets/E5-T11-per-tenant-exact-scan-and-c5-arm.md  
+@@ -28,0 +29,4 @@
++## Tests
++- Unit: `backend/tests/eval/test_unsupported_quote.py` (stub judge), `backend/tests/eval/test_ladder.py`.
++- Integration: `backend/tests/eval/test_tenant_recall.py` (marker `integration`, Postgres with pgvector).
++
+##### E5-T12 (was E5-T12): epic/E5-evaluation-llmops/tickets/E5-T12-online-sampling-and-judge-on-messages.md  
+@@ -25 +25,5 @@
+-Out of scope: relay implementation (E4-T7), alarms (E8), UI thumbs control.
++Out of scope: relay implementation (E4-T7), alarms (E8), UI thumbs control; live run: E9-T4 (judge scoring on the env).
++
++## Tests
++- Unit: `backend/tests/eval/test_online_sampling.py` (stub judge, stub Kong, stub budget), `backend/tests/test_event_schemas.py`.
++- Integration: `backend/tests/integration/test_eval_scores_rls.py` (Postgres), `tests/compose/check_compose.sh`.
+@@ -38,0 +43 @@
++- [ ] Given a stub Langfuse, when the worker scores a sample and a thumbs feedback is stored, then the judge score and the thumbs score are both sent to Langfuse (`backend/tests/eval/test_online_sampling.py::test_langfuse_scores`).
+##### E5-T13 (was E5-T13): epic/E5-evaluation-llmops/tickets/E5-T13-prompts-git-canonical-langfuse-mirror.md  
+@@ -20 +20 @@
+-- Layout `prompts/<name>/<hash>.md`; `hash` = sha256 prefix of the file content; loader `load_prompt(name)` returns text plus `prompt_version` (hash). A CI check fails when a file name does not match its content hash or two files claim the same latest label.
++- Layout `prompts/<name>/<hash>.md`; `hash` = sha256 prefix of the file content; loader `load_prompt(name)` returns text plus `prompt_version` (hash). A CI check (a step in `eval-smoke.yml`, ASSUMPTION; its changed paths include `prompts/`) fails when a file name does not match its content hash or two files claim the same latest label.
+@@ -27,0 +28,5 @@
++## Tests
++- Unit: `backend/tests/eval/test_prompts.py` (stub Langfuse).
++- Integration: `tests/compose/check_compose.sh` (the built `fa-api` image).
++- Plan / workflow: `tests/ci/test_ci_workflow.py`.
++
+@@ -34 +39 @@
+-- [ ] Given `.github/workflows/ci.yml`, then a CI step runs the hash-name check on the committed `prompts/` and fails the PR on a mismatch (`tests/ci/test_ci_workflow.py::test_ci_runs_prompt_hash_check`).
++- [ ] Given `.github/workflows/eval-smoke.yml`, then a CI step runs the hash-name check on the committed `prompts/` and fails the PR on a mismatch (`tests/ci/test_ci_workflow.py::test_ci_runs_prompt_hash_check`).

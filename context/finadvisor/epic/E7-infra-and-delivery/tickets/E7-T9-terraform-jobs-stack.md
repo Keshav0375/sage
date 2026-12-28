@@ -27,12 +27,12 @@ Build `terraform/jobs/` (state key `envs/<env_id>/jobs.tfstate`, default tags `p
 | Name | DB user | Profile | Note |
 |---|---|---|---|
 | `migrate` | `fa_owner`; `jobs migrate` uses `DB_ADMIN_USER` and `DB_ADMIN_PASSWORD` when the role `fa_owner` does not exist yet | both | `command` `["jobs","migrate"]` |
-| `seed` | `fa_owner` | demo | `command` `["jobs","seed"]` (E7-T13 adds `jobs seed` with the E4-T10 seed; E7-T14 adds the Cognito users after it); Cognito grants are on its role; gets the Cognito values and `SMOKE_USER_PASSWORD` (item 5) |
+| `seed` | `fa_owner` | demo | `command` `["jobs","seed"]` (E7-T13 adds `jobs seed` with the E4-T10 seed; E7-T15 adds the Cognito users after it); Cognito grants are on its role; gets the Cognito values and `SMOKE_USER_PASSWORD` (item 5) |
 | `ingest` | `fa_worker` | both | with sidecar; `entryPoint` `["python","-m","src.ingest"]` (E4-T2; the image has `WORKDIR /app` and the code in `/app/src`); E7-T13 passes `run --source <id>` as the command override |
 | `eval-probe` | `fa_eval` | demo (ASSUMPTION) | with sidecar; `entryPoint` `["python","-m"]`, the caller passes the module |
-| `schema-check` | `fa_app` (ASSUMPTION: it reads only the catalogs) | both | `command` `["jobs","schema-check"]` (E7-T15) |
+| `schema-check` | `fa_app` (ASSUMPTION: it reads only the catalogs) | both | `command` `["jobs","schema-check"]` (E7-T16) |
 | `ledger-import` | `fa_app` | both | export and import; `entryPoint` `["python","-m"]`, the caller passes `src.llm_gateway.ledger_export <subcommand>` |
-| `smoke-ledger-check` | `fa_app` | both | reads only; `command` `["jobs","smoke-ledger-check"]` (E7-T21 adds the subcommand) |
+| `smoke-ledger-check` | `fa_app` | both | reads only; `command` `["jobs","smoke-ledger-check"]` (E7-T23 adds the subcommand) |
 | `tenant-create`, `user-create` | `fa_owner` | prod | commands are E8-T20 |
 
 4. `ingest` and `eval-probe` have two containers (06 6.5): `kong` (`kong_image`, `essential=false`, health check `kong health`) and the job, named after the task (`essential=true`, `dependsOn` `kong` `HEALTHY`). No other definition has a sidecar.
@@ -43,7 +43,7 @@ Build `terraform/jobs/` (state key `envs/<env_id>/jobs.tfstate`, default tags `p
 
      | Containers | Environment | Secrets (SSM) |
      |---|---|---|
-     | every api-image job | `ENV_PROFILE=demo` (the value of `profile`), `ENV_ID`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` (table of item 3), `DB_POOL_SIZE=5`, `DB_STATEMENT_TIMEOUT_MS=30000` (ASSUMPTION) | `DB_PASSWORD` (of that user), `KONG_LLM_API_KEY`, `VALKEY_URL` if E2-T9 made it required (ASSUMPTION) |
+     | every api-image job | `ENV_PROFILE=demo` (the value of `profile`), `ENV_ID`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` (table of item 3), `DB_POOL_SIZE=5`, `DB_STATEMENT_TIMEOUT_MS=30000` (ASSUMPTION) | `DB_PASSWORD` (of that user), `KONG_LLM_API_KEY`, `VALKEY_URL` if E2-T10 made it required (ASSUMPTION) |
      | `migrate` adds | `DB_ADMIN_USER` (the RDS master user name, `fa_admin`) | `FA_OWNER_PASSWORD`, `FA_APP_PASSWORD`, `FA_WORKER_PASSWORD`, `FA_EVAL_PASSWORD`, `DB_ADMIN_PASSWORD` (the RDS master password; both names ASSUMPTION) |
      | `seed` adds | `COGNITO_USER_POOL_ID`, `COGNITO_APP_CLIENT_ID`, `COGNITO_REGION` (all three or boot fails) | `SMOKE_USER_PASSWORD` |
      | `ingest` adds | `BRONZE_BUCKET`, `PERSIST_BUCKET`, `ATHENA_WORKGROUP`, `LANGFUSE_ENABLED=true`, `LANGFUSE_HOST` | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` |
@@ -53,7 +53,7 @@ Build `terraform/jobs/` (state key `envs/<env_id>/jobs.tfstate`, default tags `p
 6. Outputs: family name and ARN per definition (the workflows run them).
 7. Change `jobs migrate` in `backend/src/entrypoint.py`. `Settings` (`backend/src/config.py`) gets the optional `DB_ADMIN_USER` and `DB_ADMIN_PASSWORD`, read only by `jobs migrate`. When `DB_ADMIN_USER` is set and the login as `DB_USER` fails authentication, `migrate` connects as this admin and reads `pg_roles`; it goes on only when `fa_owner` is missing. With `DB_ADMIN_USER` unset (compose, CI), `migrate` works as before. The admin has CREATEROLE and also creates the `vector` extension. Migration `0003` hands the tables to `fa_owner`; tables of later migrations must belong to `fa_owner` too (for example: the admin run stops at `0003` and `fa_owner` runs the rest, ASSUMPTION). When `fa_owner` exists, `migrate` connects as `DB_USER` and does not use the admin login. All objects belong to `fa_owner` after either run. `jobs migrate` also logs the installed pgvector version (`pgvector_version`).
 
-Out of scope: the job commands, except the `jobs migrate` change of item 7 (the tickets named above, E1, E4, E5), the workflows that run the jobs (E7-T13), drill task definitions (in `app`, E7-T23), the `index-flip` definition (E7-T23 adds it to this stack), the daily prod schedule of `schema-check` (E8), `restore` (E8-T22). The first apply and `run-task` on AWS; live run: E9-T2.
+Out of scope: the job commands, except the `jobs migrate` change of item 7 (the tickets named above, E1, E4, E5), the workflows that run the jobs (E7-T13), drill task definitions (in `app`, E7-T25), the `index-flip` definition (E7-T25 adds it to this stack), the daily prod schedule of `schema-check` (E8), `restore` (E8-T22). The first apply and `run-task` on AWS; live run: E9-T2.
 
 ## Tests
 - Unit: none. The login fallback of `jobs migrate` depends on real PostgreSQL roles, so the integration test covers it.

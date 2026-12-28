@@ -1,0 +1,256 @@
+##### E2-T1 (was E2-T1): epic/E2-llm-gateway/tickets/E2-T1-spike-s-k1-kong-model-egress.md  
+@@ -54,0 +55,4 @@
++## Tests
++- Unit: `backend/tests/spikes/test_spike_result_files.py`
++- Integration: `backend/scripts/spikes/s_k1/run.sh` (the spike checks; docker and the stub; run by hand, not a CI job)
++
+##### E2-T2 NEW: read epic/E2-llm-gateway/tickets/E2-T2-coverage-gate-and-epic-order.md
+##### E2-T3 NEW: read epic/E2-llm-gateway/tickets/E2-T3-coverage-gate-and-epic-order.md
+##### E2-T4 (was E2-T2): epic/E2-llm-gateway/tickets/E2-T4-kong-model-egress-service.md  
+@@ -9 +9 @@
+-arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/12-ai-system.md#1210-config-keys-v31-target", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/15-images-and-rollback.md#152-build-and-checks", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only"]
++arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/12-ai-system.md#1210-config-keys-v31-target", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/15-images-and-rollback.md#152-build-and-checks", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/16-everything-as-code.md#164-manual-steps"]
+@@ -49,3 +49,4 @@
+-- `.github/workflows/ci.yml`: in the `compose` teardown env replace `ANTHROPIC_API_KEY` with dummy `OPENAI_API_KEY` and `KONG_LLM_API_KEY`. Add job `kong-config` (timeout set, no secrets, pinned actions): `python -m unittest discover -s tests/kong -p "test_*.py"` then `bash tests/kong/check_kong.sh`.
+-- `.github/workflows/ci.yml` job `trivy`: also `docker build` `kong/` and run `trivy image` on it, with the same severity and exit flags as the api image.
+-- `tests/ci/test_ci_workflow.py`: add `kong-config` to `JOBS`, assert its two commands, and assert that the `trivy` job builds `kong` and scans that image.
++- `.github/workflows/ci-compose.yml` (split from `ci.yml` by E2-T2): in the `compose` teardown env replace `ANTHROPIC_API_KEY` with dummy `OPENAI_API_KEY` and `KONG_LLM_API_KEY`.
++- `.github/workflows/ci-kong.yml` (new; ADR-079): starts on `pull_request` and `push` to `main` and `master`, with no path filter on the workflow; least-privilege permissions, a concurrency group, a time limit on each job, no secrets, pinned actions. Job `kong-config`: `python -m unittest discover -s tests/kong -p "test_*.py"` (config render and, from E2-T15, plugin tests) then `bash tests/kong/check_kong.sh` (`kong config parse` and the integration cases with the stub OpenAI). Job `changes` runs `.github/scripts/ci_gate.py changed` (same rule as `ci-backend.yml`); `kong-config` has `needs: changes` and is skipped when it gives run=false. Last job `kong-gate`: `needs` every other job, `if: always()`, runs `ci_gate.py results`: passes on success or skipped by path, fails on failure or cancelled. Manual step until E7-T4 takes it over (16.4): the owner makes the new gate required by `gh api`: add `kong-gate` to the list in `.github/scripts/branch_rules.py` and, after one green run, run it on `master` and `main`.
++- `.github/workflows/ci-security.yml` (E2-T2) job `trivy`: also `docker build` `kong/` and run `trivy image` on it, with the same severity and exit flags as the api image.
++- `tests/ci/test_ci_workflow.py` (as E2-T2 leaves it): require `kong-config` in `ci-kong.yml`, assert its two commands, and assert that the `trivy` job builds `kong` and scans that image.
+@@ -60 +61,6 @@
+-Out of scope: `langfuse-tracer` (E2-T15); inbound `X-FA-*` stripping in the api (E2-T16); the Kong service settings for AWS (E7-T8); gateway code and `KONG_LLM_BASE_URL` (E2-T6).
++Out of scope: `langfuse-tracer` (E2-T15); inbound `X-FA-*` stripping in the api (E2-T16); the Kong service settings for AWS (E7-T8); gateway code and `KONG_LLM_BASE_URL` (E2-T6). Live run with real OpenAI: E9-T1.
++
++## Tests
++- Unit: `tests/kong/test_render.py`, `backend/tests/test_lifespan.py`, `backend/tests/test_settings.py`, `backend/tests/test_model_lifecycle.py`, `backend/tests/test_service_gate.py`
++- Integration: `tests/kong/check_kong.sh` (Kong with the stub OpenAI), `tests/compose/check_compose.sh`
++- Plan / workflow: `tests/ci/test_ci_workflow.py`, `tests/ci/test_workflow_rules.py`, `tests/ci/test_branch_rules.py`
+@@ -67,2 +73,2 @@
+-- [ ] `python -m unittest tests/kong/test_render.py`: five routes as in the table, every service `retries: 0`, `key-auth`, `rate-limiting` and `ai-proxy` on each and no `ip-restriction`, no OpenAI key value in the rendered file, and a non-zero exit for a blank key.
+-- [ ] `python -m unittest tests/kong/test_render.py`: each `/llm/*` route has `rate-limiting` with `policy: local` and `minute: 600` when `KONG_LLM_RATE_LIMIT_PER_MINUTE` is unset, and the env value when it is set.
++- [ ] `tests/kong/test_render.py::test_routes_and_plugins` and `::test_blank_key_exits_non_zero`: five routes as in the table, every service `retries: 0`, `key-auth`, `rate-limiting` and `ai-proxy` on each and no `ip-restriction`, no OpenAI key value in the rendered file, and a non-zero exit for a blank key.
++- [ ] `tests/kong/test_render.py::test_rate_limit`: each `/llm/*` route has `rate-limiting` with `policy: local` and `minute: 600` when `KONG_LLM_RATE_LIMIT_PER_MINUTE` is unset, and the env value when it is set.
+@@ -70,2 +76,8 @@
+-- [ ] `python -m unittest discover -s tests/ci` passes and fails if the `trivy` job stops building `kong/` or scanning that image.
+-- [ ] CI is green, including `kong-config`, `backend-static`, `backend-unit`, `backend-integration`, `compose`, `trivy`; `make test-integration` passes.
++- [ ] `python -m unittest discover -s tests/ci` passes; `tests/ci/test_ci_workflow.py::test_trivy_scans_kong_image` fails if the `trivy` job stops building `kong/` or scanning that image.
++- [ ] `tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs`: `kong-gate` needs every job of `ci-kong.yml`.
++- [ ] `tests/ci/test_workflow_rules.py::test_no_workflow_path_filter`, `::test_gate_results` and `::test_workflow_basics` pass with `ci-kong.yml`: no workflow path filter; the gate runs always, passes on success or skipped by path, fails on failure, cancelled or an unexpected skipped; permissions, concurrency and time limits are set.
++- [ ] After one green run, `kong-gate` is a required check on `master` and `main`, set by the E2-T2 script (command output in the PR).
++- [ ] `tests/ci/test_branch_rules.py::test_required_checks_are_job_ids` passes with `kong-gate` in the list.
++- [ ] `tests/kong/test_render.py::test_equal_next_key`: with `KONG_LLM_API_KEY_NEXT` equal to `KONG_LLM_API_KEY`, no second credential is rendered.
++- [ ] `backend/tests/test_lifespan.py::test_starts_without_anthropic_key`, `backend/tests/test_settings.py::test_missing_db_password_fails_boot`, `::test_env_example_placeholder_rejected_for_every_secret` and `::test_voyage_key_loaded`, `backend/tests/test_model_lifecycle.py::test_missing_env_prints_one_line_with_names_and_exits_1` and `backend/tests/test_service_gate.py::test_demo_env_file_boots_settings_without_real_secrets` pass with no Anthropic key.
++- [ ] CI is green, including `kong-config`, `kong-gate`, `backend-static`, `backend-unit`, `backend-integration`, `compose`, `trivy`; `make test-integration` passes.
+@@ -73 +85 @@
+-- [ ] `python -m unittest tests/kong/test_render.py`: each `ai-proxy` has `max_request_body_size` of 1,048,576 bytes and `kong/Dockerfile` sets `KONG_NGINX_HTTP_CLIENT_BODY_BUFFER_SIZE=1m`.
++- [ ] `tests/kong/test_render.py::test_body_size`: each `ai-proxy` has `max_request_body_size` of 1,048,576 bytes and `kong/Dockerfile` sets `KONG_NGINX_HTTP_CLIENT_BODY_BUFFER_SIZE=1m`.
+##### E2-T5 (was E2-T3): epic/E2-llm-gateway/tickets/E2-T5-spike-s-c1-citations-ttft-rate-tier.md  
+@@ -13 +13 @@
+-updated: "2026-12-26"
++updated: "2026-12-27"
+@@ -63,0 +64,4 @@
++## Tests
++- Unit: `backend/tests/spikes/test_s_l1_script.py`, `backend/tests/spikes/test_s_e1_script.py`, `backend/tests/spikes/test_spike_result_files.py`
++- Integration: `tests/kong/check_kong.sh`
++
+@@ -65 +69 @@
+-- [ ] `cd backend && poetry run pytest tests/spikes/test_s_l1_script.py tests/spikes/test_s_e1_script.py` passes with no network: request bodies hold the fields above; TTFT, tokens/s, the full-answer estimate, quote accuracy and id checks are computed correctly from canned responses; the request bodies hold the explicit cache mode, with a breakpoint in S-L1 and none in the rerank; over-budget aborts non-zero.
++- [ ] `cd backend && poetry run pytest tests/spikes/test_s_l1_script.py tests/spikes/test_s_e1_script.py` passes with no network (`test_s_l1_script.py::test_request_body`, `::test_metrics`, `::test_over_budget_aborts`; `test_s_e1_script.py::test_request_body`): request bodies hold the fields above; TTFT, tokens/s, the full-answer estimate, quote accuracy and id checks are computed correctly from canned responses; the request bodies hold the explicit cache mode, with a breakpoint in S-L1 and none in the rerank; over-budget aborts non-zero.
+##### E2-T6 (was E2-T4): epic/E2-llm-gateway/tickets/E2-T6-llm-gateway-v0-interface-freeze.md  
+@@ -67 +67 @@
+-- `.github/workflows/ci.yml`: in `backend-static`, `backend-unit` and `backend-integration`, replace the `ANTHROPIC_*` env with `KONG_LLM_API_KEY: ci-unused-kong-key`.
++- `.github/workflows/ci-backend.yml` (split from `ci.yml` by E2-T2): in `backend-static`, `backend-unit` and `backend-integration`, replace the `ANTHROPIC_*` env with `KONG_LLM_API_KEY: ci-unused-kong-key`.
+@@ -73 +73,5 @@
+-Out of scope: ledger and cost (E2-T7); the budget top-up before a retry (E2-T11 creates `llm_gateway/budget.py`); workflow, SSE and verifiers (E2-T11, E6); breaker, degrade, concurrency (E2-T12); `X-FA-*` headers and `traceparent` (E2-T15 adds them); embed and rerank clients (E2-T8, E2-T9).
++Out of scope: ledger and cost (E2-T7); the budget top-up before a retry (E2-T11 creates `llm_gateway/budget.py`); workflow, SSE and verifiers (E2-T11, E6); breaker, degrade, concurrency (E2-T12); `X-FA-*` headers and `traceparent` (E2-T15 adds them); embed and rerank clients (E2-T8, E2-T9). Live run with real OpenAI: E9-T1.
++
++## Tests
++- Unit: `backend/tests/llm_gateway/test_payload.py`, `test_types.py`, `test_parser.py`, `test_retry.py` (same folder), `backend/tests/test_import_boundary.py`, `backend/tests/test_settings.py`, `backend/tests/test_service_gate.py`
++- Integration: `backend/tests/integration/test_llm_gateway_stub_kong.py`, `tests/compose/check_compose.sh`
+@@ -84 +88,2 @@
+-- [ ] 500 then 200 gives one retry after >= 300 ms; two 500s give `error`; 429 with `retry-after: 1` retries, with `5` does not; a role `aux` call that gets 500 is sent once; the client `KongTransport` uses has no transport retries; a drop after the first delta, or a stream with no `finish_reason`, gives `error UPSTREAM_INTERRUPTED` and one call (`test_retry.py`).
++- [ ] 500 then 200 gives one retry after >= 300 ms; two 500s give `error`; 429 with `retry-after: 1` retries, with `5` does not; a role `aux` call that gets 500 is sent once; the client `KongTransport` uses has no transport retries; a drop after the first delta, or a stream with no `finish_reason`, gives `error UPSTREAM_INTERRUPTED` and one call (`backend/tests/llm_gateway/test_retry.py::test_retry_rules`, parametrised).
++- [ ] Given a stub Kong on localhost (a real HTTP server in the test, no OpenAI) that streams a cited answer on `/llm/answer`, then `LLMGateway.stream` over a real `httpx` client gives `delta`, `citation`, `usage`, `done`, and the stub got the `apikey` header (`backend/tests/integration/test_llm_gateway_stub_kong.py::test_answer_stream`, marker `integration`; add its count to `ADDED_INTEGRATION`; `backend/tests/test_service_gate.py::test_integration_selection_lists_every_former_requires_db_test` passes).
+##### E2-T7 (was E2-T5): epic/E2-llm-gateway/tickets/E2-T7-cost-meter-ledger-cassettes.md  
+@@ -46 +46 @@
+-**Cassettes.** `backend/tests/fixtures/cassettes/openai_<case>.json`, served by the existing `replay` fixture (`backend/tests/helpers/http_replay.py`; do not write a second recorder): `openai_answer_cited` (with a `usage` chunk), `openai_answer_insufficient`, `openai_answer_truncated`, `openai_answer_429_then_200`, `openai_answer_500_twice`, `openai_answer_interrupted` (body ends mid-answer with no `finish_reason`), `openai_degrade_cited` (URL `/llm/degrade`). Test base URL `http://localhost:8000/llm`. Replay matches method and URL only, so body assertions use a capturing transport. Record with `REPLAY_RECORD=1` against a local Kong with a real key if there is one; otherwise hand-write them and say "UNVERIFIED (hand-made, not recorded)" in `docs/testing.md` (change). CI has no OpenAI key and makes no live call. The loader refuses files containing `authorization` or `api-key`.
++**Cassettes.** `backend/tests/fixtures/cassettes/openai_<case>.json`, served by the existing `replay` fixture (`backend/tests/helpers/http_replay.py`; do not write a second recorder): `openai_answer_cited` (with a `usage` chunk), `openai_answer_insufficient`, `openai_answer_truncated`, `openai_answer_429_then_200`, `openai_answer_500_twice`, `openai_answer_interrupted` (body ends mid-answer with no `finish_reason`), `openai_degrade_cited` (URL `/llm/degrade`). Test base URL `http://localhost:8000/llm`. Replay matches method and URL only, so body assertions use a capturing transport. Hand-write them from the E2-T6 request and response shapes and say "UNVERIFIED (hand-made, not recorded)" in `docs/testing.md` (change). CI has no OpenAI key and makes no live call. The loader refuses files containing `authorization` or `api-key`.
+@@ -50 +50,5 @@
+-Out of scope: budgets, the budget tables and ledger export (E2-T13), embed and rerank clients (E2-T8, E2-T9, which record through `post_json`), Langfuse cost (E2-T15), ledger grants for `fa_worker` and `fa_eval` (E2-T13).
++Out of scope: budgets, the budget tables and ledger export (E2-T13), embed and rerank clients (E2-T8, E2-T9, which record through `post_json`), Langfuse cost (E2-T15), ledger grants for `fa_worker` and `fa_eval` (E2-T13). Live run with real OpenAI, also to record the cassettes: E9-T1.
++
++## Tests
++- Unit: `backend/tests/llm_gateway/test_prices.py`, `test_transport_ledger.py`, `test_cassettes.py` (same folder)
++- Integration: `backend/tests/integration/test_llm_ledger.py`
+##### E2-T8 (was E2-T6): epic/E2-llm-gateway/tickets/E2-T8-openai-embeddings-through-kong.md  
+@@ -13 +13 @@
+-updated: "2026-12-26"
++updated: "2026-12-27"
+@@ -57 +57,5 @@
+-Out of scope: rerank (E2-T9), ingest (E4), fitting or quality checks (E5-T10).
++Out of scope: rerank (E2-T9), ingest (E4), fitting or quality checks (E5-T10). Live run with real OpenAI: E9-T1.
++
++## Tests
++- Unit: `backend/tests/unit/test_embed.py`
++- Integration: `backend/tests/integration/test_retrieval_sql.py`, `test_v3_schema.py`, `test_generations.py`, `test_embedding_cache_s3.py` (same folder), `tests/compose/check_compose.sh`
+@@ -62 +66 @@
+-- [ ] Given 429 three times, a transport error, a bad body or a call over `EMBED_QUERY_TIMEOUT_MS`, then `EmbedUnavailable` is raised (`test_embed.py::test_failures_are_unavailable`, parametrised) and the retriever returns the full-text result with `degraded=True` (`tests/integration/test_retrieval_sql.py`).
++- [ ] Given 429 three times, a transport error, a bad body or a call over `EMBED_QUERY_TIMEOUT_MS`, then `EmbedUnavailable` is raised (`test_embed.py::test_failures_are_unavailable`, parametrised) and the retriever returns the full-text result with `degraded=True` (`tests/integration/test_retrieval_sql.py::test_degrades_to_fts_only`).
+@@ -64 +68,2 @@
+-- [ ] Given a migrated database, then generations are `1|voyage-4|1024|retired` (the replaced model) and `2|text-embedding-3-small|1024|active`, the gen 2 index exists, and a new tenant points at 2 (`tests/integration/test_v3_schema.py`); upgrade, downgrade, upgrade succeeds (`test_generations.py::test_downgrade_of_0005`).
++- [ ] Given a migrated database, then generations are `1|voyage-4|1024|retired` (the replaced model) and `2|text-embedding-3-small|1024|active`, the gen 2 index exists, and a new tenant points at 2 (`tests/integration/test_v3_schema.py::test_keys_checks_and_defaults`); upgrade, downgrade, upgrade succeeds (`test_generations.py::test_downgrade_of_0005`).
++- [ ] With `EmbedClient` and the S3 cache, a second run makes 0 calls and a corrupt object is embedded again (`tests/integration/test_embedding_cache_s3.py::test_second_run_zero_calls`, `::test_corrupt_object_is_reembedded`).
+##### E2-T9 (was E2-T7): epic/E2-llm-gateway/tickets/E2-T9-luna-rerank-through-kong.md  
+@@ -61 +61,5 @@
+-Out of scope: rerank latency and score stability on the live model (spike S-E1, E2-T5), the check of 15 against 30 candidates, the second call of D44 (only if the pass rule of E2-T5 or E5-T10 fails), the gate branch for "no score" (E2-T11), fitting on the golden set (E5-T10), PII redaction and `llm_egress_ack` before the call (E2-T11).
++Out of scope: rerank latency and score stability on the live model (spike S-E1, E2-T5), the check of 15 against 30 candidates, the second call of D44 (only if the pass rule of E2-T5 or E5-T10 fails), the gate branch for "no score" (E2-T11), fitting on the golden set (E5-T10), PII redaction and `llm_egress_ack` before the call (E2-T11). Live run with real OpenAI: E9-T1.
++
++## Tests
++- Unit: `backend/tests/unit/test_rerank.py`, `backend/tests/unit/test_gate.py`, `backend/tests/test_settings.py`, `backend/tests/test_model_lifecycle.py`, `backend/tests/test_probes.py`, `backend/tests/test_service_gate.py`
++- Integration: `backend/tests/integration/test_rerank_stub_kong.py`
+@@ -71 +75,2 @@
+-- [ ] From `backend/`, `pytest tests/unit/test_gate.py tests/test_model_lifecycle.py tests/test_probes.py` passes with the boot check in place.
++- [ ] From `backend/`, `pytest tests/unit/test_gate.py tests/test_model_lifecycle.py tests/test_probes.py` passes with the boot check in place (`test_gate.py::test_stale_thresholds_detected`, `test_model_lifecycle.py::test_default_models_are_clean`, `test_probes.py::test_readyz_ok_with_stub_db_and_default_models`).
++- [ ] Given a stub Kong on localhost (a real HTTP server in the test) on `/llm/aux`, then `LunaRerankClient` over a real `KongTransport` returns the stub's scores, and a stub slower than `RERANK_TIMEOUT_MS` raises `RerankUnavailable` (`backend/tests/integration/test_rerank_stub_kong.py::test_rerank_through_stub_kong`, marker `integration`; add its count to `ADDED_INTEGRATION`; `backend/tests/test_service_gate.py::test_integration_selection_lists_every_former_requires_db_test` passes).
+##### E2-T10 (was E2-T8): epic/E2-llm-gateway/tickets/E2-T10-valkey-and-answer-cache-move.md  
+@@ -28 +28 @@
+-- `.github/workflows/ci.yml` job `backend-integration`: a `valkey` service with the same image, a `valkey-cli ping` health check, and `VALKEY_URL=redis://localhost:6379/0`. Keep `tests/ci/test_ci_workflow.py` passing.
++- `.github/workflows/ci-backend.yml` (split from `ci.yml` by E2-T2) job `backend-integration`: a `valkey` service with the same image, a `valkey-cli ping` health check, and `VALKEY_URL=redis://localhost:6379/0`. Keep `tests/ci/test_ci_workflow.py` passing.
+@@ -52 +52,6 @@
+-Out of scope: request limits (E2-T14), the turn stream (E2-T11), the whole-turn test with Valkey stopped (E2-T11; there is no chat route yet), erasure purge (E4-T7, E7-T24), ElastiCache (E8-T12), the ECS container (E7).
++Out of scope: request limits (E2-T14), the turn stream (E2-T11), the whole-turn test with Valkey stopped (E2-T11; there is no chat route yet), erasure purge (E4-T7, E7-T24), ElastiCache (E8-T12), the ECS container (E7). Live run of the full stack: E9-T1.
++
++## Tests
++- Unit: `backend/tests/unit/test_answer_cache_valkey.py`, `backend/tests/test_settings.py`
++- Integration: `backend/tests/integration/test_answer_cache.py`, `backend/tests/test_migrations.py`, `tests/compose/check_compose.sh`
++- Plan / workflow: `tests/ci/test_ci_workflow.py`
+@@ -55,2 +60,2 @@
+-- [ ] Given a `complete` answer stored for tenant A, then `get` returns the same answer, citations and document ids, the key is `fa:ac:{A}:{sha256}` with a TTL of 86400 s or less, and the same hash read for tenant B is `None`; `failed`, `refused` and `interrupted` write no key (`backend/tests/integration/test_answer_cache.py`).
+-- [ ] Given a cited chunk that row-level security hides or that is superseded, then `refetch_cited_chunks` returns `None` (same file).
++- [ ] Given a `complete` answer stored for tenant A, then `get` returns the same answer, citations and document ids, the key is `fa:ac:{A}:{sha256}` with a TTL of 86400 s or less, and the same hash read for tenant B is `None`; `failed`, `refused` and `interrupted` write no key (`backend/tests/integration/test_answer_cache.py::test_put_sets_tenant_key_and_ttl`, `::test_cross_tenant_miss`, `::test_incomplete_turns_not_cached`).
++- [ ] Given a cited chunk that row-level security hides or that is superseded, then `refetch_cited_chunks` returns `None` (same file, `::test_refetch_misses_a_chunk_hidden_by_rls`, `::test_refetch_misses_a_superseded_chunk`).
+@@ -58 +63 @@
+-- [ ] On the migrated database `answer_cache` does not exist; `upgrade head`, `downgrade base`, `upgrade head` succeeds (`backend/tests/test_migrations.py`).
++- [ ] On the migrated database `answer_cache` does not exist; `upgrade head`, `downgrade base`, `upgrade head` succeeds (`backend/tests/test_migrations.py::test_answer_cache_dropped_and_roundtrip`).
+@@ -61 +66 @@
+-- [ ] The CI job `backend-integration` passes with the `valkey` service and no skipped test.
++- [ ] The CI job `backend-integration` of `ci-backend.yml` passes with the `valkey` service and no skipped test; `tests/ci/test_ci_workflow.py::test_every_job_is_present` passes.
+##### E2-T11 (was E2-T9): epic/E2-llm-gateway/tickets/E2-T11-answer-workflow-sse-mapper.md  
+@@ -71 +71 @@
+-- `meta {turn_id, conversation_id, as_of, retrieval_degraded}`, `status {stage: retrieving|reranking|answering}`, `delta {sentence, text}`, `citation {sentence, chunk_id, doc_version, title, section_path, quote, cited_text, start, end, licence_class}` (`quote` is the model's; `start`/`end`: offsets in the passage text sent of the span that matches the quote after normalization, else null; ASSUMPTION). The api fills the other fields, never the model: `section_path` and `cited_text` (the passage text between `start` and `end`, null when they are null) from the passage; `title` and `licence_class` from the `documents` row (`title`, `licence_class`, both NOT NULL; one SQL join on the chunk; the retrieval `Passage` has no title, and this `title` also fills `GatewayPassage`). E3-T8 and E3-T9 use these names, `refusal {reason: NO_FIRM_DOCUMENTATION|INSUFFICIENT_CONTEXT|UNVERIFIED|POLICY}`, `degraded {reason: answer_model_unavailable|retrieval_only}` (passed from the gateway), `error {code, retryable}`, `done {finish_reason, verification?}`.
++- `meta {turn_id, message_id, conversation_id, as_of, retrieval_degraded}` (`message_id`: the id of the assistant `messages` row; the api makes it at the start of the turn, saves the message with it, and a replay sends the same id), `status {stage: retrieving|reranking|answering}`, `delta {sentence, text}`, `citation {sentence, chunk_id, doc_version, title, section_path, quote, cited_text, start, end, licence_class}` (`quote` is the model's; `start`/`end`: offsets in the passage text sent of the span that matches the quote after normalization, else null; ASSUMPTION). The api fills the other fields, never the model: `section_path` and `cited_text` (the passage text between `start` and `end`, null when they are null) from the passage; `title` and `licence_class` from the `documents` row (`title`, `licence_class`, both NOT NULL; one SQL join on the chunk; the retrieval `Passage` has no title, and this `title` also fills `GatewayPassage`). E3-T8 and E3-T9 use these names, `refusal {reason: NO_FIRM_DOCUMENTATION|INSUFFICIENT_CONTEXT|UNVERIFIED|POLICY}`, `degraded {reason: answer_model_unavailable|retrieval_only}` (passed from the gateway), `error {code, retryable}`, `done {finish_reason, verification?}`.
+@@ -88,0 +89,5 @@
++Live run: E9-T1 (local, real OpenAI).
++
++## Tests
++- Unit: `backend/tests/chat_pipeline/` (`test_sse_order.py`, `test_refusals.py`, `test_verify_gate.py`, `test_cache_rules.py`, `test_retrieval_only.py`, `test_sse_schema.py`, `test_gate_branch.py`, `test_turn_stream.py`, `test_budget_calls.py`, `test_turn_limits.py`), `backend/tests/llm_gateway/test_retry_top_up.py`, `backend/tests/unit/test_gate.py`
++- Integration: `backend/tests/integration/test_chat.py` (Postgres, Valkey)
+@@ -92,6 +97,6 @@
+-- [ ] A cited answer emits `status`*, `meta`, `status`, (`delta`, `citation`+)+, `done`; no `citation` precedes its `delta` (`backend/tests/chat_pipeline/test_sse_order.py`); 31 s of silence on a fake clock gives two `: ping`.
+-- [ ] `sufficient=false` gives `refusal INSUFFICIENT_CONTEXT`; no passages and a failed gate give `NO_FIRM_DOCUMENTATION` with the gateway never called; `llm_egress_ack=false` gives `POLICY` with no provider call (`test_refusals.py`).
+-- [ ] 3 of 4 sentences failing gives `refusal UNVERIFIED`; 1 of 4 gives `verification: partial` and its text is in no `delta` (`test_verify_gate.py`).
+-- [ ] A mid-stream failure gives `error UPSTREAM_INTERRUPTED`, a message with `status=interrupted`, no cache row; a repeated key replays with one gateway call; a changed body gets 409; `Last-Event-ID: 3` returns only seq > 3; `turn_events` holds one row (seq 0) with `data.status` `done` after a full turn and `failed` after the failure (`backend/tests/integration/test_chat.py`).
+-- [ ] Degraded retrieval, degraded rerank, refusal, partial and history turns write no cache row, and the key inputs are read once before retrieval (`test_cache_rules.py`, `test_chat.py`).
+-- [ ] A fake gateway emitting `degraded retrieval_only`, `done`, also with an embedder raising `EmbedUnavailable`, and separately a reranker with no score (the gateway is then not called), gives `degraded`, one `delta` + `citation` per passage with `quote` equal to its text, `done {finish_reason: retrieval_only}`, no other answer event and no cache row (`backend/tests/chat_pipeline/test_retrieval_only.py`).
++- [ ] A cited answer emits `status`*, `meta`, `status`, (`delta`, `citation`+)+, `done`; no `citation` precedes its `delta` (`backend/tests/chat_pipeline/test_sse_order.py::test_order_and_ping`); 31 s of silence on a fake clock gives two `: ping`.
++- [ ] `sufficient=false` gives `refusal INSUFFICIENT_CONTEXT`; no passages and a failed gate give `NO_FIRM_DOCUMENTATION` with the gateway never called; `llm_egress_ack=false` gives `POLICY` with no provider call (`test_refusals.py::test_refusal_reasons`).
++- [ ] 3 of 4 sentences failing gives `refusal UNVERIFIED`; 1 of 4 gives `verification: partial` and its text is in no `delta` (`test_verify_gate.py::test_dropped_sentences`).
++- [ ] A mid-stream failure gives `error UPSTREAM_INTERRUPTED`, a message with `status=interrupted`, no cache row; a repeated key replays with one gateway call; a changed body gets 409; `Last-Event-ID: 3` returns only seq > 3; `turn_events` holds one row (seq 0) with `data.status` `done` after a full turn and `failed` after the failure (`backend/tests/integration/test_chat.py::test_failure_replay_resume`).
++- [ ] Degraded retrieval, degraded rerank, refusal, partial and history turns write no cache row, and the key inputs are read once before retrieval (`test_cache_rules.py::test_no_cache_write`, `test_chat.py::test_no_cache_write`).
++- [ ] A fake gateway emitting `degraded retrieval_only`, `done`, also with an embedder raising `EmbedUnavailable`, and separately a reranker with no score (the gateway is then not called), gives `degraded`, one `delta` + `citation` per passage with `quote` equal to its text, `done {finish_reason: retrieval_only}`, no other answer event and no cache row (`backend/tests/chat_pipeline/test_retrieval_only.py::test_passages_only`).
+@@ -107,2 +112,2 @@
+-- [ ] With no rerank score: floor unset, or no query vector, gives passages only and no gateway call; similarity below the floor gives `refusal NO_FIRM_DOCUMENTATION`; at or above it the model answers with `meta.retrieval_degraded` true and no cache entry (`backend/tests/chat_pipeline/test_gate_branch.py`).
+-- [ ] With a fake Valkey and clock: entries are `fa:turn:{tenant_id}:{turn_id}` ids `{seq}-0` with TTL 600; heartbeats come every 10 s and are never sent to the client; a `seq` gap, or 30 s without an entry, replays the saved message with only seq > `Last-Event-ID`, or without one gives `error UPSTREAM_INTERRUPTED` retryable; no `done` follows a gap without a saved message (`backend/tests/chat_pipeline/test_turn_stream.py`).
++- [ ] With no rerank score: floor unset, or no query vector, gives passages only and no gateway call; similarity below the floor gives `refusal NO_FIRM_DOCUMENTATION`; at or above it the model answers with `meta.retrieval_degraded` true and no cache entry (`backend/tests/chat_pipeline/test_gate_branch.py::test_similarity_floor`).
++- [ ] With a fake Valkey and clock: entries are `fa:turn:{tenant_id}:{turn_id}` ids `{seq}-0` with TTL 600; heartbeats come every 10 s and are never sent to the client; a `seq` gap, or 30 s without an entry, replays the saved message with only seq > `Last-Event-ID`, or without one gives `error UPSTREAM_INTERRUPTED` retryable; no `done` follows a gap without a saved message (`backend/tests/chat_pipeline/test_turn_stream.py::test_entries_gap_and_replay`).
+@@ -110,3 +115,3 @@
+-- [ ] A fake budget records `reserve` before the cache lookup and the first Kong request, and `settle` once after a full turn, a gateway error, a disconnect and the deadline; a refused `reserve` gives the cached answer if there is one, else passages only, with no Kong request (`backend/tests/chat_pipeline/test_budget_calls.py`).
+-- [ ] With `top_up` returning False, a 500 from `/llm/answer` is sent once, not retried; with True it is retried after one `top_up` call (`backend/tests/llm_gateway/test_retry_top_up.py`).
+-- [ ] On a fake clock, a turn longer than `TURN_DEADLINE_S=60` ends with `error UPSTREAM_INTERRUPTED` and `settle` runs; while the fake gateway streams, the DB pool has 0 checked-out connections (`backend/tests/chat_pipeline/test_turn_limits.py`).
++- [ ] A fake budget records `reserve` before the cache lookup and the first Kong request, and `settle` once after a full turn, a gateway error, a disconnect and the deadline; a refused `reserve` gives the cached answer if there is one, else passages only, with no Kong request (`backend/tests/chat_pipeline/test_budget_calls.py::test_reserve_and_settle`).
++- [ ] With `top_up` returning False, a 500 from `/llm/answer` is sent once, not retried; with True it is retried after one `top_up` call (`backend/tests/llm_gateway/test_retry_top_up.py::test_retry_needs_top_up`).
++- [ ] On a fake clock, a turn longer than `TURN_DEADLINE_S=60` ends with `error UPSTREAM_INTERRUPTED` and `settle` runs; while the fake gateway streams, the DB pool has 0 checked-out connections (`backend/tests/chat_pipeline/test_turn_limits.py::test_deadline_and_no_held_connection`).
+@@ -116,0 +122,2 @@
++- [ ] With no scored passage, `gate` returns `retrieval_only` (floor or similarity None), `LOW_CONFIDENCE` below the floor and `DEGRADED` at or above it; a partly scored result still refuses (`backend/tests/unit/test_gate.py::test_retrieval_only_branch`).
++- [ ] `meta.message_id` equals the id of the saved assistant message, and a replay of the same key sends the same value (`backend/tests/integration/test_chat.py::test_meta_message_id`).
+##### E2-T12 (was E2-T10): epic/E2-llm-gateway/tickets/E2-T12-breaker-tier-degrade-concurrency.md  
+@@ -13 +13 @@
+-updated: "2026-12-26"
++updated: "2026-12-27"
+@@ -53,0 +54,5 @@
++Live run: E9-T1 (local, real OpenAI).
++
++## Tests
++- Unit: `backend/tests/llm_gateway/test_breaker.py`, `test_degrade.py`, `test_concurrency.py`, `test_shed.py`, `backend/tests/chat_pipeline/test_busy.py`
++- Integration: `backend/tests/integration/test_degrade_stub_kong.py` (stub Kong; add its count to `ADDED_INTEGRATION` of the service gate)
+@@ -64,0 +70 @@
++- [ ] With the real `KongTransport` over HTTP to a local stub of Kong, where `/llm/answer` returns 500 twice and `/llm/degrade` streams an answer, the turn gives `degraded`, `delta`, `done`; a stub `x-ratelimit-remaining-tokens` under 20% of the limit on a terra reply sends the next request to `/llm/degrade` (`backend/tests/integration/test_degrade_stub_kong.py::test_degrade_and_shed_headers`).
+##### E2-T13 (was E2-T11): epic/E2-llm-gateway/tickets/E2-T13-budget-guard-ledger-export.md  
+@@ -61,0 +62,5 @@
++Live run: E9-T2 (ledger export and import on a real env).
++
++## Tests
++- Unit: none. Every rule needs Postgres row locks, RLS or S3, so the tests are integration tests.
++- Integration: `backend/tests/integration/test_budget.py` (Postgres), `backend/tests/integration/test_ledger_export.py` (Postgres, moto S3)
+##### E2-T14 (was E2-T12): epic/E2-llm-gateway/tickets/E2-T14-api-request-limits.md  
+@@ -37,0 +38,5 @@
++Live run: E9-T3 (the alarm on the env).
++
++## Tests
++- Unit: `backend/tests/unit/test_rate_limit.py`, `backend/tests/test_settings.py`
++- Integration: `backend/tests/integration/test_rate_limit.py` (Valkey, Postgres)
+@@ -44 +49 @@
+-- [ ] Given no token, then the answer is 401 and no `fa:rl:` key is written (`test_rate_limit.py::test_limit_after_auth`).
++- [ ] Given no token, then the answer is 401 and no `fa:rl:` key is written (`backend/tests/integration/test_rate_limit.py::test_limit_after_auth`).
+##### E2-T15 (was E2-T13): epic/E2-llm-gateway/tickets/E2-T15-langfuse-generation-spans.md  
+@@ -50 +50 @@
+-**Tests** (new `tests/kong/stub_langfuse.py`, `tests/kong/check_langfuse_tracer.sh`): build the image and run it with E2-T4's `tests/kong/stub_openai.py` and `docker-compose.stub.yml` (extend them: record headers, send `usage`, add the Langfuse stub) and the stub Langfuse (records OTLP bodies; can be set to fail or hang). Add the script to E2-T4's CI job `kong-config`, after `check_kong.sh`, with no real key; add the command to `tests/ci/test_ci_workflow.py`.
++**Tests** (new `tests/kong/stub_langfuse.py`, `tests/kong/check_langfuse_tracer.sh`): build the image and run it with E2-T4's `tests/kong/stub_openai.py` and `docker-compose.stub.yml` (extend them: record headers, send `usage`, add the Langfuse stub) and the stub Langfuse (records OTLP bodies; can be set to fail or hang). Add the script to E2-T4's job `kong-config` in `.github/workflows/ci-kong.yml` (gate `kong-gate`), after `check_kong.sh`, with no real key; assert the command in `tests/ci/test_workflow_rules.py`. Each case of the script has a name (used below as `script::case`) and prints it.
+@@ -52,0 +53,6 @@
++Live run: E9-T3 (real Langfuse on the env).
++
++## Tests
++- Unit: `backend/tests/test_settings.py`, `backend/tests/test_tracing.py`, `backend/tests/llm_gateway/test_trace_headers.py`, `tests/kong/test_render.py`
++- Integration: `tests/kong/check_langfuse_tracer.sh` (Kong, stub OpenAI, stub Langfuse), `tests/kong/check_kong.sh`, `tests/compose/check_compose.sh`
++- Plan / workflow: `tests/ci/test_workflow_rules.py`
+@@ -55,4 +61,4 @@
+-- [ ] `bash tests/kong/check_langfuse_tracer.sh`: one streamed call gives exactly one generation at the stub with route, model, the three token counts, the cost from the route prices, latency, time to first chunk, status, `prompt_version`, `request_id`, tenant hash and the trace id of the sent `traceparent`; an embeddings call gives one more.
+-- [ ] Same script: the stub OpenAI saw no `X-FA-*` header, also on a route with the keys unset; the client bytes equal the stub's bytes.
+-- [ ] Same script: with a marker string in the prompt and in the reply, the marker is in no OTLP body and no Kong log line.
+-- [ ] Same script: with the stub Langfuse returning 500, hanging, or unreachable, the model call returns the same bytes and status without added wait: with the stub hanging for 30 s the call still finishes within 1 s.
++- [ ] `tests/kong/check_langfuse_tracer.sh::generation_fields`: one streamed call gives exactly one generation at the stub with route, model, the three token counts, the cost from the route prices, latency, time to first chunk, status, `prompt_version`, `request_id`, tenant hash and the trace id of the sent `traceparent`; an embeddings call gives one more.
++- [ ] `check_langfuse_tracer.sh::headers_stripped`: the stub OpenAI saw no `X-FA-*` header, also on a route with the keys unset; the client bytes equal the stub's bytes.
++- [ ] `check_langfuse_tracer.sh::no_text_exported`: with a marker string in the prompt and in the reply, the marker is in no OTLP body and no Kong log line.
++- [ ] `check_langfuse_tracer.sh::langfuse_failure`: with the stub Langfuse returning 500, hanging, or unreachable, the model call returns the same bytes and status without added wait: with the stub hanging for 30 s the call still finishes within 1 s.
+@@ -60,3 +66,3 @@
+-- [ ] Given a capturing transport, then stream and `post_json` requests carry the headers above (`backend/tests/llm_gateway/test_trace_headers.py`); `git grep -nE "as_type=.generation" -- backend/src` prints nothing.
+-- [ ] Same script: with `LANGFUSE_HOST` unset, `REPLACE_ME`, `https://u:p@host`, or `http://` without `OPENAI_UPSTREAM_URL`, Kong becomes healthy, logs one line naming `LANGFUSE_HOST` without its value, exports nothing and still removes the `X-FA-*` headers (the `http://` case asserts only healthy, the log line and no export).
+-- [ ] Same script: a call with `X-FA-Trace-Sample: 0` gives no generation at the stub; with `1` and with no header it gives one; the stub OpenAI sees the header in none of the three.
++- [ ] Given a capturing transport, then stream and `post_json` requests carry the headers above (`backend/tests/llm_gateway/test_trace_headers.py::test_headers_sent`); `git grep -nE "as_type=.generation" -- backend/src` prints nothing.
++- [ ] `check_langfuse_tracer.sh::bad_host`: with `LANGFUSE_HOST` unset, `REPLACE_ME`, `https://u:p@host`, or `http://` without `OPENAI_UPSTREAM_URL`, Kong becomes healthy, logs one line naming `LANGFUSE_HOST` without its value, exports nothing and still removes the `X-FA-*` headers (the `http://` case asserts only healthy, the log line and no export).
++- [ ] `check_langfuse_tracer.sh::sample_flag`: a call with `X-FA-Trace-Sample: 0` gives no generation at the stub; with `1` and with no header it gives one; the stub OpenAI sees the header in none of the three.
+@@ -64,3 +70,5 @@
+-- [ ] `bash tests/compose/check_compose.sh` passes with the plugin in the image.
+-- [ ] `bash tests/kong/check_kong.sh` passes: `kong config parse` accepts both rendered variants with `langfuse-tracer` on every route.
+-- [ ] The sent `X-FA-Tenant-Hash` equals `user_hash(str(tenant_id))` of `backend/src/observability/tracing.py` (`test_trace_headers.py::test_tenant_hash`), and `backend/tests/test_tracing.py` passes.
++- [ ] `tests/compose/check_compose.sh::kong_healthy_with_plugin`: `bash tests/compose/check_compose.sh` passes with the plugin in the image.
++- [ ] `tests/kong/check_kong.sh::config_parse`: `bash tests/kong/check_kong.sh` passes and `kong config parse` accepts both rendered variants with `langfuse-tracer` on every route.
++- [ ] The sent `X-FA-Tenant-Hash` equals `user_hash(str(tenant_id))` of `backend/src/observability/tracing.py` (`test_trace_headers.py::test_tenant_hash`), and `backend/tests/test_tracing.py::test_turn_completes_without_a_tracer` still passes.
++- [ ] `python -m unittest tests/kong/test_render.py`: both rendered variants have four plugins per route, `langfuse-tracer` with the route prices above (`tests/kong/test_render.py::test_tracer_on_every_route`).
++- [ ] `ci-kong.yml` runs `check_langfuse_tracer.sh` in a job that `kong-gate` needs; removing the command or the `needs` entry fails the tests (`tests/ci/test_workflow_rules.py::test_kong_gate_runs_tracer_check`, `::test_gate_needs_all_jobs`).
+##### E2-T16 (was E2-T14): epic/E2-llm-gateway/tickets/E2-T16-api-edge-middleware.md  
+@@ -38,0 +39,5 @@
++Live run: E9-T3 (the env).
++
++## Tests
++- Unit: `backend/tests/unit/test_edge.py`, `backend/tests/test_entrypoint.py`, `backend/tests/test_logging.py`, `backend/tests/test_settings.py`
++- Integration: none. The middleware keeps its counters in the process and touches no Postgres, Valkey, Kong or S3.
+@@ -46,2 +51,4 @@
+-- [ ] `run_api` calls uvicorn with `timeout_keep_alive=305` and `workers=API_WORKERS` (`backend/tests/test_entrypoint.py`).
+-- [ ] `git grep -nE "BaseHTTPMiddleware|RequestContextMiddleware|request_logging_middleware" -- backend/src` prints nothing; CI `backend-static`, `backend-unit` and `backend-integration` pass.
++- [ ] `run_api` calls uvicorn with `timeout_keep_alive=305` and `workers=API_WORKERS` (`backend/tests/test_entrypoint.py::test_api_keep_alive_and_workers`).
++- [ ] `git grep -nE "BaseHTTPMiddleware|RequestContextMiddleware|request_logging_middleware" -- backend/src` prints nothing; the `backend-gate` check of `ci-backend.yml` passes.
++- [ ] The two `RequestContextMiddleware` tests are gone and the log context binding still works (`backend/tests/test_logging.py::test_contextvars_binding`).
++- [ ] The three fuse values default to 600, 600 and 1200, `REQUEST_MAX_BYTES` to 16384 and `API_WORKERS` to 1, and a value of 0 fails at boot (`backend/tests/test_settings.py::test_edge_settings`).
+##### E2-T17 NEW: read epic/E2-llm-gateway/tickets/E2-T17-conversation-and-feedback-routes.md

@@ -16,7 +16,7 @@ Source: R9, P3 section 5, DF section 3.
 ### 15.2 Build and checks
 
 - **Build once.** arm64 runner, actions pinned by SHA, tags immutable (`sha-<git>`), deploy by `repo@sha256`.
-- **Checks in CI:** Trivy and pip-audit. Both jobs exist in `.github/workflows/ci.yml` and move to `ci-security.yml` (E2-T2). Trivy scans only the api image today, so E2-T3 adds a `kong/` build and a `trivy image` scan of `fa-kong`.
+- **Checks in CI:** Trivy and pip-audit. Both jobs exist in `.github/workflows/ci.yml` and move to `ci-security.yml` (E2-T2). Trivy scans only the api image today, so E2-T4 adds a `kong/` build and a `trivy image` scan of `fa-kong`.
 - **Gate input.** The release gate report holds the image digests and the git sha. `deploy-prod` takes the run id of a green report ([14.8](14-delivery-workflows.md#148-release-and-rollback)); the certified sha for the SPA comes from the same report, or is a later commit that changes only `frontend/` ([17.11](17-frontend.md#1711-deploy-and-rollback-of-each-side-alone)).
 - ECR **basic** scan on push. SBOM and provenance (`sbom: true`). The design does not use the enhanced (Inspector) scan.
 

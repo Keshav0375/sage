@@ -5,7 +5,7 @@ epic: "E3"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E3-T2", "E3-T6", "E2-T10"]
+depends_on: ["E3-T2", "E3-T6", "E2-T11"]
 arch_refs: ["deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "decision-logs.md#adr-063-stream-resume-from-valkey-and-safe-drain", "deep-dive/17-frontend.md#174-api-contract", "deep-dive/17-frontend.md#176-sse-client-and-stream-state", "deep-dive/17-frontend.md#175-api-client-error-codes-retry-query-cache"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":434,"id":7043513539,"node_id":"I_kwDOSfd6OM8AAAABo9N8ww","url":"https://github.com/Keshav0375/FinAdvisor/issues/434"}
 branch: null
@@ -19,7 +19,7 @@ A typed `streamChat()` client posts to `/v1/chat`, parses all eight SSE event ty
 Why: "A browser `EventSource` cannot `POST` or send `Authorization`, so the client reads the stream with `fetch` and `eventsource-parser`" (17.6). Events: `meta`, `status`, `delta`, `citation`, `refusal`, `degraded`, `error`, `done`, plus `: ping` comments (12.8, 06 6.2).
 
 Build in `frontend/src/features/chat/`:
-1. `events.ts`: event types taken from `ChatEventMap` in `schema.d.ts` (E3-T2). No hand-written copy. `citation` is `{sentence, chunk_id, doc_version, title, section_path, quote, cited_text, start, end, licence_class}` (E2-T10).
+1. `events.ts`: event types taken from `ChatEventMap` in `schema.d.ts` (E3-T2). No hand-written copy. `citation` is `{sentence, chunk_id, doc_version, title, section_path, quote, cited_text, start, end, licence_class}` (E2-T11).
 2. `sse.ts`: `streamChat({message, conversation_id?, as_of?})` uses `apiFetch` with POST and a new UUID in `Idempotency-Key` for each submit. It parses the body with `eventsource-parser` and yields typed events. Unknown events and unknown fields are ignored.
 3. `chatReducer.ts`: a pure function `(state, event) -> state`. States: `submitting`, `streaming`, `resuming`, `done`, `refused`, `failed`, `stopped`. Per turn: `status`, `turn_id`, `message_id`, `conversation_id`, `as_of`, `retrieval_degraded`, `sentences[]` (each with its citations), `refusal`, `degraded`, `error`, `done` (`finish_reason`). Keep `message_id`: E3-T10 feedback needs it. No zustand and no other global store.
 4. `useChatStream.ts`: owns the connection, `AbortController`, `send`, `retry`, `stop`.
@@ -36,7 +36,7 @@ Rules (17.6):
 - **Stop or leave the page:** the client stops reading; the api finishes the turn. State `stopped`.
 - After `done`, `refusal` or a failure, refresh the query keys of the conversation list and its messages (E3-T6). The live answer stays on the screen.
 
-Out of scope: markdown and citation rendering (E3-T8), degraded, refusal and error visuals (E3-T9), the SSE producer (E2-T10), live run: E9-T2.
+Out of scope: markdown and citation rendering (E3-T8), degraded, refusal and error visuals (E3-T9), the SSE producer (E2-T11), live run: E9-T2.
 
 ## Tests
 - Unit: `frontend/src/features/chat/sse.test.ts`, `frontend/src/features/chat/chatReducer.test.ts`
