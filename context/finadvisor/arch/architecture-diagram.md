@@ -20,6 +20,7 @@ FinAdvisor on AWS, v3.3 (ADR-040 to ADR-077; [decision-v3.2](../library/research
 | 12 | [Docker images and rollback](#12-docker-images-and-rollback) | How does a Dockerfile become a running service, and how do I go back? | [15](deep-dive/15-images-and-rollback.md) |
 | 13 | [Everything as code](#13-everything-as-code) | Which folder controls which part? | [16](deep-dive/16-everything-as-code.md) |
 | 14 | [Frontend and backend: two systems](#14-frontend-and-backend-two-systems) | How are they separate, and where do they meet? | [17](deep-dive/17-frontend.md) |
+| 15 | [CI and delivery workflows](#15-ci-and-delivery-workflows) | What must pass before a merge, and what runs after it? | [14](deep-dive/14-delivery-workflows.md) |
 
 "Redis" in the pictures is Valkey, which uses the same commands (D41, ADR-058). It holds only the answer cache, the request limits and the stream for a resumed answer. Money and messages stay in Postgres.
 
@@ -109,7 +110,7 @@ One trace id connects all of them. The api writes the access log. The logs of Ko
 
 [Diagram source](diagrams/main-10-delivery-workflows.mmd)
 
-You start `env-up`, `eval-run`, `report` and `env-down` by hand in GitHub Actions. `env-down` also runs `sweep`. `keep_on_fail` stops the automatic env-down after a failure. Production gets only the image digests that passed the release gate in the demo and that you approved. The SPA is not an image: it is built for each environment from the same commit. The automatic rollback covers the ECS services, not the SPA, the database schema or the index ([15.6](deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits)).
+You start `env-up`, `eval-run`, `report` and `env-down` by hand in GitHub Actions. `env-down` also runs `sweep`. `keep_on_fail` stops the automatic env-down after a failure. Production gets only the image digests that passed the release gate in the demo and that you approved. The SPA is not an image: it is built one time as a zip, and the same zip goes to each environment. The automatic rollback covers the ECS services, not the SPA, the database schema or the index ([15.6](deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits)).
 
 ## 11. Production on AWS
 
@@ -142,3 +143,11 @@ No console or hand change in any environment, except the listed [manual steps](d
 [Diagram source](diagrams/main-14-frontend-and-backend.mmd)
 
 The frontend and the backend are two separate systems. The browser gets the React app from S3 through CloudFront, and the app calls the api on `/v1/*`. They meet in one contract in `docs/contracts`: the api makes it, and the frontend takes its types from it. Inside the app, `app` uses `features`, and `features` use `shared`. Each side has its own CI and deploy path: teal arrows for the frontend, purple arrows for the backend ([17](deep-dive/17-frontend.md)). This is a design and is not built yet.
+
+## 15. CI and delivery workflows
+
+![15. CI and delivery workflows](diagrams/main-15-ci-and-delivery-workflows.png)
+
+[Diagram source](diagrams/main-15-ci-and-delivery-workflows.mmd)
+
+Seven workflows run on a pull request, and each one has its own gate. If one gate is not green, the merge is blocked, for administrators too. After the merge the branch is deleted. Indexing, evaluation, backend deploy and frontend deploy are four separate workflows: you start them, or `env-up` calls them in order, with evaluation only if asked. Both deploys use `_deploy`, and production needs a green gate report from `eval-run` ([14](deep-dive/14-delivery-workflows.md)). This is a design and is not built yet.

@@ -2,6 +2,7 @@
 flowchart TB
     PR["<b>Pull request</b>"]
     subgraph CI["Before the merge: seven PR workflows"]
+        direction LR
         W1["<b>ci-backend</b><br/>tests -> its gate"]
         W2["<b>ci-frontend</b><br/>tests -> its gate"]
         W3["<b>ci-kong</b><br/>tests -> its gate"]
@@ -9,42 +10,39 @@ flowchart TB
         W5["<b>ci-security</b><br/>tests -> its gate"]
         W6["<b>ci-compose</b><br/>tests -> its gate"]
         W7["<b>eval-smoke</b><br/>tests -> its gate"]
+        W1 ~~~ W2 ~~~ W3 ~~~ W4 ~~~ W5 ~~~ W6 ~~~ W7
     end
-    G{{"<b>All gates green?</b>"}}
-    M["<b>Merge to master</b>"]
-    X["<b>Merge blocked</b>,<br/>administrators too"]
-    BD["<b>Branch deleted</b>"]
-    ENV["<b>env-up</b><br/>calls these, in order"]
+    subgraph MG["Merge gate"]
+        direction LR
+        G{{"<b>All gates green?</b>"}}
+        M["<b>Merge to master</b>"]
+        X["<b>Merge blocked</b>,<br/>administrators too"]
+        BD["<b>Branch deleted</b>"]
+        G ==>|yes| M ==> BD
+        G -->|no| X
+    end
+    ENV["<b>env-up</b><br/>calls these in order,<br/>evaluation only if asked"]
     subgraph AFTER["After the merge: started by you or by env-up"]
-        subgraph SI["Indexing"]
-            IDX["<b>index.yml</b><br/>ingest, embed,<br/>publish a generation"]
-        end
-        subgraph SE["Evaluation"]
-            EV["<b>eval-run.yml</b><br/>writes the gate report"]
-        end
+        IDX["<b>Indexing</b><br/>index.yml: ingest, embed,<br/>publish a generation"]
+        EV["<b>Evaluation</b><br/>eval-run.yml<br/>writes the gate report"]
         REP[("<b>Gate report</b>")]
-        subgraph SB["Deploy backend"]
-            DB["<b>deploy-backend.yml</b>"]
-        end
-        subgraph SF["Deploy frontend"]
-            DF["<b>deploy-frontend.yml</b>"]
-        end
+        DB["<b>Deploy backend</b><br/>deploy-backend.yml"]
+        DF["<b>Deploy frontend</b><br/>deploy-frontend.yml"]
         DEP["<b>_deploy</b>"]
     end
 
-    PR ==> CI ==> G
-    G ==>|yes| M ==> BD
-    G -->|no| X
-    BD ~~~ ENV
+    PR ==> CI ==> MG
+    MG ~~~ ENV
     ENV --> AFTER
     EV --> REP
-    REP -->|"needs a green report"| DB
-    REP -->|"needs a green report"| DF
+    REP -->|"prod needs a green report"| DB
+    REP -->|"prod needs a green report"| DF
     DB --> DEP
     DF --> DEP
 
-    linkStyle 4 stroke:#b91c1c,stroke-width:2px
-    linkStyle 8,9 stroke:#a16207,stroke-width:2px
+    style MG fill:#ffffff,stroke:#94a3b8
+    linkStyle 8 stroke:#b91c1c,stroke-width:2px
+    linkStyle 14,15 stroke:#a16207,stroke-width:2px
     classDef user fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
     classDef code fill:#dcfce7,stroke:#15803d,color:#0f172a
     classDef kong fill:#ffedd5,stroke:#c2410c,color:#0f172a

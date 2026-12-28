@@ -12,7 +12,7 @@ Newest first. Each entry: status (date, decided-by), context, options with costs
 
 **Options.** (1) One `ci.yml` with path filters per job (rejected: every change touches one file, and one red part hides the others). (2) Separate workflows with a `paths` filter and their jobs as required checks (rejected: GitHub leaves the check of a skipped workflow "Pending", which blocks the merge; [docs](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)). (3) Separate workflows that always start, each with one gate job as the only required check (chosen).
 
-**Decision.** The workflow table of [deep-dive/14](deep-dive/14-delivery-workflows.md) 14.3 and 14.5, and the merge rules of 14.3.1. Deploy never calls indexing or evaluation; indexing and evaluation never deploy; `env-up` calls them in order. `terraform/github` (E7-T4) holds the branch rules, auto-merge and "delete branch on merge" as code.
+**Decision.** The workflow table of [deep-dive/14](deep-dive/14-delivery-workflows.md) 14.3 and 14.5, and the merge rules of 14.3.1. Deploy never calls indexing or evaluation; indexing and evaluation never deploy; `env-up` only calls the other workflows in order (index, deploy backend, deploy frontend, and the evaluation if you ask for it). The green gate report is a rule for prod; `env-up` and `deploy-demo` have no gate. `terraform/github` (E7-T4) holds the branch rules, auto-merge and "delete branch on merge" as code.
 
 **Dissent.** More files and more runner minutes, because each workflow starts on each PR even when nothing in its part changed (a short `changes` job and the gate).
 

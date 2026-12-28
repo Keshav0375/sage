@@ -14,12 +14,12 @@ updated: "2026-12-27"
 Lane L-INFRA: everything is code, and everything on AWS is Terraform (ADR-077). This epic builds the demo profile (ADR-059): environments are built from nothing by manual-dispatch workflows and destroyed after use. Stacks: `bootstrap` (from a laptop, kept), then per env `core`, `edge`, `jobs` and `app`. The demo runs two ECS services: one task with `api`, `worker` and Valkey behind the public ALB, and `kong` behind an internal ALB. The user path is CloudFront, public ALB, `api`; only `api`, `worker` and jobs call Kong. It also turns the Kong of E2 into the internal `fa-kong` service and builds the `env-up`, `env-down` and `sweep` workflows, the TTL reaper, the drift workflow, the drills and the release and rollback path (images built once, rollback by release manifest). Destroy and proof of destroy belong to the walking skeleton, not a later chore. The prod profile is in E8.
 
 ## Scope
-Tickets (see plan.md section 3):
+23 tickets (see plan.md section 3):
 - E7-T1 spike S-A1 (CloudFront on the free plan, SSE, 30 s read timeout)
 - E7-T2 spike Lambda + EventBridge on the free plan
 - E7-T3 Terraform `bootstrap`
-- E7-T4 `terraform/github` and the scheduled drift workflow
-- E7-T5 PR CI v3 deltas
+- E7-T4 `terraform/github` (branch rules, merge settings, environments) and the scheduled drift workflow
+- E7-T5 PR CI v3 deltas: widens `ci-infra.yml`
 - E7-T6 Terraform `core`: network, RDS, buckets, Cognito, SSM, cluster
 - E7-T7 all IAM roles, security groups and log groups of `core`
 - E7-T8 `fa-kong` service image and DB-less `kong.yml`
@@ -27,7 +27,7 @@ Tickets (see plan.md section 3):
 - E7-T10 both ALBs, listeners and rules in `core`
 - E7-T11 Terraform `app`
 - E7-T12 Terraform `edge`
-- E7-T13 `env-up` workflows 1a-1g
+- E7-T13 `env-up` and the workflows it calls
 - E7-T14 Cognito demo users and the release manifest
 - E7-T15 `jobs schema-check`
 - E7-T16 `env-down` and `sweep`
@@ -35,23 +35,50 @@ Tickets (see plan.md section 3):
 - E7-T18 release gate, `eval-run` workflow and the deterministic CI gate (the eval harness itself is E5)
 - E7-T19 TTL reaper
 - E7-T20 `_deploy` and `deploy-demo` with rollback per object
-- E7-T21 the smoke check step and the live rollback drill
+- E7-T21 the smoke code and the smoke check step of `_deploy` (the live rollback drill is E9-T5)
 - E7-T22 erasure ledger, proof and drill
 - E7-T23 `reindex-drill`, `erasure-drill` and the `index-flip` job
 
 Out of scope: application code and its tests (other lanes), CloudWatch alarms and dashboards (E8), the eval harness (E5), the whole prod profile (E8), real clients, a second region, any paid plan upgrade of the demo account.
 
+## Workflows
+| Workflow file | What starts it | What it does | Ticket |
+|---|---|---|---|
+| `ci-infra.yml` | PR, push | Terraform checks and plan tests, actionlint, `tests/ci`, script tests, header compare test, `tests/load` tests; gate `infra-gate` | E7-T3 (E7-T5 widens it) |
+| `bootstrap.yml` | by hand | `plan` of `bootstrap` only, never apply | E7-T3 |
+| `drift.yml` | schedule, by hand | reports a difference between git and `bootstrap`, `github` | E7-T4 |
+| `env-up.yml` | by hand | calls the others in order; no work of its own beyond the env registry; no gate report needed | E7-T13 |
+| `_preflight.yml` | called | spend and env checks before anything is made | E7-T13 |
+| `_build.yml` | called | images and the frontend zip, one time per git sha | E7-T13 |
+| `infra.yml` | called; by hand | applies `core` and `edge` | E7-T13 |
+| `_migrate-seed.yml` | called | applies `jobs`, runs migrate, seed and ledger import | E7-T13 |
+| `index.yml` | called; by hand | indexing; action `index-flip` (E7-T23); no deploy, no evaluation | E7-T13 |
+| `deploy-backend.yml` | called; by hand | deploys the backend only; green gate report in prod only | E7-T13 (E7-T20 moves it onto `_deploy`) |
+| `deploy-frontend.yml` | called; by hand | deploys the frontend only; gets the zip from `_build.yml` if missing; green gate report in prod only | E7-T13 (E7-T20 moves it onto `_deploy`) |
+| `_smoke.yml` | called | smoke check | E7-T13 (first version), E7-T21 (smoke code and body) |
+| `_deploy.yml` | called only | deploy and rollback per object; gate report checked in prod only | E7-T20 |
+| `deploy-demo.yml` | by hand | demo caller of `_deploy` for the rollback test and launch drill; no gate | E7-T20 |
+| `eval-run.yml` | called; by hand | evaluation and the gate report (required for prod only); no deploy | E7-T18 |
+| `report.yml` | called; by hand | env and eval report | E7-T18 |
+| `env-down.yml` | by hand; called on a failed `env-up` | destroy in order | E7-T16 |
+| `sweep.yml` | see E7-T16 | proves zero leftovers | E7-T16 |
+| `cost-check.yml` | schedule (next day) | informational cost check | E7-T16 |
+| `ttl-reaper.yml` | schedule, by hand | starts `env-down` for an env past its TTL | E7-T19 |
+| `reindex-drill.yml` | by hand | owner steps, then the reindex drill; no deploy, no evaluation | E7-T23 |
+| `erasure-drill.yml` | by hand | erasure drill and proof | E7-T23 |
+
 ## ADRs
 - ADR-040 (AWS target platform), ADR-041 (CloudFront and ALB; ADR-070 replaces its use of Kong at the edge), ADR-052 (dispatch workflows, TTL, destroy and sweep), ADR-053 (build order, destroy in the skeleton), ADR-054 (model egress through Kong), ADR-058 (Valkey), ADR-059 (demo and prod).
 - ADR-068 (ECS Fargate ARM), ADR-070 (the api is the edge, Kong is internal only), ADR-071 (Kong as its own service behind an internal ALB), ADR-073 (images built once, promoted by digest), ADR-074 (rollback per object and deploy order), ADR-075 (demo runs the real Kong path), ADR-077 (everything as code).
+- ADR-079 (one workflow for one job, and merge rules).
 
 ## Exit criteria
-From [14.10](../../arch/deep-dive/14-delivery-workflows.md#1410-done-checks), demo part:
-- Clean clone: PR CI green with lockfile installs only; `eval-smoke` offline, 0 live calls, <= 5 min.
-- `env-up` from nothing to green `80-smoke` in <= 60 min (bootstrap excluded), timings in `env-report.json`.
-- `env-down` + `sweep` in <= 25 min with 0 env-tagged and 0 untagged billable resources; next-day `cost-check` shows only session-hour items.
-- A forced failure in `50-ingest-index` triggers auto `env-down`.
-- A forgotten env is removed by the layer-1 reaper after TTL (test with `ttl_hours=1`).
+From [14.10](../../arch/deep-dive/14-delivery-workflows.md#1410-done-checks), demo part. No criterion needs a built AWS environment; the live checks are in E9.
+- Clean clone: PR CI green with lockfile installs only (all gates); `eval-smoke` offline, 0 live calls, <= 5 min.
+- `env-up` order and the `env-report.json` timings fields pass as workflow tests (E7-T13; the <= 60 min run is E9-T2).
+- `env-down` order and the sweep checks pass on stubs and recorded responses (E7-T16; the <= 25 min run with 0 leftovers and `cost-check` is E9-T2).
+- A failed `env-up` calls `env-down` in the workflow test (E7-T16; the forced failure is E9-T5).
+- The reaper dispatches `env-down` for an entry with `ttl_hours=1` on moto and a stubbed `gh` (E7-T19; the live run is E9-T5).
 - No long-lived AWS key in GitHub secrets (OIDC only).
-- A forced bad image rolls back (tested with `deploy-demo`).
-- Spike results S-A1 and the Lambda check are ADR addenda with a recorded fallback choice.
+- A failed deploy rolls back in the stubbed deploy test (E7-T20; the forced bad image with `deploy-demo` is E9-T5).
+- Spike results S-A1 and the Lambda check are ADR addenda with a recorded fallback choice (E7-T1, E7-T2; these spikes are the only work here that uses a real AWS account).
