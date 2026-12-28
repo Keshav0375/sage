@@ -1,0 +1,88 @@
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/epic.md E2-llm-gateway/epic.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/epic.md	2026-12-27 19:20:46
++++ E2-llm-gateway/epic.md	2026-12-27 19:23:38
+@@ -74 +74 @@
+-All run locally in docker compose, with a stub upstream or cassettes and no OpenAI key, except E2-T2, which needs GitHub branch settings (no AWS). Paths are in the FinAdvisor repo; `pytest` runs from `backend/`.
++All run locally in docker compose, with a stub upstream or cassettes and no OpenAI key, except E2-T2 and E2-T4, which need GitHub branch settings, and E2-T3, which needs the E9 epic issue number (no AWS). Paths are in the FinAdvisor repo; `pytest` runs from `backend/`.
+@@ -92 +92 @@
+-Measured later, not E2 exit criteria (arch 12.13, `env` target): first-token p50 < 2.0 s and p95 < 3.5 s after warm-up, full answer p95 < 8 s. Owner: E9 (live run: E9-T2 for timings, E9-T4 for evaluation), on the environment of E7 with the smoke set from E5.
++Measured later, not E2 exit criteria (arch 12.13, `env` target): first-token p50 < 2.0 s and p95 < 3.5 s after warm-up, full answer p95 < 8 s. Owner: E9 (live run: E9-T4, latency and evaluation), on the environment of E7 with the smoke set from E5.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T10-valkey-and-answer-cache-move.md E2-llm-gateway/tickets/E2-T10-valkey-and-answer-cache-move.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T10-valkey-and-answer-cache-move.md	2026-12-27 19:20:46
++++ E2-llm-gateway/tickets/E2-T10-valkey-and-answer-cache-move.md	2026-12-27 19:23:38
+@@ -8 +8 @@
+-depends_on: []
++depends_on: ["E2-T2"]
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T11-answer-workflow-sse-mapper.md E2-llm-gateway/tickets/E2-T11-answer-workflow-sse-mapper.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T11-answer-workflow-sse-mapper.md	2026-12-27 19:20:46
++++ E2-llm-gateway/tickets/E2-T11-answer-workflow-sse-mapper.md	2026-12-27 19:23:38
+@@ -68 +68 @@
+-7. After `done`: persist the message (`complete`, `refused`, `interrupted` or `failed`), one outbox row `turn.completed` v1 with ids and hashes only (ASSUMPTION), then `answer_cache.put`.
++7. After `done`: persist two `messages` rows with the same `turn_id`: `role` `user` (the redacted question, `status` `complete`) and `role` `assistant` (the answer, `status` `complete`, `refused`, `interrupted` or `failed`, `id` = `meta.message_id`) (ASSUMPTION for the role names), one outbox row `turn.completed` v1 with ids and hashes only (ASSUMPTION), then `answer_cache.put`.
+@@ -123,0 +124 @@
++- [ ] A finished turn stores one `user` and one `assistant` row, and the next turn's `GatewayRequest.messages` holds that question and answer (`test_chat.py::test_history_rows`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T13-budget-guard-ledger-export.md E2-llm-gateway/tickets/E2-T13-budget-guard-ledger-export.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T13-budget-guard-ledger-export.md	2026-12-27 19:20:46
++++ E2-llm-gateway/tickets/E2-T13-budget-guard-ledger-export.md	2026-12-27 19:23:38
+@@ -62 +62 @@
+-Live run: E9-T2 (ledger export and import on a real env).
++Live run: E9-T3 (ledger export and import on a real env).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T14-api-request-limits.md E2-llm-gateway/tickets/E2-T14-api-request-limits.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T14-api-request-limits.md	2026-12-27 19:20:46
++++ E2-llm-gateway/tickets/E2-T14-api-request-limits.md	2026-12-27 19:25:23
+@@ -38 +38 @@
+-Live run: E9-T3 (the alarm on the env).
++Live run: none (tests of this ticket). The alarm `fa-valkey` is E8-T16.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T15-langfuse-generation-spans.md E2-llm-gateway/tickets/E2-T15-langfuse-generation-spans.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T15-langfuse-generation-spans.md	2026-12-27 19:20:46
++++ E2-llm-gateway/tickets/E2-T15-langfuse-generation-spans.md	2026-12-27 19:23:38
+@@ -50 +50 @@
+-**Tests** (new `tests/kong/stub_langfuse.py`, `tests/kong/check_langfuse_tracer.sh`): build the image and run it with E2-T4's `tests/kong/stub_openai.py` and `docker-compose.stub.yml` (extend them: record headers, send `usage`, add the Langfuse stub) and the stub Langfuse (records OTLP bodies; can be set to fail or hang). Add the script to E2-T4's job `kong-config` in `.github/workflows/ci-kong.yml` (gate `kong-gate`), after `check_kong.sh`, with no real key; assert the command in `tests/ci/test_workflow_rules.py`. Each case of the script has a name (used below as `script::case`) and prints it.
++**Tests** (new `tests/kong/stub_langfuse.py`, `tests/kong/check_langfuse_tracer.sh`): build the image and run it with E2-T4's `tests/kong/stub_openai.py` and `docker-compose.stub.yml` (extend them: record headers, send `usage`, add the Langfuse stub) and the stub Langfuse (records OTLP bodies; can be set to fail or hang). Add the job `kong-plugin` to `.github/workflows/ci-kong.yml` (same `needs: changes` rule; `kong-gate` needs it); it runs the plugin tests, that is this script, with no real key; assert in `tests/ci/test_workflow_rules.py` that job `kong-plugin` runs the command. Each case of the script has a name (used below as `script::case`) and prints it.
+@@ -74 +74 @@
+-- [ ] `ci-kong.yml` runs `check_langfuse_tracer.sh` in a job that `kong-gate` needs; removing the command or the `needs` entry fails the tests (`tests/ci/test_workflow_rules.py::test_kong_gate_runs_tracer_check`, `::test_gate_needs_all_jobs`).
++- [ ] `ci-kong.yml` job `kong-plugin` runs `check_langfuse_tracer.sh` and `kong-gate` needs it; removing the command or the `needs` entry fails the tests (`tests/ci/test_workflow_rules.py::test_kong_gate_runs_tracer_check`, `::test_gate_needs_all_jobs`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T16-api-edge-middleware.md E2-llm-gateway/tickets/E2-T16-api-edge-middleware.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T16-api-edge-middleware.md	2026-12-27 19:20:46
++++ E2-llm-gateway/tickets/E2-T16-api-edge-middleware.md	2026-12-27 19:25:23
+@@ -39 +39 @@
+-Live run: E9-T3 (the env).
++Live run: none (tests of this ticket)
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T17-conversation-and-feedback-routes.md E2-llm-gateway/tickets/E2-T17-conversation-and-feedback-routes.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T17-conversation-and-feedback-routes.md	2026-12-27 19:20:46
++++ E2-llm-gateway/tickets/E2-T17-conversation-and-feedback-routes.md	2026-12-27 19:23:38
+@@ -57 +57 @@
+-- The turn stores two `messages` rows: `role` `user` (the redacted question) and `assistant` (ASSUMPTION for the names). The assistant row has the `message_id` of `meta`. If E2-T11 does not store the user row, add it here.
++- E2-T11 stores two `messages` rows per turn (`user`, `assistant`); the assistant row has the `message_id` of `meta`.
+@@ -60 +60 @@
+-Live run: E9-T1 (local), E9-T2 (AWS).
++Live run: E9-T6 (history and feedback on AWS), E9-T4 (one thumbs up).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T2-coverage-gate-and-epic-order.md E2-llm-gateway/tickets/E2-T2-coverage-gate-and-epic-order.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T2-coverage-gate-and-epic-order.md	2026-12-27 19:20:46
++++ E2-llm-gateway/tickets/E2-T2-coverage-gate-and-epic-order.md	2026-12-27 19:23:38
+@@ -45 +45 @@
+-- One constant holds the required checks: `ticket-title`, `backend-gate`, `security-gate`, `compose-gate`. Later tickets add their gate to it (E2-T4, E3-T1, E5-T1, E7-T5).
++- One constant holds the required checks: `ticket-title`, `backend-gate`, `security-gate`, `compose-gate`. Later tickets add their gate to it (E2-T4, E3-T1, E5-T1, E7-T3).
+@@ -58 +58 @@
+-**5. `tests/ci/test_workflow_rules.py`** (stdlib unittest, text checks, no YAML parser). Gate rules apply to `ci-*.yml` and `eval-smoke.yml`, so later files are checked with no edit. The deploy rule covers `deploy-*.yml` and `_deploy*.yml`; no such file exists yet, so the test proves the rule on a bad text sample.
++**5. `tests/ci/test_workflow_rules.py`** (stdlib unittest, text checks, no YAML parser). Gate rules apply to `ci-*.yml` and `eval-smoke.yml`, so later files are checked with no edit. The deploy rule covers `deploy-*.yml` and `_deploy*.yml`; no such file exists yet, so the test proves the rule on a bad text sample. It also checks that the shown job names (`name:`, else the job id) are unique over all files in `.github/workflows/`.
+@@ -72,0 +73 @@
++- [ ] `tests/ci/test_workflow_rules.py::test_job_names_unique` passes on the workflow files and fails on a sample where two files show the same job name.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T4-kong-model-egress-service.md E2-llm-gateway/tickets/E2-T4-kong-model-egress-service.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E2-llm-gateway/tickets/E2-T4-kong-model-egress-service.md	2026-12-27 19:20:46
++++ E2-llm-gateway/tickets/E2-T4-kong-model-egress-service.md	2026-12-27 19:23:38
+@@ -8 +8 @@
+-depends_on: ["E2-T1"]
++depends_on: ["E2-T1", "E2-T2"]
+@@ -50 +50 @@
+-- `.github/workflows/ci-kong.yml` (new; ADR-079): starts on `pull_request` and `push` to `main` and `master`, with no path filter on the workflow; least-privilege permissions, a concurrency group, a time limit on each job, no secrets, pinned actions. Job `kong-config`: `python -m unittest discover -s tests/kong -p "test_*.py"` (config render and, from E2-T15, plugin tests) then `bash tests/kong/check_kong.sh` (`kong config parse` and the integration cases with the stub OpenAI). Job `changes` runs `.github/scripts/ci_gate.py changed` (same rule as `ci-backend.yml`); `kong-config` has `needs: changes` and is skipped when it gives run=false. Last job `kong-gate`: `needs` every other job, `if: always()`, runs `ci_gate.py results`: passes on success or skipped by path, fails on failure or cancelled. Manual step until E7-T4 takes it over (16.4): the owner makes the new gate required by `gh api`: add `kong-gate` to the list in `.github/scripts/branch_rules.py` and, after one green run, run it on `master` and `main`.
++- `.github/workflows/ci-kong.yml` (new; ADR-079): starts on `pull_request` and `push` to `main` and `master`, with no path filter on the workflow; least-privilege permissions, a concurrency group, a time limit on each job, no secrets, pinned actions. Job `kong-config`: `python -m unittest discover -s tests/kong -p "test_*.py"` (config render tests) then `bash tests/kong/check_kong.sh config`. Job `kong-integration`: `bash tests/kong/check_kong.sh http`. The plugin tests are not in these two jobs: E2-T15 adds them as job `kong-plugin`. Job `changes` runs `.github/scripts/ci_gate.py changed` (same rule as `ci-backend.yml`; ASSUMPTION: wider than the `kong/` of 14.3.1, so a change in `tests/kong/` also runs); `kong-config` and `kong-integration` have `needs: changes` and are skipped when it gives run=false. Last job `kong-gate`: `needs` every other job, `if: always()`, runs `ci_gate.py results`: passes on success or skipped by path, fails on failure or cancelled. Manual step until E7-T4 takes it over (16.4): the owner makes the new gate required by `gh api`: add `kong-gate` to the list in `.github/scripts/branch_rules.py` and, after one green run, run it on `master` and `main`.
+@@ -52 +52 @@
+-- `tests/ci/test_ci_workflow.py` (as E2-T2 leaves it): require `kong-config` in `ci-kong.yml`, assert its two commands, and assert that the `trivy` job builds `kong` and scans that image.
++- `tests/ci/test_ci_workflow.py` (as E2-T2 leaves it): require `kong-config` and `kong-integration` in `ci-kong.yml`, assert their commands, and assert that the `trivy` job builds `kong` and scans that image.
+@@ -59 +59 @@
+-- `tests/kong/check_kong.sh`: builds the image, runs `kong config parse` with the flag false and true, then starts `kong` and the stub and checks the HTTP cases.
++- `tests/kong/check_kong.sh [config|http]`: `config` builds the image and runs `kong config parse` with the flag false and true; `http` builds the image, starts `kong` and the stub and checks the HTTP cases; with no argument it does both.
+@@ -83 +83 @@
+-- [ ] CI is green, including `kong-config`, `kong-gate`, `backend-static`, `backend-unit`, `backend-integration`, `compose`, `trivy`; `make test-integration` passes.
++- [ ] CI is green, including `kong-config`, `kong-integration`, `kong-gate`, `backend-static`, `backend-unit`, `backend-integration`, `compose`, `trivy`; `make test-integration` passes.

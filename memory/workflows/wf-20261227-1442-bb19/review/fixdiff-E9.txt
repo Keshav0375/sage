@@ -1,0 +1,145 @@
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md	2026-12-27 19:20:46
++++ E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md	2026-12-27 19:25:49
+@@ -8 +8 @@
+-depends_on: ["E2-T3", "E2-T17", "E3-T13", "E4-T11", "E5-T13", "E6-T7", "E7-T25", "E8-T23"]
++depends_on: ["E2-T3", "E2-T4", "E2-T7", "E2-T17", "E3-T12", "E3-T13", "E4-T10", "E4-T11", "E5-T1", "E5-T13", "E6-T2", "E6-T7", "E7-T25", "E8-T23"]
+@@ -26,4 +26,4 @@
+-1. Backend and repo tests, with stub keys: `make test-unit`, `make test-integration`, `pytest tests/infra tests/smoke`, `python3 -m unittest discover -s tests/ci`, `terraform -chdir=<stack> test` for each stack that has tests.
+-2. Stack checks: `bash tests/kong/check_kong.sh`, `bash tests/compose/check_compose.sh`, `bash tests/compose/check_frontend.sh`.
+-3. Coverage and frontend: run `backend/scripts/coverage_gate.sh` on the data of step 1 (the `.coverage.unit` and `.coverage.integration` files, as the `coverage` job of `ci-backend.yml` makes them). In `frontend/`: `npm ci && npm run lint && npm run typecheck && npm run coverage && npm run build && npm run e2e`.
+-4. Put the real `OPENAI_API_KEY` in `.env`. Start the stack with the `local-auth` profile of E3-T12. Run the seed command of E4-T10, then load the firm corpus with `python -m src.ingest run --source firms` (E4-T10). Then run the two local specs against it: `E2E_BASE_URL=http://localhost:8080 E2E_USERNAME=<user> E2E_PASSWORD=<password> npx playwright test`.
++1. Backend and repo tests, with stub keys: `make test-unit`, `make test-integration`, `pytest tests/infra tests/smoke`, `python3 -m unittest discover -s tests/ci`, `pytest warehouse/dbt/tests tests/test_slo_check.py tests/load` (`tests/load` with the compose stack up), `python -m unittest tests/kong/test_render.py`, `terraform -chdir=<stack> test` for each stack that has tests.
++2. Stack checks: `bash tests/kong/check_kong.sh`, `bash tests/kong/check_langfuse_tracer.sh`, `bash tests/compose/check_compose.sh`, `bash tests/compose/check_frontend.sh`.
++3. Coverage and frontend: run `backend/scripts/coverage_gate.sh` on the data of step 1: run the two make targets of step 1 as `COVERAGE_FILE=.coverage.unit PYTEST_ADDOPTS=--cov make test-unit` and `COVERAGE_FILE=.coverage.integration PYTEST_ADDOPTS=--cov make test-integration` (as `backend-unit` and `backend-integration` of `ci-backend.yml` do, E2-T3; `backend-coverage` combines them). In `frontend/`: `npm ci && npm run lint && npm run typecheck && npm run coverage && npm run build && npm run e2e`.
++4. Put the real `OPENAI_API_KEY` in `.env`. Also set `MOCK_LOGIN_TENANT_ID=00000000-0000-7000-8000-000000000011` and `MOCK_LOGIN_SUB=seed-firm-1-user-3` there (the tier 3 user of firm 1, E4-T10). Start the stack with the `local-auth` profile of E3-T12. The mock login is at `http://localhost:9100`. Run the seed command of E4-T10, `python -m src.seed` (ASSUMPTION), then load the firm corpus with `python -m src.ingest run --source firms` (E4-T10). Then run the two local specs against it: `E2E_BASE_URL=http://localhost:8080 E2E_USERNAME=<user> E2E_PASSWORD=<password> E2E_QUESTION="<a question that the first firm's documents answer>" npx playwright test`.
+@@ -45 +45 @@
+-- [ ] AC6: the seven `openai_*` cassettes are recorded, or each hand-written one is marked UNVERIFIED in `docs/testing.md`; `pytest backend/tests/llm_gateway/test_cassettes.py::test_all_replay_offline` passes and `grep -il 'authorization\|api-key' backend/tests/fixtures/cassettes` prints nothing. Proof: the step PR.
++- [ ] AC6: the seven `openai_*` cassettes are recorded, or each hand-written one is marked UNVERIFIED in `docs/testing.md`; `pytest backend/tests/llm_gateway/test_cassettes.py::test_all_replay_offline` passes and `grep -rilE 'authorization|api-key' backend/tests/fixtures/cassettes` prints nothing. Proof: the step PR.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T10-prod-load-test.md E9-end-to-end-demo/tickets/E9-T10-prod-load-test.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T10-prod-load-test.md	2026-12-27 19:20:46
++++ E9-end-to-end-demo/tickets/E9-T10-prod-load-test.md	2026-12-27 19:25:49
+@@ -22 +22 @@
+-**Cost (paid).** Stub test: $0 of OpenAI tokens. Live check: $5.62 (ESTIMATE, 14.8.1). The stub task and the extra `api` size run on top of prod at about $0.50 an hour (ESTIMATE, [02 2.5](../../../arch/deep-dive/02-quality-attributes.md#25-cost-monthly-us-east-1)); `api` at 2 vCPU is about $0.079 per task hour (same source).
++**Cost (paid).** Stub test: $0 of OpenAI tokens. Live check: $5.62 (ESTIMATE, 14.8.1). The stub task and the extra `api` size run on top of prod at about $0.50 an hour (ESTIMATE, [02 2.5](../../../arch/deep-dive/02-quality-attributes.md#25-cost-monthly-us-east-1)); `api` at 2 vCPU is about $0.079 per task hour (ESTIMATE) (same source).
+@@ -28 +28 @@
+-4. 2 vCPU check: in the same PR pair, `load_step=L2` in `terraform/app/` only; check the task sizes of 07 and the `open_streams` target (60 per 2 vCPU task, 30 per process) with `API_WORKERS=2`; write the final value.
++4. 2 vCPU check: after step 3, PR 1b sets `load_step=L2` in `terraform/app/` only; merge, `gh workflow run deploy-prod.yml -f manifest=current -f scope=backend`; check the task sizes of 07 and the `open_streams` target (60 per 2 vCPU task, 30 per process) with `API_WORKERS=2`; write the final value. PR 2 reverts PR 1 and PR 1b (ASSUMPTION).
+@@ -46 +46 @@
+-- [ ] AC4: With `api` at 2 vCPU and `API_WORKERS=2` (`load_step=L2`, committed and reverted in the PR pair), CloudWatch shows `open_streams` per process, the service scales out on it, and the final target value is in the report.
++- [ ] AC4: With `api` at 2 vCPU and `API_WORKERS=2` (`load_step=L2`, set by PR 1b, reverted by PR 2), CloudWatch shows `open_streams` per process, the service scales out on it, and the final target value is in the report.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T11-rollback-drill.md E9-end-to-end-demo/tickets/E9-T11-rollback-drill.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T11-rollback-drill.md	2026-12-27 19:20:46
++++ E9-end-to-end-demo/tickets/E9-T11-rollback-drill.md	2026-12-27 19:25:49
+@@ -30 +30 @@
+-6. Bad image: in a demo env (`env-up`), `gh workflow run deploy-demo.yml -f env_id=<id> -f manifest=new:<run id of the bad _build.yml run> -f scope=backend`, then the same for the frontend with `-f scope=spa` and a bad frontend build. A bad image never goes to prod: a passed prod version is rolled back to only with `deploy-prod` and a manifest version id. Then `env-down`.
++6. Bad image: in a demo env (`env-up`), `gh workflow run deploy-demo.yml -f env_id=<id> -f manifest=new:<run id of a drill-branch env-up, made as in E9-T5 step 1> -f scope=backend`. A bad image never goes to prod: a passed prod version is rolled back to only with `deploy-prod` and a manifest version id. Then `env-down`.
+@@ -47 +47 @@
+-- [ ] AC6: Bad frontend build in the demo: the failed smoke check rolls the SPA back by itself within 5 minutes and the backend does not change (run link in the PR).
++- [ ] AC6: `pytest tests/infra/test_deploy.py::test_rollback_at_spa` passes on the deployed sha (ASSUMPTION: no live bad frontend build; the live frontend rollback is step 4) (output in the PR).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T2-skeleton-smoke-80-smoke.md E9-end-to-end-demo/tickets/E9-T2-skeleton-smoke-80-smoke.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T2-skeleton-smoke-80-smoke.md	2026-12-27 19:20:46
++++ E9-end-to-end-demo/tickets/E9-T2-skeleton-smoke-80-smoke.md	2026-12-27 19:23:43
+@@ -27 +27 @@
+-2. In `terraform/github`: `terraform init`, import what already exists, `plan` (in the PR), `apply`. Remove the old branch protection only after the ruleset is active. If GitHub refuses the ruleset or the required reviewer on this plan (ASSUMPTION that it accepts), stop and report it in the PR.
++2. In `terraform/github`: `terraform init`, import what already exists, `plan` (in the PR), `apply`. Remove the old branch protection only after the ruleset is active. If GitHub refuses the ruleset, use the classic fallback of E7-T4; if it refuses the required reviewer on this plan (ASSUMPTION that it accepts), stop and report it in the PR.
+@@ -45 +45 @@
+-- [ ] AC2: `terraform -chdir=terraform/github apply` exits 0, existing objects were imported, the ruleset is active and the old branch protection is gone. Proof: plan and output in the PR.
++- [ ] AC2: `terraform -chdir=terraform/github apply` exits 0, existing objects were imported, the ruleset is active and the old branch protection is gone, or, with the classic fallback of E7-T4, the branch protection is imported with administrators enforced (the PR says which). Proof: plan and output in the PR.
+@@ -49 +49 @@
+-- [ ] AC6: the S2 ingest (jobs `ingest` task with Kong sidecar) gave chunks <= 512 tokens, embeddings in the active generation (`text-embedding-3-small`) and 0 quarantine on clean input. A second run on identical bytes (`gh workflow run index.yml -f env_id=<id>`) writes no new rows and embeds nothing. Proof: task logs and the run link.
++- [ ] AC6: the S2 ingest (jobs `ingest` task with Kong sidecar) gave chunks <= 512 tokens, embeddings in the active generation (`text-embedding-3-small`) and 0 quarantine on clean input. A second run on identical bytes (`gh workflow run index.yml -f env_id=<id> -f corpus=skeleton`) writes no new rows and embeds nothing. Proof: task logs and the run link.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T3-live-observability-check.md E9-end-to-end-demo/tickets/E9-T3-live-observability-check.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T3-live-observability-check.md	2026-12-27 19:20:46
++++ E9-end-to-end-demo/tickets/E9-T3-live-observability-check.md	2026-12-27 19:25:49
+@@ -29,3 +29,4 @@
+-6. Spend carry-over: note month-to-date (`python -m src.llm_gateway.ledger_export mtd` from `backend/`, with at least 3 ledger rows), `gh workflow run env-down.yml -f env_id=<id>`, then `env-up.yml` with a new env id, and read month-to-date again.
+-7. Drift: `gh workflow run bootstrap.yml` (role `plan-ro`) and `gh workflow run drift.yml`. Then change one ruleset by hand in GitHub, run `drift.yml`, run `terraform -chdir=terraform/github apply`, run `drift.yml` again.
+-8. `env-down` for the last env and the sweep.
++6. Spend carry-over: run the `ledger-import` task (E7-T9) with `["src.llm_gateway.ledger_export","export"]`, note `mtd` (at least 3 ledger rows), `env-down`. Read that object (the `langfuse-units/<YYYY-MM>.json` of AC13). Then `env-up` with a new env id, run the task with `["src.llm_gateway.ledger_export","export","--key","ledger/drill/after-import.jsonl"]`, then `mtd --key ledger/drill/after-import.jsonl`.
++7. Drift: `gh workflow run bootstrap.yml` (role `plan-ro`) and `gh workflow run drift.yml`. Then change one ruleset (or branch protection) by hand in GitHub, run `drift.yml`, run `terraform -chdir=terraform/github apply`, run `drift.yml` again.
++7b. Budget: first run the `ledger-import` task with `["src.llm_gateway.ledger_export","export"]` and read `langfuse-units/<YYYY-MM>.json` (AC13). Upload `s3://$PERSIST_BUCKET/ledger/drill/budget.jsonl` with one line in the row format of E2-T13: a new uuid `id`, `tenant_id` of the first firm, `turn_id` null, `month` the first day of this month, `estimated` false, `provider` and `model` `drill`, tokens 0, `cost_usd` "4.00". Run the task with `["src.llm_gateway.ledger_export","import","--key","ledger/drill/budget.jsonl"]`. Ask one question as a user of the first firm, then as a user of the second firm. Then end with `env-down.yml -f env_id=<id> -f skip_ledger_export=true`, so the drill row never reaches the monthly ledger (ASSUMPTION), and delete the drill object.
++8. The sweep.
+@@ -42 +43 @@
+-- [ ] AC2: one turn has its X-Ray trace with the root and child spans of 9.1.1, the `api` log lines of that turn carry the same `trace_id` and no secret or question text, and its Langfuse trace has the plugin generation. Proof: trace id, log query and two screenshots or outputs.
++- [ ] AC2: one turn has its X-Ray trace with the root and child spans of 9.1.1, the `api` log lines of that turn carry the same `trace_id`, and a search of the `api` and `kong` log groups for each question of `scripts/smoke/questions.json`, one phrase of the static policy and one phrase of the AC2 answer finds 0 lines and no secret, and its Langfuse trace has one plugin generation per `/llm/*` call of the turn and none from the `api` SDK. Proof: trace id, log query and two screenshots or outputs.
+@@ -49 +50 @@
+-- [ ] AC9: with 3 or more ledger rows, after `env-down` then `env-up`, month-to-date after import equals the earlier total, and preflight passed below its thresholds. Proof: both totals and the run links.
++- [ ] AC9: with 3 or more ledger rows, after `env-down` then `env-up`, the `mtd --key ledger/drill/after-import.jsonl` of step 6 equals the `mtd` noted before `env-down` (the second comes from the new database only), and preflight passed below its thresholds. Proof: both totals and the run links.
+@@ -51 +52 @@
+-- [ ] AC11: `drift.yml` is green with 0 changes on both stacks; red after the hand change of a ruleset; green again after `terraform apply`. Proof: three run links.
++- [ ] AC11: `drift.yml` is green with 0 changes on both stacks; red after the hand change of a ruleset (or branch protection); green again after `terraform apply`. Proof: three run links.
+@@ -52,0 +54,2 @@
++- [ ] AC13: the count in `langfuse-units/<YYYY-MM>.json` read in step 7b is at or above the count read after the `env-down` of step 6. Proof: both objects.
++- [ ] AC14: the first firm gets `degraded` `retrieval_only` with passages; the second firm gets a live answer. Proof: both SSE outputs.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T4-live-evaluation-and-release-gate.md E9-end-to-end-demo/tickets/E9-T4-live-evaluation-and-release-gate.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T4-live-evaluation-and-release-gate.md	2026-12-27 19:20:46
++++ E9-end-to-end-demo/tickets/E9-T4-live-evaluation-and-release-gate.md	2026-12-27 19:24:03
+@@ -8 +8 @@
+-depends_on: ["E9-T2", "E4-T9", "E5-T12", "E5-T13", "E7-T19", "E8-T4"]
++depends_on: ["E9-T2", "E4-T9", "E5-T3", "E5-T5", "E5-T7", "E5-T10", "E5-T12", "E5-T13", "E7-T19", "E8-T4"]
+@@ -50 +50 @@
+-- [ ] AC4: Given the gate rows of 13.6 (citation accuracy >= 0.95, faithfulness >= 0.90, 0 honeytoken leaks, recall drop <= 2 points, judge TPR/TNR >= 0.8 when a judge metric gates, spend within `budget_usd` and the `eval` budget), then the verdict in the report is `pass` and the workflow is green. Proof: the report.
++- [ ] AC4: Given the gate rows of 13.6 (citation accuracy >= 0.95, faithfulness >= 0.90, 0 honeytoken leaks, recall drop <= 2 points, judge TPR/TNR >= 0.8 when a judge metric gates, 15 rerank candidates within 2 points of 30 with failures <= 0.3%, spend within `budget_usd` and the `eval` budget), then the verdict in the report is `pass` and the workflow is green. Proof: the report.
+@@ -52 +52 @@
+-- [ ] AC6: Given the `golden-gen` run of step 5, then its `if: always()` step uploads the spend file to `s3://$PERSIST_BUCKET/ledger/runner/<YYYY-MM>/<run_id>.jsonl` with the OIDC role; a set `PERSIST_BUCKET` with a failed upload fails the job. A spend file kept while the variable was unset is uploaded by hand and imported. Proof: run link and listing.
++- [ ] AC6: Given the `golden-gen` run of step 5, then its `if: always()` step uploads the spend file to `s3://$PERSIST_BUCKET/ledger/runner/<YYYY-MM>/<run_id>.jsonl` with the OIDC role; a set `PERSIST_BUCKET` with a failed upload fails the job (workflow contract tests; not forced live). A spend file kept while the variable was unset is uploaded by hand and imported. Proof: run link and listing.
+@@ -56 +56 @@
+-- [ ] AC10: Given step 8, then `dbt run` and `dbt test` (dbt-athena, `python -m src.ingest.dbt_run`, after publish) read `silver/`, `events/` and the eval and ledger exports and write the three gold models to `gold/` as Parquet; a failing contract writes a `quarantine_items` row with stage `contract`. Proof: `aws s3 ls` of `gold/` and the task log with the quarantine count.
++- [ ] AC10: Given step 8, then `dbt run` and `dbt test` (dbt-athena, `python -m src.ingest.dbt_run`, after publish) read `silver/`, `events/` and the eval and ledger exports and write the three gold models to `gold/` as Parquet; the quarantine count with stage `contract` is recorded (the failing case is `test_dbt_contract.py::test_failure_writes_quarantine`). Proof: `aws s3 ls` of `gold/` and the task log with the quarantine count.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T5-demo-drills.md E9-end-to-end-demo/tickets/E9-T5-demo-drills.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T5-demo-drills.md	2026-12-27 19:20:46
++++ E9-end-to-end-demo/tickets/E9-T5-demo-drills.md	2026-12-27 19:25:49
+@@ -23,2 +23,2 @@
+-Cost (ESTIMATE): about $0.19 for each env hour, plus a few cents of model calls. Envs `<d1>`, `<d2>`, `<d3>` are throwaway; `<env>` is the main drill env (the E9-T4 env, or a new `env-up`). Never leave one up.
+-`deploy-backend.yml` and `deploy-frontend.yml` take `digests` and `frontend_sha` (14.5 row 1f); `env_id` is also passed (ASSUMPTION). `manifest` belongs to `deploy-demo.yml` and `deploy-prod.yml`.
++Cost (ESTIMATE): about $0.19 for each env hour, plus a few cents of model calls. Envs `<d1>`, `<d2>`, `<d3>`, `<d4>` are throwaway; `<env>` is the main drill env (the E9-T4 env, or a new `env-up`). Never leave one up.
++The drills dispatch `deploy-demo.yml` (inputs `env_id`, `manifest`, `scope`, `frontend_sha`; E7-T21, E7-T22); it calls `deploy-backend.yml` or `deploy-frontend.yml`.
+@@ -27 +27 @@
+-1. Bad `api` image: on a throwaway branch `drill/bad-api`, make the `api` health check fail (never merge it). Run `gh workflow run env-up.yml --ref drill/bad-api -f env_id=<d1> -f fail_at=index -f keep_on_fail=true`. Its `_build.yml` part pushes the images and uploads `images.json`; keep the run id (ASSUMPTION: this is how a bad image gets a run id). The pushed `fa-api` image is the bad `api` image of step 5: `_build.yml` runs beside `infra.yml`, so it finishes before the forced failure, and ECR (in `bootstrap`) keeps the image after destroy. Do the AC1 checks, then `gh workflow run env-down.yml -f env_id=<d1>`.
++1. Bad `api` image: on a throwaway branch `drill/bad-api`, make the `api` health check fail (never merge it). Run `gh workflow run env-up.yml --ref drill/bad-api -f env_id=<d1> -f corpus=skeleton -f fail_at=index -f keep_on_fail=true`. Its `_build.yml` part pushes the images and uploads `images.json`; keep the run id (ASSUMPTION: this is how a bad image gets a run id). The pushed `fa-api` image is the bad `api` image of step 5: `_build.yml` runs beside `infra.yml`, so it finishes before the forced failure, and ECR (in `bootstrap`) keeps the image after destroy. Do the AC1 checks, then `gh workflow run env-down.yml -f env_id=<d1>`.
+@@ -34,2 +34,2 @@
+-8. Backend alone: `gh workflow run deploy-backend.yml -f env_id=<env> -f digests=<fa-api and fa-kong digests of a newer master build>`. To roll back, run it again with the previous digests (AC9).
+-9. Frontend alone: `gh workflow run deploy-frontend.yml -f env_id=<env> -f frontend_sha=<newer master sha>`, then roll back with `deploy-frontend.yml -f env_id=<env> -f frontend_sha=<previous sha>`. Then run `deploy-demo.yml -f env_id=<env> -f scope=spa -f manifest=<earlier version id>` once (AC10, AC11).
++8. Backend alone: note the present manifest version id, then `gh workflow run deploy-demo.yml -f env_id=<env> -f manifest=new:<run id> -f scope=backend`, where `<run id>` is the run id of `gh workflow run env-up.yml -f env_id=<d4> -f corpus=skeleton -f fail_at=index -f keep_on_fail=false` on a newer master sha. To roll back, run it with `-f manifest=<noted version id> -f scope=backend` (AC9).
++9. Frontend alone: `gh workflow run deploy-demo.yml -f env_id=<env> -f manifest=current -f scope=spa -f frontend_sha=<newer master sha>`, then the same with `-f frontend_sha=<previous sha>`. Then run `deploy-demo.yml -f env_id=<env> -f scope=spa -f manifest=<earlier version id>` once (AC10, AC11).
+@@ -54,2 +54,2 @@
+-- [ ] AC9: Given `deploy-backend.yml` alone, then it runs `jobs`, `migrate`, `schema-check`, `kong` + smoke check, `api` + smoke check (demo: no `worker` service), the new digests run, and `config.json` and the S3 files of the frontend do not change. Proof: run link, `curl <url>/config.json` before and after.
+-- [ ] AC10: Given `deploy-frontend.yml` alone, then the zip `releases/spa/<sha>.zip` is stored before the upload and built once for that sha, `config.json` shows the new release, and `aws ecs describe-services` shows the same task definitions as before. A rollback (the previous sha, or `deploy-demo` with a version id) reads the stored zip and builds nothing. Proof: run links and outputs.
++- [ ] AC9: Given `deploy-demo` with `scope=backend` (`deploy-backend.yml` alone), then it runs `jobs`, `migrate`, `schema-check`, `kong` + smoke check, `api` + smoke check (demo: no `worker` service), the new digests run, and `config.json` and the S3 files of the frontend do not change. Proof: run link, `curl <url>/config.json` before and after.
++- [ ] AC10: Given `deploy-demo` with `scope=spa` (`deploy-frontend.yml` alone), then the zip `releases/spa/<sha>.zip` is stored before the upload and built once for that sha, `config.json` shows the new release, and `aws ecs describe-services` shows the same task definitions as before. A rollback (the previous sha, or `deploy-demo` with a version id) reads the stored zip and builds nothing. Proof: run links and outputs.
+@@ -60 +60 @@
+-- [ ] AC15: Given `scope=all` (step 4 or 5, a good run), then the order is `jobs` apply, `migrate`, `schema-check`, `kong` + smoke check, `api` + smoke check, then the frontend (copy the zip of the sha, invalidate `index.html`), and `env=demo` names no `worker` service. Proof: the job order in the run.
++- [ ] AC15: Given `scope=all` (step 4, a good run; run one such deploy even if the env already has two), then the order is `jobs` apply, `migrate`, `schema-check`, `kong` + smoke check, `api` + smoke check, then the frontend (copy the zip of the sha, invalidate `index.html`), and `env=demo` names no `worker` service. Proof: the job order in the run.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T6-record-the-demo.md E9-end-to-end-demo/tickets/E9-T6-record-the-demo.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T6-record-the-demo.md	2026-12-27 19:20:46
++++ E9-end-to-end-demo/tickets/E9-T6-record-the-demo.md	2026-12-27 19:23:43
+@@ -32 +32 @@
+-| 7 | Deploy and roll back one side | `gh workflow run deploy-frontend.yml -f env_id=<env> -f frontend_sha=<other sha>`, then the same command with `-f frontend_sha=<previous sha>`; `curl <url>/config.json` after each; `aws ecs describe-services` before and after | `release` changes and then returns; backend task definitions do not change |
++| 7 | Deploy and roll back one side | `gh workflow run deploy-demo.yml -f env_id=<env> -f manifest=current -f scope=spa -f frontend_sha=<other sha>`, then the same command with `-f frontend_sha=<previous sha>`; `curl <url>/config.json` after each; `aws ecs describe-services` before and after | `release` changes and then returns; backend task definitions do not change |
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T7-first-prod-deploy.md E9-end-to-end-demo/tickets/E9-T7-first-prod-deploy.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T7-first-prod-deploy.md	2026-12-27 19:20:46
++++ E9-end-to-end-demo/tickets/E9-T7-first-prod-deploy.md	2026-12-27 19:25:49
+@@ -8 +8 @@
+-depends_on: ["E9-T4", "E8-T19", "E8-T20", "E8-T22", "E8-T23"]
++depends_on: ["E9-T4", "E4-T11", "E8-T14", "E8-T17", "E8-T18", "E8-T19", "E8-T20", "E8-T22", "E8-T23"]
+@@ -31 +31 @@
+-5. `gh workflow run deploy-prod.yml -f manifest=new:<run id of the green eval-run of E9-T4> -f scope=data` (`jobs`, migrate, schema-check; no manifest). The form of `manifest` is the one E7-T21 defines.
++5. `gh workflow run deploy-prod.yml -f manifest=new:<run id of the green eval-run of E9-T4> -f scope=data` (`jobs`, migrate, schema-check; no manifest). The form of `manifest` is the one E7-T21 defines. Then `gh workflow run weekly-digest.yml` (AC13).
+@@ -35 +35 @@
+-9. Checks after step 7: `gh workflow run drift.yml`; `gh workflow run weekly-digest.yml`; the Langfuse sync of the prod project (`langfuse-sync.yml`, E8-T23, `prod` approval); the alarm, guard and signing checks below.
++9. Checks after step 7: `gh workflow run drift.yml`; `gh workflow run weekly-digest.yml`; the Langfuse sync of the prod project (`gh workflow run langfuse-sync.yml`, E8-T23, `prod` approval); the alarm, guard and signing checks below.
+@@ -53 +53 @@
+-- [ ] AC5: `env-down` dispatched with prod credentials stops at the guard with a non-zero exit and deletes nothing (output in the PR).
++- [ ] AC5: from the repository root with prod credentials, `python3 -c 'import json,sys; sys.path.insert(0,"scripts/infra"); from guard import refuse_prod; refuse_prod(sys.argv[1], json.load(open("infra/accounts.json"))["prod_account_id"])' "$(aws sts get-caller-identity --query Account --output text)"` exits non-zero, and `pytest tests/infra/test_guard.py::test_env_down_stops_in_prod` passes (both outputs in the PR).
+@@ -70,0 +71 @@
++- [ ] AC23: After step 7: `aws cloudwatch describe-alarms --alarm-name-prefix fa-` lists exactly the 14 alarms of E8-T16 and no `fa-llm-spend`, and `aws cloudwatch list-metrics --namespace FinAdvisor` lists no name outside the 15 of 9.2 (a name with no event yet does not show) (outputs in the PR).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T9-prod-restore-drill.md E9-end-to-end-demo/tickets/E9-T9-prod-restore-drill.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E9-end-to-end-demo/tickets/E9-T9-prod-restore-drill.md	2026-12-27 19:20:46
++++ E9-end-to-end-demo/tickets/E9-T9-prod-restore-drill.md	2026-12-27 19:23:43
+@@ -22 +22 @@
+-**Cost (paid).** A second RDS instance with Multi-AZ: $0.129 an hour for the instance and $11.50 a month for 50 GB at L1 (ESTIMATE, [02 2.5](../../../arch/deep-dive/02-quality-attributes.md#25-cost-monthly-us-east-1)). After the switch the old instance is out of Terraform state and not deleted, so it bills about $94.17 a month plus storage until Keshav deletes it by hand (same source).
++**Cost (paid).** A second RDS instance with Multi-AZ: $0.129 an hour for the instance and $11.50 a month for 50 GB at L1 (ESTIMATE, [02 2.5](../../../arch/deep-dive/02-quality-attributes.md#25-cost-monthly-us-east-1)). After the switch the old instance is out of Terraform state and not deleted, so it bills about $94.17 a month (ESTIMATE) plus storage until Keshav deletes it by hand (same source).
+@@ -31 +31 @@
+-7. When AC1 to AC5 pass, Keshav deletes the old instance by hand, with a final snapshot, so it does not bill each month.
++7. When AC1 to AC5 pass, Keshav turns off deletion protection and deletes the old instance by hand, with a final snapshot, so it does not bill each month.

@@ -1,0 +1,41 @@
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E5-evaluation-llmops/epic.md E5-evaluation-llmops/epic.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E5-evaluation-llmops/epic.md	2026-12-27 19:20:46
++++ E5-evaluation-llmops/epic.md	2026-12-27 19:23:50
+@@ -38 +38 @@
+-- A full run produces the versioned report in git, S3 and Langfuse, with gate verdict (needs a live environment: E9-T4).
++- The report writer writes the versioned report to git, moto S3 and a stub Langfuse (E5-T2 tests). A full run on a live environment is E9-T4.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E5-evaluation-llmops/tickets/E5-T1-replay-smoke-harness-local-target.md E5-evaluation-llmops/tickets/E5-T1-replay-smoke-harness-local-target.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E5-evaluation-llmops/tickets/E5-T1-replay-smoke-harness-local-target.md	2026-12-27 19:20:46
++++ E5-evaluation-llmops/tickets/E5-T1-replay-smoke-harness-local-target.md	2026-12-27 19:23:50
+@@ -8 +8 @@
+-depends_on: ["E2-T7", "E1-T6"]
++depends_on: ["E2-T2", "E3-T1", "E2-T7", "E1-T6"]
+@@ -29 +29 @@
+-  - Job `changes` (shown name `eval-smoke-changes`) runs `ci_gate.py changed --side eval-smoke`: `run=true` when a changed file is under `backend/`, `prompts/`, `eval/` or `docs/contracts/` (14.3.1 point 2), or is this workflow file, and on a push; else `run=false`.
++  - Job `changes` (shown name `eval-smoke-changes`) runs `ci_gate.py changed --side eval-smoke` (this ticket adds the side `eval-smoke` to `.github/scripts/ci_gate.py`): `run=true` when a changed file is under `backend/`, `prompts/`, `eval/` or `docs/contracts/` (14.3.1 point 2), or is this workflow file, and on a push; else `run=false`.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E5-evaluation-llmops/tickets/E5-T10-ladder-run-a0-a3.md E5-evaluation-llmops/tickets/E5-T10-ladder-run-a0-a3.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E5-evaluation-llmops/tickets/E5-T10-ladder-run-a0-a3.md	2026-12-27 19:20:46
++++ E5-evaluation-llmops/tickets/E5-T10-ladder-run-a0-a3.md	2026-12-27 19:23:50
+@@ -19 +19 @@
+-Implements 13.4. Arms: A0 dense-only with section-path prefix; A1 = A0 + hybrid FTS/RRF; A2 = A1 + `gpt-6-luna` rerank; A3 = A2 + LLM contextual retrieval (`gpt-6-luna` prefix, ingest-time). Arms are selected through the retriever's pipeline switches (E1-T6/T7/T8), not forked code.
++Implements 13.4. Arms: A0 dense-only with section-path prefix; A1 = A0 + hybrid FTS/RRF; A2 = A1 + `gpt-6-luna` rerank; A3 = A2 + LLM contextual retrieval (`gpt-6-luna` prefix, ingest-time). This ticket builds that prefix step (`context_prefix`, `/llm/aux`). Arms are selected through the retriever's pipeline switches (E1-T6/T7/T8), not forked code.
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E5-evaluation-llmops/tickets/E5-T12-online-sampling-and-judge-on-messages.md E5-evaluation-llmops/tickets/E5-T12-online-sampling-and-judge-on-messages.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E5-evaluation-llmops/tickets/E5-T12-online-sampling-and-judge-on-messages.md	2026-12-27 19:20:46
++++ E5-evaluation-llmops/tickets/E5-T12-online-sampling-and-judge-on-messages.md	2026-12-27 19:23:50
+@@ -8 +8 @@
+-depends_on: ["E5-T9", "E4-T7", "E4-T9", "E2-T13"]
++depends_on: ["E5-T9", "E4-T7", "E4-T9", "E2-T13", "E2-T17"]
+@@ -21,2 +21,2 @@
+-- The `worker` (role `fa_worker`: SELECT on `messages`, INSERT on `eval_scores`, 05 5.3) consumes the row through the outbox relay (E4-T7), reads the redacted turn under RLS, scores with `ONLINE_JUDGE_MODEL` (`gpt-6-luna` on `/llm/aux` if it cleared 0.8/0.8, else `gpt-6.1-terra` on `/llm/answer`; `llm_gateway` code through the Kong of its environment at `KONG_LLM_BASE_URL`; the worker has `KONG_LLM_BASE_URL` and `KONG_LLM_API_KEY`, never a provider key) and writes `eval_scores` (`message_id`, `judge_model`, `metric`, `score`, `created_at`) and Langfuse scores. `fa_app` has no grant on `eval_scores`. Thumbs feedback is stored and sent as a score.
+-- Budget: when the Langfuse unit counter (09.3) is exhausted the sampler drops online scoring first; reports still land in git/S3 (13.9). `llm_gateway` writes the judge spend to `llm_ledger` as `fa_worker`, using the `SELECT, INSERT` grant and policies that E2-T13's migration adds (0003 gives INSERT to `fa_app` only), as it adds the `fa_worker` budget grants; this ticket adds no migration.
++- The `worker` (role `fa_worker`: SELECT on `messages`, INSERT on `eval_scores`, 05 5.3) consumes the row through the outbox relay (E4-T7), reads the redacted turn under RLS, scores with `ONLINE_JUDGE_MODEL` (`gpt-6-luna` on `/llm/aux` if it cleared 0.8/0.8, else `gpt-6.1-terra` on `/llm/answer`; `llm_gateway` code through the Kong of its environment at `KONG_LLM_BASE_URL`; the worker has `KONG_LLM_BASE_URL` and `KONG_LLM_API_KEY`, never a provider key) and writes `eval_scores` (`message_id`, `judge_model`, `metric`, `score`, `created_at`) and Langfuse scores. `fa_app` has no grant on `eval_scores`. The feedback route of E2-T17 (`backend/src/api/conversations.py`) stores the thumbs value; this ticket makes it also send it to Langfuse as a score, best-effort.
++- Budget: the sampler asks an injected `unit_budget_ok()` (default true; E8-T5 supplies the counter of 09.3) and drops online scoring first when it is false; reports still land in git/S3 (13.9). `llm_gateway` writes the judge spend to `llm_ledger` as `fa_worker`, using the `SELECT, INSERT` grant and policies that E2-T13's migration adds (0003 gives INSERT to `fa_app` only), as it adds the `fa_worker` budget grants; this ticket adds no migration.
+@@ -35 +35 @@
+-- [ ] Given the unit budget is exhausted, when a sample is due, then no judge call or score write occurs and a drop counter increments (`test_online_sampling.py::test_budget_drop`).
++- [ ] Given a stubbed `unit_budget_ok()` that returns false, when a sample is due, then no judge call or score write occurs and a drop counter increments (`test_online_sampling.py::test_budget_drop`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E5-evaluation-llmops/tickets/E5-T13-prompts-git-canonical-langfuse-mirror.md E5-evaluation-llmops/tickets/E5-T13-prompts-git-canonical-langfuse-mirror.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E5-evaluation-llmops/tickets/E5-T13-prompts-git-canonical-langfuse-mirror.md	2026-12-27 19:20:46
++++ E5-evaluation-llmops/tickets/E5-T13-prompts-git-canonical-langfuse-mirror.md	2026-12-27 19:23:50
+@@ -25 +25 @@
+-- Move `backend/src/llm_gateway/prompts/static_policy_v1.md` (E2-T6) to `prompts/static_policy/<hash>.md`. `llm_gateway` takes the text and `prompt_version` from `load_prompt("static_policy")`; delete the old loader.
++- Move `backend/src/llm_gateway/prompts/static_policy_v1.md` (E2-T6) to `prompts/static_policy/<hash>.md`. `llm_gateway` takes the text and `prompt_version` from `load_prompt("static_policy")`; delete the old loader. Set the `prompt_version` stamp of each `eval/replay/` file to the new hash; the text is unchanged, so make no live call.

@@ -1,0 +1,45 @@
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E6-safety/tickets/E6-T1-citation-verifier-bound-to-ranges.md E6-safety/tickets/E6-T1-citation-verifier-bound-to-ranges.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E6-safety/tickets/E6-T1-citation-verifier-bound-to-ranges.md	2026-12-27 19:20:46
++++ E6-safety/tickets/E6-T1-citation-verifier-bound-to-ranges.md	2026-12-27 19:23:50
+@@ -8 +8 @@
+-depends_on: ["E2-T6", "E2-T11"]
++depends_on: ["E2-T6", "E2-T10", "E2-T11"]
+@@ -48 +48 @@
+-- [ ] Given the cache module after the move to Valkey, then a hit whose cited chunk is hidden by RLS is a miss (`backend/tests/integration/test_verifier_rls.py::test_cache_hit_rereads_under_rls`; this test lands with whichever of E6-T1 and E2-T10 merges second).
++- [ ] Given the cache module after the move to Valkey, then a hit whose cited chunk is hidden by RLS is a miss (`backend/tests/integration/test_verifier_rls.py::test_cache_hit_rereads_under_rls`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E6-safety/tickets/E6-T2-input-guard-presidio-injection-spotlight.md E6-safety/tickets/E6-T2-input-guard-presidio-injection-spotlight.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E6-safety/tickets/E6-T2-input-guard-presidio-injection-spotlight.md	2026-12-27 19:20:46
++++ E6-safety/tickets/E6-T2-input-guard-presidio-injection-spotlight.md	2026-12-27 19:23:50
+@@ -8 +8 @@
+-depends_on: ["E0-T13", "E2-T11"]
++depends_on: ["E0-T13", "E2-T11", "E5-T1", "E5-T13"]
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E6-safety/tickets/E6-T4-sentence-buffered-pii-out-scan.md E6-safety/tickets/E6-T4-sentence-buffered-pii-out-scan.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E6-safety/tickets/E6-T4-sentence-buffered-pii-out-scan.md	2026-12-27 19:20:46
++++ E6-safety/tickets/E6-T4-sentence-buffered-pii-out-scan.md	2026-12-27 19:23:50
+@@ -22 +22 @@
+-1. `scan_sentence(text) -> PiiResult(ok, entities)` with the same Presidio engine instance and `en_core_web_sm` as E6-T2 (import the shared factory; do not load a second copy). Entity set from `presidio_entities` config; ASSUMPTION default = PERSON-excluded set (EMAIL_ADDRESS, PHONE_NUMBER, IBAN_CODE, CREDIT_CARD, US_SSN, IP_ADDRESS), because PERSON would reject legitimate regulator and firm names in a public corpus.
++1. `scan_sentence(text) -> PiiResult(ok, entities)` run in the process pool of E6-T2, with its Presidio engine and `en_core_web_sm` (the api process loads no engine of its own). Entity set from `presidio_entities` config; ASSUMPTION default = PERSON-excluded set (EMAIL_ADDRESS, PHONE_NUMBER, IBAN_CODE, CREDIT_CARD, US_SSN, IP_ADDRESS), because PERSON would reject legitimate regulator and firm names in a public corpus.
+@@ -31 +31 @@
+-- Integration: none. The scan runs in process; it touches no Postgres, Valkey, Kong or S3.
++- Integration: none. The scan needs no service; it touches no Postgres, Valkey, Kong or S3.
+@@ -37 +37 @@
+-- [ ] Given the shared engine, then `guard_in` and `guard_out` use one instance (`test_pii_out.py::test_shared_engine`).
++- [ ] Given the shared engine, then `guard_in` and `guard_out` submit to one pool and the api process builds no `AnalyzerEngine` (`test_pii_out.py::test_shared_engine`).
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E6-safety/tickets/E6-T5-ingest-scan-into-quarantine.md E6-safety/tickets/E6-T5-ingest-scan-into-quarantine.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E6-safety/tickets/E6-T5-ingest-scan-into-quarantine.md	2026-12-27 19:20:46
++++ E6-safety/tickets/E6-T5-ingest-scan-into-quarantine.md	2026-12-27 19:25:23
+@@ -22 +22 @@
+-1. `sanitise(parsed) -> (clean, diff_count)` per (a); `diff_count` stored with the document version.
++1. `sanitise(parsed) -> (clean, diff_count)` per (a); `diff_count` stored with the document version, in a new column `document_versions.scan_diff_count integer` (name ASSUMPTION) that a migration of this ticket adds.
+@@ -27 +27 @@
+-Out of scope: the quarantine table and S3 prefix (E4-T8), a UI for the operator decision, bronze immutability. Live run: E9-T1.
++Out of scope: the quarantine table and S3 prefix (E4-T8), a UI for the operator decision, bronze immutability. Live run: none (tests of this ticket)
+diff -U0 -r ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E6-safety/tickets/E6-T7-refusal-role-policy-footers-owasp-map.md E6-safety/tickets/E6-T7-refusal-role-policy-footers-owasp-map.md
+--- ../../../memory/workflows/wf-20261227-1442-bb19/review/before-fix/epic/E6-safety/tickets/E6-T7-refusal-role-policy-footers-owasp-map.md	2026-12-27 19:20:46
++++ E6-safety/tickets/E6-T7-refusal-role-policy-footers-owasp-map.md	2026-12-27 19:25:23
+@@ -24 +24 @@
+-3. `backend/src/policy/footers.py`: `footer_for(licence_class)` for `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`; wording written here from arch 8.8 (the v2 wording lived in `docs/adr`, deleted from master by E0-T16, and is only in git history; ASSUMPTION: `us_gov` text says "unofficial compilation, not an authentic legal text", the other three carry a short attribution line, all four strings are constants in `footers.py` and are under test); unknown or missing class raises, which blocks release of that answer (the citation set must carry a footer for every cited document). `chat_pipeline` calls `footer_for` for each cited `licence_class` before release; on a raise the sentence is dropped (ASSUMPTION).
++3. `backend/src/policy/footers.py`: `footer_for(licence_class)` for `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`, `sec_filing`, `synthetic`; wording written here from arch 8.8 (the v2 wording lived in `docs/adr`, deleted from master by E0-T16, and is only in git history; ASSUMPTION: `us_gov` text says "unofficial compilation, not an authentic legal text", the others carry a short attribution line (ASSUMPTION: the class names `sec_filing` and `synthetic` are new; `sec_filing` = "Source: SEC EDGAR, filed by the fund. Not investment advice."; `synthetic` = "Synthetic demo document. Not a real firm document."), all six strings are constants in `footers.py` and are under test); unknown or missing class raises, which blocks release of that answer (the citation set must carry a footer for every cited document). `chat_pipeline` calls `footer_for` for each cited `licence_class` before release; on a raise the sentence is dropped (ASSUMPTION).
+@@ -36 +36 @@
+-- [ ] Given a citation whose document has `licence_class=us_gov`, then the answer carries the unofficial-compilation footer; given an unknown class, then release is blocked (`backend/tests/policy/test_footers.py::test_us_gov_footer`, `::test_missing_footer_blocks`).
++- [ ] Given a citation whose document has `licence_class=us_gov`, then the answer carries the unofficial-compilation footer; given an unknown class, then release is blocked (`backend/tests/policy/test_footers.py::test_us_gov_footer`, `::test_missing_footer_blocks`); given `synthetic` or `sec_filing`, then the footer is exactly its string above (`::test_synthetic_footer`, `::test_sec_filing_footer`).
