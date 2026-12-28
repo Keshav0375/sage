@@ -42,6 +42,10 @@ Screens are placeholders here. E3-T5 adds the login guard. `/v1/*`, `/assets/*`,
 
 **4. Shell, `src/app/`.** Providers frame (config in React context), layout with a header, a side panel slot for conversations and the main area, built from `shared/ui`. An error boundary shows a general error with a reload button, never the error message text. On `vite:preloadError` show "A new version is available" with a reload button; do not reload alone, because a reload loses the login (17.11).
 
+**5. Lazy loading (17.3).** `src/app/routes.tsx` loads the chat screen (`/` and `/c/:conversationId`) and the conversation list with `React.lazy`; login, callback and not found are in the first load. `Suspense` shows the `Skeleton` of the part. The two chat routes use the same lazy component, so the change from `/` to `/c/<id>` does not remount it. `scripts/check_build.mjs` also fails when the chat screen is in the first JavaScript load.
+
+**6. Small screens (17.3).** The layout works from 320 px wide. Below 48rem (ASSUMPTION) a button "Conversations" opens the side panel slot in a `Panel`; from 48rem it is at the side. CSS media queries only; no sideways scroll.
+
 Out of scope: login and guard (E3-T5), query client (E3-T6), `apiFetch` (E3-T5), disclaimer and footers (E3-T9), error reports (E3-T11), writing `config.json` at deploy (E7). Live run: E9-T2.
 
 ## Tests
@@ -52,6 +56,8 @@ Out of scope: login and guard (E3-T5), query client (E3-T6), `apiFetch` (E3-T5),
 - [ ] `config.test.ts::test_valid_config_loads` (the request has `cache: "no-store"`) and `::test_missing_or_wrong_field_fails` (404, bad JSON, each field missing, `apiBasePath` `//evil.example`, a non-local `http:` domain) pass.
 - [ ] `routes.test.ts::test_no_reserved_path` fails if a route matches `/v1/*`, `/assets/*`, `/config.json`, `/healthz` or `/readyz`; `::test_login_flags` matches the table above.
 - [ ] `ErrorBoundary.test.tsx::test_render_error_shows_general_text`: a thrown error with the text `secret-question` shows the general error and reload button, and the text is not in the DOM.
+- [ ] `shell.int.test.tsx::test_lazy_screen_shows_skeleton`: while the chat part loads, its skeleton shows; then the screen shows. `/login` renders with no request for the chat part. `::test_no_remount_new_chat` proves that `/` to `/c/abc` keeps the same node.
+- [ ] `tests/ci/test_frontend_ci.py::test_chat_not_in_first_load`: `check_build.mjs` fails on a sample build that has the chat part in the first load, and passes on the real build.
 - [ ] `shell.int.test.tsx::test_deep_links_render`: `/`, `/c/abc`, `/login`, `/callback` and `/nope` each show their screen, `/nope` with a link to `/`.
 - [ ] `shell.int.test.tsx::test_cannot_start_page` (config 404 gives the plain page and no route renders) and `::test_preload_error_offers_reload` (the notice shows and `location.reload` is not called before the click) pass; `::test_shell_axe` finds no violation.
 - [ ] `npm run build` exits 0 and `dist/` holds no `config.json`; `curl` on `vite preview` `/config.json` returns the local file (step in `frontend-build`).

@@ -48,7 +48,9 @@ Rules:
 2. A feature never imports another feature. `app` puts them together: `ChatPage` takes the citation marker, the source panel and the feedback buttons as props (render functions), and `auth` gives its token function to `shared/api` through `setTokenSource()`.
 3. `app` imports a feature only through its `index.ts`.
 4. Imports across folders use the alias `@/`; relative imports stay inside one feature.
-5. Server data is only in the query cache (17.5). Stream state is only in `chat` (17.6). There is no global store.
+5. One component per file. Its CSS Module and its test have the same name and are next to it: `Answer.tsx`, `Answer.module.css`, `Answer.test.tsx`. Hooks are `useName.ts`, types of one feature are in `types.ts`. `index.ts` exports only what `app` needs.
+6. TypeScript runs in `strict` mode. No `any` in `src/` (lint rule of `typescript-eslint`).
+7. Server data is only in the query cache (17.5). Stream state is only in `chat` (17.6). There is no global store.
 
 ESLint core rule `no-restricted-imports` enforces rules 1 to 4, one config block per layer; no plugin is needed. The rule does not see dynamic `import()`, so `no-restricted-syntax` forbids `import()` outside `src/app`. A test runs ESLint on one bad example per rule, so the rules cannot stop working unseen.
 
@@ -66,6 +68,9 @@ React Router in declarative mode (`BrowserRouter`), package `react-router` only.
 | `/callback` | ends the login, then goes to the stored path | no |
 | any other | not-found screen with a link to `/` | no |
 
+- **Lazy loading.** `app` loads the chat screen (with markdown and the source panel) and the conversation list with `React.lazy`. Login, callback and not-found are in the first load, so the login page stays small. While a part loads, `Suspense` shows its skeleton.
+- **Skeletons.** The list, the saved history and a lazy screen show grey blocks in the shape of the content. They show only after 200 ms (ASSUMPTION), so a fast load has no flicker. They keep the size of the content, so the page does not jump (CLS, 17.12). A new answer shows the status text of the stream (17.6), not a skeleton. Each data view has four states: loading, empty, error with Retry, and data.
+- **Small screens.** One layout from 320 px wide. Below 48rem (ASSUMPTION) the conversation list opens from a button in a `Panel`; from 48rem it is at the side. No sideways scroll, and the question box stays visible.
 - The conversation list is a side panel of `/` and `/c/...`, not a route. After the first answer of a new chat the URL changes to `/c/<id>` without a remount of the answer.
 - Reserved for others, never a frontend route: `/v1/*`, `/assets/*`, `/config.json`, `/healthz`, `/readyz`. A unit test compares the route table with this list.
 - **Deep links.** A CloudFront Function (viewer request, default behavior only) changes the path to `/index.html` when its last part has no dot. It never runs for `/v1/*`. Do not use CloudFront custom error responses: they belong to the whole distribution, so a rule for 403 or 404 would also change the errors of the api (inference from the [API reference](https://docs.aws.amazon.com/cloudfront/latest/APIReference/API_DistributionConfig.html)).
@@ -142,8 +147,8 @@ Cognito managed login, Authorization-code with PKCE, public client, no secret ([
 
 ### 17.8 Design system and accessibility
 
-- `shared/ui/tokens.css`: CSS custom properties for colour, space, type size, radius and focus ring. Components use CSS Modules and only these tokens. No CSS framework and no component library: about eight base components are needed.
-- Base components: `Button`, `TextArea`, `Banner`, `Panel` (native `<dialog>`), `ConfirmDialog`, `StatusLine`, `List`, `ExternalLink`.
+- `shared/ui/tokens.css`: CSS custom properties for colour, space, type size, radius and focus ring. Components use CSS Modules and only these tokens. No CSS framework and no component library: about nine base components are needed.
+- Base components: `Button`, `TextArea`, `Banner`, `Panel` (native `<dialog>`), `ConfirmDialog`, `StatusLine`, `List`, `ExternalLink`, `Skeleton`.
 - No visual style is chosen yet, so E3-T3 uses a plain neutral set. A style that Keshav picks later changes `tokens.css` only.
 - Target WCAG 2.2 level AA: all actions by keyboard, visible focus, contrast 4.5:1 for text, no meaning by colour only, text can grow to 200%, motion off with `prefers-reduced-motion`.
 - The answer is a region with `role="log"`: a screen reader hears each new sentence once. Focus stays in the question box. A citation marker is a button with a name such as "Source 2". Closing the panel returns the focus to its marker.
@@ -258,7 +263,7 @@ With no manifest, or no `spa` part in it (first deploy of an env): the contract 
 |---|---|---|
 | Next.js, server rendering | the app is behind a login; static files need no server | public pages are needed |
 | Global store (zustand, Redux) | the query cache and one reducer are enough | two features must share client state |
-| Component library, Tailwind | about eight components | more than 25 components |
+| Component library, Tailwind | about nine components | more than 25 components |
 | MSW, `oidc-client-ts`, axios | the mock server, about 150 lines of login code and `fetch` do it | a second login method |
 | Browser OpenTelemetry, Sentry | cost, CSP and privacy; `request_id` is enough | errors cannot be explained with it |
 | Tokens that survive a reload | tokens in memory only is a rule | users complain about the extra click |

@@ -24,7 +24,7 @@ Build:
 2. `features/chat/Answer`: each sentence with `react-markdown`, raw HTML off (no `rehype-raw`), only paragraphs, lists, bold, italic, code and links. No images. Only `https:` links, with `rel="noopener noreferrer"`. `dangerouslySetInnerHTML` is forbidden by lint. A sentence with no `citation` renders with no marker.
 3. `features/citations/CitationMarker` and `CitationPanel` (uses `Panel`, E3-T3): a numbered marker after the sentence opens a panel with `title`, `section_path`, `cited_text` (fall back to `quote` when `cited_text` is null) and `doc_version` as the version label. All plain text. A missing field shows nothing.
 4. `features/chat` never imports `features/citations`. `ChatPage` takes the marker and the panel as render props; `app` puts them together (17.2).
-5. Stable keys per sentence, so a new sentence does not remount earlier ones. Focus stays in the question box. The answer is a region with `role="log"`. A marker is a button named "Source N". Closing the panel returns the focus to its marker (17.8).
+5. Stable keys per sentence, so a new sentence does not remount earlier ones. `Sentence` uses `React.memo`, so a new sentence does not run the markdown of earlier ones again. Focus stays in the question box. The answer is a region with `role="log"`. A marker is a button named "Source N". Closing the panel returns the focus to its marker (17.8).
 
 Out of scope: refusal, degraded, error and footer UI (E3-T9), conversation list, history and feedback (E3-T10), Playwright (E3-T13), live run: E9-T2.
 
@@ -37,7 +37,7 @@ Out of scope: refusal, degraded, error and footer UI (E3-T9), conversation list,
 - [ ] Given a `javascript:` link, an `http:` link and an `https:` link, then only the `https:` one is an anchor and it has `rel="noopener noreferrer"` (`Answer.test.tsx::test_links_filtered`).
 - [ ] Given two sentences with citations 1 and 2, when marker 2 is clicked, then the panel shows the second title and cited text; with `cited_text: null` it shows `quote` (`frontend/src/features/citations/CitationPanel.test.tsx::test_open_panel`).
 - [ ] Given an open panel, when it is closed, then the focus is on its marker; `axe-core` finds no violation in the panel (`CitationPanel.test.tsx::test_focus_and_axe`).
-- [ ] Given a third sentence arrives, then the first two DOM nodes are not remounted (`Answer.test.tsx::test_streaming_append_keeps_nodes`).
+- [ ] Given a third sentence arrives, then the first two DOM nodes are not remounted and their markdown does not run again (`Answer.test.tsx::test_streaming_append_keeps_nodes`).
 - [ ] Given the mock api, when a question is sent, then the status line shows, sentences with markers appear in a `role="log"` region, the applied date shows, the focus stays in the question box, and a marker opens its source (`frontend/src/app/chatPage.int.test.tsx::test_cited_answer`).
 - [ ] Given the first answer of a new chat, then the path is `/c/<id>` and the answer nodes are the same (`chatPage.int.test.tsx::test_url_without_remount`).
 - [ ] `npm run typecheck`, `npm run lint` and `npm run test` exit 0; the coverage limit holds.
