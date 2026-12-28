@@ -5,7 +5,7 @@ epic: "E9"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E9-T4", "E8-T19", "E8-T20", "E8-T22", "E8-T23"]
+depends_on: ["E9-T4", "E4-T11", "E8-T14", "E8-T17", "E8-T18", "E8-T19", "E8-T20", "E8-T22", "E8-T23"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "decision-logs.md#adr-077-everything-as-code"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":506,"id":7315818276,"node_id":"I_kwDOSfd6OM8AAAABtA6HJA","url":"https://github.com/Keshav0375/FinAdvisor/issues/506"}
 branch: null
@@ -28,11 +28,11 @@ This ticket runs what E4-T11 and E8-T9 to E8-T23 built. It writes no feature, te
 2. From a laptop: `terraform -chdir=terraform/bootstrap apply` with `profile=prod` (it holds the grants of E8-T18, T19 and T22). Keep the plan in the PR. Confirm the SNS email. Run the ECR lifecycle preview.
 3. PR: commit the real 12-digit `prod_account_id` in `infra/accounts.json`. Rebuild the reaper Lambda package if E7-T20 made one. Until this merge `infra-prod` stops in both jobs.
 4. `gh workflow run infra-prod.yml` (`dns-prod`, `core`, `edge`). Approve. While the certificate validation waits, read `aws route53 get-hosted-zone --id <zone id>` and point the registrar at those name servers. On a timeout run again; nothing is created twice. Then run it a second time (0 changes).
-5. `gh workflow run deploy-prod.yml -f manifest=new:<run id of the green eval-run of E9-T4> -f scope=data` (`jobs`, migrate, schema-check; no manifest). The form of `manifest` is the one E7-T21 defines.
+5. `gh workflow run deploy-prod.yml -f manifest=new:<run id of the green eval-run of E9-T4> -f scope=data` (`jobs`, migrate, schema-check; no manifest). The form of `manifest` is the one E7-T21 defines. Then `gh workflow run weekly-digest.yml` (AC13).
 6. `gh workflow run infra-prod.yml` again (E8-T20 changed `core`). Then `gh workflow run ops-prod.yml` with `-f action=tenant-create` (`public`, `smoke`, the first real tenants), `-f action=user-create` (the smoke user and the first users), `-f action=ingest`. Input names: as E8-T20 defines them.
 7. `gh workflow run deploy-prod.yml -f manifest=new:<run id> -f scope=all`. The first `app` apply makes all three services; the smoke check runs once, after it (ASSUMPTION). It writes the baseline manifest. `frontend_sha` is not passed: its default is the git sha of the report (14.8).
 8. `gh workflow run deploy-prod.yml -f manifest=new:<run id> -f scope=spa`.
-9. Checks after step 7: `gh workflow run drift.yml`; `gh workflow run weekly-digest.yml`; the Langfuse sync of the prod project (`langfuse-sync.yml`, E8-T23, `prod` approval); the alarm, guard and signing checks below.
+9. Checks after step 7: `gh workflow run drift.yml`; `gh workflow run weekly-digest.yml`; the Langfuse sync of the prod project (`gh workflow run langfuse-sync.yml`, E8-T23, `prod` approval); the alarm, guard and signing checks below.
 
 **When a step fails:** stop. Open a fix PR with a regression test in the epic that owns the code. After the merge, run the step again. A failed first deploy stops the job; there is no older manifest and DNS does not point to prod.
 
@@ -50,7 +50,7 @@ No new script. Used:
 - [ ] AC2: The `terraform/bootstrap/` apply with `profile=prod` ends without error and its plan is in the PR. It grants `prod-deploy` `cognito-idp:AdminInitiateAuth` on the prod pool and `ssm:GetParameter` on the smoke password parameter (E8-T18), and the restore grants of E8-T22 (check in the plan; `aws iam get-role-policy` or `list-attached-role-policies` output in the PR).
 - [ ] AC3: `aws ecr start-lifecycle-policy-preview --repository-name fa-api` and `fa-kong`, then `get-lifecycle-policy-preview`, show: keep the last 30 `prod-*`, untagged expire after 14 days (output in the PR).
 - [ ] AC4: `infra/accounts.json` holds the real 12-digit `prod_account_id`, `refuse_prod` with that id exits non-zero, and the reaper package is rebuilt if E7-T20 made one (command output in the PR).
-- [ ] AC5: `env-down` dispatched with prod credentials stops at the guard with a non-zero exit and deletes nothing (output in the PR).
+- [ ] AC5: from the repository root with prod credentials, `python3 -c 'import json,sys; sys.path.insert(0,"scripts/infra"); from guard import refuse_prod; refuse_prod(sys.argv[1], json.load(open("infra/accounts.json"))["prod_account_id"])' "$(aws sts get-caller-identity --query Account --output text)"` exits non-zero, and `pytest tests/infra/test_guard.py::test_env_down_stops_in_prod` passes (both outputs in the PR).
 - [ ] AC6: Given the first real `infra-prod` run, then it pauses for approval and ends green; it applies prod `core`; name servers are delegated while validation waits (run link in the PR).
 - [ ] AC7: `aws acm describe-certificate` shows `ISSUED` for the three certificates `origin.`, `app.` and the internal Kong name (output in the PR).
 - [ ] AC8: A second `infra-prod` run with no change shows 0 changes in every stack (run link in the PR).
@@ -68,3 +68,4 @@ No new script. Used:
 - [ ] AC20: After step 7: a `jobs` task of the `schema-check` family stopped with a non-zero exit code (the failed daily `schema-check`) gives the subscriber one message on the SNS topic (noted in the PR).
 - [ ] AC21: The Langfuse sync of the prod project is green and a following `--check` exits 0 (run link in the PR).
 - [ ] AC22: `docs/runbooks/deploy-prod.md` matches what was done; each difference is corrected in the PR (`git diff` of the file, or a PR note that there was none).
+- [ ] AC23: After step 7: `aws cloudwatch describe-alarms --alarm-name-prefix fa-` lists exactly the 14 alarms of E8-T16 and no `fa-llm-spend`, and `aws cloudwatch list-metrics --namespace FinAdvisor` lists no name outside the 15 of 9.2 (a name with no event yet does not show) (outputs in the PR).

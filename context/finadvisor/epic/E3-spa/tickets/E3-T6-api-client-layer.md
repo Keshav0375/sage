@@ -30,13 +30,13 @@ Out of scope: error texts and notices (E3-T9), chat stream (E3-T7), conversation
 
 ## Tests
 - Unit: `frontend/src/shared/api/apiError.test.ts`, `frontend/src/shared/api/retry.test.ts`, `frontend/src/shared/api/queryClient.test.ts`
-- Integration: `frontend/src/shared/api/apiClient.integration.test.tsx` (a component with the real client and the mock api)
+- Integration: `frontend/src/shared/api/apiClient.int.test.tsx` (a component with the real client and the mock api)
 
 ## Acceptance criteria
 - [ ] Given a JSON error body, then `ApiError` holds `status`, `code`, `retryable`; `requestId` is the `X-Request-Id` header, else the body value; `Retry-After: 12` gives `retryAfterS: 12` (`apiError.test.ts::test_error_fields`).
 - [ ] Given a 413 `INPUT_TOO_LONG` and a 404 `NOT_FOUND` without `request_id`, then both codes are kept, not retryable; given an HTML, an empty and an other-JSON body, then `UNREADABLE`; given a failed connection, then `NETWORK` (`apiError.test.ts::test_edge_and_unreadable`).
 - [ ] Given a `GET` with 503 each time, then 3 requests are made, at 0 s, 1 s and 3 s (fake timers); given `POST` and `DELETE`, 1 request; given 403 or 429, 1 request; given `retry: false`, 1 request (`retry.test.ts::test_get_only_retry`).
 - [ ] Given the query client, then the three key shapes and `staleTime` 30000 are set, its own retry is off, and logout empties the cache (`queryClient.test.ts::test_keys_and_clear`).
-- [ ] Given the mock api, then a component with `useMe()` shows the name, the request has the bearer header, and one 401 leads to one refresh and the same data (`apiClient.integration.test.tsx::test_me_with_refresh`).
-- [ ] Given a `GET` that fails once and then works, then the data shows with no error (`apiClient.integration.test.tsx::test_get_recovers`).
+- [ ] Given the mock api, then a component with `useMe()` shows the name, the request has the bearer header, and one 401 leads to one refresh and the same data (`apiClient.int.test.tsx::test_me_with_refresh`).
+- [ ] Given a `GET` that fails once and then works, then the data shows with no error (`apiClient.int.test.tsx::test_get_recovers`).
 - [ ] `npm run typecheck`, `npm run lint` and `npm run test` exit 0; the coverage limit holds.

@@ -5,7 +5,7 @@ epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T3"]
+depends_on: ["E7-T3", "E4-T9"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "deep-dive/11-tech-stack.md#115-compute-network-iac-delivery", "decision-logs.md#adr-059-two-profiles-demo-and-prod", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":367,"id":7043446364,"node_id":"I_kwDOSfd6OM8AAAABo9J2XA","url":"https://github.com/Keshav0375/FinAdvisor/issues/367"}
 branch: null

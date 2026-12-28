@@ -38,6 +38,6 @@ Out of scope: the `cutover` input, the `app.<domain>` alias and record and the C
 - [ ] Given another account id, then both jobs stop before Terraform runs (`test_infra_prod.py::test_prod_account_only`).
 - [ ] Given the prod `core` plan JSON, then both ALBs have only HTTPS 443 listeners with the right certificate, both alias records exist, and no public ALB target is Kong (`tests/infra/test_core_prod_plan.py::test_https_and_aliases`).
 - [ ] Given the prod `edge` plan JSON, then the ALB origin is `origin.<domain>` and `https-only` (`tests/infra/test_edge_prod_plan.py::test_https_origin`).
-- [ ] Given the prod `edge` plan JSON, then the ACL has 3 rules and the rate rule blocks at 2000 per IP; with `edge_mode=alb_https` or `waf_enabled=false` validation fails (`test_edge_prod_plan.py::test_waf_rate_rule`, `::test_no_self_signed_no_waf_off`).
+- [ ] Given the prod `edge` plan JSON, then the ACL has 4 rules: the 3 of E7-T12 and the rate rule, which blocks at 2000 per IP; with `edge_mode=alb_https` or `waf_enabled=false` validation fails (`test_edge_prod_plan.py::test_waf_rate_rule`, `::test_no_self_signed_no_waf_off`).
 - [ ] Given the demo profile, then the plan tests of E7-T10 and E7-T12 still pass.
 - [ ] Given the `.tf` files of `dns-prod`, `core` and `edge`, then none calls a function that changes on each run (`timestamp()`, `plantimestamp()`, `uuid()`, `bcrypt()`), so a second apply with no change has no difference from them (`tests/infra/test_infra_prod.py::test_no_changing_values`).

@@ -29,8 +29,8 @@ Implements 17.13: "It is for local use and CI only, is scanned by trivy, and nev
 
 **Compose**
 - Service `frontend`: `127.0.0.1:${FRONTEND_HOST_PORT:-8080}`, starts when `api` is healthy.
-- Profile `local-auth`: service `mock-login` (login part of `frontend/mock-api`; add it if missing): `/oauth2/authorize`, `/oauth2/token` with PKCE check, `/oauth2/revoke`, `/logout`, JWKS. It makes the key at start and signs tokens with the issuer, client id and `custom:tenant_id` that the api expects. It also needs one tenant and one user in the database: a one-shot seed service runs `frontend/mock-api/seed.sql` (ASSUMPTION).
-- A committed env file `frontend/deploy/local-auth.env` (fake values, no secret) sets `COGNITO_*`, with `COGNITO_JWKS_URL` at `mock-login`. This profile exists only in compose and CI.
+- Profile `local-auth`: service `mock-login` (login part of `frontend/mock-api`; add it if missing): `/oauth2/authorize`, `/oauth2/token` with PKCE check, `/oauth2/revoke`, `/logout`, JWKS. `mock-login` uses `network_mode: "service:api"` (it shares the network of the `api` container) and listens on port 9100. So the api reaches it at `http://localhost:9100`, which `backend/src/config.py` allows, and no security check changes. The `api` service publishes `127.0.0.1:9100:9100`; nothing listens there without the profile. It makes the key at start and signs tokens with the issuer, client id and `custom:tenant_id` that the api expects. It also needs one tenant and one user in the database: a one-shot seed service runs `frontend/mock-api/seed.sql` (ASSUMPTION). The tenant id and `sub` that `mock-login` signs come from `MOCK_LOGIN_TENANT_ID` and `MOCK_LOGIN_SUB` (default: the seed.sql user).
+- A committed env file `frontend/deploy/local-auth.env` (fake values, no secret) sets `COGNITO_*`, with `COGNITO_JWKS_URL` = `http://localhost:9100/.well-known/jwks.json` (path as the mock defines it). `cognito.domain` of `config.json` is `http://localhost:9100`. This profile exists only in compose and CI.
 
 **CI**: job `frontend-container` in `ci-frontend.yml` builds and runs the check script; `frontend-gate` needs it. trivy in `ci-security.yml` scans the image.
 
@@ -40,12 +40,13 @@ Live run: E9-T1.
 ## Tests
 - Unit: none; there is no app code with logic except the mock login, which the check script covers.
 - Integration: `tests/compose/check_frontend.sh` (real containers, curl)
-- Plan / workflow: `tests/ci/test_frontend_container.py`, `tests/ci/test_workflow_rules.py`
+- Plan / workflow: `tests/ci/test_frontend_container.py` (also `test_local_auth_env`), `tests/ci/test_workflow_rules.py`
 
 ## Acceptance criteria
 - [ ] Given the running stack, `bash tests/compose/check_frontend.sh` exits 0: `/` and `/c/abc` give `index.html`; a missing asset is 404; the cache headers above are right; `/config.json` holds the values of the environment.
 - [ ] The same script: the headers of the list are on `/`, a deep link, `/config.json`, a missing asset and a `/v1/` answer; a 17 KB POST gives 413 `INPUT_TOO_LONG`; a stream through `/v1/` arrives in more than one part.
 - [ ] The same script with profile `local-auth`: a PKCE code exchange at `mock-login` gives a token, and `GET /v1/me` through the container returns 200 with it and 401 without it.
+- [ ] Given profile `local-auth`, then the api starts with the unchanged URL check of `backend/src/config.py` and `COGNITO_JWKS_URL` has the host `localhost` (`tests/ci/test_frontend_container.py::test_local_auth_env`).
 - [ ] The container runs as uid 101 with a read-only root (`check_frontend.sh`, `docker inspect`).
 - [ ] The nginx template sends each header of `security-headers.json` except HSTS with the same value, the base image is pinned by digest, and no workflow pushes this image (`tests/ci/test_frontend_container.py::test_headers_and_image`).
 - [ ] `frontend-gate` needs `frontend-container` (`tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs`), and trivy scans the image in `ci-security.yml` (green run in the PR).

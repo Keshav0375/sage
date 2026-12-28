@@ -5,7 +5,7 @@ epic: "E8"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T18", "E7-T11"]
+depends_on: ["E3-T11", "E7-T18", "E7-T11"]
 arch_refs: ["deep-dive/09-observability.md#92-metrics-and-logs", "deep-dive/09-observability.md#94-alarms-and-slos", "deep-dive/09-observability.md#98-free-tier-limits-watch-list", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "decision-logs.md#adr-066-production-delivery-alarms-and-load-tests"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":428,"id":7043506337,"node_id":"I_kwDOSfd6OM8AAAABo9NgoQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/428"}
 branch: null
@@ -23,7 +23,7 @@ Build:
 `openai_shed_level` values (ASSUMPTION: the arch names no numbers): 0 normal, 1 luna low, 2 terra short, 3 luna refused, 4 a breaker is open. The highest that applies is emitted at each change.
 1a. `open_streams`: "open SSE streams; each uvicorn process emits its own count with CloudWatch EMF, one value a minute; scaling signal of `api`" (9.2). Count up when an SSE stream (chat or resume) opens, down when it ends, also on error or client disconnect. A task in each process emits the count every 60 s, also when it is 0. The E8-T15 autoscaling reads it.
 2. Call sites that exist at merge time (chat stream timings, degraded and refusal events, Valkey errors, shed level and 429s); the other lanes call `emit` later.
-3. Terraform `terraform/app/dashboard.tf` (E7 `app` stack): one `aws_cloudwatch_dashboard` named `fa-<env_id>` with widgets for chat latency (ttft, total), degrade and refusal, cost (`llm_spend_mtd_usd`), outbox, Kong (ASSUMPTION: AWS/ApplicationELB healthy hosts and 5xx of the `kong` target group); in prod also `open_streams`, Valkey errors, shed level, 429s and budget use. It is destroyed with the env.
+3. Terraform `terraform/app/dashboard.tf` (E7 `app` stack): one `aws_cloudwatch_dashboard` named `fa-<env_id>` with widgets for chat latency (ttft, total), degrade and refusal, cost (`llm_spend_mtd_usd`), outbox, Kong (ASSUMPTION: AWS/ApplicationELB healthy hosts and 5xx of the `kong` target group); in prod also `open_streams`, Valkey errors, shed level, 429s and budget use. In both profiles one log widget (the saved log query of 17.12) on the log group `/fa/<env_id>/api` (E7-T7): `filter event = "client_event" | sort @timestamp desc | limit 50` (E3-T11 writes these lines; the widget form is an ASSUMPTION). It is destroyed with the env.
 
 Out of scope: alarms (E8-T4), log groups (E7), the ledger append itself (E2-T7).
 
@@ -43,5 +43,6 @@ Live run: E9-T3.
 - [ ] Given `prod`, a fake clock and 2 open SSE streams, then `open_streams` = 2 is emitted each 60 s; after one ends and one client disconnects it is 0 (`backend/tests/observability/test_metrics.py::test_open_streams`).
 - [ ] Given stdout is closed, when `emit` is called, then no exception propagates (`test_metrics.py::test_write_failure_isolated`).
 - [ ] Given `terraform validate` and the `app` plan JSON, then the plan creates exactly one `aws_cloudwatch_dashboard` and `dashboard.tf` holds no alarm resource (`tests/infra/test_dashboard.py::test_one_dashboard`).
+- [ ] Given the `app` plan JSON with `profile=demo` and `prod`, then the dashboard body has one `log` widget whose query reads `/fa/<env_id>/api` and filters `client_event` (`tests/infra/test_dashboard.py::test_client_events_query`).
 - [ ] Given `ENV_PROFILE=demo`, when every one of the 15 names is emitted and the stdout EMF lines are read, then at most 10 distinct metric names appear, all in namespace `FinAdvisor` with only the dimension `env_id` (`backend/tests/observability/test_metrics.py::test_demo_at_most_ten`).
 - [ ] Given a Valkey client that points to a closed port, when a call site runs with `prod`, then `valkey_errors_total` is emitted and the call does not raise; with the compose Valkey up, nothing is emitted (`backend/tests/integration/test_metrics_valkey.py::test_valkey_errors_counted`).

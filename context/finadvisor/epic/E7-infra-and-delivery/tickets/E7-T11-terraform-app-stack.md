@@ -5,7 +5,7 @@ epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T8", "E7-T9", "E7-T10", "E2-T16"]
+depends_on: ["E7-T8", "E7-T9", "E7-T10", "E2-T16", "E4-T7"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/04-components-and-responsibilities.md#43-kong-container-kong-d22-r4-d29-d33-d34", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/07-scaling-failure-modes-and-recovery.md#deploy-drain", "decision-logs.md#adr-071-kong-as-its-own-service-behind-an-internal-alb", "decision-logs.md#adr-075-demo-runs-the-real-kong-path", "decision-logs.md#adr-063-stream-resume-from-valkey-and-safe-drain", "decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":368,"id":7043447243,"node_id":"I_kwDOSfd6OM8AAAABo9J5yw","url":"https://github.com/Keshav0375/FinAdvisor/issues/368"}
 branch: null

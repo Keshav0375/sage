@@ -19,7 +19,7 @@ Keshav starts each step and approves the spend. The demo (E9-T1 to T6) does not 
 ## Description
 For: prod profile (the demo has no backups). Why ([14.8.2](../../../arch/deep-dive/14-delivery-workflows.md#1482-recovery-and-restore-drill-d48)): "Bad delete or migration | about 5 min | 2 h | point-in-time restore to a new instance, erasure replay, switch (`ops-prod` `restore`)". "Restore drill (PITR, erasure replay, measured RTO) before launch, then every 3 months". The targets are not measured. This drill is the launch drill: `switch=true`, the instance is kept.
 
-**Cost (paid).** A second RDS instance with Multi-AZ: $0.129 an hour for the instance and $11.50 a month for 50 GB at L1 (ESTIMATE, [02 2.5](../../../arch/deep-dive/02-quality-attributes.md#25-cost-monthly-us-east-1)). After the switch the old instance is out of Terraform state and not deleted, so it bills about $94.17 a month plus storage until Keshav deletes it by hand (same source).
+**Cost (paid).** A second RDS instance with Multi-AZ: $0.129 an hour for the instance and $11.50 a month for 50 GB at L1 (ESTIMATE, [02 2.5](../../../arch/deep-dive/02-quality-attributes.md#25-cost-monthly-us-east-1)). After the switch the old instance is out of Terraform state and not deleted, so it bills about $94.17 a month (ESTIMATE) plus storage until Keshav deletes it by hand (same source).
 
 **Steps** (runbook `docs/runbooks/restore.md`, E8-T22; Keshav starts and approves; input names as `ops-prod.yml` defines them):
 1. `gh workflow run ops-prod.yml -f action=ingest -f fixture=true` (loads the committed synthetic document into tenant `smoke`; note the printed `doc_key`; the value form of `fixture` as E8-T20 built it).
@@ -28,7 +28,7 @@ For: prod profile (the demo has no backups). Why ([14.8.2](../../../arch/deep-di
 4. Open the switch PR from `docs/runbooks/restore-switch.tf.example`: `removed` block for the old instance, `import` block for the new one (prod only), `erasure_replay_since` = the restore time. Read the plan. Merge.
 5. `gh workflow run infra-prod.yml`, then `gh workflow run deploy-prod.yml -f manifest=current -f scope=backend`, then `gh workflow run drift.yml`.
 6. Ask one smoke question. Write the next drill date (3 months later) in the runbook. Later drills run with `switch=false` (ASSUMPTION).
-7. When AC1 to AC5 pass, Keshav deletes the old instance by hand, with a final snapshot, so it does not bill each month.
+7. When AC1 to AC5 pass, Keshav turns off deletion protection and deletes the old instance by hand, with a final snapshot, so it does not bill each month.
 
 **When a step fails:** stop. Open a fix PR with a regression test in the epic that owns the code. After the merge, run the step again. A failed step makes the run red and prod is not changed. A failed run with `switch=true` leaves its instance: delete it by hand. The switch is a separate reviewed PR.
 

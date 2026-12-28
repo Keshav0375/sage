@@ -5,7 +5,7 @@ epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E2-T4"]
+depends_on: ["E2-T4", "E2-T15"]
 arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/04-components-and-responsibilities.md#43-kong-container-kong-d22-r4-d29-d33-d34", "deep-dive/15-images-and-rollback.md#151-images", "deep-dive/07-scaling-failure-modes-and-recovery.md#deploy-drain", "deep-dive/08-security-and-privacy.md#85-leak-path-controls", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "decision-logs.md#adr-071-kong-as-its-own-service-behind-an-internal-alb"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":43,"id":6155622006,"node_id":"I_kwDOSfd6OM8AAAABbudWdg","url":"https://github.com/Keshav0375/FinAdvisor/issues/43"}
 branch: null

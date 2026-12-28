@@ -29,13 +29,13 @@ Build in `frontend/src/features/chat/`:
    - `UNAUTHENTICATED` shows no notice; E3-T5 handles it.
    - A Retry button shows only when `retryable`; it calls the retry of E3-T7.
    - When `requestId` is there, show "Reference: <id>" (17.12). No text needs it.
-4. `DisclaimerFooter` (always visible under the question box) and `LicenceFooter` under an answer: one line per different `licence_class` of its citations. The classes and texts are a typed map in `licence.ts`: `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`. ASSUMPTION for the texts (the arch points to v2 wording and does not quote it): "Source: US eCFR. Unofficial compilation, not authentic." / "Source: EUR-Lex consolidated text, not authentic. CC BY 4.0." / "Source: ESMA. Text changed from the original." / "Contains public sector information licensed under the Open Government Licence v3.0." An unknown class shows no footer and logs a console warning.
+4. `DisclaimerFooter` (always visible under the question box) and `LicenceFooter` under an answer: one line per different `licence_class` of its citations. The classes and texts are a typed map in `licence.ts`: `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`, `synthetic`, `sec_filing`. ASSUMPTION for the texts (the arch points to v2 wording and does not quote it): "Source: US eCFR. Unofficial compilation, not authentic." / "Source: EUR-Lex consolidated text, not authentic. CC BY 4.0." / "Source: ESMA. Text changed from the original." / "Contains public sector information licensed under the Open Government Licence v3.0." The class names `synthetic` and `sec_filing` are new (ASSUMPTION). The text of `synthetic` is "Synthetic demo document. Not a real firm document." (ASSUMPTION) and of `sec_filing` "Source: SEC EDGAR, filed by the fund. Not investment advice." (ASSUMPTION). An unknown class shows no footer and logs a console warning.
 
 Out of scope: escalation flow, per-role screens, Playwright (E3-T13), live run: E9-T2.
 
 ## Tests
 - Unit: `frontend/src/features/chat/Refusal.test.tsx`, `frontend/src/features/chat/Degraded.test.tsx`, `frontend/src/features/chat/Error.test.tsx`, `frontend/src/features/chat/Footer.test.tsx`
-- Integration: `frontend/src/app/notices.integration.test.tsx` (the composed chat screen with the mock api)
+- Integration: `frontend/src/app/notices.int.test.tsx` (the composed chat screen with the mock api)
 
 ## Acceptance criteria
 - [ ] Given `refusal NO_FIRM_DOCUMENTATION`, then its text shows, no answer text shows, the disclaimer is visible; each of the 4 reasons has its own text (`frontend/src/features/chat/Refusal.test.tsx::test_refusal_codes`).
@@ -48,8 +48,8 @@ Out of scope: escalation flow, per-role screens, Playwright (E3-T13), live run: 
 - [ ] Given `error UPSTREAM_INTERRUPTED retryable=true`, when Retry is clicked, then a new POST is made with a different `Idempotency-Key` (`Error.test.tsx::test_retry_new_key`).
 - [ ] Given an error with `requestId`, then "Reference: <id>" shows; without it, no reference line (`Error.test.tsx::test_reference`).
 - [ ] Given `DisclaimerFooter`, then it renders exactly "informational only, no personalised advice; not an authorised firm" (`Footer.test.tsx::test_disclaimer_text`).
-- [ ] Given citations of `us_gov` and `ogl` (two of one class count once), then both lines show; every class in `licence.ts` has text; an unknown class shows nothing and warns (`Footer.test.tsx::test_licence_footers`).
-- [ ] Given the mock api, then a refusal question shows the refusal and disclaimer; a cited answer shows its licence footer; a `retrieval_only` question shows the banner (`frontend/src/app/notices.integration.test.tsx::test_refusal_footer_degraded`).
-- [ ] Given a mock 429 and then a mock `error` event, then the right notice shows and Retry gets the answer (`notices.integration.test.tsx::test_error_and_retry`).
+- [ ] Given citations of `us_gov` and `ogl` (two of one class count once), then both lines show; `licence.ts` has the six classes and each has text; an unknown class shows nothing and warns (`Footer.test.tsx::test_licence_footers`).
+- [ ] Given the mock api, then a refusal question shows the refusal and disclaimer; a cited answer shows its licence footer; a `retrieval_only` question shows the banner (`frontend/src/app/notices.int.test.tsx::test_refusal_footer_degraded`).
+- [ ] Given a mock 429 and then a mock `error` event, then the right notice shows and Retry gets the answer (`notices.int.test.tsx::test_error_and_retry`).
 - [ ] `axe-core` finds no violation in each notice (in `Refusal.test.tsx::test_axe`, `Degraded.test.tsx::test_axe`, `Error.test.tsx::test_axe`).
 - [ ] `npm run typecheck`, `npm run lint` and `npm run test` exit 0; the coverage limit holds.

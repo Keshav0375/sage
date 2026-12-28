@@ -42,7 +42,7 @@ Paths are in the FinAdvisor repo. This implements arch 4.4 ("static files on S3 
 | `frontend-gate` | `if: always()`, needs all jobs above, `ci_gate.py results` |
 
 - The work jobs use `needs: changes` and skip when it gives `run=false`.
-- `ci_gate.py changed --side frontend` gives `run=false` only when every changed file is under `backend/`, is under `docs/` but not `docs/contracts/`, or ends in `.md`. An unknown path or a push gives `run=true`.
+- This ticket adds `--side frontend` to `ci_gate.py changed` (no `--side` = the backend rule of E2-T2). It gives `run=false` only when every changed file is under `backend/`, is under `docs/` but not `docs/contracts/`, or ends in `.md`. An unknown path or a push gives `run=true`.
 - Coverage limits: 80% of lines (v8) and 90% of changed lines in a PR. Both are ASSUMPTIONS. The limits never go down. Generated types (`schema.d.ts`) and test files do not count.
 - The job `frontend-coverage` is an ASSUMPTION: it runs the tests again, which is simpler than merging reports.
 - `scripts/check_build.mjs`: the zip has no `.map` file, and the first JavaScript load is at most 200 KB gzip (17.12, ASSUMPTION).
@@ -60,7 +60,7 @@ Out of scope: design system (E3-T3), shell and routes (E3-T4), auth (E3-T5), SSE
 ## Acceptance criteria
 - [ ] Given a clean checkout, when `npm ci && npm run build` runs in `frontend/`, then it exits 0 and `dist/index.html` plus hashed assets exist. `npm run lint`, `npm run typecheck` and `npm run test` exit 0. `App.test.tsx::renders_app` renders `<App/>` and `main.int.test.tsx::test_mount_renders_shell` mounts the shell into an empty element.
 - [ ] `boundaries.test.ts::test_each_rule_rejects_bad_example` runs ESLint on one bad example per rule (shared imports features, feature imports feature, app imports a feature file that is not `index.ts`, relative import across folders, `import()` outside `app`, `dangerouslySetInnerHTML`) and each gives an error; `::test_good_example_passes` gives none.
-- [ ] Given `package.json`, then no `next` or `eslint-config-next` entry exists and zustand is not used; `vite preview` returns `index.html` for GET `/t/acme` and `/c/abc` (`tests/ci/test_frontend_ci.py::test_no_old_dependencies`; a `curl` step in `frontend-build`).
+- [ ] Given `package.json`, then no `next` or `eslint-config-next` entry exists and zustand is not used; `vite preview` returns `index.html` for GET `/c/abc` and `/callback` (`tests/ci/test_frontend_ci.py::test_no_old_dependencies`; a `curl` step in `frontend-build`).
 - [ ] `tests/ci/test_frontend_ci.py::test_coverage_limits` passes: the vitest config has `lines: 80`, the coverage job has `--fail-under=90`, and the build job runs `check_build.mjs`. The `frontend-coverage` log of the PR shows the total and the diff-cover result.
 - [ ] `tests/ci/test_ci_workflow.py` passes with the frontend jobs and `npm-audit` expected. `tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs`, `::test_no_workflow_path_filter`, `::test_gate_results`, `::test_workflow_basics` and the new `::test_changed_paths_frontend` pass (only `backend/` files give `run=false`; `frontend/`, `docs/contracts/`, `.github/`, an unknown path and a push give `run=true`).
 - [ ] `tests/ci/test_branch_rules.py::test_required_checks_are_job_ids` passes with `frontend-gate` in the list. After one green run, the output of `gh api repos/Keshav0375/FinAdvisor/branches/{master,main}/protection/required_status_checks --jq '.contexts'` in the PR lists `frontend-gate` next to `backend-gate`, `security-gate` and `compose-gate`.

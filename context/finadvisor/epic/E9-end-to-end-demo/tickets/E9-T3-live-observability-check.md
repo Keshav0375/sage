@@ -26,9 +26,10 @@ Keshav starts every step. Cost: AWS free plan credits plus OpenAI calls, and two
 3. Read the Langfuse units of those turns and commit `docs/spikes/langfuse-units.md`.
 4. `python scripts/ops/langfuse_sync.py` once on the real demo project, then once with `--check`. Host and keys come from the environment. Write down the confirmed endpoints.
 5. Alarm: `aws cloudwatch set-alarm-state --alarm-name fa-llm-spend --state-value ALARM --state-reason "E9-T3 test"`.
-6. Spend carry-over: note month-to-date (`python -m src.llm_gateway.ledger_export mtd` from `backend/`, with at least 3 ledger rows), `gh workflow run env-down.yml -f env_id=<id>`, then `env-up.yml` with a new env id, and read month-to-date again.
-7. Drift: `gh workflow run bootstrap.yml` (role `plan-ro`) and `gh workflow run drift.yml`. Then change one ruleset by hand in GitHub, run `drift.yml`, run `terraform -chdir=terraform/github apply`, run `drift.yml` again.
-8. `env-down` for the last env and the sweep.
+6. Spend carry-over: run the `ledger-import` task (E7-T9) with `["src.llm_gateway.ledger_export","export"]`, note `mtd` (at least 3 ledger rows), `env-down`. Read that object (the `langfuse-units/<YYYY-MM>.json` of AC13). Then `env-up` with a new env id, run the task with `["src.llm_gateway.ledger_export","export","--key","ledger/drill/after-import.jsonl"]`, then `mtd --key ledger/drill/after-import.jsonl`.
+7. Drift: `gh workflow run bootstrap.yml` (role `plan-ro`) and `gh workflow run drift.yml`. Then change one ruleset (or branch protection) by hand in GitHub, run `drift.yml`, run `terraform -chdir=terraform/github apply`, run `drift.yml` again.
+7b. Budget: first run the `ledger-import` task with `["src.llm_gateway.ledger_export","export"]` and read `langfuse-units/<YYYY-MM>.json` (AC13). Upload `s3://$PERSIST_BUCKET/ledger/drill/budget.jsonl` with one line in the row format of E2-T13: a new uuid `id`, `tenant_id` of the first firm, `turn_id` null, `month` the first day of this month, `estimated` false, `provider` and `model` `drill`, tokens 0, `cost_usd` "4.00". Run the task with `["src.llm_gateway.ledger_export","import","--key","ledger/drill/budget.jsonl"]`. Ask one question as a user of the first firm, then as a user of the second firm. Then end with `env-down.yml -f env_id=<id> -f skip_ledger_export=true`, so the drill row never reaches the monthly ledger (ASSUMPTION), and delete the drill object.
+8. The sweep.
 
 **When a step fails.** Stop. Open a fix PR with a regression test in the epic that owns the code. Run the step again. This ticket writes no feature code, no test code and no workflow code.
 
@@ -39,14 +40,16 @@ None new. Scripts: `scripts/smoke/smoke.py` (E7-T23), `env-up.yml` (E7-T14), `en
 
 ## Acceptance criteria
 - [ ] AC1: `aws xray get-trace-segment-destination` returns `Destination: CloudWatchLogs` and `Status: ACTIVE`. Proof: output in the PR.
-- [ ] AC2: one turn has its X-Ray trace with the root and child spans of 9.1.1, the `api` log lines of that turn carry the same `trace_id` and no secret or question text, and its Langfuse trace has the plugin generation. Proof: trace id, log query and two screenshots or outputs.
+- [ ] AC2: one turn has its X-Ray trace with the root and child spans of 9.1.1, the `api` log lines of that turn carry the same `trace_id`, and a search of the `api` and `kong` log groups for each question of `scripts/smoke/questions.json`, one phrase of the static policy and one phrase of the AC2 answer finds 0 lines and no secret, and its Langfuse trace has one plugin generation per `/llm/*` call of the turn and none from the `api` SDK. Proof: trace id, log query and two screenshots or outputs.
 - [ ] AC3: `aws cloudwatch list-metrics --namespace FinAdvisor` lists at most 10 distinct metric names, and the dashboard `fa-<env_id>` exists with its widgets (`aws cloudwatch get-dashboard --dashboard-name fa-<id>`). Proof: output in the PR.
 - [ ] AC4: `aws cloudwatch describe-alarms --alarm-name-prefix fa-` lists `fa-api-5xx`, `fa-ttft-p95`, `fa-llm-spend`, `fa-outbox-lag`. After step 5 the SNS subscriber receives one message. Proof: output and the message time in the PR.
 - [ ] AC5: `aws budgets describe-budgets --account-id <account>` shows the 2 budgets of E7-T3 with the SNS topic as subscriber. Proof: output in the PR.
 - [ ] AC6: `aws ecs describe-tasks` shows the `api` task `HEALTHY` (its health check is `/readyz`). Proof: output in the PR.
 - [ ] AC7: `test -s docs/spikes/langfuse-units.md` passes; the file has the measured units per request from 20 smoke requests, plugin generations included, against the ~100 per request budget. Proof: the committed file.
 - [ ] AC8: the sync and the `--check` run exit 0 on the real demo project, and the confirmed endpoints are written down. `tests/ci/test_langfuse_sync.py::test_recorded_endpoints` passes with those endpoints. Proof: output or run link in the PR.
-- [ ] AC9: with 3 or more ledger rows, after `env-down` then `env-up`, month-to-date after import equals the earlier total, and preflight passed below its thresholds. Proof: both totals and the run links.
+- [ ] AC9: with 3 or more ledger rows, after `env-down` then `env-up`, the `mtd --key ledger/drill/after-import.jsonl` of step 6 equals the `mtd` noted before `env-down` (the second comes from the new database only), and preflight passed below its thresholds. Proof: both totals and the run links.
 - [ ] AC10: the `bootstrap.yml` run reports 0 changes. Proof: job summary link.
-- [ ] AC11: `drift.yml` is green with 0 changes on both stacks; red after the hand change of a ruleset; green again after `terraform apply`. Proof: three run links.
+- [ ] AC11: `drift.yml` is green with 0 changes on both stacks; red after the hand change of a ruleset (or branch protection); green again after `terraform apply`. Proof: three run links.
 - [ ] AC12: at the end `env-down` and the sweep are green with 0 env-tagged and 0 untagged billable resources. Proof: `sweep-report.json`.
+- [ ] AC13: the count in `langfuse-units/<YYYY-MM>.json` read in step 7b is at or above the count read after the `env-down` of step 6. Proof: both objects.
+- [ ] AC14: the first firm gets `degraded` `retrieval_only` with passages; the second firm gets a live answer. Proof: both SSE outputs.

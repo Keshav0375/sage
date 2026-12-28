@@ -36,7 +36,7 @@ ADR-070: the api is the edge and Kong is internal only. The edge jobs of the api
 7. SSE: pass response messages through at once, with no buffering. The E2-T11 `: ping` every 15 s still arrives.
 
 Out of scope: the access log field whitelist and the client IP (E7-T18); ALB path rules and WAF (E7); limits per user and tenant (E2-T14); Kong routes (E2-T4).
-Live run: E9-T3 (the env).
+Live run: none (tests of this ticket)
 
 ## Tests
 - Unit: `backend/tests/unit/test_edge.py`, `backend/tests/test_entrypoint.py`, `backend/tests/test_logging.py`, `backend/tests/test_settings.py`

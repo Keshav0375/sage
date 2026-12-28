@@ -19,12 +19,12 @@ Add the ingest scan (sanitiser, pattern list, Presidio PII scan) as a gate in fr
 Why: "(a) Parse-time sanitiser: drops script and style, comments, hidden text, zero-width and bidi characters, long base64 runs; diff count recorded per document. (b) Deterministic pattern list: instruction-override phrases, role markers, tool-call syntax, URLs outside an allow-list. (c) Presidio PII scan. A failing version is `quarantined`, its bytes go to `quarantine/`, no chunk is written, and an operator `release` or `reject` is recorded." (8.6).
 
 Build in `backend/src/ingest/scan.py` (worker side), called by the pipeline step E4-T8 owns; E4-T8 provides the table with `decision`, `decided_by`, `decided_at` and the `quarantine/` prefix. This ticket adds `release_quarantined(version_id, operator)` and `reject_quarantined(version_id, operator)`, which fill them (they only record the decision; after a `release` the next ingest run indexes the version without the scan, after a `reject` no run does, 8.6, ASSUMPTION; the hook of E4-T8 does this), and supplies the verdict:
-1. `sanitise(parsed) -> (clean, diff_count)` per (a); `diff_count` stored with the document version.
+1. `sanitise(parsed) -> (clean, diff_count)` per (a); `diff_count` stored with the document version, in a new column `document_versions.scan_diff_count integer` (name ASSUMPTION) that a migration of this ticket adds.
 2. `scan(clean) -> ScanVerdict(ok, hits)` per (b) and (c). Pattern data lives in `ingest/patterns.yaml`, shared with `guard_in/patterns.yaml` through one loader (E6-T2); the URL allow-list is config `ingest_url_allowlist` (ASSUMPTION: official publisher domains of the S1-S4 sources, set in the ticket's config).
 3. Presidio error: fail closed (`presidio_fail_mode=closed`), the version is quarantined with reason `scan_error`.
 4. The compliance role sees only the quarantine summary (reason, counts), never raw text (8.8); this ticket stores only hit types and counts in the verdict, not matched text.
 
-Out of scope: the quarantine table and S3 prefix (E4-T8), a UI for the operator decision, bronze immutability. Live run: E9-T1.
+Out of scope: the quarantine table and S3 prefix (E4-T8), a UI for the operator decision, bronze immutability. Live run: none (tests of this ticket)
 
 ## Tests
 - Unit: `backend/tests/ingest/test_scan.py`

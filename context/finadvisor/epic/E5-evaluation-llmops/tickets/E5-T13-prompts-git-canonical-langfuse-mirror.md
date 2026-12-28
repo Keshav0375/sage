@@ -22,7 +22,7 @@ Implements the prompt rules of 13.7.
 - Mirror: a script/step pushes prompts to Langfuse labels best-effort (Hobby prompt API access UNCONFIRMED): on API refusal or error it logs a warning and exits 0; Git stays canonical.
 - A PR changing a prompt must carry refreshed cassettes: the E5-T1 hash check is the enforcement; this ticket adds a unit test that editing a prompt changes `prompt_version`.
 - `prompts/` ships inside the `fa-api` image, so a rollback of the image also rolls back the prompts (16.2: git revert, new image). E5-T12 adds `COPY prompts/` to the runtime stage.
-- Move `backend/src/llm_gateway/prompts/static_policy_v1.md` (E2-T6) to `prompts/static_policy/<hash>.md`. `llm_gateway` takes the text and `prompt_version` from `load_prompt("static_policy")`; delete the old loader.
+- Move `backend/src/llm_gateway/prompts/static_policy_v1.md` (E2-T6) to `prompts/static_policy/<hash>.md`. `llm_gateway` takes the text and `prompt_version` from `load_prompt("static_policy")`; delete the old loader. Set the `prompt_version` stamp of each `eval/replay/` file to the new hash; the text is unchanged, so make no live call.
 Out of scope: the prompts' content, Langfuse prompt-managed fetch at runtime.
 
 ## Tests

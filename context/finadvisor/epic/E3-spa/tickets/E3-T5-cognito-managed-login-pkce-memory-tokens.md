@@ -26,15 +26,15 @@ Build in `frontend/src/features/auth/`, exported only through `index.ts`:
 5. Refresh 60 s before the end, one at a time for all callers. If the answer holds a new refresh token, use it (rotation).
 6. `logout()`: clear the tokens and the query cache (a hook that `app` passes in; E3-T6 fills it), call `/oauth2/revoke` once (best effort, a failure does not stop logout), then go to `<domain>/logout` with `client_id` and `logout_uri`.
 7. Domain and client id come from `config.json` (E3-T4). Redirect addresses are `<page origin>/callback` and `<page origin>/login`. No `VITE_*` value is used.
-8. `frontend/src/shared/api/apiFetch.ts`: `apiFetch(path, init)` and `setTokenSource()`. `shared` never imports `features/auth`; `app` connects them (17.2). `apiFetch` adds `Authorization: Bearer <id_token>`. On a 401 it refreshes once and sends the same request once (same headers, also the same `Idempotency-Key`). A second 401 clears the session and shows the signed-out screen. If E3-T2 already made `apiFetch`, extend it.
+8. `frontend/src/shared/api/apiFetch.ts`: `apiFetch(path, init)` and `setTokenSource()`. `shared` never imports `features/auth`; `app` connects them (17.2). `apiFetch` adds `Authorization: Bearer <id_token>`. On a 401 it refreshes once and sends the same request once (same headers, also the same `Idempotency-Key`). A second 401 clears the session and shows the signed-out screen.
 9. After login read `GET /v1/me` for name and role. The SPA never uses a token claim to allow something.
-10. Tests use the mock login and mock api of `frontend/mock-api` (17.13, 17.14). If E3-T2 did not make the `/oauth2/*` endpoints, add them here.
+10. Tests use the mock login and mock api of `frontend/mock-api` (17.13, 17.14).
 
 Out of scope: Cognito app client, callback URLs and refresh token life (`edge` stack, E7-T12), JWT verify (E1-T4), role-based screens beyond showing the role, live run: E9-T2.
 
 ## Tests
 - Unit: `frontend/src/features/auth/pkce.test.ts`, `frontend/src/features/auth/auth.test.tsx`
-- Integration: `frontend/src/features/auth/auth.integration.test.tsx` (mock login and mock api)
+- Integration: `frontend/src/features/auth/auth.int.test.tsx` (mock login and mock api)
 
 ## Acceptance criteria
 - [ ] Given `login()`, then the browser goes to `<domain>/oauth2/authorize` with `response_type=code`, `code_challenge_method=S256`, a `state`, `redirect_uri=<origin>/callback` and no `client_secret` (`frontend/src/features/auth/pkce.test.ts::test_authorize_url`).
@@ -45,5 +45,5 @@ Out of scope: Cognito app client, callback URLs and refresh token life (`edge` s
 - [ ] Given a wanted path `//evil.example` or `https://evil.example`, then the app goes to `/` (`auth.test.tsx::test_return_path_same_origin`).
 - [ ] Given `logout()`, then `/oauth2/revoke` is called once, the browser goes to `<domain>/logout` with `client_id` and `logout_uri`, and a following `apiFetch` carries no `Authorization` header, also when revoke fails (`auth.test.tsx::test_logout`).
 - [ ] Given `apiFetch("/v1/me")` with `apiBasePath` `/v1`, then the request goes to the page origin; no other api base is set (`auth.test.tsx::test_api_same_origin`).
-- [ ] Given the mock login, when a user signs in, then the callback ends on the wanted path, the screen shows the display name from `GET /v1/me`, and after logout the signed-out screen shows (`auth.integration.test.tsx::test_login_me_logout`).
+- [ ] Given the mock login, when a user signs in, then the callback ends on the wanted path, the screen shows the display name from `GET /v1/me`, and after logout the signed-out screen shows (`auth.int.test.tsx::test_login_me_logout`).
 - [ ] `npm run typecheck`, `npm run lint` and `npm run test` exit 0 in `frontend/`; the coverage limit of E3-T1 holds.

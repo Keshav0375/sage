@@ -18,7 +18,7 @@ Ingest the S4 UK legislation source over the HTTP fetch connector into tenant `p
 ## Description
 Why: "Phase 2 adds ... S4 (legislation.gov.uk, script)" (05 5.6, D10). The arch names no exact documents; ASSUMPTION: a small named list (UK financial-services primary and secondary instruments chosen by the builder, recorded in `corpus/s4_legislation/manifest.json`), fetched by the HTTP connector from the legislation.gov.uk XML endpoints.
 
-Build `backend/src/ingest/legislation.py`: parse CLML XML to sections (`section_path`), `source_id` `s4`, `jurisdiction` `UK`, `tier_required` 1, `licence_class` and `attribution_text` for the Open Government Licence. Use `HttpConnector` (declared User-Agent, <= 10 req/s). The `valid_range` comes from the document's in-force dates when present, else the fetch date. Run `python -m src.ingest run --source s4`. Record counts in `docs/corpus-sizes.md`.
+Build `backend/src/ingest/legislation.py`: parse CLML XML to sections (`section_path`), `source_id` `s4`, `jurisdiction` `UK`, `tier_required` 1, `licence_class` `ogl` and `attribution_text` for the Open Government Licence. Use `HttpConnector` (declared User-Agent, <= 10 req/s). The `valid_range` comes from the document's in-force dates when present, else the fetch date. Run `python -m src.ingest run --source s4`. Record counts in `docs/corpus-sizes.md`.
 
 Out of scope: point-in-time amendment tracking, S1, S3. Live run: E9-T4.
 

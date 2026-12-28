@@ -38,6 +38,7 @@ Build:
 Out of scope: the frontend deploy, `frontend_sha`, the SPA part of the manifest, the frontend rollback, scope `all` and the contract check (E7-T22); the question check and `smoke_ledger_check` (E7-T23); image promotion, signing and verify (E8-T17); `deploy-prod`, approval, expand-only check and alarm rollback (E8-T18); SNS alarms (E8); index, database restore and prompt rollback. Live run: E9-T5.
 
 ## Tests
+- Unit: none. The deploy logic is tested end to end with stubs (Integration).
 - Integration: `tests/infra/test_deploy.py` (the deploy script end to end with stubbed `terraform` and `aws`, S3 manifest objects)
 - Plan / workflow: `tests/ci/test_deploy_workflows.py`, `tests/ci/test_workflow_rules.py`
 

@@ -35,3 +35,21 @@ Checked for references and order: the `moves.md` rows of E4 to E6 against the E9
 - 17-frontend.md, 15 and most of 16 not read; arch 05, 09, 12, 13 quotes inside tickets not verified against the source.
 - Referenced tickets outside E4 to E6 were read only at the matching lines.
 - No web, no tests run.
+
+## Rulings
+
+Paths relative to `context/finadvisor/epic/`. Format of a new defect row: README.
+
+- **Blocker E6-T7 licence classes: UPHELD (blocker), text CHANGED.** Evidence: E6-T7:24 (4 classes, unknown drops the sentence); `arch/deep-dive/08-security-and-privacy.md` 8.8 names only the 4 public-law classes; E4-T6:21 "public-domain `licence_class`"; E4-T10:21 sets none; `0002_v3_schema.py:69` `licence_class text NOT NULL` with no CHECK and no default, so no migration supplies a value; `library/research/r6/decision-v3.4*` gives none. E3-T9:32 has a second typed map of the same 4 classes, which the report missed. Do NOT use `us_gov` for S1: a 497K is written by the fund, and its footer would call it an "unofficial compilation". Corrected text (ASSUMPTION on names and strings, the writer keeps the mark):
+  - E6-T7:24: `for `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`, `sec_filing`, `synthetic``; "all four strings" -> "all six strings"; "the other three carry a short attribution line" -> "the others carry a short attribution line (ASSUMPTION: `sec_filing` = "Source: SEC EDGAR, filed by the fund. Not investment advice."; `synthetic` = "Synthetic demo document. Not a real firm document.")".
+  - E3-T9:32: add `sec_filing` and `synthetic` to the `licence.ts` map, with the same two strings.
+  - E4-T10:21: "with `tier_required` 1/2/3 and `jurisdiction`" -> "with `tier_required` 1/2/3, `jurisdiction` and `licence_class` `synthetic` (the drill document too)".
+  - E4-T6:21: "public-domain `licence_class`" -> "`licence_class` `sec_filing`".
+  - E4-T2:26, E4-T4:21, E4-T5:21: name the literal values `us_gov`, `eu_consolidated_ccby`, `ogl` where the class is set.
+  - `arch/deep-dive/08-security-and-privacy.md` 8.8: add "`sec_filing` (S1) and `synthetic` (firm documents)".
+- **E4-T9 gold-failure row (NEEDS A DECISION): UPHELD (fix), default accepted with one addition.** Evidence: `0002_v3_schema.py:222-232` `tenant_id`, `bronze_sha256` NOT NULL, `stage IN ('scan','contract')`; E4-T9:23,42 name only stage and rule; E4-T8:37 `fa_worker` inserts only for the tenant in `app.tenant_id`. Text: the report's sentence, then "The wrapper sets `app.tenant_id` to `PUBLIC_TENANT_ID` for this insert." The default needs no user decision; keep the ASSUMPTION mark.
+- **E6-T2 / E6-T4 process pool: UPHELD (fix), report text accepted.** Evidence: E6-T2:27 "Presidio runs in a process pool ... Each process loads spaCy and Presidio once"; E6-T4:22 "same Presidio engine instance ... do not load a second copy", :31 "The scan runs in process", :37 "use one instance". One engine object cannot be both inside pool processes and in the api process.
+
+Count after rulings: 1 blocker, 8 fix, 4 nit (unchanged). The other fix and nit rows were not ruled.
+
+Checkers: E4-E6 a7c0582a67544bfd3; E9 a5363a2f187bb0c86; moves ac0cd30f28cdd8e25; ruling <ruling>.

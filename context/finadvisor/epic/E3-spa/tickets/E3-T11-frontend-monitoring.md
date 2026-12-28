@@ -5,7 +5,7 @@ epic: "E3"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E3-T6", "E3-T7"]
+depends_on: ["E3-T6", "E3-T7", "E3-T9"]
 arch_refs: ["deep-dive/17-frontend.md#1712-frontend-errors-page-speed-link-to-backend-traces", "deep-dive/17-frontend.md#175-api-client-error-codes-retry-query-cache", "deep-dive/17-frontend.md#174-api-contract", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/09-observability.md#91-tracing"]
 issue: null
 branch: null
@@ -30,19 +30,19 @@ Implements 17.12 (both parts, api and browser). Paths are relative to the FinAdv
 
 **Frontend** (`frontend/src/shared/monitoring/`, started by `app`)
 - Sources: the error boundary, `window` `error` and `unhandledrejection`, `vite:preloadError` (`CHUNK_LOAD`), stream parse errors, API errors with `IDEMPOTENCY_KEY_REUSED` or an unreadable body (ASSUMPTION).
-- Vitals with the `web-vitals` package (ASSUMPTION: new dependency; INP is not simple by hand).
+- Vitals with the `web-vitals` package 6.2.3 (arch 11.1) (ASSUMPTION: new dependency; INP is not simple by hand).
 - At most 20 events per page load, the same error once, at most 10 per request. Send when the page is hidden, with `fetch`, `keepalive` and the token. No token: drop. A failed or 429 send is dropped, with no retry, and never reported again.
 - Never send an error message text, question, answer, URL with ids, user name or token.
 - An error notice shows "Reference: <request_id>" when there is one.
 
 **Source maps**: Vite `build.sourcemap: "hidden"`. New `frontend/scripts/resolve-frame.mjs` turns a frame and a maps folder into a source line with `node:module` `SourceMap`.
 
-Out of scope: browser OpenTelemetry, errors before login, the maps upload (deploy, E7), the dashboard query (infra).
-Live run: E9-T3.
+Out of scope: browser OpenTelemetry, errors before login, the maps upload (E7-T13), the dashboard query (E8-T3).
+Live run: none (tests of this ticket)
 
 ## Tests
 - Unit: `backend/tests/unit/test_client_events.py`, `frontend/src/shared/monitoring/report.test.ts`, `frontend/src/shared/monitoring/resolve-frame.test.ts`
-- Integration: `backend/tests/integration/test_client_events.py` (Postgres, Valkey), `frontend/src/app/monitoring.integration.test.tsx` (mock api)
+- Integration: `backend/tests/integration/test_client_events.py` (Postgres, Valkey), `frontend/src/app/monitoring.int.test.tsx` (mock api)
 
 ## Acceptance criteria
 - [ ] Given an unknown field, 0 or 11 events, a bad frame, a `route` with a real id or a `message` field, then the model refuses it (`backend/tests/unit/test_client_events.py::test_body_rules`).
@@ -50,5 +50,5 @@ Live run: E9-T3.
 - [ ] Given 10 requests in one minute, then the 11th gets 429 `RATE_LIMITED`; another user passes; with Valkey down the request passes (`backend/tests/integration/test_client_events.py::test_limit`).
 - [ ] Given an error whose message holds a marker string, then the marker is in no request; the same error twice is sent once; the 21st event is dropped; a 429 is not retried (`report.test.ts::privacy_and_limits`).
 - [ ] Given a frame and a fixture source map, then the script prints the source file and line (`resolve-frame.test.ts::maps_frame`).
-- [ ] Against the mock api: a failed request shows "Reference: <X-Request-Id>", and when the page is hidden one POST goes out with `keepalive`, the token and the route pattern (`monitoring.integration.test.tsx::reference_and_flush`).
+- [ ] Against the mock api: a failed request shows "Reference: <X-Request-Id>", and when the page is hidden one POST goes out with `keepalive`, the token and the route pattern (`monitoring.int.test.tsx::reference_and_flush`).
 - [ ] `npm run build` makes `.map` files and no built `.js` file holds `sourceMappingURL` (command output in the PR); the contract check of E3-T2 passes.

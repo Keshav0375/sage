@@ -37,13 +37,13 @@ Live run: E9-T1.
 
 ## Tests
 - Unit: `frontend/src/features/conversations/ConversationList.test.tsx`, `frontend/src/features/feedback/FeedbackButtons.test.tsx`, `frontend/src/features/chat/SavedAnswer.test.tsx`
-- Integration: `frontend/src/app/conversations.integration.test.tsx` (real client code against the mock api; use the file pattern of E3-T1 for integration tests)
+- Integration: `frontend/src/app/conversations.int.test.tsx` (real client code against the mock api)
 
 ## Acceptance criteria
 - [ ] Given two pages, then "Load more" adds the second page and then goes away; an empty list shows an empty text (`ConversationList.test.tsx::pages_and_empty`).
 - [ ] Given a click on delete, then no request goes out before the confirm; after a 204 the item is gone; after a 503 it stays and Retry shows (`ConversationList.test.tsx::delete_confirm`).
 - [ ] Given score 1 and then -1, then each click calls the callback once with the value, `aria-pressed` follows, and a failed call restores the old state with an error text (`FeedbackButtons.test.tsx::score_and_comment`).
 - [ ] Given a saved message with two citations and `<img onerror>` in its content, then two numbered sources show and no `img` node; a `refused` message shows the refusal notice (`SavedAnswer.test.tsx::saved_answer_safe`).
-- [ ] Against the mock api: open a conversation, see its history, score an answer, delete the open conversation and land on `/` with it gone from the list (`conversations.integration.test.tsx::open_score_delete`).
-- [ ] Against the mock api: the first answer of a new chat changes the URL to `/c/<id>`, the answer node is not remounted, the list shows the new item, and feedback posts to `meta.message_id` (`conversations.integration.test.tsx::new_chat_to_history`).
+- [ ] Against the mock api: open a conversation, see its history, score an answer, delete the open conversation and land on `/` with it gone from the list (`conversations.int.test.tsx::open_score_delete`).
+- [ ] Against the mock api: the first answer of a new chat changes the URL to `/c/<id>`, the answer node is not remounted, the list shows the new item, and feedback posts to `meta.message_id` (`conversations.int.test.tsx::new_chat_to_history`).
 - [ ] `npm run lint`, `npm run typecheck` and `npm run test` exit 0; coverage stays at or above the gate.
