@@ -20,10 +20,10 @@ Why: "Bootstrap Lambda on an EventBridge schedule sets every ECS service of the 
 
 Do (under 1 h of work, throwaway Terraform in `terraform/spikes/lambda/`, tag `stack=spike`): create a Python 3.13 arm64 Lambda that logs one line, an EventBridge schedule rule (rate 5 min) targeting it, invoke it once manually and once by schedule; note any free-plan error or block. Destroy everything.
 
-Out of scope: the reaper logic (E7-T19).
+Out of scope: the reaper logic (E7-T20).
 
 ## Tests
-- Unit: none. A throwaway Lambda that only logs one line; the reaper logic and its tests are E7-T19.
+- Unit: none. A throwaway Lambda that only logs one line; the reaper logic and its tests are E7-T20.
 - Integration: none. The spike checks the free plan itself, so only the sandbox account can answer.
 
 ## Acceptance criteria

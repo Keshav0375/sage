@@ -24,7 +24,7 @@ Implements 17.12 (both parts, api and browser). Paths are relative to the FinAdv
 - `kind: "error"`: `code` (`RENDER`, `UNHANDLED`, `CHUNK_LOAD`, `STREAM_PARSE`, `API`), `error_name` (letters only, at most 64), `api_code?`, `frames` (at most 10, form `assets/<file>.js:<line>:<column>`), `route` (pattern such as `/c/:conversationId`), `request_id?`, `turn_id?` (UUIDs).
 - `kind: "vital"`: `name` (`LCP`, `INP`, `CLS`), `value` (finite, 0 or more), `route`.
 - Every string has a length limit and a pattern, `route` is one of the route patterns of 17.3, and `release` matches `[A-Za-z0-9._-]{1,64}` (ASSUMPTION). No free text field exists, so no user text can be logged.
-- Limit: `RATE_LIMIT_CLIENT_EVENTS_PER_MIN=10` per user after the token check (config, `.env.example`, compose `x-backend-env`), Valkey key `fa:rl:ce:{tenant_id}:{user_id}:{minute}`, in `api/rate_limit.py` (E2-T13). Over it: 429 `RATE_LIMITED`. Valkey down: allow. The 16 KB limit and the "other" fuse group come from E2-T15.
+- Limit: `RATE_LIMIT_CLIENT_EVENTS_PER_MIN=10` per user after the token check (config, `.env.example`, compose `x-backend-env`), Valkey key `fa:rl:ce:{tenant_id}:{user_id}:{minute}`, in `api/rate_limit.py` (E2-T14). Over it: 429 `RATE_LIMITED`. Valkey down: allow. The 16 KB limit and the "other" fuse group come from E2-T16.
 - One structured log line `client_event` per event with `tenant_id` and `user_hash`. No database write, no metric, no alarm.
 - Regenerate `docs/contracts/openapi.json` and `frontend/src/shared/api/schema.d.ts`.
 

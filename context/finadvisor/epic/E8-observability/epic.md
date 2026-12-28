@@ -45,7 +45,7 @@ Production code (the runs are in E9-T7 to E9-T11):
 Kubernetes (last):
 - E8-T25 Add the kustomize base and the kind CI job
 
-Out of scope: the Langfuse SDK wrapper itself (E0-T8), the gateway ledger and tenant budgets (E2-T6, E2-T12), the `langfuse-tracer` Kong plugin (E2-T14), Terraform of the demo stacks and the bootstrap SNS topic (E7), the online judge (E5), AWS Budgets definitions (E7 bootstrap), real clients, a second region.
+Out of scope: the Langfuse SDK wrapper itself (E0-T8), the gateway ledger and tenant budgets (E2-T7, E2-T13), the `langfuse-tracer` Kong plugin (E2-T15), Terraform of the demo stacks and the bootstrap SNS topic (E7), the online judge (E5), AWS Budgets definitions (E7 bootstrap), real clients, a second region.
 
 ## ADRs
 ADR-051 (observability and spend control on AWS), amended by ADR-054 (model generations come from the Kong plugin `langfuse-tracer`), ADR-062 (budget per tenant) and ADR-066 (prod delivery, alarms and load tests). Production: ADR-059 (demo and prod), ADR-064 (request limits, HTTPS origin), ADR-065 (recovery), ADR-072 (three services), ADR-073 (images), ADR-074 (rollback and deploy order), ADR-077 (everything as code). Kubernetes: ADR-069.

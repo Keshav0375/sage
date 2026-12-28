@@ -30,7 +30,7 @@ Build `warehouse/dbt/` (dbt-athena adapter, pinned in the lockfile; profile read
 
 The wrapper inserts `quarantine_items` as `fa_worker`, with the grant of E4-T8.
 
-Out of scope: Terraform for buckets and the rest of `core` (E7); producing the eval and ledger export files (E5, E2-T12); Iceberg, Dagster, BigQuery. Live run: E9-T4.
+Out of scope: Terraform for buckets and the rest of `core` (E7); producing the eval and ledger export files (E5, E2-T13); Iceberg, Dagster, BigQuery. Live run: E9-T4.
 
 ## Tests
 - Unit: `warehouse/dbt/tests/test_gold_corpus_stats.py`, `warehouse/dbt/tests/test_gold_llm_usage.py` (DuckDB `test` target)

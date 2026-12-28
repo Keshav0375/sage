@@ -21,13 +21,13 @@ Why (14.4): "`edge` | CloudFront (+ WAF flag, default on; ...), SPA bucket with 
 Build `terraform/edge/` (state key `envs/<env_id>/edge.tfstate`), variable `edge_mode` from the ADR-041 addendum of E7-T1 (default `cloudfront`).
 
 1. Distribution on `*.cloudfront.net`. Default behaviour: the SPA S3 bucket through OAC (Block Public Access; the bucket policy allows only this distribution). The SPA bucket has `force_destroy = true`, so `env-down` can delete it with the build in it. Deep links: a CloudFront Function (viewer request) on this behaviour only changes the path to `/index.html` when its last part has no dot, so `/callback` loads the app and a missing asset is not rewritten ([17](../../../arch/deep-dive/17-frontend.md)). It never runs for `/v1/*`. No distribution-wide `custom_error_response`: it would replace the API error bodies.
-2. One more behaviour, `/v1/*`, to the public ALB (demo: HTTP :80) with the header `X-Origin-Verify` from SSM. Caching off, all methods. Forwards `Authorization`, `Idempotency-Key`, `Last-Event-ID` and `CloudFront-Viewer-Address`. Origin read timeout as E7-T1 measured (30 s). These are the only two behaviours. Cache rules ([17.10](../../../arch/deep-dive/17-frontend.md#1710-configjson-build-once-cache-rules)): the cache policy of the default behaviour has a minimum TTL of 0, so the `Cache-Control` of each S3 object wins (the upload sets it, E7-T13). `/v1/*` has CloudFront caching off; the api sends `no-store`.
+2. One more behaviour, `/v1/*`, to the public ALB (demo: HTTP :80) with the header `X-Origin-Verify` from SSM. Caching off, all methods. Forwards `Authorization`, `Idempotency-Key`, `Last-Event-ID` and `CloudFront-Viewer-Address`. Origin read timeout as E7-T1 measured (30 s). These are the only two behaviours. Cache rules ([17.10](../../../arch/deep-dive/17-frontend.md#1710-configjson-build-once-cache-rules)): the cache policy of the default behaviour has a minimum TTL of 0, so the `Cache-Control` of each S3 object wins (the upload sets it, E7-T14). `/v1/*` has CloudFront caching off; the api sends `no-store`.
 3. WAF web ACL (scope CloudFront), attached when `waf_enabled` is true (default). 3 rules:
    - `AWSManagedRulesCommonRuleSet` with `SizeRestrictions_BODY` in count mode.
    - Size rule: body of a `/v1/*` request over 16,384 bytes, oversize handling `MATCH`, custom response 413 `application/json`: `{"error":{"code":"INPUT_TOO_LONG","message":"Input is too long","retryable":false}}`, no `request_id`.
    - `AWSManagedRulesKnownBadInputsRuleSet`.
 4. CloudFront standard logs v2 to the log bucket of `core` (30 days, set on that bucket, ASSUMPTION). Select the fields: no `cs-uri-query`, `cs(Referer)` or `cs(Cookie)`.
-5. Cognito app client: authorization code with PKCE, no secret; callback `https://<public domain>/callback` and logout URL. Explicit auth flows include `ALLOW_ADMIN_USER_PASSWORD_AUTH` and `ALLOW_REFRESH_TOKEN_AUTH` (the smoke login of E7-T21). Also `aws_cognito_user_pool_domain` on the `core` pool, prefix `fa-<env_id>` (ASSUMPTION), for the managed login.
+5. Cognito app client: authorization code with PKCE, no secret; callback `https://<public domain>/callback` and logout URL. Explicit auth flows include `ALLOW_ADMIN_USER_PASSWORD_AUTH` and `ALLOW_REFRESH_TOKEN_AUTH` (the smoke login of E7-T23). Also `aws_cognito_user_pool_domain` on the `core` pool, prefix `fa-<env_id>` (ASSUMPTION), for the managed login.
 6. `edge_mode=alb_https` (only if S-A1 failed): no distribution, WAF or SPA bucket; the app client uses the public ALB DNS name from `core`; and the api serves the built SPA (a static mount in `backend/src/main.py`, built into `fa-api`).
 7. One response headers policy, on both behaviours ([17.9](../../../arch/deep-dive/17-frontend.md#179-security-headers-csp-sanitizing)). The CSP holds the Cognito domain of this env, so Terraform sets it:
 
@@ -43,7 +43,7 @@ Build `terraform/edge/` (state key `envs/<env_id>/edge.tfstate`), variable `edge
    No `'unsafe-inline'`. The CSP value stays under 1,783 characters. The local nginx of E3-T12 sends the same headers; a test compares the two lists (ASSUMPTION: E3-T12 keeps them in one include file under `frontend/deploy/`). UNCONFIRMED: CloudFront adds the headers to error answers too; the smoke check reads them on the env.
 8. Outputs: `public_url`, distribution id, SPA bucket name, app client id (read by `jobs` and `app`), Cognito domain (read by `deploy-frontend.yml`).
 
-Out of scope: live run: E9-T2. The SPA build and upload (E3, E7-T13), the WAF rate rule and the own domain (E8-T21), the ALB and its listeners (E7-T10).
+Out of scope: live run: E9-T2. The SPA build and upload (E3, E7-T13, E7-T14), the WAF rate rule and the own domain (E8-T21), the ALB and its listeners (E7-T10).
 
 ## Tests
 - Unit: `backend/tests/unit/test_cognito_jwt.py` (present; 401 without a token).

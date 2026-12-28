@@ -143,7 +143,7 @@ KMS: no customer-managed keys (B section 5, `core`: "KMS none"); SSM SecureStrin
 |---|---|---|
 | WAF (prod only) | value in 8.3 row 5 | stops one abusive source |
 | api, in-process fuse | per task and route group, values in 8.3 row 5 (ESTIMATE; E8-T24 checks them) | a fuse |
-| api, after the token check | `RATE_LIMIT_USER_PER_MIN=6`; `RATE_LIMIT_TENANT_PER_MIN=120` (default); counted in Valkey (`fa:rl:`) | the real user and tenant limit; 429 with `Retry-After` |
+| api, after the token check | `RATE_LIMIT_USER_PER_MIN=6` (120 only in a demo environment during the end-to-end quality run, ASSUMPTION); `RATE_LIMIT_TENANT_PER_MIN=120` (default); counted in Valkey (`fa:rl:`) | the real user and tenant limit; 429 with `Retry-After` |
 
 The limit after the token check fails open when Valkey is down. One-minute windows allow up to 2x at a window edge; accepted, because the budget limits money. Kong's `/llm` rate limit is a loop guard only ([6.5](06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054)).
 

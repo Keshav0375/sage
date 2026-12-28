@@ -1,0 +1,386 @@
+##### E3-T1 (was E3-T1): epic/E3-spa/tickets/E3-T1-replace-next-js-14-with-a-vite-react-19-ts-scaff.md  
+@@ -3 +3 @@
+-title: "Scaffold Vite + React 19 + TS frontend"
++title: "Scaffold the React app with modules, import rules, coverage and its own CI job"
+@@ -8,2 +8,2 @@
+-depends_on: ["E0-T16"]
+-arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/11-tech-stack.md#111-runtime-and-application", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only"]
++depends_on: ["E0-T16", "E2-T2", "E2-T3"]
++arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/17-frontend.md#171-two-systems-and-their-border", "deep-dive/17-frontend.md#172-module-tree-and-import-rules", "deep-dive/17-frontend.md#1714-tests-and-coverage", "deep-dive/11-tech-stack.md#111-runtime-and-application", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only", "decision-logs.md#adr-078-frontend-and-backend-are-two-separate-systems", "decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules", "deep-dive/16-everything-as-code.md#164-manual-steps"]
+@@ -11 +11 @@
+-branch: "feat/E3-T13-replace-next-js-14-with-a-vite-react-19"
++branch: "feat/E3-T6-replace-next-js-14-with-a-vite-react-19"
+@@ -17 +17 @@
+-A new `frontend/` Vite + React 19 + TypeScript app builds, lints, type-checks and tests, with a `frontend` CI job that is a required check on `master`.
++A new `frontend/` Vite + React 19 + TypeScript app with checked module borders builds, lints, type-checks and tests with coverage, and its own workflow `ci-frontend.yml` gives the required check `frontend-gate`.
+@@ -20 +20 @@
+-Implements deep-dive/04-components-and-responsibilities.md §4.4 ("Vite + React 19 + TypeScript single-page app ... static files in S3 behind CloudFront") and the "SPA build" row of arch 16.2 (`frontend/`, Vite, CI check: vitest and build). The SPA calls the api through CloudFront only (ADR-070). E0-T16 deleted all v2 frontend code, vitest wiring and the `frontend` CI job, so this ticket scaffolds from scratch; nothing in `frontend/` exists on master.
++Paths are in the FinAdvisor repo. This implements arch 4.4 ("static files on S3 behind CloudFront ... React 19 + TypeScript + Vite, with modules `app`, `features` and `shared`"), the "SPA build" row of arch 16.2 (`frontend/`, Vite, CI check: vitest and build), 17.2 and 17.14. The SPA calls the api on its own origin only (ADR-070). E0-T16 deleted all v2 frontend code, vitest wiring and the `frontend` CI job, so this ticket starts from scratch. Nothing in `frontend/` exists on master.
+@@ -22,3 +22,7 @@
+-Create in `frontend/`:
+-- `package.json` (+ committed `package-lock.json`) with pinned vite, `@vitejs/plugin-react`, react and react-dom 19, typescript, vitest, jsdom, `@testing-library/react`, eslint (flat config). Scripts: `dev`, `build`, `preview`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`). Add zustand, react-markdown and eventsource-parser here (E3-T7 and E3-T8 use them); no `next`.
+-- `index.html`, `src/main.tsx`, `src/App.tsx` (renders a placeholder shell), `src/App.test.tsx` (smoke test rendering `<App/>`), `vite.config.ts` (dev server proxies `/v1` to `process.env.VITE_DEV_PROXY_TARGET`, default `http://localhost:8000`, so the SPA stays same-origin; SPA fallback so deep links work in dev and `vite preview`), `tsconfig.json`, `eslint.config.js`, `.gitignore` entries for `node_modules` and `dist`.
++**1. App.** Create in `frontend/`:
++- `package.json` and a committed `package-lock.json`. Exact pins from arch 11.1: Node 26 LTS, react and react-dom 19.3.1, typescript 5.9.3, vite 8.4.6, `@vitejs/plugin-react` 6.4.0, vitest and `@vitest/coverage-v8` 5.1.2, `@testing-library/react` 16.3.3, eslint 10.17.0, `typescript-eslint` 8.77.0, plus jsdom. Add react-markdown 10.1.0 and eventsource-parser 4.1.4 here (E3-T7 and E3-T8 use them). No `next`. zustand and MSW are not used.
++- Scripts: `dev`, `build`, `preview`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`), `test:unit`, `test:integration`, `coverage` (`vitest run --coverage`).
++- `index.html` (no inline script or style), `src/app/main.tsx` (exports `mount(element)`), `src/app/App.tsx` (placeholder shell), empty module folders `src/features/` and `src/shared/{api,config,ui,lib,monitoring}/`.
++- `vite.config.ts`: the dev server proxies `/v1` to `process.env.DEV_PROXY_TARGET`, default `http://localhost:8000`, so the SPA stays same-origin. SPA fallback, so deep links work in dev and in `vite preview`. `build.assetsInlineLimit: 0` and `build.sourcemap: 'hidden'` (17.9, 17.12). No `VITE_*` value is used.
++- Two vitest projects: `unit` (`src/**/*.test.ts(x)` without `.int.`) and `integration` (`src/**/*.int.test.ts(x)`).
++- `tsconfig.json` with the alias `@/` to `src/`, `eslint.config.js`, `.gitignore` entries for `node_modules`, `dist` and `coverage`.
+@@ -26,3 +30 @@
+-CI in `.github/workflows/ci.yml` (match the pinned-SHA, read-only-token style of the existing jobs; update `tests/ci/test_ci_workflow.py` to expect the new job):
+-- Add the `frontend` job (working-directory `frontend`, `actions/setup-node` with the npm cache, `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`) and a `NODE_VERSION` env.
+-- Add `frontend` to the required status checks of `master` (branch protection; needs repo admin, do it after the PR is green and note it in the PR).
++**2. Import rules (17.2).** One ESLint config block per layer with the core rule `no-restricted-imports`, no plugin: (1) imports go `app` -> `features` -> `shared`; (2) a feature never imports another feature; (3) `app` imports a feature only through its `index.ts`; (4) imports across folders use `@/`, relative imports stay inside one feature. `no-restricted-syntax` forbids dynamic `import()` outside `src/app`, and forbids `dangerouslySetInnerHTML` (17.9).
+@@ -30 +32,27 @@
+-Out of scope: auth, SSE, screens (E3-T5..T5), Playwright (E3-T13), S3/CloudFront deploy (E7).
++**3. `.github/workflows/ci-frontend.yml`** (new; ADR-079). Starts on `pull_request` and `push` to `main` and `master`, with no path filter on the workflow. `permissions: contents: read`, a concurrency group, `timeout-minutes` on each job, actions pinned to a full SHA with a tag comment, a `NODE_VERSION` env. Working directory `frontend`, `actions/setup-node` with the npm cache, `npm ci`.
++
++| Job | Does |
++|---|---|
++| `changes` | `ci_gate.py changed --side frontend` |
++| `frontend-static` | `npm run lint`, `npm run typecheck` |
++| `frontend-unit` | `npm run test:unit` |
++| `frontend-integration` | `npm run test:integration` |
++| `frontend-coverage` | `npm run coverage` (unit and integration together); in a PR also `diff-cover` on the Cobertura report with `--fail-under=90` (same pin as E2-T3; `fetch-depth: 0`; fails if no lines are reported when `frontend/src` changed) |
++| `frontend-build` | `npm run build`, makes the zip without `*.map`, `node scripts/check_build.mjs` |
++| `frontend-gate` | `if: always()`, needs all jobs above, `ci_gate.py results` |
++
++- The work jobs use `needs: changes` and skip when it gives `run=false`.
++- `ci_gate.py changed --side frontend` gives `run=false` only when every changed file is under `backend/`, is under `docs/` but not `docs/contracts/`, or ends in `.md`. An unknown path or a push gives `run=true`.
++- Coverage limits: 80% of lines (v8) and 90% of changed lines in a PR. Both are ASSUMPTIONS. The limits never go down. Generated types (`schema.d.ts`) and test files do not count.
++- The job `frontend-coverage` is an ASSUMPTION: it runs the tests again, which is simpler than merging reports.
++- `scripts/check_build.mjs`: the zip has no `.map` file, and the first JavaScript load is at most 200 KB gzip (17.12, ASSUMPTION).
++- `ci-security.yml`: add job `npm-audit` (`npm ci` from the lock file, `npm audit`); `security-gate` needs it.
++
++**4. Required check.** Add `frontend-gate` to the constant in `.github/scripts/branch_rules.py`. Manual step until E7-T4 takes it over (16.4): the owner makes the new gate required by `gh api`: after one green run, run the script, so the check is required on `master` and `main` (GitHub only). Add the workflow to `docs/ci.md`, `docs/repo-layout.md` and `tests/ci/test_ci_workflow.py`.
++
++Out of scope: design system (E3-T3), shell and routes (E3-T4), auth (E3-T5), SSE and screens (E3-T7 to E3-T10), Playwright (E3-T13), Dockerfile (E3-T12), S3/CloudFront deploy (E7). Live run: E9-T2.
++
++## Tests
++- Unit: `frontend/src/app/App.test.tsx`, `frontend/src/shared/lib/boundaries.test.ts`.
++- Integration: `frontend/src/app/main.int.test.tsx`. The mock api does not exist yet (E3-T2), so it mounts the real entry only.
++- Plan / workflow: `tests/ci/test_ci_workflow.py`, `tests/ci/test_workflow_rules.py`, `tests/ci/test_branch_rules.py`, `tests/ci/test_frontend_ci.py`.
+@@ -33,5 +61,6 @@
+-- [ ] Given a clean checkout, when `npm ci && npm run build` runs in `frontend/`, then it exits 0 and `dist/index.html` plus hashed assets exist (fails before: no `frontend/`).
+-- [ ] `npm run lint`, `npm run typecheck` and `npm run test` exit 0, with at least one smoke test rendering `<App/>`.
+-- [ ] Given `package.json`, when searched, then no `next` or `eslint-config-next` dependency exists, and `vite preview` returns `index.html` for GET `/t/acme` (SPA fallback, asserted by a vitest or curl check).
+-- [ ] Given `tests/ci/test_ci_workflow.py`, then it passes with the `frontend` job expected.
+-- [ ] Given the PR, when CI finishes, then the `frontend` job is green, and `gh api repos/Keshav0375/FinAdvisor/branches/master/protection/required_status_checks --jq '.contexts'` lists `frontend` next to `backend-static`, `backend-unit`, `backend-integration`, `compose`, `pip-audit`, `gitleaks`, `trivy`.
++- [ ] Given a clean checkout, when `npm ci && npm run build` runs in `frontend/`, then it exits 0 and `dist/index.html` plus hashed assets exist. `npm run lint`, `npm run typecheck` and `npm run test` exit 0. `App.test.tsx::renders_app` renders `<App/>` and `main.int.test.tsx::test_mount_renders_shell` mounts the shell into an empty element.
++- [ ] `boundaries.test.ts::test_each_rule_rejects_bad_example` runs ESLint on one bad example per rule (shared imports features, feature imports feature, app imports a feature file that is not `index.ts`, relative import across folders, `import()` outside `app`, `dangerouslySetInnerHTML`) and each gives an error; `::test_good_example_passes` gives none.
++- [ ] Given `package.json`, then no `next` or `eslint-config-next` entry exists and zustand is not used; `vite preview` returns `index.html` for GET `/t/acme` and `/c/abc` (`tests/ci/test_frontend_ci.py::test_no_old_dependencies`; a `curl` step in `frontend-build`).
++- [ ] `tests/ci/test_frontend_ci.py::test_coverage_limits` passes: the vitest config has `lines: 80`, the coverage job has `--fail-under=90`, and the build job runs `check_build.mjs`. The `frontend-coverage` log of the PR shows the total and the diff-cover result.
++- [ ] `tests/ci/test_ci_workflow.py` passes with the frontend jobs and `npm-audit` expected. `tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs`, `::test_no_workflow_path_filter`, `::test_gate_results`, `::test_workflow_basics` and the new `::test_changed_paths_frontend` pass (only `backend/` files give `run=false`; `frontend/`, `docs/contracts/`, `.github/`, an unknown path and a push give `run=true`).
++- [ ] `tests/ci/test_branch_rules.py::test_required_checks_are_job_ids` passes with `frontend-gate` in the list. After one green run, the output of `gh api repos/Keshav0375/FinAdvisor/branches/{master,main}/protection/required_status_checks --jq '.contexts'` in the PR lists `frontend-gate` next to `backend-gate`, `security-gate` and `compose-gate`.
+##### E3-T2 NEW: read epic/E3-spa/tickets/E3-T2-api-contract-and-typed-client.md
+##### E3-T3 NEW: read epic/E3-spa/tickets/E3-T3-design-system-base-components.md
+##### E3-T4 NEW: read epic/E3-spa/tickets/E3-T4-app-shell-and-runtime-config.md
+##### E3-T5 (was E3-T2): epic/E3-spa/tickets/E3-T5-cognito-managed-login-pkce-memory-tokens.md  
+@@ -3 +3 @@
+-title: "Cognito managed login with PKCE, tokens in memory"
++title: "Cognito login with PKCE, tokens in memory"
+@@ -8,2 +8,2 @@
+-depends_on: ["E3-T1", "E1-T12"]
+-arch_refs: ["deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "decision-logs.md#adr-042-identity-cognito-one-pool-with-tenant-claim", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only"]
++depends_on: ["E3-T2", "E3-T4", "E1-T12"]
++arch_refs: ["deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "decision-logs.md#adr-042-identity-cognito-one-pool-with-tenant-claim", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only", "deep-dive/17-frontend.md#172-module-tree-and-import-rules", "deep-dive/17-frontend.md#177-login-and-tokens", "deep-dive/17-frontend.md#1710-configjson-build-once-cache-rules"]
+@@ -19 +19 @@
+-Why: "Managed login with Authorization-code + PKCE; the SPA holds no client secret" (8.2 item 1) and "All `/v1` routes require `Authorization: Bearer <Cognito ID token>`" (6.1). Users are admin-created, so there is no sign-up screen. The SPA calls the api through CloudFront on its own origin: every api call is a relative `/v1/...` path (6.1, ADR-070). The app client is created in the `edge` stack because its callback URLs need the CloudFront domain (8.2 item 1).
++Why: "Managed login with Authorization-code + PKCE; the SPA holds no client secret" (8.2 item 1). "All `/v1` routes require `Authorization: Bearer <Cognito ID token>`" (06 6.1). The flow is 17.7. Users are admin-created, so there is no sign-up screen. All api calls use `apiBasePath` of `config.json` on the page origin (17.5, ADR-070).
+@@ -21,5 +21,11 @@
+-Build in `frontend/src/auth/`:
+-1. `pkce.ts`: S256 code verifier and challenge from `crypto.subtle`, random `state`. The verifier and state live in `sessionStorage` only for the redirect round trip and are deleted on callback.
+-2. `AuthProvider` / `useAuth()`: `login()` redirects to the Cognito managed-login `/oauth2/authorize` URL; the `/callback` route validates `state`, exchanges the code at `/oauth2/token` (no client secret), and holds `id_token`, `access_token`, `refresh_token` and expiry in a module-level variable (memory), never in localStorage, sessionStorage or cookies. `logout()` clears memory and redirects to `<domain>/logout` with `client_id` and `logout_uri`. A page reload means a new login (accepted, a refresh-token persistence is not in the arch).
+-3. `apiFetch(path, init)`: adds `Authorization: Bearer <id_token>`; refreshes with the refresh token before expiry (60 s skew), once; on 401 after a refresh it clears the session and shows the signed-out screen. Reads `GET /v1/me` after login for `{display_name, role, tier}`.
+-4. Config from Vite env at build time: `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`, `VITE_COGNITO_REDIRECT_URI`, `VITE_COGNITO_LOGOUT_URI`. No tenant slug in the URL: the tenant comes from the token claim (6.1). The claim name `custom:tenant_id` is read by the api only; the SPA never decodes it for authorisation.
++Build in `frontend/src/features/auth/`, exported only through `index.ts`:
++1. `pkce.ts`: S256 verifier and challenge from `crypto.subtle`, random `state`.
++2. `AuthProvider` / `useAuth()`. `login()` stores verifier, `state` and the wanted path in `sessionStorage`, then goes to `<domain>/oauth2/authorize`. No client secret. No tenant slug in the URL: the tenant comes from the token claim (06 6.1).
++3. `/callback`: check `state`, delete the three values, exchange the code at `<domain>/oauth2/token` with `fetch`. The wanted path must start with one `/` and stay on this origin, else `/`.
++4. ID, access and refresh token live in a module variable. Never in `localStorage`, `sessionStorage`, cookies, the query cache, logs or reports. A page reload shows `/login`.
++5. Refresh 60 s before the end, one at a time for all callers. If the answer holds a new refresh token, use it (rotation).
++6. `logout()`: clear the tokens and the query cache (a hook that `app` passes in; E3-T6 fills it), call `/oauth2/revoke` once (best effort, a failure does not stop logout), then go to `<domain>/logout` with `client_id` and `logout_uri`.
++7. Domain and client id come from `config.json` (E3-T4). Redirect addresses are `<page origin>/callback` and `<page origin>/login`. No `VITE_*` value is used.
++8. `frontend/src/shared/api/apiFetch.ts`: `apiFetch(path, init)` and `setTokenSource()`. `shared` never imports `features/auth`; `app` connects them (17.2). `apiFetch` adds `Authorization: Bearer <id_token>`. On a 401 it refreshes once and sends the same request once (same headers, also the same `Idempotency-Key`). A second 401 clears the session and shows the signed-out screen. If E3-T2 already made `apiFetch`, extend it.
++9. After login read `GET /v1/me` for name and role. The SPA never uses a token claim to allow something.
++10. Tests use the mock login and mock api of `frontend/mock-api` (17.13, 17.14). If E3-T2 did not make the `/oauth2/*` endpoints, add them here.
+@@ -27 +33,5 @@
+-Out of scope: Cognito app client and callback URLs (`edge` stack, E7-T12), JWT verify (E1-T4), role-based screens beyond showing the role.
++Out of scope: Cognito app client, callback URLs and refresh token life (`edge` stack, E7-T12), JWT verify (E1-T4), role-based screens beyond showing the role, live run: E9-T2.
++
++## Tests
++- Unit: `frontend/src/features/auth/pkce.test.ts`, `frontend/src/features/auth/auth.test.tsx`
++- Integration: `frontend/src/features/auth/auth.integration.test.tsx` (mock login and mock api)
+@@ -30,7 +40,10 @@
+-- [ ] Given `login()`, when called, then the browser is sent to `<domain>/oauth2/authorize` with `response_type=code`, `code_challenge_method=S256`, a `state`, and no `client_secret` (`frontend/src/auth/pkce.test.ts::test_authorize_url`).
+-- [ ] Given a callback with a wrong `state`, when handled, then no token request is made and the signed-out screen shows (`auth.test.tsx::test_state_mismatch_rejected`).
+-- [ ] Given a completed login (mocked token endpoint), when storage is inspected, then `localStorage`, `sessionStorage` and `document.cookie` hold no token and the verifier is deleted (`auth.test.tsx::test_tokens_memory_only`).
+-- [ ] Given an `apiFetch` call, then the request carries `Authorization: Bearer <id_token>`; given a 401 after one refresh, then the session is cleared (`auth.test.tsx::test_bearer_and_401_clears`).
+-- [ ] Given a signed-in session, when `logout()` is called, then the browser goes to `<domain>/logout` with `client_id` and `logout_uri`, and a following `apiFetch` carries no `Authorization` header (`auth.test.tsx::test_logout`).
+-- [ ] Given `apiFetch("/v1/me")`, then the request goes to the page origin; no api base URL is configured (`auth.test.tsx::test_api_same_origin`).
+-- [ ] `npm run typecheck` and `npm run test` exit 0.
++- [ ] Given `login()`, then the browser goes to `<domain>/oauth2/authorize` with `response_type=code`, `code_challenge_method=S256`, a `state`, `redirect_uri=<origin>/callback` and no `client_secret` (`frontend/src/features/auth/pkce.test.ts::test_authorize_url`).
++- [ ] Given a callback with a wrong `state`, then no token request is made and the signed-out screen shows (`auth.test.tsx::test_state_mismatch_rejected`).
++- [ ] Given a completed login, then `localStorage`, `sessionStorage` and `document.cookie` hold no token and the verifier, state and wanted path are deleted (`auth.test.tsx::test_tokens_memory_only`).
++- [ ] Given an `apiFetch` call, then it carries `Authorization: Bearer <id_token>`; given a 401 after one refresh, then the session is cleared (`auth.test.tsx::test_bearer_and_401_clears`).
++- [ ] Given a token that ends in less than 60 s and two calls at the same time, then exactly one refresh is made and a rotated refresh token replaces the old one (`auth.test.tsx::test_refresh_single_flight`).
++- [ ] Given a wanted path `//evil.example` or `https://evil.example`, then the app goes to `/` (`auth.test.tsx::test_return_path_same_origin`).
++- [ ] Given `logout()`, then `/oauth2/revoke` is called once, the browser goes to `<domain>/logout` with `client_id` and `logout_uri`, and a following `apiFetch` carries no `Authorization` header, also when revoke fails (`auth.test.tsx::test_logout`).
++- [ ] Given `apiFetch("/v1/me")` with `apiBasePath` `/v1`, then the request goes to the page origin; no other api base is set (`auth.test.tsx::test_api_same_origin`).
++- [ ] Given the mock login, when a user signs in, then the callback ends on the wanted path, the screen shows the display name from `GET /v1/me`, and after logout the signed-out screen shows (`auth.integration.test.tsx::test_login_me_logout`).
++- [ ] `npm run typecheck`, `npm run lint` and `npm run test` exit 0 in `frontend/`; the coverage limit of E3-T1 holds.
+##### E3-T6 NEW: read epic/E3-spa/tickets/E3-T6-api-client-layer.md
+##### E3-T7 (was E3-T3): epic/E3-spa/tickets/E3-T7-fetch-sse-client-sentence-gated-rendering.md  
+@@ -3 +3 @@
+-title: "fetch-based SSE client with sentence-gated rendering"
++title: "SSE client with sentence-gated rendering"
+@@ -8,2 +8,2 @@
+-depends_on: ["E2-T11", "E3-T1"]
+-arch_refs: ["deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "decision-logs.md#adr-063-stream-resume-from-valkey-and-safe-drain"]
++depends_on: ["E3-T2", "E3-T6", "E2-T11"]
++arch_refs: ["deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "decision-logs.md#adr-063-stream-resume-from-valkey-and-safe-drain", "deep-dive/17-frontend.md#174-api-contract", "deep-dive/17-frontend.md#176-sse-client-and-stream-state", "deep-dive/17-frontend.md#175-api-client-error-codes-retry-query-cache"]
+@@ -16 +16 @@
+-A typed `streamChat()` client posts to `/v1/chat`, parses all eight SSE event types, resumes with `Last-Event-ID` and exposes a store that renders only released sentences.
++A typed `streamChat()` client posts to `/v1/chat`, parses all eight SSE event types, resumes with `Last-Event-ID` and gives a turn state that holds only released sentences.
+@@ -19 +19 @@
+-Why: "fetch-based SSE client with `Last-Event-ID` resume and `Idempotency-Key`; sentence-gated rendering of `delta` and `citation` events" (4.4). Events: `meta`, `status`, `delta`, `citation`, `refusal`, `degraded`, `error`, `done`, plus `: ping` comments (12.8). The server releases `delta` sentence by sentence only after the verifiers pass, so the client appends each `delta` as final text and never edits it. A browser `EventSource` cannot POST or send `Authorization`, hence fetch.
++Why: "A browser `EventSource` cannot `POST` or send `Authorization`, so the client reads the stream with `fetch` and `eventsource-parser`" (17.6). Events: `meta`, `status`, `delta`, `citation`, `refusal`, `degraded`, `error`, `done`, plus `: ping` comments (12.8, 06 6.2).
+@@ -21,9 +21,5 @@
+-Build in `frontend/src/chat/sse.ts` and `chatStore.ts` (zustand, added by E3-T1):
+-1. `streamChat({message, conversation_id?, as_of?})` uses `apiFetch` (E3-T5) with POST, header `Idempotency-Key` (a fresh UUID per user submit), parses the body stream with `eventsource-parser`, ignores `: ping`, and yields typed events. Keep `conversation_id` from `meta` in the store and send it with every later turn of the chat. Payload types live in `frontend/src/chat/events.ts`; `citation` fields follow the contract frozen in E2-T11 (6.2: chunk id and range; the type file is the only place to change).
+-2. Resume and retry. Why: "Resume by `Last-Event-ID`" (12.8) and "After a retryable error the client retries with a new `Idempotency-Key`" (06 6.2). The entry id is the turn's `seq`; remember the last one.
+-   - The connection drops and `meta` has arrived (before or after the first `delta`): reconnect to `GET /v1/chat/{turn_id}/events` with `Last-Event-ID`, `turn_id` taken from `meta`. Do not re-POST. Ignore an event whose `id` is not greater than the last one (ASSUMPTION: a replay keeps increasing ids).
+-   - The POST fails before any event arrives (network error): re-POST once with the same `Idempotency-Key`.
+-   - An `error` event with `retryable: true` (for example `UPSTREAM_INTERRUPTED`): no automatic retry. The retry action POSTs with a new `Idempotency-Key` and replaces the failed turn's text.
+-   - HTTP 429 (`RATE_LIMITED` or `BUSY`): no automatic retry. Keep the error code and `retry_after_s` from the `Retry-After` header; the user's retry uses a new `Idempotency-Key`.
+-3. HTTP error responses. Why: api errors are JSON `{"error": {"code", "message", "request_id", "retryable"}}`; "The WAF size rule answers a custom 413 and the ALB default rule answers a fixed 404" in the same shape without `request_id`, and "The SPA shows its general error for any body that it cannot read" (06 6.1). For any non-2xx answer of the POST or the resume GET, keep `code` and `retryable` in the store; `request_id` is optional. This covers 413 `INPUT_TOO_LONG` and 404 `NOT_FOUND`, both not retryable. A body that does not parse into this shape (HTML, empty, other JSON) becomes the client-only code `UNREADABLE`, not retryable (ASSUMPTION). No automatic retry.
+-4. Store state per turn: `status`, `sentences[]` (each with the `citation` ids that arrived for it), `refusal`, `degraded`, `error`, `done` (`finish_reason`). `AbortController` on unmount or Stop.
++Build in `frontend/src/features/chat/`:
++1. `events.ts`: event types taken from `ChatEventMap` in `schema.d.ts` (E3-T2). No hand-written copy. `citation` is `{sentence, chunk_id, doc_version, title, section_path, quote, cited_text, start, end, licence_class}` (E2-T11).
++2. `sse.ts`: `streamChat({message, conversation_id?, as_of?})` uses `apiFetch` with POST and a new UUID in `Idempotency-Key` for each submit. It parses the body with `eventsource-parser` and yields typed events. Unknown events and unknown fields are ignored.
++3. `chatReducer.ts`: a pure function `(state, event) -> state`. States: `submitting`, `streaming`, `resuming`, `done`, `refused`, `failed`, `stopped`. Per turn: `status`, `turn_id`, `message_id`, `conversation_id`, `as_of`, `retrieval_degraded`, `sentences[]` (each with its citations), `refusal`, `degraded`, `error`, `done` (`finish_reason`). Keep `message_id`: E3-T10 feedback needs it. No zustand and no other global store.
++4. `useChatStream.ts`: owns the connection, `AbortController`, `send`, `retry`, `stop`.
+@@ -31 +27,17 @@
+-Out of scope: markdown and citation rendering (E3-T8), degraded and refusal visuals (E3-T9), the SSE producer (E2-T11).
++Rules (17.6):
++- **Sentence gate.** The api sends a `delta` only after the verifiers pass. The client appends it as final text and never edits it. A `citation` belongs to the `delta` with the same `sentence`.
++- `conversation_id` from `meta` goes with every later turn.
++- `: ping` is ignored but counts as a sign of life. No byte for 45 s means the connection is lost (ASSUMPTION).
++- **Lost after `meta`** (before or after the first `delta`): `GET /v1/chat/{turn_id}/events` with `Last-Event-ID`, at most 3 tries after 1, 2 and 4 s (ASSUMPTION), with `retry: false` on `apiFetch`. Never a second POST. Ignore an event whose `id` is not greater than the last one. All tries fail: client code `CONNECTION_LOST`, retryable. Its retry resumes again with the same `turn_id` (ASSUMPTION).
++- **POST fails with no answer**, or the stream ends before `meta`: one more POST with the same `Idempotency-Key`.
++- **`error` event with `retryable: true`** (for example `UPSTREAM_INTERRUPTED`): no automatic retry. `retry` POSTs with a new `Idempotency-Key` and replaces the failed text.
++- **HTTP error answer** (POST or resume): no automatic retry; the `ApiError` fields `code`, `retryable`, `requestId?`, `retryAfterS?` go to the state. `INPUT_TOO_LONG`, `NOT_FOUND`, `UNREADABLE` are not retryable. The one exception is the 401 rule of E3-T5, with the same key.
++- A `data:` that is not valid JSON ends the turn with `UNREADABLE` (ASSUMPTION).
++- **Stop or leave the page:** the client stops reading; the api finishes the turn. State `stopped`.
++- After `done`, `refusal` or a failure, refresh the query keys of the conversation list and its messages (E3-T6). The live answer stays on the screen.
++
++Out of scope: markdown and citation rendering (E3-T8), degraded, refusal and error visuals (E3-T9), the SSE producer (E2-T11), live run: E9-T2.
++
++## Tests
++- Unit: `frontend/src/features/chat/sse.test.ts`, `frontend/src/features/chat/chatReducer.test.ts`
++- Integration: `frontend/src/features/chat/chatStream.integration.test.tsx` (a test component with the hook, the real client and the mock api)
+@@ -34,11 +46,19 @@
+-- [ ] Given a recorded stream with `meta, status, delta, citation, delta, done`, when parsed, then the store holds two sentences in order with the citation attached to the first and `done` set (`frontend/src/chat/sse.test.ts::test_event_order`).
+-- [ ] Given `: ping` comments and a chunk boundary inside an event, when parsed, then no event is lost or duplicated (`sse.test.ts::test_ping_and_split_chunks`).
+-- [ ] Given the connection drops after `id: 5`, when the client reconnects, then it calls `GET /v1/chat/<turn_id>/events` with `Last-Event-ID: 5`, sends no POST and does not repeat sentences 1-5 (`sse.test.ts::test_resume_last_event_id`).
+-- [ ] Given a POST that fails before any event, then exactly one re-POST with the same `Idempotency-Key` (`sse.test.ts::test_repost_same_key_only_without_events`).
+-- [ ] Given `error UPSTREAM_INTERRUPTED retryable=true`, then no automatic POST; the retry action POSTs with a different `Idempotency-Key` (`sse.test.ts::test_retryable_error_new_key`).
+-- [ ] Given a 429 `RATE_LIMITED` with `Retry-After: 12`, then the store holds the code and `retry_after_s: 12` and no automatic POST is made (`sse.test.ts::test_429_retry_after`).
+-- [ ] Given a 413 with body `{"error": {"code": "INPUT_TOO_LONG", "message": "...", "retryable": false}}` and no `request_id`, then the store holds `INPUT_TOO_LONG`, `retryable: false`, and no second POST is made (`sse.test.ts::test_edge_413`).
+-- [ ] Given a 404 with code `NOT_FOUND` and no `request_id`, then the store holds `NOT_FOUND`, `retryable: false` (`sse.test.ts::test_edge_404`).
+-- [ ] Given a non-2xx answer with an HTML body, and one with an empty body, then the store holds `UNREADABLE` and nothing throws (`sse.test.ts::test_unreadable_body`).
+-- [ ] Given an `error {retryable}` event, then the stream ends and the error code is in the store (`sse.test.ts::test_error_event`).
+-- [ ] Given a `meta` event with `conversation_id`, when the next message is sent, then the POST body holds that id; the first POST has none (`frontend/src/chat/sse.test.ts::test_conversation_id_kept`).
++- [ ] Given a recorded stream `meta, status, delta, citation, delta, done`, then the state holds two sentences in order, the citation on the first, and `done` set (`frontend/src/features/chat/sse.test.ts::test_event_order`).
++- [ ] Given `: ping` comments and a chunk boundary inside an event, then no event is lost or doubled (`sse.test.ts::test_ping_and_split_chunks`).
++- [ ] Given the connection drops after `id: 5`, then the client calls `GET /v1/chat/<turn_id>/events` with `Last-Event-ID: 5`, sends no POST and does not repeat sentences 1-5 (`sse.test.ts::test_resume_last_event_id`).
++- [ ] Given no byte for 45 s, then it resumes; a ping at 44 s keeps the stream (`sse.test.ts::test_idle_timeout`, fake timers).
++- [ ] Given 3 failed resumes (after 1, 2, 4 s), then `CONNECTION_LOST`, no POST, and retry sends a GET (`sse.test.ts::test_connection_lost`).
++- [ ] Given a POST that fails before any event, or a stream that ends before `meta`, then exactly one more POST with the same `Idempotency-Key` (`sse.test.ts::test_repost_same_key_only_without_events`).
++- [ ] Given `error UPSTREAM_INTERRUPTED retryable=true`, then no automatic POST; retry POSTs with a different `Idempotency-Key` (`sse.test.ts::test_retryable_error_new_key`).
++- [ ] Given a 429 `RATE_LIMITED` with `Retry-After: 12`, then the state holds the code and `retryAfterS: 12` and no automatic POST is made (`sse.test.ts::test_429_retry_after`).
++- [ ] Given a 413 `{"error": {"code": "INPUT_TOO_LONG", ...}}` with no `request_id`, then the state holds `INPUT_TOO_LONG`, `retryable: false`, and no second POST (`sse.test.ts::test_edge_413`).
++- [ ] Given a 404 `NOT_FOUND` with no `request_id`, then `NOT_FOUND`, `retryable: false` (`sse.test.ts::test_edge_404`).
++- [ ] Given a non-2xx answer with an HTML body, and one with an empty body, then `UNREADABLE` and nothing throws (`sse.test.ts::test_unreadable_body`).
++- [ ] Given an `error {retryable}` event, then the stream ends and the code is in the state (`sse.test.ts::test_error_event`).
++- [ ] Given a `meta` with `conversation_id`, when the next message is sent, then the POST body holds it; the first POST has none (`sse.test.ts::test_conversation_id_kept`).
++- [ ] Given `meta` with `message_id`, then the turn state keeps it; given an unknown event and an unknown field, then the state does not change and nothing throws (`chatReducer.test.ts::test_message_id_and_unknown`).
++- [ ] Given a `delta` already in the state, when later events arrive, then its text does not change; `refusal` gives `refused`, `degraded` and `done` are stored (`chatReducer.test.ts::test_gate_and_states`).
++- [ ] Given `stop` or unmount, then the fetch is aborted, the state is `stopped` and no resume starts (`chatStream.integration.test.tsx::test_stop_aborts`).
++- [ ] Given the mock api, then sentences appear one by one and the query keys of the conversation are refreshed after `done` (`chatStream.integration.test.tsx::test_stream_and_refresh`).
++- [ ] Given a mock drop in the middle, then the hook resumes and the final text has each sentence once (`chatStream.integration.test.tsx::test_drop_and_resume`).
++- [ ] `npm run typecheck`, `npm run lint` and `npm run test` exit 0; the coverage limit holds.
+##### E3-T8 (was E3-T4): epic/E3-spa/tickets/E3-T8-cited-answer-ui-sanitized-markdown.md  
+@@ -8,2 +8,2 @@
+-depends_on: ["E3-T7"]
+-arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers"]
++depends_on: ["E3-T3", "E3-T7"]
++arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "deep-dive/17-frontend.md#172-module-tree-and-import-rules", "deep-dive/17-frontend.md#173-routes-and-screens", "deep-dive/17-frontend.md#176-sse-client-and-stream-state", "deep-dive/17-frontend.md#178-design-system-and-accessibility", "deep-dive/17-frontend.md#179-security-headers-csp-sanitizing"]
+@@ -13 +13 @@
+-updated: "2026-12-25"
++updated: "2026-12-27"
+@@ -19 +19 @@
+-Why: the SPA "renders sanitized markdown only (carried from v2)" (4.4). Model text is untrusted output (retrieved text is spotlighted but the answer can still carry markup), so the SPA must never inject raw HTML. Each sentence arrives after verification with its `citation` events (12.5), so every rendered sentence can show its source.
++Why: model text is untrusted (retrieved text is spotlighted but the answer can still carry markup), so the SPA must never inject raw HTML (4.4, 17.9). Each sentence arrives after verification with its `citation` events (12.5), so every rendered sentence can show its source.
+@@ -21,5 +21,6 @@
+-Build in `frontend/src/chat/`:
+-1. `ChatPage`: input box, send, Stop, message list from the store (E3-T7), `status` line (retrieving, reranking, answering). Default `as_of` empty (server echoes the applied date in `meta`; show it).
+-2. `Answer`: renders each sentence with `react-markdown` (added by E3-T1) with raw HTML disabled (no `rehype-raw`), links limited to `https:` and opened with `rel="noopener noreferrer"`, images not rendered. A sentence with no `citation` still renders but without a marker.
+-3. `CitationMarker` and `CitationPanel`: a numbered marker after the sentence opens a side panel with `title`, `section_path` and `cited_text` (fall back to `quote` when `cited_text` is null) from the `citation` payload, and `doc_version` as the version label. Panel content is plain text. Use only fields in the frozen contract (E2-T11); if a field is missing show nothing for it. The payload is `{sentence, chunk_id, doc_version, title, section_path, quote, cited_text, start, end, licence_class}` (E2-T11; arch 6.2 lists only chunk id and range).
+-4. Stable keys per sentence so streaming appends do not remount earlier sentences; focus stays in the input; markers are buttons with an accessible name.
++Build:
++1. `features/chat/ChatPage`: question box, Send, "Stop showing" (17.6 rule 8), message list from `useChatStream` (E3-T7), `status` line (retrieving, reranking, answering) with `StatusLine`. `as_of` is empty by default; show the applied date from `meta`. After the first answer of a new chat the URL becomes `/c/<id>` with no remount of the answer (17.3).
++2. `features/chat/Answer`: each sentence with `react-markdown`, raw HTML off (no `rehype-raw`), only paragraphs, lists, bold, italic, code and links. No images. Only `https:` links, with `rel="noopener noreferrer"`. `dangerouslySetInnerHTML` is forbidden by lint. A sentence with no `citation` renders with no marker.
++3. `features/citations/CitationMarker` and `CitationPanel` (uses `Panel`, E3-T3): a numbered marker after the sentence opens a panel with `title`, `section_path`, `cited_text` (fall back to `quote` when `cited_text` is null) and `doc_version` as the version label. All plain text. A missing field shows nothing.
++4. `features/chat` never imports `features/citations`. `ChatPage` takes the marker and the panel as render props; `app` puts them together (17.2).
++5. Stable keys per sentence, so a new sentence does not remount earlier ones. Focus stays in the question box. The answer is a region with `role="log"`. A marker is a button named "Source N". Closing the panel returns the focus to its marker (17.8).
+@@ -27 +28,5 @@
+-Out of scope: refusal, degraded and footer UI (E3-T9), conversation history list, feedback buttons (the arch lists the routes, no ticket plans them).
++Out of scope: refusal, degraded, error and footer UI (E3-T9), conversation list, history and feedback (E3-T10), Playwright (E3-T13), live run: E9-T2.
++
++## Tests
++- Unit: `frontend/src/features/chat/Answer.test.tsx`, `frontend/src/features/citations/CitationPanel.test.tsx`
++- Integration: `frontend/src/app/chatPage.integration.test.tsx` (the composed screen with the mock api)
+@@ -30,5 +35,8 @@
+-- [ ] Given a sentence containing `<img src=x onerror=alert(1)>` and `<script>`, when rendered, then the DOM has no `img`, `script` or `onerror` attribute from the text (`frontend/src/chat/Answer.test.tsx::test_no_raw_html`).
+-- [ ] Given a `javascript:` link and an `https:` link in the markdown, then only the `https:` one is an anchor and it has `rel="noopener noreferrer"` (`Answer.test.tsx::test_links_filtered`).
+-- [ ] Given two sentences with citations 1 and 2, when marker 2 is clicked, then the panel shows the second citation's title and cited text (`CitationPanel.test.tsx::test_open_panel`).
+-- [ ] Given a third sentence arriving, then the first two DOM nodes are not remounted (`Answer.test.tsx::test_streaming_append_keeps_nodes`).
+-- [ ] `npm run typecheck`, `npm run lint` and `npm run test` exit 0.
++- [ ] Given a sentence with `<img src=x onerror=alert(1)>` and `<script>`, then the DOM has no `img`, `script` or `onerror` from the text (`frontend/src/features/chat/Answer.test.tsx::test_no_raw_html`).
++- [ ] Given a `javascript:` link, an `http:` link and an `https:` link, then only the `https:` one is an anchor and it has `rel="noopener noreferrer"` (`Answer.test.tsx::test_links_filtered`).
++- [ ] Given two sentences with citations 1 and 2, when marker 2 is clicked, then the panel shows the second title and cited text; with `cited_text: null` it shows `quote` (`frontend/src/features/citations/CitationPanel.test.tsx::test_open_panel`).
++- [ ] Given an open panel, when it is closed, then the focus is on its marker; `axe-core` finds no violation in the panel (`CitationPanel.test.tsx::test_focus_and_axe`).
++- [ ] Given a third sentence arrives, then the first two DOM nodes are not remounted (`Answer.test.tsx::test_streaming_append_keeps_nodes`).
++- [ ] Given the mock api, when a question is sent, then the status line shows, sentences with markers appear in a `role="log"` region, the applied date shows, the focus stays in the question box, and a marker opens its source (`frontend/src/app/chatPage.integration.test.tsx::test_cited_answer`).
++- [ ] Given the first answer of a new chat, then the path is `/c/<id>` and the answer nodes are the same (`chatPage.integration.test.tsx::test_url_without_remount`).
++- [ ] `npm run typecheck`, `npm run lint` and `npm run test` exit 0; the coverage limit holds.
+##### E3-T9 (was E3-T5): epic/E3-spa/tickets/E3-T9-degraded-refusal-ui-footers.md  
+@@ -3 +3 @@
+-title: "Degraded and refusal UI, disclaimer and licence footers"
++title: "Degraded, refusal and error UI, footers"
+@@ -9 +9 @@
+-arch_refs: ["deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/12-ai-system.md#1212-failure-modes-summary-per-stage-table-in-122", "deep-dive/08-security-and-privacy.md#88-role-policy-and-licence-footers", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "decision-logs.md#adr-062-budget-per-tenant-with-reservations", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin"]
++arch_refs: ["deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/12-ai-system.md#1212-failure-modes-summary-per-stage-table-in-122", "deep-dive/08-security-and-privacy.md#88-role-policy-and-licence-footers", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "decision-logs.md#adr-062-budget-per-tenant-with-reservations", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin", "deep-dive/17-frontend.md#175-api-client-error-codes-retry-query-cache", "deep-dive/17-frontend.md#178-design-system-and-accessibility", "deep-dive/17-frontend.md#1712-frontend-errors-page-speed-link-to-backend-traces", "deep-dive/08-security-and-privacy.md#87-data-egress-and-the-demo-posture"]
+@@ -16 +16 @@
+-The chat screen shows the `degraded` and `refusal` events, retryable errors, and a standing disclaimer plus a licence footer for cited documents.
++The chat screen shows the `degraded` and `refusal` events, errors with retry rules, a standing disclaimer and a licence footer for cited documents.
+@@ -19 +19 @@
+-Why: "`refusal`: `NO_FIRM_DOCUMENTATION` (gate failed; costs the rerank call, about $0.001, ESTIMATE), `INSUFFICIENT_CONTEXT` (`sufficient=false`), `UNVERIFIED` or policy refusals; escalate offer" and "`degraded`: a lower model tier or retrieval-only mode is serving" (6.2). "The footer is built from the document's `licence_class` and a missing footer blocks release" (8.8). The standing disclaimer text is exactly "informational only, no personalised advice; not an authorised firm" (8.7).
++Why: "`refusal`: `NO_FIRM_DOCUMENTATION` ..., `INSUFFICIENT_CONTEXT`, `UNVERIFIED` or policy refusals; escalate offer" and "`degraded`: a lower model tier or retrieval-only mode is serving" (06 6.2). "The footer is built from the document's `licence_class` and a missing footer blocks release" (8.8). The disclaimer is exactly "informational only, no personalised advice; not an authorised firm" (8.7).
+@@ -21,5 +21,12 @@
+-Build in `frontend/src/chat/`:
+-1. `RefusalNotice`: distinct copy per code `NO_FIRM_DOCUMENTATION`, `INSUFFICIENT_CONTEXT`, `UNVERIFIED`, `POLICY`; unknown codes show a generic refusal with the code. Never shows model text. The "escalate" offer is rendered as disabled text only (the escalation route is TBD in the arch, not planned).
+-2. `DegradedBanner`: on `degraded {reason}` shows "a lighter model is answering" for `answer_model_unavailable` or "showing sources only" for `retrieval_only` (if both arrive in one turn, sources only wins); and when `meta.retrieval_degraded` is true. A used-up budget is not an error: "A tenant over its budget gets the cached answer if there is one, else passages only" (06 6.1), with the same reason `retrieval_only`. So the sources-only copy says: "Showing sources only. A written answer is not available now, for example because the monthly budget is used up." A cached answer shows no banner. ASSUMPTION: the arch sends no separate budget code, so the SPA cannot name the budget as the certain cause.
+-3. `ErrorNotice`: `error` codes `UPSTREAM_INTERRUPTED`, `RATE_LIMITED`, `BUSY`, `UNAVAILABLE`, `GUARD_ERROR`, `WRONG_CELL`. `RATE_LIMITED` (HTTP 429): "Too many requests. Try again in N seconds", N from `Retry-After`; the Retry button is disabled until then. `BUSY` (HTTP 429 or SSE `error`): "The service is busy. Try again shortly." `INPUT_TOO_LONG` (413, from the WAF or the api): "Your message is too long. Shorten it and send it again." `NOT_FOUND`, `UNREADABLE` (E3-T7: the body cannot be read) and any code not named here show the general error: "Something went wrong. Please try again." (06 6.1; ASSUMPTION: `NOT_FOUND` uses the general text). None of these needs a `request_id`. A Retry button shows only when `retryable`; it calls E3-T7's retry with a new `Idempotency-Key`.
+-4. `DisclaimerFooter` (always visible under the input) and `LicenceFooter` under an answer, one line per distinct `licence_class` among its citations: `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`. The footer wording is a typed map in `frontend/src/chat/licence.ts`. `licence_class` is a field of the `citation` payload (E2-T11). An unknown class renders no footer and logs a console warning, and a unit test lists every known class so a new one fails the test.
++Build in `frontend/src/features/chat/`:
++1. `RefusalNotice`: its own text for `NO_FIRM_DOCUMENTATION`, `INSUFFICIENT_CONTEXT`, `UNVERIFIED`, `POLICY` (event field `reason`); an unknown value shows a general refusal with the value. Never shows model text. The "escalate" offer is disabled text only (no route in the arch).
++2. `DegradedBanner`: `answer_model_unavailable` shows "a lighter model is answering"; `retrieval_only` shows the sources-only text; if both arrive in one turn, sources only wins. `meta.retrieval_degraded` true also shows a banner. A used-up budget is not an error (06 6.1), so the sources-only text is: "Showing sources only. A written answer is not available now, for example because the monthly budget is used up." A cached answer shows no banner. ASSUMPTION: the arch sends no budget code.
++3. `ErrorNotice`, from the turn state of E3-T7:
++   - `RATE_LIMITED`: "Too many requests. Try again in N seconds", N from `Retry-After`; Retry is off until then.
++   - `BUSY` (HTTP 429 or `error` event): "The service is busy. Try again shortly."
++   - `INPUT_TOO_LONG` (413): "Your message is too long. Shorten it and send it again."
++   - All others (`FORBIDDEN`, `NOT_FOUND`, `WRONG_CELL`, `UNREADABLE`, `UNAVAILABLE`, `GUARD_ERROR`, `UPSTREAM_INTERRUPTED`, `IDEMPOTENCY_KEY_REUSED`, `NETWORK`, `CONNECTION_LOST`, unknown): "Something went wrong. Please try again."
++   - `UNAUTHENTICATED` shows no notice; E3-T5 handles it.
++   - A Retry button shows only when `retryable`; it calls the retry of E3-T7.
++   - When `requestId` is there, show "Reference: <id>" (17.12). No text needs it.
++4. `DisclaimerFooter` (always visible under the question box) and `LicenceFooter` under an answer: one line per different `licence_class` of its citations. The classes and texts are a typed map in `licence.ts`: `us_gov`, `eu_consolidated_ccby`, `esma_transformed`, `ogl`. ASSUMPTION for the texts (the arch points to v2 wording and does not quote it): "Source: US eCFR. Unofficial compilation, not authentic." / "Source: EUR-Lex consolidated text, not authentic. CC BY 4.0." / "Source: ESMA. Text changed from the original." / "Contains public sector information licensed under the Open Government Licence v3.0." An unknown class shows no footer and logs a console warning.
+@@ -27 +34,5 @@
+-Out of scope: escalation flow, per-role screens.
++Out of scope: escalation flow, per-role screens, Playwright (E3-T13), live run: E9-T2.
++
++## Tests
++- Unit: `frontend/src/features/chat/Refusal.test.tsx`, `frontend/src/features/chat/Degraded.test.tsx`, `frontend/src/features/chat/Error.test.tsx`, `frontend/src/features/chat/Footer.test.tsx`
++- Integration: `frontend/src/app/notices.integration.test.tsx` (the composed chat screen with the mock api)
+@@ -30,7 +41,7 @@
+-- [ ] Given a `refusal NO_FIRM_DOCUMENTATION` event, when rendered, then the refusal copy shows, no answer text shows, and the disclaimer is still visible (`frontend/src/chat/Refusal.test.tsx::test_refusal_codes`).
+-- [ ] Given `degraded {reason: retrieval_only}`, also after `answer_model_unavailable`, then only the sources-only banner shows; given `answer_model_unavailable` alone, the lighter-model banner (`Degraded.test.tsx::test_modes`).
+-- [ ] Given `degraded {reason: retrieval_only}`, then the banner text names the monthly budget as a possible cause and no error notice shows (`Degraded.test.tsx::test_budget_copy`).
+-- [ ] Given 429 `RATE_LIMITED` with `retry_after_s: 12`, then the too-many-requests copy shows 12 seconds and Retry is disabled until they pass (fake timers); given `BUSY`, the busy copy shows (`Error.test.tsx::test_429_messages`).
+-- [ ] Given `INPUT_TOO_LONG` with no `request_id`, then the too-long copy shows and there is no Retry button (`Error.test.tsx::test_input_too_long`).
+-- [ ] Given `NOT_FOUND` with no `request_id`, then the general error shows and there is no Retry button (`Error.test.tsx::test_not_found`).
+-- [ ] Given `UNREADABLE`, and given an unknown code, then the general error shows (`Error.test.tsx::test_general_error`).
++- [ ] Given `refusal NO_FIRM_DOCUMENTATION`, then its text shows, no answer text shows, the disclaimer is visible; each of the 4 reasons has its own text (`frontend/src/features/chat/Refusal.test.tsx::test_refusal_codes`).
++- [ ] Given `retrieval_only`, also after `answer_model_unavailable`, then only the sources-only banner shows; given `answer_model_unavailable` alone, the lighter-model banner (`Degraded.test.tsx::test_modes`).
++- [ ] Given `retrieval_only`, then the text names the monthly budget as a possible cause and no error notice shows (`Degraded.test.tsx::test_budget_copy`).
++- [ ] Given 429 `RATE_LIMITED` with 12 s, then the text shows 12 seconds and Retry is off until they pass (fake timers); given `BUSY`, the busy text shows (`Error.test.tsx::test_429_messages`).
++- [ ] Given `INPUT_TOO_LONG` with no `request_id`, then the too-long text shows and there is no Retry button (`Error.test.tsx::test_input_too_long`).
++- [ ] Given `NOT_FOUND` with no `request_id`, then the general text shows and no Retry button (`Error.test.tsx::test_not_found`).
++- [ ] Given `UNREADABLE`, and an unknown code, then the general text shows (`Error.test.tsx::test_general_error`).
+@@ -37,0 +49 @@
++- [ ] Given an error with `requestId`, then "Reference: <id>" shows; without it, no reference line (`Error.test.tsx::test_reference`).
+@@ -39,2 +51,5 @@
+-- [ ] Given citations with classes `us_gov` and `ogl`, then both footer lines render; given every class in `licence.ts`, then each has non-empty text (`Footer.test.tsx::test_licence_footers`).
+-- [ ] `npm run typecheck` and `npm run test` exit 0.
++- [ ] Given citations of `us_gov` and `ogl` (two of one class count once), then both lines show; every class in `licence.ts` has text; an unknown class shows nothing and warns (`Footer.test.tsx::test_licence_footers`).
++- [ ] Given the mock api, then a refusal question shows the refusal and disclaimer; a cited answer shows its licence footer; a `retrieval_only` question shows the banner (`frontend/src/app/notices.integration.test.tsx::test_refusal_footer_degraded`).
++- [ ] Given a mock 429 and then a mock `error` event, then the right notice shows and Retry gets the answer (`notices.integration.test.tsx::test_error_and_retry`).
++- [ ] `axe-core` finds no violation in each notice (in `Refusal.test.tsx::test_axe`, `Degraded.test.tsx::test_axe`, `Error.test.tsx::test_axe`).
++- [ ] `npm run typecheck`, `npm run lint` and `npm run test` exit 0; the coverage limit holds.
+##### E3-T10 NEW: read epic/E3-spa/tickets/E3-T10-conversations-and-feedback-ui.md
+##### E3-T11 NEW: read epic/E3-spa/tickets/E3-T11-frontend-monitoring.md
+##### E3-T12 NEW: read epic/E3-spa/tickets/E3-T12-frontend-container-and-compose.md
+##### E3-T13 (was E3-T6): epic/E3-spa/tickets/E3-T13-playwright-specs-login-answer-refusal-401.md  
+@@ -3 +3 @@
+-title: "Playwright specs: login, streamed cited answer, refusal, 401"
++title: "Playwright: login, streamed answer, refusal, 401, history, accessibility"
+@@ -8,2 +8,2 @@
+-depends_on: ["E3-T9", "E3-T5"]
+-arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "decision-logs.md#adr-052-delivery-dispatch-workflows-ttl-destroy-and-sweep"]
++depends_on: ["E3-T5", "E3-T9", "E3-T10", "E3-T12"]
++arch_refs: ["deep-dive/17-frontend.md#1714-tests-and-coverage", "deep-dive/17-frontend.md#178-design-system-and-accessibility", "deep-dive/17-frontend.md#1713-local-container-and-compose", "deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules"]
+@@ -16 +16 @@
+-Playwright specs drive the built SPA against a stub Cognito and a stub api for login, a streamed cited answer, a refusal, and a 401, and run in CI.
++Playwright specs drive the frontend container against the mock api for login, a streamed cited answer, a refusal, a 401, history and accessibility, and run in CI.
+@@ -19 +19 @@
+-Why: the stack lists "Tests: vitest, Playwright" (4.4, ADR-052). Specs run without AWS or live LLM calls: a small Node stub server (`frontend/e2e/stub/`) serves `/oauth2/authorize` (redirects back with a code), `/oauth2/token`, `GET /v1/me`, and `POST /v1/chat` replaying fixed SSE streams (events as in 6.2, including a `: ping` and `id:` values). A second mode targets a built env through `E2E_BASE_URL` and is run by hand (not in CI). In this mode no stub starts, only `login.spec.ts` and `answer.spec.ts` run, and the login step uses `E2E_USERNAME` and `E2E_PASSWORD` (ASSUMPTION).
++Why: the stack lists "Tests: vitest, Playwright" (4.4, ADR-052). 17.14: "login, streamed answer, refusal, 401, history, accessibility, against the container and the mock api". Specs run without AWS or live model calls. The server is `frontend/mock-api` (mock api and mock login; no second stub). It picks delays and errors by the question text, and sends `: ping` and `id:` values.
+@@ -21,6 +21,7 @@
+-Build in `frontend/e2e/` with `playwright.config.ts` (Chromium only, webServer = `vite preview` plus the stub):
+-1. `login.spec.ts`: click sign in, land back signed in with the display name; assert no token in localStorage, sessionStorage or cookies.
+-2. `answer.spec.ts`: ask, see sentences appear one by one (stub emits with delays), markers numbered, click a marker and see the cited text, disclaimer and licence footer visible.
+-3. `refusal.spec.ts`: stub returns `refusal NO_FIRM_DOCUMENTATION`: refusal copy shown, no answer text.
+-4. `unauth.spec.ts`: stub `/v1/chat` returns 401 `UNAUTHENTICATED`: session cleared and signed-out screen shown.
+-5. CI: add a `frontend-e2e` job to the existing CI workflow (update `tests/ci/test_ci_workflow.py` to expect it) that runs `npx playwright install --with-deps chromium` and `npm run e2e`. If E7-T5 has already reshaped the workflow, add the job there. Upload the Playwright report as an artifact on failure.
++Build in `frontend/e2e/` with `playwright.config.ts` (Chromium only; `webServer` starts the E3-T12 image with `API_UPSTREAM` on the mock api):
++1. `login.spec.ts`: click sign in, land back signed in with the display name; no token in localStorage, sessionStorage or cookies.
++2. `answer.spec.ts`: ask, see sentences appear one by one, markers numbered, click a marker and see the cited text, disclaimer and licence footer visible, no CSP violation in the console. It also holds `no_script_injection`.
++3. `refusal.spec.ts`: `refusal NO_FIRM_DOCUMENTATION`: refusal copy, no answer text.
++4. `unauth.spec.ts`: `/v1/chat` returns 401 `UNAUTHENTICATED` (also after the one refresh): session cleared, signed-out screen.
++5. `history.spec.ts`: list, open, score, delete.
++6. `a11y.spec.ts`: `@axe-core/playwright` on each screen (login, chat, conversation, panel open, not found).
+@@ -28 +29,14 @@
+-Out of scope: live-env tests in CI (the by-hand `E2E_BASE_URL` mode is in scope), visual regression, the injection and PII sets (E5/E6).
++Second mode: with `E2E_BASE_URL` set, no server starts, only `login.spec.ts` and `answer.spec.ts` run, and login uses `E2E_USERNAME` and `E2E_PASSWORD` (ASSUMPTION). Run by hand, not in CI.
++
++CI: job `frontend-e2e` in `ci-frontend.yml` runs `npx playwright install --with-deps chromium` and `npm run e2e`, and uploads the Playwright report on failure. `frontend-gate` needs it.
++
++Keyboard check by hand (17.8): sign in, ask, open and close a source (focus returns to the marker), delete a conversation. Write the result in the PR.
++
++Out of scope: live-env tests in CI, visual regression, the injection and PII sets (E5/E6).
++Live run: E9-T1 (real api, local), E9-T2 (AWS).
++
++## Tests
++- Unit: none; this ticket adds browser specs only.
++- Integration: none other than the specs below (container plus mock api).
++- Frontend: `frontend/e2e/login.spec.ts`, `answer.spec.ts`, `refusal.spec.ts`, `unauth.spec.ts`, `history.spec.ts`, `a11y.spec.ts`
++- Plan / workflow: `tests/ci/test_workflow_rules.py`
+@@ -31,6 +45,10 @@
+-- [ ] Given `npm run e2e` in `frontend/`, when it runs, then the four spec files pass with 0 failures on a clean checkout (command exit 0).
+-- [ ] Given `answer.spec.ts`, then it asserts sentence order, a clickable marker with the cited text, and the disclaimer text (`answer.spec.ts::streams_cited_answer`).
+-- [ ] Given `unauth.spec.ts`, when the stub returns 401, then the signed-out screen is visible and a following request carries no token (`unauth.spec.ts::401_clears_session`).
+-- [ ] Given a deliberate break (a rendered `<script>` in a stub sentence), then `answer.spec.ts::no_script_injection` fails if the script executes, and passes on the current build.
+-- [ ] Given a CI run on a PR, then the job `frontend-e2e` is green and the Playwright report is uploaded on failure; `tests/ci/test_ci_workflow.py` passes with the `frontend-e2e` job expected.
+-- [ ] Given `E2E_BASE_URL`, then `npx playwright test --list` shows only `login.spec.ts` and `answer.spec.ts` and no stub starts.
++- [ ] Given `npm run e2e` in `frontend/` on a clean checkout, then all six spec files pass with 0 failures (exit 0).
++- [ ] `login.spec.ts::login_shows_name_and_stores_no_token` passes.
++- [ ] `answer.spec.ts::streams_cited_answer` asserts sentence order, a clickable marker with the cited text, the disclaimer and the licence footer.
++- [ ] Given a rendered `<script>` in a mock sentence, `answer.spec.ts::no_script_injection` fails if the script runs, and passes on the current build.
++- [ ] `refusal.spec.ts::refusal_shows_no_answer` passes.
++- [ ] Given a 401, the signed-out screen shows and a following request carries no token (`unauth.spec.ts::401_clears_session`).
++- [ ] `history.spec.ts::list_open_score_delete` passes.
++- [ ] `a11y.spec.ts::no_axe_violations` finds no WCAG 2.2 AA violation on each screen.
++- [ ] Given `E2E_BASE_URL`, `npx playwright test --list` shows only `login.spec.ts` and `answer.spec.ts` and no server starts.
++- [ ] `frontend-gate` needs `frontend-e2e` (`tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs`); the job is green on the PR and uploads the report on failure.

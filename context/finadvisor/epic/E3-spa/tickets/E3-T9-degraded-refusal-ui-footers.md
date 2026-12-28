@@ -5,7 +5,7 @@ epic: "E3"
 repo: "FinAdvisor"
 size: "S"
 status: "todo"
-depends_on: ["E3-T8", "E2-T11"]
+depends_on: ["E3-T8", "E2-T12"]
 arch_refs: ["deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/12-ai-system.md#1212-failure-modes-summary-per-stage-table-in-122", "deep-dive/08-security-and-privacy.md#88-role-policy-and-licence-footers", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "decision-logs.md#adr-062-budget-per-tenant-with-reservations", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin", "deep-dive/17-frontend.md#175-api-client-error-codes-retry-query-cache", "deep-dive/17-frontend.md#178-design-system-and-accessibility", "deep-dive/17-frontend.md#1712-frontend-errors-page-speed-link-to-backend-traces", "deep-dive/08-security-and-privacy.md#87-data-egress-and-the-demo-posture"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":437,"id":7043516755,"node_id":"I_kwDOSfd6OM8AAAABo9OJUw","url":"https://github.com/Keshav0375/FinAdvisor/issues/437"}
 branch: null

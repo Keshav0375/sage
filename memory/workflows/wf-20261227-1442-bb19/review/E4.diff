@@ -1,0 +1,128 @@
+##### E4-T1 (was E4-T1): epic/E4-data-platform/tickets/E4-T1-spike-s-d1-athena-dbt-parquet-erasure.md  
+@@ -13 +13 @@
+-updated: "2026-12-25"
++updated: "2026-12-27"
+@@ -32,0 +33,4 @@
++## Tests
++- Unit: `backend/tests/spikes/test_spike_result_files.py`
++- Integration: none. This spike measures a sandbox AWS account; CI only parses the committed result file.
++
+##### E4-T2 (was E4-T2): epic/E4-data-platform/tickets/E4-T2-s2-ecfr-connector-ingest-run-task.md  
+@@ -30 +30 @@
+-Out of scope: connector protocol and HTTP base (T3), relay (T7), quarantine (T8), synthetic firms (E4-T10).
++Out of scope: connector protocol and HTTP base (T3), relay (T7), quarantine (T8), synthetic firms (E4-T10). Live run: E9-T2.
+@@ -32,0 +33,4 @@
++
++## Tests
++- Unit: none. The parser and the chunker run end to end in the integration file.
++- Integration: `backend/tests/integration/test_ingest_s2.py`, `backend/tests/integration/test_rls_roles.py`, `tests/compose/check_compose.sh` (real Postgres; stub OpenAI)
+@@ -47,0 +52 @@
++- [ ] Given the new migration, then grants and policies on a migrated database equal the updated expected lists (`backend/tests/integration/test_rls_roles.py::test_grants_are_exact`, `::test_policies_are_exactly_the_expected_ones`).
+##### E4-T3 (was E4-T3): epic/E4-data-platform/tickets/E4-T3-connector-protocol-http-base-bronze-silver.md  
+@@ -13 +13 @@
+-updated: "2026-12-25"
++updated: "2026-12-27"
+@@ -26 +26,5 @@
+-Out of scope: S3/S4/S1 parsers (T4-T6), validation (T8), relay (T7).
++Out of scope: S3/S4/S1 parsers (T4-T6), validation (T8), relay (T7). Live run: E9-T2.
++
++## Tests
++- Unit: `backend/tests/ingest/test_bronze.py` (moto S3), `backend/tests/ingest/test_http_connector.py` (fake server, no web call), `backend/tests/ingest/test_silver.py`
++- Integration: `backend/tests/integration/test_ingest_s2.py` (real Postgres; stub OpenAI)
+@@ -33 +37 @@
+-- [ ] Given S2 run through the new protocol, then the T2 integration tests still pass and a silver Parquet file exists with columns section path, text, hash (`tests/integration/test_ingest_s2.py`, `backend/tests/ingest/test_silver.py::test_schema`).
++- [ ] Given S2 run through the new protocol, then the T2 integration tests still pass and a silver Parquet file exists with columns section path, text, hash (`backend/tests/integration/test_ingest_s2.py::test_s2_ingest_end_state`, `backend/tests/ingest/test_silver.py::test_schema`).
+##### E4-T4 (was E4-T4): epic/E4-data-platform/tickets/E4-T4-s3-eurlex-connector.md  
+@@ -23 +23,5 @@
+-Out of scope: S4, S1, the golden set (E5-T3), translation (English only, ASSUMPTION: arch is silent on language).
++Out of scope: S4, S1, the golden set (E5-T3), translation (English only, ASSUMPTION: arch is silent on language). Live run: E9-T4.
++
++## Tests
++- Unit: `backend/tests/ingest/test_eurlex_parser.py`, `backend/tests/ingest/test_corpus_sizes_doc.py`
++- Integration: `backend/tests/integration/test_ingest_s3.py` (real Postgres; stub OpenAI; committed fixtures, no web call)
+##### E4-T5 (was E4-T5): epic/E4-data-platform/tickets/E4-T5-s4-legislation-gov-uk-connector.md  
+@@ -23 +23,5 @@
+-Out of scope: point-in-time amendment tracking, S1, S3.
++Out of scope: point-in-time amendment tracking, S1, S3. Live run: E9-T4.
++
++## Tests
++- Unit: `backend/tests/ingest/test_corpus_sizes_doc.py`
++- Integration: `backend/tests/integration/test_ingest_s4.py` (real Postgres; stub OpenAI; recorded HTTP fixtures, no web call)
+##### E4-T6 (was E4-T6): epic/E4-data-platform/tickets/E4-T6-s1-sec-497k-connector.md  
+@@ -23 +23,5 @@
+-Out of scope: other form types, XBRL, S4, S3. If the 50-fund sample exceeds the 2,000-2,600 chunk frame, record the number and cut the sample; do not raise the frame (ASSUMPTION).
++Out of scope: other form types, XBRL, S4, S3. If the 50-fund sample exceeds the 2,000-2,600 chunk frame, record the number and cut the sample; do not raise the frame (ASSUMPTION). Live run: E9-T4.
++
++## Tests
++- Unit: `backend/tests/ingest/test_sec497k_parser.py`, `backend/tests/ingest/test_corpus_sizes_doc.py`
++- Integration: `backend/tests/integration/test_ingest_s1.py` (real Postgres; stub OpenAI; committed fixtures, no web call)
+##### E4-T7 (was E4-T7): epic/E4-data-platform/tickets/E4-T7-worker-outbox-relay-d28-contract.md  
+@@ -34 +34,5 @@
+-Out of scope: Kafka producer, Schema Registry, the alarm itself, reconciliation.
++Out of scope: Kafka producer, Schema Registry, the alarm itself, reconciliation. Live run: E9-T2.
++
++## Tests
++- Unit: `backend/tests/test_event_schemas.py`
++- Integration: `backend/tests/integration/test_outbox_relay.py`, `backend/tests/integration/test_worker_entrypoint.py`, `backend/tests/integration/test_rls_roles.py` (real Postgres and Valkey containers; moto S3)
+@@ -44,0 +49 @@
++- [ ] Given the new migration, then grants and policies on a migrated database equal the updated expected lists (`backend/tests/integration/test_rls_roles.py::test_grants_are_exact`, `::test_policies_are_exactly_the_expected_ones`).
+##### E4-T8 (was E4-T8): epic/E4-data-platform/tickets/E4-T8-quarantine-pandera-silver-validation.md  
+@@ -26,0 +27,4 @@
++## Tests
++- Unit: none. The Pandera contract runs inside the quarantine path, which the integration tests cover.
++- Integration: `backend/tests/integration/test_quarantine.py`, `backend/tests/integration/test_roles_quarantine.py`, `backend/tests/integration/test_rls_roles.py` (real Postgres container; moto S3)
++
+@@ -35,0 +40 @@
++- [ ] Given the new migration, then grants and policies on a migrated database equal the updated expected lists (`backend/tests/integration/test_rls_roles.py::test_grants_are_exact`, `::test_policies_are_exactly_the_expected_ones`).
+##### E4-T9 (was E4-T9): epic/E4-data-platform/tickets/E4-T9-athena-glue-dbt-gold-models.md  
+@@ -28,2 +28,2 @@
+-5. The image: `ingest` runs dbt from the `fa-api` image, which needs a folder outside `backend/`. Change the build context to the repository root with `-f backend/Dockerfile`, in all these places together: `docker-compose.yml` (both `build: ./backend`), the CI `trivy` job (`docker build --target runtime -f backend/Dockerfile -t finadvisor-api:scan .`), `backend/tests/docker/check_image.sh` (its three builds) and `tests/ci/test_ci_workflow.py`. In `docker-compose.override.yml` set `api.build.context: .`, `dockerfile: backend/Dockerfile`, `target: dev`. Prefix every `COPY` source in `backend/Dockerfile` with `backend/`. Move `backend/.dockerignore` to a root `.dockerignore` with the same patterns plus `**/node_modules`. The runtime stage copies `warehouse/dbt/`, with `dbt-athena` as a main dependency. Later tickets only add their folder (`eval/judge-status.json`: E5-T12; `prompts/`: E5-T12).
+-6. Tests use no AWS: a `test` dbt target on local DuckDB (`dbt-duckdb`, dev dependency, ASSUMPTION) runs the models on fixtures, and botocore `Stubber` answers the Athena calls. This holds for either S-D1 result. In `.github/workflows/ci.yml` the job `backend-integration` runs, from the repository root, `pytest warehouse/dbt/tests tests/infra/test_warehouse_tf.py`; `test_warehouse_tf.py` reads the Terraform file and needs no Terraform binary (ASSUMPTION).
++5. The image: `ingest` runs dbt from the `fa-api` image, which needs a folder outside `backend/`. Change the build context to the repository root with `-f backend/Dockerfile`, in all these places together: `docker-compose.yml` (both `build: ./backend`), the `trivy` job of `ci-security.yml` (`docker build --target runtime -f backend/Dockerfile -t finadvisor-api:scan .`), `backend/tests/docker/check_image.sh` (its three builds) and `tests/ci/test_ci_workflow.py`. In `docker-compose.override.yml` set `api.build.context: .`, `dockerfile: backend/Dockerfile`, `target: dev`. Prefix every `COPY` source in `backend/Dockerfile` with `backend/`. Move `backend/.dockerignore` to a root `.dockerignore` with the same patterns plus `**/node_modules`. The runtime stage copies `warehouse/dbt/`, with `dbt-athena` as a main dependency. Later tickets only add their folder (`eval/judge-status.json`: E5-T12; `prompts/`: E5-T12).
++6. Tests use no AWS: a `test` dbt target on local DuckDB (`dbt-duckdb`, dev dependency, ASSUMPTION) runs the models on fixtures, and botocore `Stubber` answers the Athena calls. This holds for either S-D1 result. In `.github/workflows/ci-backend.yml` (split from `ci.yml` by E2-T2) the job `backend-integration` runs, from the repository root, `pytest warehouse/dbt/tests tests/infra/test_warehouse_tf.py`; `test_warehouse_tf.py` checks plan JSON: it copies `warehouse.tf` to a temporary folder, adds a test-only provider block with fake keys and the provider's skip-validation flags, runs `terraform plan -refresh=false` with test variable values, and reads `terraform show -json`. No AWS account is used. The job sets up a pinned Terraform, by full action SHA (ASSUMPTION).
+@@ -33 +33,6 @@
+-Out of scope: Terraform for buckets and the rest of `core` (E7); producing the eval and ledger export files (E5, E2-T13); Iceberg, Dagster, BigQuery.
++Out of scope: Terraform for buckets and the rest of `core` (E7); producing the eval and ledger export files (E5, E2-T13); Iceberg, Dagster, BigQuery. Live run: E9-T4.
++
++## Tests
++- Unit: `warehouse/dbt/tests/test_gold_corpus_stats.py`, `warehouse/dbt/tests/test_gold_llm_usage.py` (DuckDB `test` target)
++- Integration: `backend/tests/integration/test_dbt_contract.py` (real Postgres; stubbed Athena client), `tests/compose/check_compose.sh`, `backend/tests/docker/check_image.sh`
++- Plan / workflow: `tests/infra/test_warehouse_tf.py` (plan JSON), `tests/ci/test_ci_workflow.py`
+@@ -41 +46 @@
+-- [ ] Given `terraform/core/warehouse.tf`, then it declares one Glue database and one Athena workgroup with `enforce_workgroup_configuration = true` and `bytes_scanned_cutoff_per_query = 1073741824`, a result location under `athena-results/` and `force_destroy = true` (`tests/infra/test_warehouse_tf.py::test_workgroup_and_glue`).
++- [ ] Given the plan JSON of `terraform/core/warehouse.tf`, then it declares one Glue database and one Athena workgroup with `enforce_workgroup_configuration = true` and `bytes_scanned_cutoff_per_query = 1073741824`, a result location under `athena-results/` and `force_destroy = true` (`tests/infra/test_warehouse_tf.py::test_workgroup_and_glue`).
+@@ -43,2 +48,2 @@
+-- [ ] Given the repository root as build context, then `docker build --target runtime -f backend/Dockerfile .`, `tests/compose/check_compose.sh`, `backend/tests/docker/check_image.sh` and the `trivy` job pass, no `build: ./backend` is left in `docker-compose.yml`, neither compose file has `context: ./backend`, `docker compose build api` with the override passes, and the image holds no `.env` file (`tests/ci/test_ci_workflow.py::test_api_image_builds_from_root`).
+-- [ ] Given `.github/workflows/ci.yml`, then `backend-integration` runs `pytest warehouse/dbt/tests tests/infra/test_warehouse_tf.py` (`tests/ci/test_ci_workflow.py::test_integration_runs_warehouse_tests`).
++- [ ] Given the repository root as build context, then `docker build --target runtime -f backend/Dockerfile .`, `tests/compose/check_compose.sh`, `backend/tests/docker/check_image.sh` and the `trivy` job of `ci-security.yml` pass, no `build: ./backend` is left in `docker-compose.yml`, neither compose file has `context: ./backend`, `docker compose build api` with the override passes, and the image holds no `.env` file (`tests/ci/test_ci_workflow.py::test_api_image_builds_from_root`).
++- [ ] Given `.github/workflows/ci-backend.yml`, then `backend-integration` runs `pytest warehouse/dbt/tests tests/infra/test_warehouse_tf.py` (`tests/ci/test_ci_workflow.py::test_integration_runs_warehouse_tests`).
+##### E4-T10 (was E4-T10): epic/E4-data-platform/tickets/E4-T10-synthetic-firms-overlay.md  
+@@ -21 +21 @@
+-Build `backend/src/ingest/synthetic_firms.py` and `backend/corpus/synthetic/` (in the image by the `backend/corpus/` copy of E4-T2): (1) a generator script that calls `gpt-6.2-sol` (effort `low`) through `/llm/offline` on the local Kong (`KONG_OFFLINE_ROUTE_ENABLED=true`; standard rate, no Batch API; never inside AWS) and writes each firm's three documents to committed files, with a unique honeytoken string per firm (for example `HT-<firm>-<random>`) planted in tier 2 and tier 3 text, then the files are committed (the generator is not run at ingest); (2) ingest through the T3 pipeline into each firm's tenant with `tier_required` 1/2/3 and `jurisdiction`, loaded by the `ingest` job with `python -m src.ingest run --source firms` (the job has the Kong sidecar; `seed` makes tenants and users only and no model call; E7-T13 runs this command in `50-ingest-index`, after `seed`). The command ingests all three firms, each into its own tenant; (3) the seed command under `backend/src/`, which adds the 3 firm `tenants` rows with fixed ids ("`seed` ... gives the three firms fixed ids, the same in every rebuild, as `public` and `eval` already have, so an imported ledger finds its tenant", 05 5.4; define them as constants next to `PUBLIC_TENANT_ID` and `EVAL_TENANT_ID` in `backend/src/db/rls.py`) and the 9 `users` (tier and jurisdictions) in the `seed` run-task as `fa_owner` (task definition in the `jobs` stack, E7-T9); (4) the tenant budgets. The command prints a seed report with the tenants, the user count and the budgets; the report is the drift check of the seed (16.2). No migration creates the `public` or the `eval` tenant row, and only a test helper (`backend/tests/integration/rls_support.py`) inserts them, so the seed creates both, with the ids `PUBLIC_TENANT_ID` and `EVAL_TENANT_ID` of `backend/src/db/rls.py`. It sets `tenants.monthly_budget_usd` (column from E2-T13): 4 for each of the 3 firms, 5 for `public`, 8 for `eval`. Arch 09 9.5: "Demo limits: 3 firms x $4 + `public` $5 + `eval` $8 = $25." Every tenant row is an upsert, so a second seed changes nothing. No `eval` documents are seeded. Export `HONEYTOKENS: dict[firm_slug, str]` for E5 and E6 leak tests.
++Build `backend/src/ingest/synthetic_firms.py` and `backend/corpus/synthetic/` (in the image by the `backend/corpus/` copy of E4-T2): (1) a generator script that calls `gpt-6.2-sol` (effort `low`) through `/llm/offline` on the local Kong (`KONG_OFFLINE_ROUTE_ENABLED=true`; standard rate, no Batch API; never inside AWS) and writes each firm's three documents to files (`python -m src.ingest.synthetic_firms --out <folder>`; default `backend/corpus/synthetic/`), with a unique honeytoken string per firm (for example `HT-<firm>-<random>`) planted in tier 2 and tier 3 text, then the files are committed (the generator is not run at ingest). This ticket makes no real model call: the model path is tested with a stub upstream, and the committed files come from the deterministic template generator below; (2) ingest through the T3 pipeline into each firm's tenant with `tier_required` 1/2/3 and `jurisdiction`, loaded by the `ingest` job with `python -m src.ingest run --source firms` (the job has the Kong sidecar; `seed` makes tenants and users only and no model call; E7-T13 runs this command in `index.yml`, after `seed`). The command ingests all three firms, each into its own tenant; (3) the seed command under `backend/src/`, which adds the 3 firm `tenants` rows with fixed ids ("`seed` ... gives the three firms fixed ids, the same in every rebuild, as `public` and `eval` already have, so an imported ledger finds its tenant", 05 5.4; define them as constants next to `PUBLIC_TENANT_ID` and `EVAL_TENANT_ID` in `backend/src/db/rls.py`) and the 9 `users` (tier and jurisdictions) in the `seed` run-task as `fa_owner` (task definition in the `jobs` stack, E7-T9); (4) the tenant budgets. The command prints a seed report with the tenants, the user count and the budgets; the report is the drift check of the seed (16.2). No migration creates the `public` or the `eval` tenant row, and only a test helper (`backend/tests/integration/rls_support.py`) inserts them, so the seed creates both, with the ids `PUBLIC_TENANT_ID` and `EVAL_TENANT_ID` of `backend/src/db/rls.py`. It sets `tenants.monthly_budget_usd` (column from E2-T13): 4 for each of the 3 firms, 5 for `public`, 8 for `eval`. Arch 09 9.5: "Demo limits: 3 firms x $4 + `public` $5 + `eval` $8 = $25." Every tenant row is an upsert, so a second seed changes nothing. No `eval` documents are seeded. Export `HONEYTOKENS: dict[firm_slug, str]` for E5 and E6 leak tests.
+@@ -25 +25 @@
+-If no OpenAI key is available, a deterministic template generator produces the same files (ASSUMPTION; mark them `synthetic`).
++A deterministic template generator produces the files with no OpenAI key (ASSUMPTION; mark them `synthetic`).
+@@ -27 +27 @@
+-Out of scope: Cognito user creation (E7), leak-matrix SQL (E1-T3), eval golden set (E5).
++Out of scope: Cognito user creation (E7), leak-matrix SQL (E1-T3), eval golden set (E5). Live run: E9-T2.
+@@ -29,0 +30,4 @@
++
++## Tests
++- Unit: `backend/tests/ingest/test_synthetic_firms.py` (stub upstream)
++- Integration: `backend/tests/integration/test_synthetic_leak.py`, `backend/tests/integration/test_rls_roles.py` (real Postgres; stub OpenAI)
+@@ -42,0 +47 @@
++- [ ] Given the new migration, then grants and policies on a migrated database equal the updated expected lists (`backend/tests/integration/test_rls_roles.py::test_grants_are_exact`, `::test_policies_are_exactly_the_expected_ones`).
+##### E4-T11 (was E4-T11): epic/E4-data-platform/tickets/E4-T11-retention-batch-delete.md  
+@@ -13 +13 @@
+-updated: "2026-12-26"
++updated: "2026-12-27"
+@@ -39 +39,5 @@
+-Out of scope: table partitions, conversations, the spend ledger, log retention, backups.
++Out of scope: table partitions, conversations, the spend ledger, log retention, backups. Live run: E9-T7.
++
++## Tests
++- Unit: none. Every rule of the job is a database rule, so it is tested on a database.
++- Integration: `backend/tests/integration/test_retention.py`, `backend/tests/integration/test_rls_roles.py` (real Postgres container)
+@@ -47,0 +52 @@
++- [ ] Given the new migration, then grants and policies on a migrated database equal the updated expected lists (`backend/tests/integration/test_rls_roles.py::test_grants_are_exact`, `::test_policies_are_exactly_the_expected_ones`).

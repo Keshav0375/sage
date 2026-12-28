@@ -5,7 +5,7 @@ epic: "E3"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E3-T1", "E2-T10", "E2-T15", "E2-T16"]
+depends_on: ["E3-T1", "E2-T11", "E2-T16", "E2-T17"]
 arch_refs: ["deep-dive/17-frontend.md#174-api-contract", "deep-dive/17-frontend.md#1714-tests-and-coverage", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/11-tech-stack.md#111-runtime-and-application", "decision-logs.md#adr-078-frontend-and-backend-are-two-separate-systems"]
 issue: null
 branch: null
@@ -17,14 +17,14 @@ updated: "2026-12-27"
 The api commits its contract in `docs/contracts/`, CI fails on a breaking change or stale types, and the frontend gets generated types, a typed client and a mock api.
 
 ## Description
-Paths are in the FinAdvisor repo. This implements arch 17.4: "They share no code. The one thing between them is the contract: files in `docs/contracts/`". The `/v1` routes come from E2-T10, E2-T15 and E2-T16.
+Paths are in the FinAdvisor repo. This implements arch 17.4: "They share no code. The one thing between them is the contract: files in `docs/contracts/`". The `/v1` routes come from E2-T11, E2-T16 and E2-T17.
 
 **1. Contract files**
 
 | File | Content |
 |---|---|
 | `docs/contracts/openapi.json` | all `/v1` routes, bodies, error body, bearer login |
-| `docs/contracts/sse-events.json` | JSON Schema 2020-12 of the eight events of 6.2, from the models of `sse_schema.py` (E2-T10) |
+| `docs/contracts/sse-events.json` | JSON Schema 2020-12 of the eight events of 6.2, from the models of `sse_schema.py` (E2-T11) |
 | `docs/contracts/examples/` | hand-written example answers (`.json`) and recorded streams (`.sse`): cited answer, refusal, degraded, retrieval only, `error` retryable, resume, conversation list and messages, 401, 413, 429 |
 | `docs/contracts/oasdiff-ignore.txt` | accepted breaking changes, each with a reason |
 
@@ -32,8 +32,8 @@ Paths are in the FinAdvisor repo. This implements arch 17.4: "They share no code
 - Each `/v1` route gets a fixed `operation_id`, a response model, the error body `{"error": {"code", "message", "request_id", "retryable"}}` for its status codes, and the bearer scheme.
 - It adds the component `ChatEventMap`: one optional property per event name, value = the payload. The 200 `text/event-stream` answer of `POST /v1/chat` and of `GET /v1/chat/{turn_id}/events` points to it.
 - ASSUMPTION: `oasdiff` compares this media type. Prove it with the self test below. If it does not, the export writes a second small OpenAPI file for the check only.
-- `meta` carries `message_id` (6.2, 17.6), from E2-T10.
-- `GET /v1/me` (6.1) comes from E2-T16.
+- `meta` carries `message_id` (6.2, 17.6), from E2-T11.
+- `GET /v1/me` (6.1) comes from E2-T17.
 
 **3. CI job `backend-contract` in `ci-backend.yml`** (`backend-gate` needs it; `fetch-depth: 0`):
 - export again and fail on `git diff --exit-code docs/contracts`;

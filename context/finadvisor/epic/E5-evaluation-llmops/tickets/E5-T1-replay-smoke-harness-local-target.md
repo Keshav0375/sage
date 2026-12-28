@@ -5,7 +5,7 @@ epic: "E5"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E2-T6", "E1-T6"]
+depends_on: ["E2-T7", "E1-T6"]
 arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/16-everything-as-code.md#164-manual-steps"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":405,"id":7043484073,"node_id":"I_kwDOSfd6OM8AAAABo9MJqQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/405"}
 branch: null
@@ -19,10 +19,10 @@ Ship the `eval run --suite smoke --target local --llm-mode replay` harness with 
 Implements the Eval harness and `local` target (13.1) and the deterministic PR smoke layer (13.5): "every PR, <= 5 min, $0 LLM". The replay store holds 40 fixture items (13.1, `REPLAY_FIXTURES=40`), and this ticket builds all 40.
 
 Build, under `backend/src/eval/` (new package, built from scratch: the v2 eval runner was deleted by E0-T16; reuse the kept E0-T15 helpers `backend/tests/helpers/http_replay.py` and the cassette format in `backend/tests/fixtures/cassettes/` rather than duplicating them):
-- CLI `eval run --suite {smoke,ladder,full,judge-calib} --target {local,env} --arms ... --budget-usd N --llm-mode {live,replay}`. This ticket implements only `--suite smoke --target local`; other suites/targets exit with a clear "not implemented" error.
-- Replay store: committed cassettes plus fixed vectors under `eval/replay/`, one file per fixture item, each carrying a hash of the prompt (`prompt_version`) it was recorded with. `llm_gateway` (E2-T6) runs in `llm_mode=replay`: cassettes replay inside the gateway, so the smoke needs no Kong and no provider key, and any attempt to reach the network fails the run.
+- CLI `eval run --suite {smoke,ladder,full,judge-calib} --target {local,env} --arms ... --budget-usd N --llm-mode {live,replay,record}`. This ticket implements only `--suite smoke --target local`; other suites/targets exit with a clear "not implemented" error.
+- Replay store: committed cassettes plus fixed vectors under `eval/replay/`, one file per fixture item, each carrying a hash of the prompt (`prompt_version`) it was recorded with. `llm_gateway` (E2-T7) runs in `llm_mode=replay`: cassettes replay inside the gateway, so the smoke needs no Kong and no provider key, and any attempt to reach the network fails the run.
 - Smoke checks over the `local` target (GitHub-hosted runner + pgvector service container): SSE event order, verifier behaviour, refusal and `sufficient=false` paths, retrieval filters, leak probes (cross-tenant, tier, jurisdiction must be 0), plus the `fa_worker` cross-tenant case (worker role run as a firm tenant reads and writes zero rows of another firm).
-- Cassette hash mismatch fails the run (13.9: "PR smoke fails on cassette hash mismatch; re-record by manual dispatch"). `record` mode is a manual input only, never default.
+- Cassette hash mismatch fails the run (13.9: "PR smoke fails on cassette hash mismatch; re-record by manual dispatch"). `record` mode is a manual input only, never default: `eval run --suite smoke --target local --llm-mode record` calls the local Kong and writes the `eval/replay/` files again; it refuses to run in CI. Here a stub upstream tests it; E9-T1 runs it with real OpenAI.
 - Create the new workflow `.github/workflows/eval-smoke.yml` for the `eval-smoke` check of 14.3 PR CI (ADR-079: one workflow for one job; update `tests/ci/test_ci_workflow.py` to expect the file). It only evaluates: no deploy, no indexing.
   - Starts on every pull request to `master` and `main`. No path filter on the workflow itself.
   - Job `eval-smoke` (pgvector service container, no secrets): `eval run --suite smoke --target local --llm-mode replay`, `timeout-minutes: 5`. It has `needs: changes` and is skipped when `changes` gives `run=false`.
@@ -32,7 +32,7 @@ Build, under `backend/src/eval/` (new package, built from scratch: the v2 eval r
   - After one green run, add `eval-smoke-gate` to the required checks of `master` and `main` (GitHub only, no AWS). Manual step until E7-T4 takes it over (16.4): the owner makes the new gate required by `gh api`: add it to the list in `.github/scripts/branch_rules.py` and run the script.
 - Config keys used: `EVAL_TARGET`, `LLM_MODE`, `REPLAY_FIXTURES`.
 
-Out of scope: report schema and `env` target (E5-T2), `eval-run.yml` (E7-T18), golden set, stats, judge, ladder, release gate.
+Out of scope: report schema and `env` target (E5-T2), `eval-run.yml` (E7-T19), golden set, stats, judge, ladder, release gate.
 
 ## Tests
 - Unit: none. Every smoke case runs against the database, so all are in the integration file.
@@ -42,6 +42,7 @@ Out of scope: report schema and `env` target (E5-T2), `eval-run.yml` (E7-T18), g
 ## Acceptance criteria
 - [ ] Given a clean checkout with the pgvector service container and no network or API keys, when `eval run --suite smoke --target local --llm-mode replay` runs, then it exits 0, covers 40 items and reports 0 live calls (`backend/tests/eval/test_smoke_replay.py::test_smoke_passes_offline`).
 - [ ] Given the network socket is patched to raise, when the smoke suite runs, then no socket is opened by `llm_gateway` (`test_smoke_replay.py::test_replay_makes_no_network_call`).
+- [ ] Given a stub upstream, when the suite runs with `--llm-mode record`, then it writes one file per fixture with the current `prompt_version` and no key in a file, and with `CI=true` it exits non-zero and writes nothing (`test_smoke_replay.py::test_record_mode`).
 - [ ] Given one cassette whose recorded prompt hash differs from the current prompt, when the suite runs, then it exits non-zero naming the fixture (`test_smoke_replay.py::test_cassette_hash_mismatch_fails`).
 - [ ] Given a firm-A principal and a honeytoken of firm B in the fixture corpus, when the leak probes and the `fa_worker` cross-tenant case run, then each returns 0 rows (`test_smoke_replay.py::test_leak_probes_zero`).
 - [ ] Given `.github/workflows/eval-smoke.yml`, when parsed, then job `eval-smoke` runs `eval run --suite smoke --target local --llm-mode replay` with `timeout-minutes: 5` and no secret (`tests/ci/test_ci_workflow.py::test_eval_smoke_workflow`); the PR run shows it finished in <= 5 min.

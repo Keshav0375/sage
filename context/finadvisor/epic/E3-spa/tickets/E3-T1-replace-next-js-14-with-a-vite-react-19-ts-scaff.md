@@ -5,11 +5,11 @@ epic: "E3"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E0-T16", "E2-T2"]
+depends_on: ["E0-T16", "E2-T2", "E2-T3"]
 arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/17-frontend.md#171-two-systems-and-their-border", "deep-dive/17-frontend.md#172-module-tree-and-import-rules", "deep-dive/17-frontend.md#1714-tests-and-coverage", "deep-dive/11-tech-stack.md#111-runtime-and-application", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only", "decision-logs.md#adr-078-frontend-and-backend-are-two-separate-systems", "decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules", "deep-dive/16-everything-as-code.md#164-manual-steps"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":190,"id":6263565998,"node_id":"I_kwDOSfd6OM8AAAABdVZurg","url":"https://github.com/Keshav0375/FinAdvisor/issues/190"}
-branch: "feat/E3-T6-replace-next-js-14-with-a-vite-react-19"
-pr: "https://github.com/Keshav0375/FinAdvisor/pull/341"
+branch: null
+pr: null
 updated: "2026-12-27"
 ---
 
@@ -37,7 +37,7 @@ Paths are in the FinAdvisor repo. This implements arch 4.4 ("static files on S3 
 | `frontend-static` | `npm run lint`, `npm run typecheck` |
 | `frontend-unit` | `npm run test:unit` |
 | `frontend-integration` | `npm run test:integration` |
-| `frontend-coverage` | `npm run coverage` (unit and integration together); in a PR also `diff-cover` on the Cobertura report with `--fail-under=90` (same pin as E2-T2; `fetch-depth: 0`; fails if no lines are reported when `frontend/src` changed) |
+| `frontend-coverage` | `npm run coverage` (unit and integration together); in a PR also `diff-cover` on the Cobertura report with `--fail-under=90` (same pin as E2-T3; `fetch-depth: 0`; fails if no lines are reported when `frontend/src` changed) |
 | `frontend-build` | `npm run build`, makes the zip without `*.map`, `node scripts/check_build.mjs` |
 | `frontend-gate` | `if: always()`, needs all jobs above, `ci_gate.py results` |
 

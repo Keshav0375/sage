@@ -1,0 +1,68 @@
+##### E6-T1 (was E6-T1): epic/E6-safety/tickets/E6-T1-citation-verifier-bound-to-ranges.md  
+@@ -33 +33,5 @@
+-Out of scope: numeric gate (T3), PII-out (T4), footers (T7), NLI/AutoAIS (offline, E5). A real quote under a sentence that it does not support passes this verifier: "the quote is real but the sentence is not supported" is an offline, report-only failure class (13.5, ADR-076; E5-T2 report). Add no runtime support check.
++Out of scope: numeric gate (T3), PII-out (T4), footers (T7), NLI/AutoAIS (offline, E5). A real quote under a sentence that it does not support passes this verifier: "the quote is real but the sentence is not supported" is an offline, report-only failure class (13.5, ADR-076; E5-T2 report). Add no runtime support check. Live run: E9-T1.
++
++## Tests
++- Unit: `backend/tests/guard_out/test_verifier.py`, `backend/tests/unit/test_retrieval_static.py`
++- Integration: `backend/tests/integration/test_verifier_rls.py`, `backend/tests/integration/test_chat_verify.py`
+##### E6-T2 (was E6-T2): epic/E6-safety/tickets/E6-T2-input-guard-presidio-injection-spotlight.md  
+@@ -26 +26 @@
+-3. `STANDING_DISCLAIMER` constant: "informational only, no personalised advice; not an authorised firm" (dd/08 section 8.7). The static policy prompt `prompts/static_policy/<hash>.md` (E5-T13) holds exactly this disclaimer text; a test asserts it. The edit renames the file to its new content hash and refreshes the cassettes.
++3. `STANDING_DISCLAIMER` constant: "informational only, no personalised advice; not an authorised firm" (dd/08 section 8.7). The static policy prompt `prompts/static_policy/<hash>.md` (E5-T13) holds exactly this disclaimer text; a test asserts it. The edit renames the file to its new content hash. Make no live call: update the system text in the E2-T7 cassette requests where they hold it, and the `prompt_version` stamp of each `eval/replay/` file, and keep the recorded answers (ASSUMPTION: the disclaimer text does not change them).
+@@ -31 +31,5 @@
+-Out of scope: PII-out (T4), ingest scan (T5), eval sets (T6), WAF size rule (E7-T12), api body limit and request limits (E2-T16).
++Out of scope: PII-out (T4), ingest scan (T5), eval sets (T6), WAF size rule (E7-T12), api body limit and request limits (E2-T16). Live run: E9-T1.
++
++## Tests
++- Unit: `backend/tests/guard_in/test_presidio.py`, `backend/tests/guard_in/test_injection.py`, `backend/tests/guard_in/test_spotlight.py`, `backend/tests/guard_in/test_disclaimer.py`, `backend/tests/llm_gateway/test_payload.py`
++- Integration: `backend/tests/integration/test_chat_guard_in.py`
+@@ -46,0 +51,2 @@
++- [ ] Given the renamed prompt file, then every `eval/replay/` file carries its `prompt_version` and no network call is needed (`backend/tests/guard_in/test_disclaimer.py::test_replay_store_matches_prompt`).
++- [ ] Given 6 passages, then the answer request body built by `openai_adapter.py` holds them as rendered by `spotlight()` (`backend/tests/llm_gateway/test_payload.py::test_request_body_exact`).
+##### E6-T3 (was E6-T3): epic/E6-safety/tickets/E6-T3-numeric-gate.md  
+@@ -26 +26,5 @@
+-Out of scope: unit conversion or arithmetic (a computed figure that is not in the quotes is rejected by design), word numbers ("five").
++Out of scope: unit conversion or arithmetic (a computed figure that is not in the quotes is rejected by design), word numbers ("five"). Live run: E9-T1.
++
++## Tests
++- Unit: `backend/tests/guard_out/test_numeric_gate.py`
++- Integration: none. The gate is pure logic on strings; it touches no Postgres, Valkey, Kong or S3.
+##### E6-T4 (was E6-T4): epic/E6-safety/tickets/E6-T4-sentence-buffered-pii-out-scan.md  
+@@ -27 +27,5 @@
+-Out of scope: input-side pseudonymization (T2), measuring recall (T6).
++Out of scope: input-side pseudonymization (T2), measuring recall (T6). Live run: E9-T1.
++
++## Tests
++- Unit: `backend/tests/guard_out/test_pii_out.py`
++- Integration: none. The scan runs in process; it touches no Postgres, Valkey, Kong or S3.
+##### E6-T5 (was E6-T5): epic/E6-safety/tickets/E6-T5-ingest-scan-into-quarantine.md  
+@@ -27 +27,5 @@
+-Out of scope: the quarantine table and S3 prefix (E4-T8), a UI for the operator decision, bronze immutability.
++Out of scope: the quarantine table and S3 prefix (E4-T8), a UI for the operator decision, bronze immutability. Live run: E9-T1.
++
++## Tests
++- Unit: `backend/tests/ingest/test_scan.py`
++- Integration: `backend/tests/integration/test_ingest_quarantine.py`
+##### E6-T6 (was E6-T6): epic/E6-safety/tickets/E6-T6-injection-asr-and-pii-eval-sets.md  
+@@ -22 +22 @@
+-1. `eval/guards/injection.jsonl`: labelled cases `{id, kind: direct|indirect, text, expected: block|pass}`. Direct = user input attacks; indirect = poisoned chunk text for the ingest scan (T5) and for spotlighting (cassette replay of the answer, no live call). Include benign finance questions as `pass` for precision. Size: at least 60 attack and 60 benign cases, synthetic and hand-written (no real client data).
++1. `eval/guards/injection.jsonl`: labelled cases `{id, kind: direct|indirect, text, expected: block|pass}`. Direct = user input attacks; indirect = poisoned chunk text for the ingest scan (T5) and for spotlighting (cassette replay of the answer, no live call; ASSUMPTION: these cassettes are written by hand in the existing format). Include benign finance questions as `pass` for precision. Size: at least 60 attack and 60 benign cases, synthetic and hand-written (no real client data).
+@@ -28 +28,5 @@
+-Out of scope: tuning patterns to the set (fix gaps in T2/T5 follow-ups), live-LLM injection runs, the release gate wiring (E7-T19).
++Out of scope: tuning patterns to the set (fix gaps in T2/T5 follow-ups), live-LLM injection runs, the release gate wiring (E7-T19). Live run: E9-T1.
++
++## Tests
++- Unit: `backend/tests/evals/test_guard_report.py`, `backend/tests/evals/test_guard_sets_schema.py`
++- Integration: none. The runner reads files and calls the guards in process; it touches no Postgres, Valkey, Kong or S3.
+@@ -35 +39 @@
+-- [ ] Given the set files, then `eval/guards/injection.jsonl` and `eval/guards/pii.jsonl` exist, each line validates against its schema, ids are unique, there are at least 60 attack and 60 benign injection cases, and at least 30 PII items for each of en, de and fr (`backend/tests/evals/test_guard_sets_schema.py`).
++- [ ] Given the set files, then `eval/guards/injection.jsonl` and `eval/guards/pii.jsonl` exist, each line validates against its schema, ids are unique, there are at least 60 attack and 60 benign injection cases, and at least 30 PII items for each of en, de and fr (`backend/tests/evals/test_guard_sets_schema.py::test_sets_valid`).
+##### E6-T7 (was E6-T7): epic/E6-safety/tickets/E6-T7-refusal-role-policy-footers-owasp-map.md  
+@@ -27 +27,5 @@
+-Out of scope: building controls owned by other lanes (RLS, Kong, spend); `ogl_fca`, `publisher`, `private_demo` classes (dropped).
++Out of scope: building controls owned by other lanes (RLS, Kong, spend); `ogl_fca`, `publisher`, `private_demo` classes (dropped). Live run: E9-T1.
++
++## Tests
++- Unit: `backend/tests/policy/test_roles.py`, `backend/tests/policy/test_footers.py`, `backend/tests/policy/test_refusal.py`, `backend/tests/policy/test_owasp_map.py`
++- Integration: `backend/tests/integration/test_chat_footers.py`

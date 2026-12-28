@@ -5,7 +5,7 @@ epic: "E5"
 repo: "FinAdvisor"
 size: "S"
 status: "todo"
-depends_on: ["E2-T14", "E4-T9", "E5-T12"]
+depends_on: ["E2-T15", "E4-T9", "E5-T12"]
 arch_refs: ["deep-dive/13-evaluation-and-llmops.md#137-prompt-and-model-versioning-report-format-d17", "deep-dive/13-evaluation-and-llmops.md#139-failure-modes", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "deep-dive/16-everything-as-code.md#162-what-is-code"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":406,"id":7043484913,"node_id":"I_kwDOSfd6OM8AAAABo9MM8Q","url":"https://github.com/Keshav0375/FinAdvisor/issues/406"}
 branch: null
@@ -22,7 +22,7 @@ Implements the prompt rules of 13.7.
 - Mirror: a script/step pushes prompts to Langfuse labels best-effort (Hobby prompt API access UNCONFIRMED): on API refusal or error it logs a warning and exits 0; Git stays canonical.
 - A PR changing a prompt must carry refreshed cassettes: the E5-T1 hash check is the enforcement; this ticket adds a unit test that editing a prompt changes `prompt_version`.
 - `prompts/` ships inside the `fa-api` image, so a rollback of the image also rolls back the prompts (16.2: git revert, new image). E5-T12 adds `COPY prompts/` to the runtime stage.
-- Move `backend/src/llm_gateway/prompts/static_policy_v1.md` (E2-T5) to `prompts/static_policy/<hash>.md`. `llm_gateway` takes the text and `prompt_version` from `load_prompt("static_policy")`; delete the old loader.
+- Move `backend/src/llm_gateway/prompts/static_policy_v1.md` (E2-T6) to `prompts/static_policy/<hash>.md`. `llm_gateway` takes the text and `prompt_version` from `load_prompt("static_policy")`; delete the old loader.
 Out of scope: the prompts' content, Langfuse prompt-managed fetch at runtime.
 
 ## Tests
