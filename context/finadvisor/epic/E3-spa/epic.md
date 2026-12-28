@@ -57,6 +57,7 @@ ADR-041 (SPA on S3 + CloudFront), ADR-042 (Cognito, one pool), ADR-044 (answer c
 No item needs AWS. The live login and answer check is in E9-T2.
 - On the local stack: login, ask, sentences stream with citations (E3-T13 specs).
 - The chat screen and the conversation list load lazily with skeletons, each data view has loading, empty, error and data states, and the layout works from 320 px wide (17.3; E3-T3, E3-T4, E3-T10, E3-T13).
+- The screen follows [design-system.md](../../arch/design-system.md) (Claude style with a teal accent, ADR-080), a source opens as an exact quote as in NotebookLM, and each answer shows its real steps with time and counts (ADR-081; E2-T11, E2-T17, E3-T7, E3-T8, E3-T10).
 - An edge error body (413 `INPUT_TOO_LONG`, 404 `NOT_FOUND`, no `request_id`) and a body that cannot be read each show an error notice, not a blank or stuck screen.
 - No token in localStorage, sessionStorage or cookies; no raw HTML from model text reaches the DOM.
 - All six Playwright specs pass in CI; `frontend-gate` is a required check.

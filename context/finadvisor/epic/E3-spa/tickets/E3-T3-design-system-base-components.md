@@ -20,7 +20,7 @@ updated: "2026-12-27"
 ## Description
 Paths are in the FinAdvisor repo. This implements arch 17.8: "CSS custom properties for colour, space, type size, radius and focus ring. Components use CSS Modules and only these tokens. No CSS framework and no component library".
 
-- `shared/ui/tokens.css`: the custom properties. No visual style is chosen yet, so use a plain neutral set. A style picked later changes this file only.
+- `shared/ui/tokens.css`: the custom properties. The values come from [design-system.md](../../../arch/design-system.md) (ADR-080): the Claude style with the project rules at its end (cream background, Inter, teal accent). The project rules win. A later change of style changes this file only.
 - Components, each with a CSS Module:
 
 | Component | Contract |

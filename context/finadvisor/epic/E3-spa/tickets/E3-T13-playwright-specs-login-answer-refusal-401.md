@@ -21,7 +21,7 @@ Why: the stack lists "Tests: vitest, Playwright" (4.4, ADR-052). 17.14: "login, 
 
 Build in `frontend/e2e/` with `playwright.config.ts` (Chromium only; `webServer` starts the E3-T12 image with `API_UPSTREAM` on the mock api):
 1. `login.spec.ts`: click sign in, land back signed in with the display name; no token in localStorage, sessionStorage or cookies.
-2. `answer.spec.ts`: ask, see sentences appear one by one, markers numbered, click a marker and see the cited text, disclaimer and licence footer visible, no CSP violation in the console. It also holds `no_script_injection`.
+2. `answer.spec.ts`: ask, see the steps appear and close to one line, open them again, see sentences appear one by one, markers numbered, click a marker and see the cited text, disclaimer and licence footer visible, no CSP violation in the console. It also holds `no_script_injection`.
 3. `refusal.spec.ts`: `refusal NO_FIRM_DOCUMENTATION`: refusal copy, no answer text.
 4. `unauth.spec.ts`: `/v1/chat` returns 401 `UNAUTHENTICATED` (also after the one refresh): session cleared, signed-out screen.
 5. `history.spec.ts`: list, open, score, delete.
@@ -46,7 +46,7 @@ Live run: E9-T1 (real api, local), E9-T2 (AWS).
 ## Acceptance criteria
 - [ ] Given `npm run e2e` in `frontend/` on a clean checkout, then all seven spec files pass with 0 failures (exit 0).
 - [ ] `login.spec.ts::login_shows_name_and_stores_no_token` passes.
-- [ ] `answer.spec.ts::streams_cited_answer` asserts sentence order, a clickable marker with the cited text, the disclaimer and the licence footer.
+- [ ] `answer.spec.ts::streams_cited_answer` asserts the step list, sentence order, a clickable marker with the cited text, the disclaimer and the licence footer.
 - [ ] Given a rendered `<script>` in a mock sentence, `answer.spec.ts::no_script_injection` fails if the script runs, and passes on the current build.
 - [ ] `refusal.spec.ts::refusal_shows_no_answer` passes.
 - [ ] Given a 401, the signed-out screen shows and a following request carries no token (`unauth.spec.ts::401_clears_session`).

@@ -22,7 +22,7 @@ Why: "A browser `EventSource` cannot `POST` or send `Authorization`, so the clie
 Build in `frontend/src/features/chat/`:
 1. `events.ts`: event types taken from `ChatEventMap` in `schema.d.ts` (E3-T2). No hand-written copy. `citation` is `{sentence, chunk_id, doc_version, title, section_path, quote, cited_text, start, end, licence_class}` (E2-T11).
 2. `sse.ts`: `streamChat({message, conversation_id?, as_of?})` uses `apiFetch` with POST and a new UUID in `Idempotency-Key` for each submit. It parses the body with `eventsource-parser` and yields typed events. Unknown events and unknown fields are ignored.
-3. `chatReducer.ts`: a pure function `(state, event) -> state`. States: `submitting`, `streaming`, `resuming`, `done`, `refused`, `failed`, `stopped`. Per turn: `status`, `turn_id`, `message_id`, `conversation_id`, `as_of`, `retrieval_degraded`, `sentences[]` (each with its citations), `refusal`, `degraded`, `error`, `done` (`finish_reason`). Keep `message_id`: E3-T10 feedback needs it. No zustand and no other global store.
+3. `chatReducer.ts`: a pure function `(state, event) -> state`. States: `submitting`, `streaming`, `resuming`, `done`, `refused`, `failed`, `stopped`. Per turn: `status`, `turn_id`, `message_id`, `conversation_id`, `as_of`, `retrieval_degraded`, `steps[]` (one entry per `stage`: `state`, `duration_ms`, `facts`; a later `status` of the stage updates it), `sentences[]` (each with its citations), `refusal`, `degraded`, `error`, `done` (`finish_reason`). Keep `message_id`: E3-T10 feedback needs it. No zustand and no other global store.
 4. `useChatStream.ts`: owns the connection, `AbortController`, `send`, `retry`, `stop`.
 
 Rules (17.6):
@@ -57,6 +57,7 @@ Out of scope: markdown and citation rendering (E3-T8), degraded, refusal and err
 - [ ] Given a non-2xx answer with an HTML body, and one with an empty body, then `UNREADABLE` and nothing throws (`sse.test.ts::test_unreadable_body`).
 - [ ] Given an `error {retryable}` event, then the stream ends and the code is in the state (`sse.test.ts::test_error_event`).
 - [ ] Given a `meta` with `conversation_id`, when the next message is sent, then the POST body holds it; the first POST has none (`sse.test.ts::test_conversation_id_kept`).
+- [ ] Given `start` and then `done` for two stages, then `steps` holds two entries in order with time and facts; a resume does not double them; an unknown stage is ignored (`chatReducer.test.ts::test_steps`).
 - [ ] Given `meta` with `message_id`, then the turn state keeps it; given an unknown event and an unknown field, then the state does not change and nothing throws (`chatReducer.test.ts::test_message_id_and_unknown`).
 - [ ] Given a `delta` already in the state, when later events arrive, then its text does not change; `refusal` gives `refused`, `degraded` and `done` are stored (`chatReducer.test.ts::test_gate_and_states`).
 - [ ] Given `stop` or unmount, then the fetch is aborted, the state is `stopped` and no resume starts (`chatStream.int.test.tsx::test_stop_aborts`).

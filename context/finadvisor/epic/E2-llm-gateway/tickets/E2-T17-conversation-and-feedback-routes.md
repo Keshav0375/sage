@@ -34,7 +34,7 @@ Arch 06 6.1: "own conversations, messages with redacted citations; delete = 204"
 | `GET /v1/me` | `{user_id, tenant_id, display_name, role, tier, jurisdictions}`. Values from the principal; `display_name` from `users`, may be null |
 | `GET /v1/conversations?cursor` | `{items: [{id, title, created_at, updated_at}], next_cursor}`, 20 per page, newest `updated_at` first |
 | `GET /v1/conversations/{id}` | one item of the list |
-| `GET /v1/conversations/{id}/messages?cursor` | `{items: [{id, turn_id, role, content, status, citations, refusal_code, retrieval_degraded, created_at, feedback_score}], next_cursor}`, oldest first, 50 per page (ASSUMPTION), a question before its answer |
+| `GET /v1/conversations/{id}/messages?cursor` | `{items: [{id, turn_id, role, content, status, citations, refusal_code, retrieval_degraded, steps, created_at, feedback_score}], next_cursor}`, oldest first, 50 per page (ASSUMPTION), a question before its answer |
 | `DELETE /v1/conversations/{id}` | 204 |
 | `POST /v1/messages/{id}/feedback` | 204 |
 
@@ -49,6 +49,7 @@ Arch 06 6.1: "own conversations, messages with redacted citations; delete = 204"
 **Migration** (grants and policies of `0003_roles_rls.py` already allow `fa_app` SELECT, INSERT and UPDATE; add no grant)
 - `conversations.deleted_at timestamptz` (null).
 - `messages.created_at timestamptz NOT NULL DEFAULT now()` (the table has none).
+- `messages.steps jsonb NULL` (ADR-081): the finished `status` payloads of the turn without `sources`. The save of E2-T11 writes it on the assistant row; old rows and user rows have null.
 - `users.display_name text` (null).
 - `UNIQUE (tenant_id, user_id, message_id)` on `feedback`.
 
@@ -67,7 +68,7 @@ Live run: E9-T6 (history and feedback on AWS), E9-T4 (one thumbs up).
 ## Acceptance criteria
 - [ ] Given a signed-in user, then `GET /v1/me` returns the six fields from the database, not from token claims; `display_name` is null when not set; no token gives 401 (`backend/tests/integration/test_conversations.py::test_me`).
 - [ ] Given 25 conversations, then the first page has 20 items newest first, `next_cursor` gives the other 5, and the last `next_cursor` is null (`::test_list_pages`).
-- [ ] Given a turn made through `POST /v1/chat` (fake model), then messages returns the question and then the answer, the answer id equals `meta.message_id`, and `citations` equal the streamed ones (`::test_messages_after_turn`).
+- [ ] Given a turn made through `POST /v1/chat` (fake model), then messages returns the question and then the answer, the answer id equals `meta.message_id`, `citations` equal the streamed ones and `steps` equal the finished `status` events without `sources` (`::test_messages_after_turn`).
 - [ ] Given another user's conversation id, also of the same tenant, then the get, messages and delete routes return 404 and change nothing, and that conversation is not in the list; feedback on their message returns 404 and writes no row (`::test_other_user_404`).
 - [ ] Given a delete, then 204; the list, get, messages, feedback and a chat turn with that id return 404 or omit it; the message rows stay (`::test_soft_delete`).
 - [ ] Given feedback 1, then -1 by the same user, then one row holds -1 and `feedback_score` is -1; the comment is stored redacted; a redactor error gives `GUARD_ERROR` and no row (`::test_feedback_upsert`).

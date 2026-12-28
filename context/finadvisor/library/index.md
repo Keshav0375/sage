@@ -375,3 +375,4 @@ Every source an agent cited for finadvisor, generated from library/research/. Ra
 | 369 | https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html | research/r5b/synthesis.md |
 | 370 | https://developer.konghq.com/plugins/ai-prompt-guard/ | research/r5b/synthesis.md |
 | 371 | https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_GettingStartedAurora.AuroraPostgreSQL.ExpressConfig.html | research/r5b/synthesis.md |
+| 372 | https://raw.githubusercontent.com/VoltAgent/awesome-design-md/990a5dcc995de6690a4af28ad65c2cad0b2eb475/design-md/claude/DESIGN.md | arch/design-system.md |
