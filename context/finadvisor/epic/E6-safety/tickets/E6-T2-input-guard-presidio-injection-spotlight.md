@@ -5,7 +5,7 @@ epic: "E6"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E0-T13", "E2-T11"]
+depends_on: ["E0-T13", "E2-T11", "E5-T1", "E5-T13"]
 arch_refs: ["deep-dive/12-ai-system.md#127-guardrails-d6-adr-045", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "deep-dive/08-security-and-privacy.md#86-edge-without-kong-ingest-scan-and-the-numeric-gate", "deep-dive/08-security-and-privacy.md#811-config-keys-failure-modes-and-done-checks", "decision-logs.md#adr-045-guardrails-on-aws", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":420,"id":7043498414,"node_id":"I_kwDOSfd6OM8AAAABo9NBrg","url":"https://github.com/Keshav0375/FinAdvisor/issues/420"}
 branch: null

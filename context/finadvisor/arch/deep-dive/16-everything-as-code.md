@@ -64,7 +64,7 @@ There is no console exception, also not for incidents. Keshav can grant one late
 
 ### 16.3 Who owns the image digest
 
-**Terraform owns the task definition and the service. The deploy workflow supplies the digest.** No `ignore_changes` on either, and no registration by hand or by another tool. All task definitions set `skip_destroy = true` (ASSUMPTION; E7-T23 proves it).
+**Terraform owns the task definition and the service. The deploy workflow supplies the digest.** No `ignore_changes` on either, and no registration by hand or by another tool. All task definitions set `skip_destroy = true` (ASSUMPTION; E9-T5 proves it live).
 
 - After a deploy passes, the workflow writes a release manifest (one digest each for `kong`, `api` and `worker`, `api.git_sha` and the SPA sha) to `releases/<env>.json` in the versioned persist bucket (ASSUMPTION); the demo writes it in the bootstrap bucket under its env id. A `data` run writes no manifest. On a first deploy, prod writes each side's part after its green smoke check ([17.11](17-frontend.md#1711-deploy-and-rollback-of-each-side-alone)). `env-up` writes the first demo manifest after a green `_smoke.yml`. The manifest has two parts that change apart: images (`kong`, `api`, `worker`, with `api.git_sha`, written by the backend deploy; `api.git_sha` changes only when `api` is applied) and `spa` (`git_sha`, `sha256`) with `spa_previous`; a partial deploy changes only its part. Every apply and the scheduled plan read the digests from it, so a plan with no code change shows no change. Before the first prod manifest, `_deploy` takes the digests from the gate report, and the drift plan covers no `jobs` and `app`.
 - `app` has one image variable each for `kong`, `api` and `worker`. A deploy overrides only the variable of the service it applies; services already done in the run keep the new value; the others keep the manifest value. `jobs` takes the `fa-api` digest, the `fa-kong` digest (sidecars) and the schema image.
@@ -91,4 +91,4 @@ There is no console exception, also not for incidents. Keshav can grant one late
 | 12 | Human labels for the eval set (E5-T5, E5-T7) | once | human judgement; the labels are then committed |
 | 13 | Set the fields and views of the GitHub Project board | once | the design manages rulesets and environments only |
 | 14 | Start `ops-prod` `user-create` for a prod user | per user | a person decides who gets access; the step itself is code |
-| 15 | Until E7-T4, add each new gate to the branch rules of `master` and `main` by `gh api` (command in the PR); E7-T4 imports the rules | each new gate | `terraform/github/` does not exist before E7-T4 |
+| 15 | Until E7-T4, add each new gate to the branch rules of `master` and `main` by `gh api` (command in the PR); E7-T4 takes over the rules | each new gate | `terraform/github/` does not exist before E7-T4 |

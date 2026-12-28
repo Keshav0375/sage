@@ -5,7 +5,7 @@ epic: "E8"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E8-T8", "E8-T12", "E8-T13", "E8-T15"]
+depends_on: ["E8-T8", "E8-T12", "E8-T13", "E8-T15", "E8-T20"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1482-recovery-and-restore-drill-d48", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/07-scaling-failure-modes-and-recovery.md#70-v3-aws-failure-modes-scale-and-recovery", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#515-erasure-lighter-variant-d13-d14-adr-047", "deep-dive/08-security-and-privacy.md#89-erasure-d13-d14-adr-047", "decision-logs.md#adr-065-recovery-backups-and-erasure-replay"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":508,"id":7315819686,"node_id":"I_kwDOSfd6OM8AAAABtA6Mpg","url":"https://github.com/Keshav0375/FinAdvisor/issues/508"}
 branch: null

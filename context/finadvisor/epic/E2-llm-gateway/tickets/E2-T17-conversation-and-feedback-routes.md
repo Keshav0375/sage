@@ -54,10 +54,10 @@ Arch 06 6.1: "own conversations, messages with redacted citations; delete = 204"
 **Pipeline changes** (E2-T11 code)
 - A deleted `conversation_id` gives 404 before the stream.
 - Each saved turn sets `conversations.updated_at = now()`.
-- The turn stores two `messages` rows: `role` `user` (the redacted question) and `assistant` (ASSUMPTION for the names). The assistant row has the `message_id` of `meta`. If E2-T11 does not store the user row, add it here.
+- E2-T11 stores two `messages` rows per turn (`user`, `assistant`); the assistant row has the `message_id` of `meta`.
 
 Out of scope: the OpenAPI file and typed client (E3-T2), the UI (E3-T10), erasure, retention delete (E4-T11), admin routes.
-Live run: E9-T1 (local), E9-T2 (AWS).
+Live run: E9-T6 (history and feedback on AWS), E9-T4 (one thumbs up).
 
 ## Tests
 - Unit: `backend/tests/unit/test_conversation_schemas.py`

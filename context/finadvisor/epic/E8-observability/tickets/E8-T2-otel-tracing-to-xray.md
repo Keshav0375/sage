@@ -5,7 +5,7 @@ epic: "E8"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E8-T1", "E7-T11"]
+depends_on: ["E8-T1", "E2-T15", "E7-T11"]
 arch_refs: ["deep-dive/09-observability.md#91-tracing", "deep-dive/09-observability.md#911-span-names", "deep-dive/09-observability.md#99-failure-modes", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-051-observability-and-spend-control-on-aws", "deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":427,"id":7043505401,"node_id":"I_kwDOSfd6OM8AAAABo9Nc-Q","url":"https://github.com/Keshav0375/FinAdvisor/issues/427"}
 branch: null

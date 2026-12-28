@@ -5,7 +5,7 @@ epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T13", "E1-T10", "E4-T10", "E7-T24", "E7-T16"]
+depends_on: ["E7-T13", "E1-T10", "E4-T10", "E7-T24", "E7-T16", "E7-T9", "E7-T11"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/05-1-rls-indexes-versioning-and-deletion.md#514-embedding-generations", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "deep-dive/04-components-and-responsibilities.md#47-ecs-run-task-jobs-api-image-d18", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":404,"id":7043483111,"node_id":"I_kwDOSfd6OM8AAAABo9MF5w","url":"https://github.com/Keshav0375/FinAdvisor/issues/404"}
 branch: null

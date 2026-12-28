@@ -19,7 +19,7 @@ No demo destroy tool can act in the prod account, and a drift run shows each dif
 For: prod profile. The demo works without this ticket. Why (14.4.1): "`env-down`, `sweep` and the reapers refuse to run when the account id is the prod account." ADR-059: "a separate AWS account without destroy tools".
 
 Build:
-1. Commit `prod_account_id: null` in `infra/accounts.json` (E7-T13). Build the guard code: with a 12-digit `prod_account_id`, `scripts/infra/guard.py::refuse_prod` stops `env-up`, `env-down`, `sweep`, `cost-check` and both reapers. Test it with a test copy of the file.
+1. The guard is built (`refuse_prod` and `infra/accounts.json` with `prod_account_id: null` in E7-T13; calls in E7-T14, E7-T17, E7-T20). Keep `null`. Add tests with a test copy of the file that holds a 12-digit id.
 2. Drift: add the prod part to the drift workflow of E7-T4, with the prod `plan-ro`. It plans `bootstrap`, `dns-prod`, `core`, `edge`, and `jobs` and `app` only when `releases/prod.json` exists (their digests come from it). A stack that was never applied is skipped (ASSUMPTION). A difference makes the job red.
 
 Failure: a wrong account id stops the workflow before any AWS write; a difference makes the drift job red and changes nothing.

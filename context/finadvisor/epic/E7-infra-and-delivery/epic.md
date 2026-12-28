@@ -41,7 +41,7 @@ Lane L-INFRA: everything is code, and everything on AWS is Terraform (ADR-077). 
 - E7-T24 erasure ledger, proof and drill
 - E7-T25 `reindex-drill`, `erasure-drill` and the `index-flip` job
 
-Out of scope: application code and its tests (other lanes), CloudWatch alarms and dashboards (E8), the eval harness (E5), the whole prod profile (E8), real clients, a second region, any paid plan upgrade of the demo account.
+Out of scope: application features of other lanes, CloudWatch alarms and dashboards (E8), the eval harness (E5), the whole prod profile (E8), real clients, a second region, any paid plan upgrade of the demo account.
 
 ## Workflows
 | Workflow file | What starts it | What it does | Ticket |
@@ -63,7 +63,7 @@ Out of scope: application code and its tests (other lanes), CloudWatch alarms an
 | `eval-run.yml` | called; by hand | evaluation and the gate report (required for prod only); no deploy | E7-T19 |
 | `report.yml` | called; by hand | env and eval report | E7-T19 |
 | `env-down.yml` | by hand; called on a failed `env-up` | destroy in order | E7-T17 |
-| `sweep.yml` | see E7-T17 | proves zero leftovers | E7-T17 |
+| `sweep.yml` | called; by hand | proves zero leftovers | E7-T17 |
 | `cost-check.yml` | schedule (next day) | informational cost check | E7-T17 |
 | `ttl-reaper.yml` | schedule, by hand | starts `env-down` for an env past its TTL | E7-T20 |
 | `reindex-drill.yml` | by hand | owner steps, then the reindex drill; no deploy, no evaluation | E7-T25 |

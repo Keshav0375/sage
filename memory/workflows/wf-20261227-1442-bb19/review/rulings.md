@@ -41,3 +41,13 @@ Do not edit `epic/plan.md`, `epic/README.md`, `ticket-renumber.md` (the boss reg
 ## Who edits what
 - **Group A:** all files of E2, E3, E4, E5, E6; arch `17-frontend.md` 17.13; arch 08 8.8. Input: part-E2.md, part-E3.md, part-E4-E6.md, and the rows for E2 to E6 files in the other reports.
 - **Group B:** all files of E7, E8, E9; `moves.md`; arch 14, 16. Input: part-E7a.md, part-E7b.md, part-E8.md, part-E9.md, part-moves.md, and the rows for E7 to E9 files in part-E2.md, part-E3.md, part-E4-E6.md.
+
+# Update 19:25 (this section wins over all text above)
+part-E4-E6.md, part-E9.md and part-moves.md now each have a section "## Rulings" (checked by a second checker). **That section replaces the table rows on the same subject.** With these boss decisions:
+1. Licence classes: use the names, strings and file list of the "Rulings" section (also E4-T2, T4, T5: literal class values). Group A.
+2. Mock user: part-E3.md row (fixed ids, `MOCK_LOGIN_*`) wins over "Point the `local-auth` user ..." of part-E9.md. Do apply from that row: `E2E_QUESTION` in E3-T13 (group A) and set it in E9-T1 step 4 (group B). Seed command name `python -m src.seed` (ASSUMPTION): E4-T10 (A), E9-T1 (B).
+3. **D1 stays live:** E9-T3 step 7b and AC14 as in the "Rulings" section of part-moves.md; D2 with the read point of step 7b; D4 with the new text. The E8 epic text then names E9-T3 AC14 and AC13. This replaces "D1: move the sentence to the CI list". Group B.
+4. E9-T5, T6, T7 AC5, T10, T11: the "Rulings" text of part-E9.md. For E9-T5 the newer build comes from the extra `env-up` run with `<d4>` as written there; this replaces "Merge a small commit ..." in E9.1 above.
+5. "Live run" pointers with no E9 criterion: as in the last row of part-E9.md (E2, E3, E4, E6 files: group A; E7-T5: group B).
+6. arch 14.5 row 1f: as in part-E9.md. Group B.
+7. E8-T23 item 4: the text of part-E9.md. Group B.

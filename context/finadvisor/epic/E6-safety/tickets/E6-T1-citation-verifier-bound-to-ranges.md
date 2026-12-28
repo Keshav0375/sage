@@ -5,7 +5,7 @@ epic: "E6"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E2-T6", "E2-T11"]
+depends_on: ["E2-T6", "E2-T10", "E2-T11"]
 arch_refs: ["deep-dive/12-ai-system.md#125-verifiers-bound-to-model-written-quotes", "deep-dive/12-ai-system.md#121-components-and-interfaces", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "decision-logs.md#adr-076-rag-recall-check-per-tenant-and-unsupported-quote-class", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers", "deep-dive/10-open-questions.md#103-open-after-e1", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":419,"id":7043497473,"node_id":"I_kwDOSfd6OM8AAAABo9M-AQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/419"}
 branch: null
@@ -45,5 +45,5 @@ Out of scope: numeric gate (T3), PII-out (T4), footers (T7), NLI/AutoAIS (offlin
 - [ ] Given a sentence with no citation, then `reason=no_citation` (`test_verifier.py::test_uncited_sentence_rejected`).
 - [ ] Given planted chunk reads without the predicates written as a comma join, a built string, a quoted table name, a file outside `src/retrieval`, and SQL whose predicate is only in a comment, then the static guard flags each one, and it passes on the real source tree (`backend/tests/unit/test_retrieval_static.py::test_guard_catches_misses`, `::test_every_sql_has_valid_range`).
 - [ ] Given the same chunk UUID in the own and the public tenant, then `verify_sentence` returns `ambiguous_chunk` and `refetch_cited_chunks` returns `None` (ASSUMPTION: decided here; 10.3 leaves it open) (`backend/tests/integration/test_verifier_rls.py::test_same_id_own_and_public_fails_closed`).
-- [ ] Given the cache module after the move to Valkey, then a hit whose cited chunk is hidden by RLS is a miss (`backend/tests/integration/test_verifier_rls.py::test_cache_hit_rereads_under_rls`; this test lands with whichever of E6-T1 and E2-T10 merges second).
+- [ ] Given the cache module after the move to Valkey, then a hit whose cited chunk is hidden by RLS is a miss (`backend/tests/integration/test_verifier_rls.py::test_cache_hit_rereads_under_rls`).
 - [ ] Given `POST /v1/chat` whose model quote is not in the chunk, then that text is in no `delta` (`backend/tests/integration/test_chat_verify.py::test_bad_quote_dropped`).

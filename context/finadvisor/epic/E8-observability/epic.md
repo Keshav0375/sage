@@ -54,14 +54,15 @@ ADR-051 (observability and spend control on AWS), amended by ADR-054 (model gene
 In E8 (CI, no deployed environment):
 - All E8 tickets are closed with their tests green, and the CI coverage gate passes.
 - One turn in the tests has the span names of 9.1.1, and the same trace id in the log line, the Langfuse pipeline trace and the `langfuse-tracer` generation (compose Kong, stubs); the `api` SDK sends no generation.
-- The plan JSON tests show: demo has at most 10 EMF metric names and exactly 4 alarms; prod has 15 custom metric names and 14 alarms.
+- The tests show: demo has at most 10 EMF metric names and exactly 4 alarms; prod has 15 custom metric names and 14 alarms.
 - Preflight fails with a ledger fixture of 20 USD; the unit counter and month-to-date survive an export and import into an empty DB.
 - Script and workflow tests show that `env-down`, `sweep` and the reapers refuse the prod account id, and that `deploy-prod` needs approval.
+- `fa-llm-spend` has threshold 20 (E8-T4).
 
 On a live environment (checked in E9):
 - A smoke request shows one Langfuse trace with generation usage from `langfuse-tracer` (one generation per `/llm/*` call, none from the `api` SDK), one X-Ray trace with the span names of 9.1.1 (or the documented fallback), and the same trace id in the log line: E9-T3.
 - Demo: at most 10 EMF metric names; exactly 4 alarms and 2 Budgets after `env-up`: E9-T3. None remain after `env-down` + `sweep`, except the Budgets and the bootstrap SNS topic: E9-T2.
-- A tenant at its budget gets passages only, other tenants are not affected; `fa-llm-spend` fires at 20 USD; the unit counter persists across an env-down/up cycle: E9-T3.
+- A tenant at its budget gets passages only, other tenants are not affected: E9-T3 AC14. `fa-llm-spend` reaches the SNS subscriber (forced state): E9-T3. The unit counter persists across an env-down/up cycle: E9-T3 AC13.
 - Logs contain no prompt, question or answer text (grep on the smoke run): E9-T3.
 - A forced bad image rolls back with `deploy-demo`: E9-T5.
 - Prod: the first deploy, with `deploy-prod` approval: E9-T7. The metric names and alarms on prod, and the refusal of the prod account id: E9-T7. The restore drill: E9-T9. The load test: E9-T10. The rollback drill: E9-T11. All three pass before launch.

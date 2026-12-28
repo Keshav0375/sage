@@ -35,7 +35,7 @@ Arch 06 6.1: "api, after the token check | 6/min per user (`RATE_LIMIT_USER_PER_
 **Failure:** any Valkey error or timeout (50 ms) allows the request and logs `rate_limit_unavailable` with the error class only. This log line is what the alarm builds on (E8).
 
 Out of scope: the api fuse per process before the token check (E2-T16), WAF (prod), `BUSY` (E2-T12), tenant budgets (E2-T13), the UI message (E3-T9), metrics and alarms (E8).
-Live run: E9-T3 (the alarm on the env).
+Live run: none (tests of this ticket). The alarm `fa-valkey` is E8-T16.
 
 ## Tests
 - Unit: `backend/tests/unit/test_rate_limit.py`, `backend/tests/test_settings.py`

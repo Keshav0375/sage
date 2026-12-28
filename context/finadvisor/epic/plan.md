@@ -253,7 +253,7 @@ Size: S = half a day, M = one day (used for the critical path; no L). Title, siz
 | E9-T10 | Production, paid: load test | M | E9-T8, E8-T24 |  |
 | E9-T11 | Production, paid: rollback drill | M | E9-T7, E9-T10 |  |
 
-**First slice:** the whole of E2, first and complete, runnable in docker compose. Build order in every epic: ticket number order (T1, T2, ...). E2-T1, E2-T2 and E2-T10 have no dependency (E2-T3 needs E2-T2). Then the code epics run strictly one at a time: E3, E4, E5, E6, E7, E8. E8 is observability (E8-T1..T7), production code (E8-T8..T24), then Kubernetes (E8-T25), which nothing depends on. Then E9: the demo (E9-T1..T6), then production, paid (E9-T7..T11). No demo ticket depends on E9-T7..T11, so prod work cannot block the demo.
+**First slice:** the whole of E2, first and complete, runnable in docker compose. Build order in every epic: ticket number order (T1, T2, ...). E2-T1 and E2-T2 have no dependency (E2-T3 and E2-T10 need E2-T2). Then the code epics run strictly one at a time: E3, E4, E5, E6, E7, E8. E8 is observability (E8-T1..T7), production code (E8-T8..T24), then Kubernetes (E8-T25), which nothing depends on. Then E9: the demo (E9-T1..T6), then production, paid (E9-T7..T11). No demo ticket depends on E9-T7..T11, so prod work cannot block the demo.
 
 ## 4. Dependencies
 

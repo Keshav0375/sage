@@ -29,7 +29,7 @@ Cost (ESTIMATE): about $0.19 for each env hour and a few cents of model calls.
 | 4 | Open a past conversation | side panel: open the conversation of step 2 | `/c/<id>` shows the same question, answer and citations |
 | 5 | Feedback | thumbs up on the answer of step 2; reload | the button stays pressed |
 | 6 | Trace of the same request | Langfuse: open the trace id of step 2; `aws xray batch-get-traces --trace-ids <X-Ray form of the id>`; `aws logs filter-log-events --log-group-name <api log group> --filter-pattern '"<request_id>"'` | Langfuse shows the generation of `langfuse-tracer`; X-Ray shows the spans (or the logs-only fallback of E8-T2); the log line has the same trace id and no question text |
-| 7 | Deploy and roll back one side | `gh workflow run deploy-frontend.yml -f env_id=<env> -f frontend_sha=<other sha>`, then the same command with `-f frontend_sha=<previous sha>`; `curl <url>/config.json` after each; `aws ecs describe-services` before and after | `release` changes and then returns; backend task definitions do not change |
+| 7 | Deploy and roll back one side | `gh workflow run deploy-demo.yml -f env_id=<env> -f manifest=current -f scope=spa -f frontend_sha=<other sha>`, then the same command with `-f frontend_sha=<previous sha>`; `curl <url>/config.json` after each; `aws ecs describe-services` before and after | `release` changes and then returns; backend task definitions do not change |
 | 8 | Cost of the run | `aws budgets describe-budgets --account-id <id>`; the cost of the step 2 trace in Langfuse; the spend in the E9-T4 eval report | month-to-date AWS spend under $28; LLM spend under $20 |
 | 9 | Destroy | `gh workflow run env-down.yml -f env_id=<env>` | `sweep` green; `<url>` no longer serves the app |
 

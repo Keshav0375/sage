@@ -31,7 +31,7 @@ Build in `backend/src/worker/relay.py`:
 
 8. Start command `python -m src.entrypoint worker`, owned by this ticket. In `backend/src/entrypoint.py` add the `worker` subcommand next to `api` and `jobs` (the usage metavar becomes `{api,worker,jobs}`); it runs the relay loop of `backend/src/worker/relay.py` until SIGTERM, then finishes the current cycle and exits 0. Update the entrypoint comment in `backend/Dockerfile`. In ECS, on the image ENTRYPOINT `python -m src.entrypoint`, the container `command` is `["worker"]`.
 
-Out of scope: Kafka producer, Schema Registry, the alarm itself, reconciliation. Live run: E9-T2.
+Out of scope: Kafka producer, Schema Registry, the alarm itself, reconciliation. Live run: none (tests of this ticket)
 
 ## Tests
 - Unit: `backend/tests/test_event_schemas.py`

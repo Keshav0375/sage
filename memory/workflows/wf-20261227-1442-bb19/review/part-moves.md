@@ -140,3 +140,20 @@ Severity: 3 blocker, 3 fix, 6 nit. Paths below are under `context/finadvisor/epi
 - Read in full: README, moves.md (all 101 rows), all 11 E9 tickets. Source tickets: by targeted search, not in full.
 - Diffs: E2-E8 were filtered by script; only parts were read by eye.
 - Not checked: whether the E9 steps can be built (except where it decides a row), whether source tests are good beyond their names, the other README checks (order, depends_on), AWS behaviour (no web).
+
+## Rulings
+
+Paths relative to `context/finadvisor/epic/`. The three old lines were confirmed with `git show 1d753c1:context/finadvisor/epic/E8-observability/epic.md` (lines 58, 59, 62).
+
+- **D1 tenant budget: UPHELD (blocker), text CHANGED. The check stays live** (moving it to the CI list would lose a live check, against done-when). `tenant-create` cannot lower a budget (E8-T20 item 2: "A second run changes no row"), but `ledger_export import` sets `used_usd` from a file (E2-T13:51) and the demo has the `ledger-import` task (E7-T9:34). E9-T3, new step after step 7, before the last `env-down`:
+  "7b. Budget: first run the `ledger-import` task with `["src.llm_gateway.ledger_export","export"]` and read `langfuse-units/<YYYY-MM>.json` (AC13). Upload `s3://$PERSIST_BUCKET/ledger/drill/budget.jsonl` with one line in the row format of E2-T13: a new uuid `id`, `tenant_id` of the first firm, `turn_id` null, `month` the first day of this month, `estimated` false, `provider` and `model` `drill`, tokens 0, `cost_usd` "4.00". Run the task with `["src.llm_gateway.ledger_export","import","--key","ledger/drill/budget.jsonl"]`. Ask one question as a user of the first firm, then as a user of the second firm. Then end with `env-down.yml -f env_id=<id> -f skip_ledger_export=true`, so the drill row never reaches the monthly ledger (ASSUMPTION), and delete the drill object."
+  Criterion: "- [ ] AC14: the first firm gets `degraded` `retrieval_only` with passages; the second firm gets a live answer. Proof: both SSE outputs."
+- **D2 unit counter: UPHELD (blocker), report text accepted with the read point moved:** the second count is the one read in step 7b (after the manual export), because `env-down` then skips the export. AC13: "the count in `langfuse-units/<YYYY-MM>.json` read in step 7b is at or above the count read after the `env-down` of step 6. Proof: both objects." Evidence: E8-T6 item 1 (export writes, import reads that object); E9-T3 step 6 compares money only.
+- **D3 prod metrics and alarms: UPHELD (blocker), report AC23 accepted.** Evidence: E8 `epic.md:67`; E9-T7 has AC18-AC20 only (single alarm); E8-T16:27-37 alarms are all named `fa-*`; E8-T3 item 1 names 15 metrics in namespace `FinAdvisor`.
+- **D4 `mtd` in E9-T3 AC9: UPHELD (fix), text CHANGED.** `mtd` reads only the S3 object (E2-T13:52), so the report's fix repairs "before env-down" but the value after `env-up` would read the same object and pass even if the import failed. Text: step 6 "run the `ledger-import` task (E7-T9) with `["src.llm_gateway.ledger_export","export"]`, note `mtd` (at least 3 ledger rows), `env-down`, `env-up` with a new env id, run the task with `["src.llm_gateway.ledger_export","export","--key","ledger/drill/after-import.jsonl"]`, then `mtd --key ledger/drill/after-import.jsonl`". AC9 compares these two numbers (the second comes from the new database only).
+
+D5 and D6 were read and agree with the files (D5: the text should name what is searched, since answers are not stored: each question of `scripts/smoke/questions.json`, one phrase of the static policy and one phrase of the AC2 answer). D7-D12 were not ruled.
+
+Count after rulings: 3 blocker, 3 fix, 5 nit (D11 is counted in part-E9).
+
+Checkers: E4-E6 a7c0582a67544bfd3; E9 a5363a2f187bb0c86; moves ac0cd30f28cdd8e25; ruling <ruling>.

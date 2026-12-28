@@ -5,7 +5,7 @@ epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T7", "E7-T8"]
+depends_on: ["E7-T7", "E7-T8", "E4-T2", "E2-T10"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/04-components-and-responsibilities.md#47-ecs-run-task-jobs-api-image-d18", "deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order", "decision-logs.md#adr-067-separate-openai-projects-for-ingest-and-evals"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":488,"id":7315805053,"node_id":"I_kwDOSfd6OM8AAAABtA5TfQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/488"}
 branch: null
@@ -69,5 +69,5 @@ Out of scope: the job commands, except the `jobs migrate` change of item 7 (the 
 - [ ] Given the plan JSON, then each definition has the DB user of the table; only `migrate` reads the admin password; only `migrate`, `seed`, `tenant-create` and `user-create` read the `fa_owner` password (`test_jobs_plan.py::test_db_users`).
 - [ ] Given three different digests, then `migrate` and `schema-check` use `schema_image`, the other jobs `api_image`, the sidecars `kong_image`; a tag instead of a digest fails validation (`test_jobs_plan.py::test_images`).
 - [ ] Given the demo plan JSON, then the environment and secret names and values of each container equal the list of item 5, `ENV_ID` included; with `KONG_LLM_API_KEY_NEXT` set, each `kong` container has it; `smoke-ledger-check` has `command` `["jobs","smoke-ledger-check"]`; `ingest` has `entryPoint` `["python","-m","src.ingest"]` and `seed` has `command` `["jobs","seed"]` (`tests/infra/test_jobs_plan.py::test_container_env`).
-- [ ] Given the `fa-api` image, then `docker run --rm --entrypoint python <fa-api image> -m src.ingest run --help` exits 0.
+- [ ] Given the `fa-api` image, then `docker run --rm --entrypoint python <fa-api image> -m src.ingest run --help` exits 0 (output in the PR).
 - [ ] Given its own empty PostgreSQL cluster (roles belong to the cluster) with a non-superuser admin that owns the database and has CREATEROLE, and the `vector` extension created by the test setup (plain PostgreSQL lets only a superuser do it; on RDS `fa_admin` can), when `jobs migrate` runs twice, then the first run connects as the admin, the second as `fa_owner`, both exit 0, `fa_owner` owns every table and the log has `pgvector_version` (`backend/tests/integration/test_migrate_login.py::test_admin_first_then_owner`).

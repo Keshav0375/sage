@@ -1,11 +1,11 @@
 ---
 key: "E7-T23"
-title: "Add the 80-smoke script and the smoke check step of _deploy"
+title: "Add the smoke script and the smoke check step of _deploy"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E7-T14", "E7-T15", "E7-T21", "E7-T22", "E2-T11", "E4-T10"]
+depends_on: ["E7-T14", "E7-T15", "E7-T21", "E7-T22", "E2-T11", "E2-T15", "E4-T10"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#148-release-and-rollback", "deep-dive/15-images-and-rollback.md#155-rollback-per-object", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits", "deep-dive/16-everything-as-code.md#163-who-owns-the-image-digest", "deep-dive/08-security-and-privacy.md#84-secrets-and-keys-d23", "deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048", "decision-logs.md#adr-074-rollback-per-object-and-deploy-order", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/17-frontend.md#1711-deploy-and-rollback-of-each-side-alone", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "decision-logs.md#adr-075-demo-runs-the-real-kong-path"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":492,"id":7315807887,"node_id":"I_kwDOSfd6OM8AAAABtA5ejw","url":"https://github.com/Keshav0375/FinAdvisor/issues/492"}
 branch: null
@@ -32,7 +32,7 @@ Build:
       - Internal ALB: the `api` task definition has `KONG_LLM_BASE_URL` with the internal ALB name, and the `kong` log group has a `/llm/answer` line in the time of this run. In the sidecar fallback ([ADR-075](../../../arch/decision-logs.md#adr-075-demo-runs-the-real-kong-path)) the URL is localhost and this check says so in the report.
    7. Repeated question hits the cache: send golden question 1 again (new `Idempotency-Key`, no `conversation_id`, because the cache is only for a turn without history). It ends `done` with the same citations, and its Langfuse trace has no `/llm/answer` generation (12.6; ASSUMPTION: this is how the smoke sees a hit). The first answer must not be degraded or refused, else it is not cached.
    8. Resume works: send one new question, close the connection after the first `delta`, then `GET /v1/chat/{turn_id}/events` with `Last-Event-ID`. The events continue with consecutive `seq` and end with `done`.
-   The script waits for `Retry-After` on a 429, because the api limits each user to 6 requests a minute (E2-T14). "A turn works with Valkey stopped" is tested in compose (E2-T10), not here. Write the smoke result into `env-report.json`. `env-up` writes the manifest and sets registry status `up` only when this job is green (E7-T14, E7-T15). Add the plan test `tests/infra/test_smoke_plan.py` over the `core` plan JSON. The `workflows` job of `ci-infra.yml` also runs `pytest tests/smoke`.
+   The script waits for `Retry-After` on a 429, because the api limits each user to 6 requests a minute (E2-T14). "A turn works with Valkey stopped" is tested in compose (E2-T10), not here. Write the smoke result into `env-report.json`. `env-up` writes the manifest and sets registry status `up` only when this job is green (E7-T14, E7-T15). Add the plan test `tests/infra/test_smoke_plan.py` over the `core` plan JSON. The `iac` job of `ci-infra.yml` also runs `pytest tests/smoke`.
 2. Smoke check, `scripts/smoke/deploy_check.py` (reuses the login and SSE code of item 1): in the demo, the seeded demo firm user. One fixed question through CloudFront that holds the run id and the step name, so the answer cache cannot serve it. It needs a `citation` and `done`, not `degraded`, and a new ledger row. The row is checked by the `smoke-ledger-check` run-task (definition in `jobs`, E7-T9), by `turn_id`, as `fa_app`, with the tenant of the smoke user (ASSUMPTION). Build its code `backend/src/ops/smoke_ledger_check.py` (name ASSUMPTION) and add the subcommand `jobs smoke-ledger-check` to `backend/src/entrypoint.py` (the `command` of the definition, E7-T9; the run passes `turn_id` and the tenant in the command override, ASSUMPTION); it only reads.
 3. The frontend (`spa`) check of `deploy_check.py` (the five points of 17.11, E7-T22) stays; the question check is for the backend scopes.
 

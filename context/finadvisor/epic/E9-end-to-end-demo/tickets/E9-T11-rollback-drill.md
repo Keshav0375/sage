@@ -27,7 +27,7 @@ For: prod profile. Why ([15.6](../../../arch/deep-dive/15-images-and-rollback.md
 3. Backend only, one object per dispatch, in the order `worker`, `api`, `kong`: `gh workflow run deploy-prod.yml -f manifest=<version id> -f scope=worker` (then `api`, then `kong`). Time each from dispatch to PRIMARY COMPLETED. The SPA does not change.
 4. Frontend only: `gh workflow run deploy-prod.yml -f manifest=<version id> -f scope=spa` (or `deploy-frontend.yml`, 17.11). Time it. No ECS service changes.
 5. Alarm rollback: during `deploy-prod -f manifest=current -f scope=api`, run `aws cloudwatch set-alarm-state --alarm-name fa-api-5xx --state-value ALARM --state-reason drill` (ASSUMPTION: a forced state triggers the ECS rollback).
-6. Bad image: in a demo env (`env-up`), `gh workflow run deploy-demo.yml -f env_id=<id> -f manifest=new:<run id of the bad _build.yml run> -f scope=backend`, then the same for the frontend with `-f scope=spa` and a bad frontend build. A bad image never goes to prod: a passed prod version is rolled back to only with `deploy-prod` and a manifest version id. Then `env-down`.
+6. Bad image: in a demo env (`env-up`), `gh workflow run deploy-demo.yml -f env_id=<id> -f manifest=new:<run id of a drill-branch env-up, made as in E9-T5 step 1> -f scope=backend`. A bad image never goes to prod: a passed prod version is rolled back to only with `deploy-prod` and a manifest version id. Then `env-down`.
 
 **When a step fails:** stop. Open a fix PR with a regression test in the epic that owns the code. After the merge, run the step again. An object that does not come back in time fails the gate: no launch. The fix is a new ticket in the epic that owns the code, and the drill runs again.
 
@@ -44,5 +44,5 @@ No new script. Used:
 - [ ] AC3: Frontend drill: the SPA serves the previous zip within 5 minutes, the task definition revisions of all three services are unchanged, and the smoke points of 17.11 pass (run link and time in the PR).
 - [ ] AC4: Alarm rollback: with `fa-api-5xx` forced to ALARM during a deploy, the `api` deployment rolls back to the last COMPLETED revision within 10 minutes (`aws ecs describe-services` output in the PR); the alarm is back to OK.
 - [ ] AC5: Bad image in the demo, backend: the `deploy-demo` run is red and every changed service runs the previous digest again within the 15.5 time (run link in the PR).
-- [ ] AC6: Bad frontend build in the demo: the failed smoke check rolls the SPA back by itself within 5 minutes and the backend does not change (run link in the PR).
+- [ ] AC6: `pytest tests/infra/test_deploy.py::test_rollback_at_spa` passes on the deployed sha (ASSUMPTION: no live bad frontend build; the live frontend rollback is step 4) (output in the PR).
 - [ ] AC7: Every object meets its time; the gate result (pass or fail) is written in `docs/runbooks/launch-gate.md` (diff in the PR).

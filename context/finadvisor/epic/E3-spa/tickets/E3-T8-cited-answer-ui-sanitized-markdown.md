@@ -29,7 +29,7 @@ Out of scope: refusal, degraded, error and footer UI (E3-T9), conversation list,
 
 ## Tests
 - Unit: `frontend/src/features/chat/Answer.test.tsx`, `frontend/src/features/citations/CitationPanel.test.tsx`
-- Integration: `frontend/src/app/chatPage.integration.test.tsx` (the composed screen with the mock api)
+- Integration: `frontend/src/app/chatPage.int.test.tsx` (the composed screen with the mock api)
 
 ## Acceptance criteria
 - [ ] Given a sentence with `<img src=x onerror=alert(1)>` and `<script>`, then the DOM has no `img`, `script` or `onerror` from the text (`frontend/src/features/chat/Answer.test.tsx::test_no_raw_html`).
@@ -37,6 +37,6 @@ Out of scope: refusal, degraded, error and footer UI (E3-T9), conversation list,
 - [ ] Given two sentences with citations 1 and 2, when marker 2 is clicked, then the panel shows the second title and cited text; with `cited_text: null` it shows `quote` (`frontend/src/features/citations/CitationPanel.test.tsx::test_open_panel`).
 - [ ] Given an open panel, when it is closed, then the focus is on its marker; `axe-core` finds no violation in the panel (`CitationPanel.test.tsx::test_focus_and_axe`).
 - [ ] Given a third sentence arrives, then the first two DOM nodes are not remounted (`Answer.test.tsx::test_streaming_append_keeps_nodes`).
-- [ ] Given the mock api, when a question is sent, then the status line shows, sentences with markers appear in a `role="log"` region, the applied date shows, the focus stays in the question box, and a marker opens its source (`frontend/src/app/chatPage.integration.test.tsx::test_cited_answer`).
-- [ ] Given the first answer of a new chat, then the path is `/c/<id>` and the answer nodes are the same (`chatPage.integration.test.tsx::test_url_without_remount`).
+- [ ] Given the mock api, when a question is sent, then the status line shows, sentences with markers appear in a `role="log"` region, the applied date shows, the focus stays in the question box, and a marker opens its source (`frontend/src/app/chatPage.int.test.tsx::test_cited_answer`).
+- [ ] Given the first answer of a new chat, then the path is `/c/<id>` and the answer nodes are the same (`chatPage.int.test.tsx::test_url_without_remount`).
 - [ ] `npm run typecheck`, `npm run lint` and `npm run test` exit 0; the coverage limit holds.

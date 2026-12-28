@@ -71,7 +71,7 @@ Out of scope:
 `ci.yml` is removed. Only the gate jobs and `ticket-title` (into `master`) are required checks. None of these files deploys, indexes or evaluates.
 
 ## Exit criteria
-All run locally in docker compose, with a stub upstream or cassettes and no OpenAI key, except E2-T2, which needs GitHub branch settings (no AWS). Paths are in the FinAdvisor repo; `pytest` runs from `backend/`.
+All run locally in docker compose, with a stub upstream or cassettes and no OpenAI key, except E2-T2 and E2-T4, which need GitHub branch settings, and E2-T3, which needs the E9 epic issue number (no AWS). Paths are in the FinAdvisor repo; `pytest` runs from `backend/`.
 - [ ] Every acceptance criterion of E2-T2 passes: the gates `backend-gate`, `security-gate` and `compose-gate` are required on `master` and `main`, direct pushes are blocked, and the coverage limits hold (E2-T3).
 - [ ] `bash tests/kong/check_kong.sh` passes: 401 without `apikey`, 200 with either consumer key, 404 for `/v1/*`, the offline route 404 when off, one upstream request on a 500, and all rendered variants pass `kong config parse` (E2-T4).
 - [ ] `tests/compose/check_compose.sh` passes with `kong` healthy and fails if any other service gets `OPENAI_API_KEY` (E2-T4).
@@ -89,4 +89,4 @@ All run locally in docker compose, with a stub upstream or cassettes and no Open
 - [ ] Every acceptance criterion of E2-T17 passes (E2-T17).
 - [ ] `bash backend/scripts/spikes/s_k1/run.sh` and `pytest tests/spikes` pass; `docs/spikes/S-K1.md`, `S-L1.md` and `S-E1.md` are committed with their ADR addendum text. Without an OpenAI key every live number is marked `UNVERIFIED` (E2-T1, E2-T5).
 
-Measured later, not E2 exit criteria (arch 12.13, `env` target): first-token p50 < 2.0 s and p95 < 3.5 s after warm-up, full answer p95 < 8 s. Owner: E9 (live run: E9-T2 for timings, E9-T4 for evaluation), on the environment of E7 with the smoke set from E5.
+Measured later, not E2 exit criteria (arch 12.13, `env` target): first-token p50 < 2.0 s and p95 < 3.5 s after warm-up, full answer p95 < 8 s. Owner: E9 (live run: E9-T4, latency and evaluation), on the environment of E7 with the smoke set from E5.

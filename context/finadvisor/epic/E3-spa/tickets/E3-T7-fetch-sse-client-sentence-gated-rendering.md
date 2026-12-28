@@ -31,7 +31,7 @@ Rules (17.6):
 - **Lost after `meta`** (before or after the first `delta`): `GET /v1/chat/{turn_id}/events` with `Last-Event-ID`, at most 3 tries after 1, 2 and 4 s (ASSUMPTION), with `retry: false` on `apiFetch`. Never a second POST. Ignore an event whose `id` is not greater than the last one. All tries fail: client code `CONNECTION_LOST`, retryable. Its retry resumes again with the same `turn_id` (ASSUMPTION).
 - **POST fails with no answer**, or the stream ends before `meta`: one more POST with the same `Idempotency-Key`.
 - **`error` event with `retryable: true`** (for example `UPSTREAM_INTERRUPTED`): no automatic retry. `retry` POSTs with a new `Idempotency-Key` and replaces the failed text.
-- **HTTP error answer** (POST or resume): no automatic retry; the `ApiError` fields `code`, `retryable`, `requestId?`, `retryAfterS?` go to the state. `INPUT_TOO_LONG`, `NOT_FOUND`, `UNREADABLE` are not retryable. The one exception is the 401 rule of E3-T5, with the same key.
+- **HTTP error answer** (POST or resume): no automatic retry; the `ApiError` fields `code`, `retryable`, `requestId?`, `retryAfterS?` go to the state. The user's retry after an HTTP error answer POSTs with a new `Idempotency-Key`. `INPUT_TOO_LONG`, `NOT_FOUND`, `UNREADABLE` are not retryable. The one exception is the 401 rule of E3-T5, with the same key.
 - A `data:` that is not valid JSON ends the turn with `UNREADABLE` (ASSUMPTION).
 - **Stop or leave the page:** the client stops reading; the api finishes the turn. State `stopped`.
 - After `done`, `refusal` or a failure, refresh the query keys of the conversation list and its messages (E3-T6). The live answer stays on the screen.
@@ -40,7 +40,7 @@ Out of scope: markdown and citation rendering (E3-T8), degraded, refusal and err
 
 ## Tests
 - Unit: `frontend/src/features/chat/sse.test.ts`, `frontend/src/features/chat/chatReducer.test.ts`
-- Integration: `frontend/src/features/chat/chatStream.integration.test.tsx` (a test component with the hook, the real client and the mock api)
+- Integration: `frontend/src/features/chat/chatStream.int.test.tsx` (a test component with the hook, the real client and the mock api)
 
 ## Acceptance criteria
 - [ ] Given a recorded stream `meta, status, delta, citation, delta, done`, then the state holds two sentences in order, the citation on the first, and `done` set (`frontend/src/features/chat/sse.test.ts::test_event_order`).
@@ -50,7 +50,7 @@ Out of scope: markdown and citation rendering (E3-T8), degraded, refusal and err
 - [ ] Given 3 failed resumes (after 1, 2, 4 s), then `CONNECTION_LOST`, no POST, and retry sends a GET (`sse.test.ts::test_connection_lost`).
 - [ ] Given a POST that fails before any event, or a stream that ends before `meta`, then exactly one more POST with the same `Idempotency-Key` (`sse.test.ts::test_repost_same_key_only_without_events`).
 - [ ] Given `error UPSTREAM_INTERRUPTED retryable=true`, then no automatic POST; retry POSTs with a different `Idempotency-Key` (`sse.test.ts::test_retryable_error_new_key`).
-- [ ] Given a 429 `RATE_LIMITED` with `Retry-After: 12`, then the state holds the code and `retryAfterS: 12` and no automatic POST is made (`sse.test.ts::test_429_retry_after`).
+- [ ] Given a 429 `RATE_LIMITED` with `Retry-After: 12`, then the state holds the code and `retryAfterS: 12` and no automatic POST is made; `retry` then POSTs with a different `Idempotency-Key` (`sse.test.ts::test_429_retry_after`).
 - [ ] Given a 413 `{"error": {"code": "INPUT_TOO_LONG", ...}}` with no `request_id`, then the state holds `INPUT_TOO_LONG`, `retryable: false`, and no second POST (`sse.test.ts::test_edge_413`).
 - [ ] Given a 404 `NOT_FOUND` with no `request_id`, then `NOT_FOUND`, `retryable: false` (`sse.test.ts::test_edge_404`).
 - [ ] Given a non-2xx answer with an HTML body, and one with an empty body, then `UNREADABLE` and nothing throws (`sse.test.ts::test_unreadable_body`).
@@ -58,7 +58,7 @@ Out of scope: markdown and citation rendering (E3-T8), degraded, refusal and err
 - [ ] Given a `meta` with `conversation_id`, when the next message is sent, then the POST body holds it; the first POST has none (`sse.test.ts::test_conversation_id_kept`).
 - [ ] Given `meta` with `message_id`, then the turn state keeps it; given an unknown event and an unknown field, then the state does not change and nothing throws (`chatReducer.test.ts::test_message_id_and_unknown`).
 - [ ] Given a `delta` already in the state, when later events arrive, then its text does not change; `refusal` gives `refused`, `degraded` and `done` are stored (`chatReducer.test.ts::test_gate_and_states`).
-- [ ] Given `stop` or unmount, then the fetch is aborted, the state is `stopped` and no resume starts (`chatStream.integration.test.tsx::test_stop_aborts`).
-- [ ] Given the mock api, then sentences appear one by one and the query keys of the conversation are refreshed after `done` (`chatStream.integration.test.tsx::test_stream_and_refresh`).
-- [ ] Given a mock drop in the middle, then the hook resumes and the final text has each sentence once (`chatStream.integration.test.tsx::test_drop_and_resume`).
+- [ ] Given `stop` or unmount, then the fetch is aborted, the state is `stopped` and no resume starts (`chatStream.int.test.tsx::test_stop_aborts`).
+- [ ] Given the mock api, then sentences appear one by one and the query keys of the conversation are refreshed after `done` (`chatStream.int.test.tsx::test_stream_and_refresh`).
+- [ ] Given a mock drop in the middle, then the hook resumes and the final text has each sentence once (`chatStream.int.test.tsx::test_drop_and_resume`).
 - [ ] `npm run typecheck`, `npm run lint` and `npm run test` exit 0; the coverage limit holds.

@@ -5,7 +5,7 @@ phase: 1
 phase_name: "Walking skeleton"
 repo: "FinAdvisor"
 status: "todo"
-depends_on: ["E0"]
+depends_on: ["E0", "E1", "E2"]
 arch_refs: ["deep-dive/17-frontend.md#172-module-tree-and-import-rules", "deep-dive/17-frontend.md#174-api-contract", "deep-dive/17-frontend.md#1714-tests-and-coverage", "deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only", "deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "deep-dive/08-security-and-privacy.md#88-role-policy-and-licence-footers", "decision-logs.md#adr-042-identity-cognito-one-pool-with-tenant-claim", "decision-logs.md#adr-044-answer-contract-streaming-and-verifiers", "decision-logs.md#adr-063-stream-resume-from-valkey-and-safe-drain", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":361,"id":7043433452,"node_id":"I_kwDOSfd6OM8AAAABo9JD7A","url":"https://github.com/Keshav0375/FinAdvisor/issues/361"}
 updated: "2026-12-27"

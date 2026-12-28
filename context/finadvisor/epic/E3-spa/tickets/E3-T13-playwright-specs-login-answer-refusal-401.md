@@ -26,7 +26,7 @@ Build in `frontend/e2e/` with `playwright.config.ts` (Chromium only; `webServer`
 5. `history.spec.ts`: list, open, score, delete.
 6. `a11y.spec.ts`: `@axe-core/playwright` on each screen (login, chat, conversation, panel open, not found).
 
-Second mode: with `E2E_BASE_URL` set, no server starts, only `login.spec.ts` and `answer.spec.ts` run, and login uses `E2E_USERNAME` and `E2E_PASSWORD` (ASSUMPTION). Run by hand, not in CI.
+Second mode: with `E2E_BASE_URL` set, no server starts, only `login.spec.ts` and `answer.spec.ts` run, and login uses `E2E_USERNAME` and `E2E_PASSWORD` (ASSUMPTION). Run by hand, not in CI. In this mode the question is `E2E_QUESTION` (ASSUMPTION; default a question that the first firm's documents answer) and `no_script_injection` is skipped.
 
 CI: job `frontend-e2e` in `ci-frontend.yml` runs `npx playwright install --with-deps chromium` and `npm run e2e`, and uploads the Playwright report on failure. `frontend-gate` needs it.
 

@@ -5,7 +5,7 @@ epic: "E5"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E2-T7", "E1-T6"]
+depends_on: ["E2-T2", "E3-T1", "E2-T7", "E1-T6"]
 arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#135-offline-and-online-evaluation", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "decision-logs.md#adr-050-evaluation-four-arm-ladder-judge-gate-harness", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/16-everything-as-code.md#164-manual-steps"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":405,"id":7043484073,"node_id":"I_kwDOSfd6OM8AAAABo9MJqQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/405"}
 branch: null
@@ -26,7 +26,7 @@ Build, under `backend/src/eval/` (new package, built from scratch: the v2 eval r
 - Create the new workflow `.github/workflows/eval-smoke.yml` for the `eval-smoke` check of 14.3 PR CI (ADR-079: one workflow for one job; update `tests/ci/test_ci_workflow.py` to expect the file). It only evaluates: no deploy, no indexing.
   - Starts on every pull request to `master` and `main`. No path filter on the workflow itself.
   - Job `eval-smoke` (pgvector service container, no secrets): `eval run --suite smoke --target local --llm-mode replay`, `timeout-minutes: 5`. It has `needs: changes` and is skipped when `changes` gives `run=false`.
-  - Job `changes` (shown name `eval-smoke-changes`) runs `ci_gate.py changed --side eval-smoke`: `run=true` when a changed file is under `backend/`, `prompts/`, `eval/` or `docs/contracts/` (14.3.1 point 2), or is this workflow file, and on a push; else `run=false`.
+  - Job `changes` (shown name `eval-smoke-changes`) runs `ci_gate.py changed --side eval-smoke` (this ticket adds the side `eval-smoke` to `.github/scripts/ci_gate.py`): `run=true` when a changed file is under `backend/`, `prompts/`, `eval/` or `docs/contracts/` (14.3.1 point 2), or is this workflow file, and on a push; else `run=false`.
   - Last job `eval-smoke-gate`: `needs` every other job of the file, `if: always()`, runs `ci_gate.py results`: passes when each needed job passed or was skipped by path, fails on a failed, cancelled or unexpectedly skipped job.
   - Least-privilege `permissions`, a `concurrency` group and a time limit on each job.
   - After one green run, add `eval-smoke-gate` to the required checks of `master` and `main` (GitHub only, no AWS). Manual step until E7-T4 takes it over (16.4): the owner makes the new gate required by `gh api`: add it to the list in `.github/scripts/branch_rules.py` and run the script.

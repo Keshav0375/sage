@@ -41,7 +41,7 @@ Screens are placeholders here. E3-T5 adds the login guard. `/v1/*`, `/assets/*`,
 
 **4. Shell, `src/app/`.** Providers frame (config in React context), layout with a header, a side panel slot for conversations and the main area, built from `shared/ui`. An error boundary shows a general error with a reload button, never the error message text. On `vite:preloadError` show "A new version is available" with a reload button; do not reload alone, because a reload loses the login (17.11).
 
-Out of scope: login and guard (E3-T5), query client and `apiFetch` (E3-T6), disclaimer and footers (E3-T9), error reports (E3-T11), writing `config.json` at deploy (E7). Live run: E9-T2.
+Out of scope: login and guard (E3-T5), query client (E3-T6), `apiFetch` (E3-T5), disclaimer and footers (E3-T9), error reports (E3-T11), writing `config.json` at deploy (E7). Live run: E9-T2.
 
 ## Tests
 - Unit: `frontend/src/shared/config/config.test.ts`, `frontend/src/app/routes.test.ts`, `frontend/src/app/ErrorBoundary.test.tsx`.
