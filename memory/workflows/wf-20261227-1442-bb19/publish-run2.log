@@ -1,0 +1,7 @@
+open files 130 new 0 no phase []
+live body differs from the old file: ['E2', 'E4', 'E5', 'E7', 'E8']
+sensitive or @: {}
+open file, closed issue: []
+done, other title: []
+body > 65000: [] Counter({'1 Walking skeleton': 46, '3 LLMOps loop': 23, 'Production code': 18, '2 Quality core': 14, '0 Spikes': 6, 'Demo': 6, 'Production runs (paid)': 5, '4 Data platform': 4})
+DONE

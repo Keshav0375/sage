@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: ["E9-T7", "E8-T21"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#1441-prod-environment-d42-adr-059", "deep-dive/15-images-and-rollback.md#156-deploy-order-and-limits"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":531,"id":7324021593,"node_id":"I_kwDOSfd6OM8AAAABtIuzWQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/531"}
 branch: null
 pr: null
 updated: "2026-12-27"

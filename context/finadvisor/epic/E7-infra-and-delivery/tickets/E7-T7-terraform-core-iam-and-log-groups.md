@@ -41,7 +41,7 @@ Declare the variables `edge_mode` (default `cloudfront`, result of E7-T1) and `d
    - every role that reads an object that may not exist also has `s3:ListBucket` on that bucket, else S3 answers access denied and not "no such key";
    - api part: S3 read on `silver/`, `xray:PutTraceSegments`, no S3 write;
    - worker part and ingest: S3 read and write on `bronze/`, `silver/`, `quarantine/`, `events/`, `gold/`, `athena-results/`, write on `erasure/tombstones/`, Athena and Glue on the env workgroup, read and write on the persist caches; `xray:PutTraceSegments` for the worker part only;
-   - ledger import: get and put on `ledger/*` of the persist bucket;
+   - ledger import: get and put on `ledger/*` and `langfuse-units/*` of the persist bucket;
    - reindex drill: get and put on `embeddings/*` of the persist bucket;
    - `eval-probe`: no S3 grant (it embeds queries only, and query vectors are not cached);
    - erasure drill: the worker grants, plus `s3:DeleteObjectVersion` and `s3:ListBucketVersions` on the data bucket, plus `s3:DeleteObject`, `s3:DeleteObjectVersion` and `s3:ListBucketVersions` on the cache prefixes of the persist bucket (`embeddings/` and `bronze-cache/`);
@@ -59,7 +59,7 @@ Out of scope: ALBs, listeners, target groups, rules and the secret header (E7-T1
 
 ## Acceptance criteria
 - [ ] Given the plan, then the security group rules equal the table of item 1, no group allows `0.0.0.0/0` inbound, and with `edge_mode=cloudfront` there is no 443 rule on `public_alb` (`test_core_plan.py::test_security_groups`).
-- [ ] Given the IAM plan, then `kong` task role has no policy, only `migrate` and `seed` execution roles can read the `fa_owner` parameter, only the erasure drill role has `s3:DeleteObjectVersion`, only the `migrate` execution role can read the RDS master password, the ledger import role can get and put `ledger/*`, and the shared role `fa-<env_id>-app-task` writes S3 only under the worker prefixes of item 2 (`test_core_plan.py::test_iam_least_privilege`).
+- [ ] Given the IAM plan, then `kong` task role has no policy, only `migrate` and `seed` execution roles can read the `fa_owner` parameter, only the erasure drill role has `s3:DeleteObjectVersion`, only the `migrate` execution role can read the RDS master password, the ledger import role can get and put `ledger/*` and `langfuse-units/*`, and the shared role `fa-<env_id>-app-task` writes S3 only under the worker prefixes of item 2 (`test_core_plan.py::test_iam_least_privilege`).
 - [ ] Given the plan, then each family has a log group under `/fa/<env_id>/`, and the role names match `fa-<env_id>-<family>-(task|exec)` (`test_core_plan.py::test_names_and_logs`).
 - [ ] Given the plan, then every taggable role, security group and log group has the `env` tag, so the sweep finds it (`tests/infra/test_core_plan.py::test_tags_everywhere`).
 - [ ] Given the demo plan JSON, then every log group has `retention_in_days=3`, and `index-flip` has a task role, an execution role and a log group (`tests/infra/test_core_plan.py::test_log_retention_and_index_flip`).

@@ -35,7 +35,7 @@ From 13.10:
 - Golden validator: >= 80 clusters, <= 5 items per cluster, jurisdiction slices >= 30, every item has evidence spans or an unanswerable flag.
 - Stats module reproduces n=666 (delta 0.05, pd 0.15, alpha 0.0125) and, for Holm m=3 (alpha 0.0167, z=2.394), n=625 / 243 / 154 at delta 0.05 / 0.08 / 0.10.
 - Judge calibration report shows TPR, TNR, Wilson CI, phi, Lee-corrected rates.
-- The report writer writes the versioned report to git, moto S3 and a stub Langfuse (E5-T2 tests). A full run on a live environment is E9-T4.
+- The report writer writes the Markdown job summary and the versioned report to moto S3 and a stub Langfuse (E5-T2 tests). A full run on a live environment, with the report committed in git, is E9-T4.
 - 15 rerank candidates are within 2 points of 30 (else 30 cut to 300 tokens); rerank timeouts plus errors <= 0.3%; `SIMILARITY_FLOOR` is set.
 - Exploratory arms run in the harness and are blocked from changing defaults.
 - The ladder summary lists recall@6 against an exact scan and p95 for each firm, and the unsupported-quote count (report only).

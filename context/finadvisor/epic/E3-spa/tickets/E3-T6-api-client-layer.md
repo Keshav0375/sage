@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E3-T2", "E3-T5"]
 arch_refs: ["deep-dive/08-security-and-privacy.md#82-authentication-and-identity-d21-adr-042", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/17-frontend.md#172-module-tree-and-import-rules", "deep-dive/17-frontend.md#174-api-contract", "deep-dive/17-frontend.md#175-api-client-error-codes-retry-query-cache", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":519,"id":7324012931,"node_id":"I_kwDOSfd6OM8AAAABtIuRgw","url":"https://github.com/Keshav0375/FinAdvisor/issues/519"}
 branch: null
 pr: null
 updated: "2026-12-27"

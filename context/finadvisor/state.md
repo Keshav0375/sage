@@ -30,8 +30,11 @@
   Kong -> OpenAI), ECS Fargate, Docker images in ECR with rollback, everything as code. ADR-068..077, deep-dives 15 and
   16, library/research/r6/decision-v3.3.md. 130 tickets (32 new issues); GitHub issues, epic order and board #7 match the
   files. E8 is now "Observability and production"; Kubernetes files are the last ticket (E8-T25). Issue #364 is removed.
-- 2026-12-27 v3.4 DECIDED, NOT APPLIED YET (Keshav): all code with unit and integration tests in E2 to E8, the end-to-end demo as the
-  last epic E9. Map: library/research/r6/decision-v3.4-build-first-demo-last.md. Files and GitHub still show v3.3.
+- 2026-12-28 v3.4 APPLIED (Keshav): all code with unit and integration tests in E2 to E8, the end-to-end demo as the last
+  epic E9 (#525; E9-T7..T11 are the paid production runs, the demo does not wait for them). React SPA separate from the
+  backend (arch/deep-dive/17-frontend.md), seven PR workflows with one gate each, separate index, evaluation and deploy
+  workflows, coverage gate in E2-T3. 150 tickets, 10 epics; issues, order and board #7 are published from the files.
+  Decision: library/research/r6/decision-v3.4-build-first-demo-last.md. Keys: epic/ticket-renumber.md.
 - NEXT: E2 (LLM gateway), first ticket E2-T1 (#473). The build starts only when Keshav says so.
 - History (v1, v2, round 4) is in the git history of this file and in library/research/.
 

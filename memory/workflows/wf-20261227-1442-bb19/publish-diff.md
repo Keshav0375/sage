@@ -21,9 +21,9 @@
 | E2-T14 | 482 | Limit requests per user and tenant in the api | Limit requests per user and tenant in the api | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T14-api-request-limits.md |
 | E2-T15 | 378 | Add the langfuse-tracer Kong plugin for one generation per model call | Add the langfuse-tracer Kong plugin for one generation per model call | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T15-langfuse-generation-spans.md |
 | E2-T16 | 483 | Add the api edge middleware: header strip, body limit, fuse, request id | Add the api edge middleware: header strip, body limit, fuse, request id | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T16-api-edge-middleware.md |
-| E2-T17 | - | - | Add the api routes for conversations and feedback | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T17-conversation-and-feedback-routes.md |
-| E2-T2 | - | - | Split CI into backend, security and compose workflows with gates | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T2-coverage-gate-and-epic-order.md |
-| E2-T3 | - | - | Add the coverage gate and E9 to the epic order | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T3-coverage-gate-and-epic-order.md |
+| E2-T17 | 515 | - | Add the api routes for conversations and feedback | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T17-conversation-and-feedback-routes.md |
+| E2-T2 | 513 | - | Split CI into backend, security and compose workflows with gates | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T2-coverage-gate-and-epic-order.md |
+| E2-T3 | 514 | - | Add the coverage gate and E9 to the epic order | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T3-coverage-gate-and-epic-order.md |
 | E2-T4 | 474 | Add Kong model egress routes /llm/* to the compose stack | Add Kong model egress routes /llm/* to the compose stack | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T4-kong-model-egress-service.md |
 | E2-T5 | 374 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T5-spike-s-c1-citations-ttft-rate-tier.md |
 | E2-T6 | 375 | llm_gateway v0: frozen types and OpenAI adapter through Kong | llm_gateway v0: frozen types and OpenAI adapter through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T6-llm-gateway-v0-interface-freeze.md |
@@ -32,15 +32,15 @@
 | E2-T9 | 476 | Replace Voyage rerank with luna scoring through Kong | Replace Voyage rerank with luna scoring through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T9-luna-rerank-through-kong.md |
 | E3 | 361 | SPA: login, streamed cited answer, Playwright | Frontend: React app, separate from the backend | yes | context/finadvisor/epic/E3-spa/epic.md |
 | E3-T1 | 190 | Scaffold Vite + React 19 + TS frontend | Scaffold the React app with modules, import rules, coverage and its own CI job | yes | context/finadvisor/epic/E3-spa/tickets/E3-T1-replace-next-js-14-with-a-vite-react-19-ts-scaff.md |
-| E3-T10 | - | - | Conversations: list, open, delete; feedback on an answer | yes | context/finadvisor/epic/E3-spa/tickets/E3-T10-conversations-and-feedback-ui.md |
-| E3-T11 | - | - | Frontend monitoring: errors, page speed, request id link to backend traces | yes | context/finadvisor/epic/E3-spa/tickets/E3-T11-frontend-monitoring.md |
-| E3-T12 | - | - | Frontend container and compose service | yes | context/finadvisor/epic/E3-spa/tickets/E3-T12-frontend-container-and-compose.md |
+| E3-T10 | 520 | - | Conversations: list, open, delete; feedback on an answer | yes | context/finadvisor/epic/E3-spa/tickets/E3-T10-conversations-and-feedback-ui.md |
+| E3-T11 | 521 | - | Frontend monitoring: errors, page speed, request id link to backend traces | yes | context/finadvisor/epic/E3-spa/tickets/E3-T11-frontend-monitoring.md |
+| E3-T12 | 522 | - | Frontend container and compose service | yes | context/finadvisor/epic/E3-spa/tickets/E3-T12-frontend-container-and-compose.md |
 | E3-T13 | 438 | Playwright specs: login, streamed cited answer, refusal, 401 | Playwright: login, streamed answer, refusal, 401, history, accessibility | yes | context/finadvisor/epic/E3-spa/tickets/E3-T13-playwright-specs-login-answer-refusal-401.md |
-| E3-T2 | - | - | API contract: OpenAPI and SSE schemas, typed client, breaking-change check, mock api | yes | context/finadvisor/epic/E3-spa/tickets/E3-T2-api-contract-and-typed-client.md |
-| E3-T3 | - | - | Design system: tokens, base components, accessibility tests | yes | context/finadvisor/epic/E3-spa/tickets/E3-T3-design-system-base-components.md |
-| E3-T4 | - | - | App shell: routes, layout, error boundary, config.json at run time | yes | context/finadvisor/epic/E3-spa/tickets/E3-T4-app-shell-and-runtime-config.md |
+| E3-T2 | 516 | - | API contract: OpenAPI and SSE schemas, typed client, breaking-change check, mock api | yes | context/finadvisor/epic/E3-spa/tickets/E3-T2-api-contract-and-typed-client.md |
+| E3-T3 | 517 | - | Design system: tokens, base components, accessibility tests | yes | context/finadvisor/epic/E3-spa/tickets/E3-T3-design-system-base-components.md |
+| E3-T4 | 518 | - | App shell: routes, layout, error boundary, config.json at run time | yes | context/finadvisor/epic/E3-spa/tickets/E3-T4-app-shell-and-runtime-config.md |
 | E3-T5 | 433 | Cognito managed login with PKCE, tokens in memory | Cognito login with PKCE, tokens in memory | yes | context/finadvisor/epic/E3-spa/tickets/E3-T5-cognito-managed-login-pkce-memory-tokens.md |
-| E3-T6 | - | - | API client layer: token, error codes, retry rules, query cache | yes | context/finadvisor/epic/E3-spa/tickets/E3-T6-api-client-layer.md |
+| E3-T6 | 519 | - | API client layer: token, error codes, retry rules, query cache | yes | context/finadvisor/epic/E3-spa/tickets/E3-T6-api-client-layer.md |
 | E3-T7 | 434 | fetch-based SSE client with sentence-gated rendering | SSE client with sentence-gated rendering | yes | context/finadvisor/epic/E3-spa/tickets/E3-T7-fetch-sse-client-sentence-gated-rendering.md |
 | E3-T8 | 435 | Cited answer UI: sanitized markdown, citation panels | Cited answer UI: sanitized markdown, citation panels | yes | context/finadvisor/epic/E3-spa/tickets/E3-T8-cited-answer-ui-sanitized-markdown.md |
 | E3-T9 | 437 | Degraded and refusal UI, disclaimer and licence footers | Degraded, refusal and error UI, footers | yes | context/finadvisor/epic/E3-spa/tickets/E3-T9-degraded-refusal-ui-footers.md |
@@ -84,7 +84,7 @@
 | E7-T11 | 368 | Terraform app: demo api and kong services | Terraform app: demo api and kong services | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T11-terraform-app-stack.md |
 | E7-T12 | 369 | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client | Terraform edge: CloudFront, SPA bucket, WAF flag, Cognito client | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T12-terraform-edge-stack.md |
 | E7-T13 | 370 | env-up workflows: preflight to frontend and smoke hook | Add the build, migration and indexing workflows | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T13-env-up-workflows.md |
-| E7-T14 | - | - | Add env-up and the first deploy workflows | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T14-env-up-and-first-deploy-workflows.md |
+| E7-T14 | 523 | - | Add env-up and the first deploy workflows | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T14-env-up-and-first-deploy-workflows.md |
 | E7-T15 | 490 | Add the Cognito demo users and the release manifest | Add the Cognito demo users and the release manifest | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T15-demo-users-and-release-manifest.md |
 | E7-T16 | 491 | Add jobs schema-check with a committed schema fingerprint | Add jobs schema-check with a committed schema fingerprint | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T16-jobs-schema-check.md |
 | E7-T17 | 372 | env-down and sweep: destroy in order, prove zero leftovers | env-down and sweep: destroy in order, prove zero leftovers | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T17-env-down-and-sweep.md |
@@ -93,7 +93,7 @@
 | E7-T2 | 365 | Spike: Lambda and EventBridge inside the AWS free plan | Spike: Lambda and EventBridge inside the AWS free plan | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T2-spike-lambda-eventbridge-free-plan.md |
 | E7-T20 | 373 | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T20-ttl-reaper.md |
 | E7-T21 | 371 | Add _deploy and deploy-demo with rollback per object | Add the backend deploy with rollback | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T21-release-and-rollback.md |
-| E7-T22 | - | - | Add the frontend deploy, its rollback and the contract check | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T22-frontend-deploy-and-contract-check.md |
+| E7-T22 | 524 | - | Add the frontend deploy, its rollback and the contract check | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T22-frontend-deploy-and-contract-check.md |
 | E7-T23 | 492 | Add the smoke check step and the live rollback drill | Add the smoke script and the smoke check step of _deploy | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T23-smoke-check-and-rollback-drill.md |
 | E7-T24 | 403 | Erasure ledger, erase_subject, proof and drill | Erasure ledger, erase_subject, proof and drill | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T24-erasure-ledger-proof-drill.md |
 | E7-T25 | 404 | reindex-drill and erasure-drill workflows | reindex-drill and erasure-drill workflows | yes | context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T25-reindex-and-erasure-drill-workflows.md |
@@ -130,18 +130,18 @@
 | E8-T7 | 432 | readyz v3 checks: RLS, pgvector, keys, verifier, JWKS | readyz v3 checks: RLS, pgvector, keys, verifier, JWKS | yes | context/finadvisor/epic/E8-observability/tickets/E8-T7-readyz-v3-checks.md |
 | E8-T8 | 493 | Replay erasures from S3 after a database restore | Replay erasures from S3 after a database restore | yes | context/finadvisor/epic/E8-observability/tickets/E8-T8-erasure-replay-after-restore.md |
 | E8-T9 | 494 | Create the prod AWS account stack, roles and image repos | Create the prod AWS account stack, roles and image repos | yes | context/finadvisor/epic/E8-observability/tickets/E8-T9-prod-account-stack.md |
-| E9 | - | - | End-to-end demo | yes | context/finadvisor/epic/E9-end-to-end-demo/epic.md |
-| E9-T1 | - | - | Run the full stack locally: all tests, coverage and Playwright with real OpenAI | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md |
-| E9-T10 | - | - | Production, paid: load test | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T10-prod-load-test.md |
+| E9 | 525 | - | End-to-end demo | yes | context/finadvisor/epic/E9-end-to-end-demo/epic.md |
+| E9-T1 | 526 | - | Run the full stack locally: all tests, coverage and Playwright with real OpenAI | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md |
+| E9-T10 | 533 | - | Production, paid: load test | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T10-prod-load-test.md |
 | E9-T11 | 511 | Run the rollback drill (launch gate) | Production, paid: rollback drill | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T11-rollback-drill.md |
 | E9-T2 | 436 | Skeleton smoke 80-smoke on a built env, then destroy (phase 1 gate) | Bring up the demo on AWS, run the smoke test, destroy, prove nothing is left | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T2-skeleton-smoke-80-smoke.md |
-| E9-T3 | - | - | Check traces, metrics, logs, alarms, budgets and drift on the live demo | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T3-live-observability-check.md |
-| E9-T4 | - | - | Run the full evaluation and the release gate on the live demo | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T4-live-evaluation-and-release-gate.md |
-| E9-T5 | - | - | Run the demo drills: rollback, reindex, erasure, TTL reaper | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T5-demo-drills.md |
-| E9-T6 | - | - | Record the end-to-end demo: login, cited answer, refusal, trace, deploy, rollback | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T6-record-the-demo.md |
+| E9-T3 | 527 | - | Check traces, metrics, logs, alarms, budgets and drift on the live demo | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T3-live-observability-check.md |
+| E9-T4 | 528 | - | Run the full evaluation and the release gate on the live demo | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T4-live-evaluation-and-release-gate.md |
+| E9-T5 | 529 | - | Run the demo drills: rollback, reindex, erasure, TTL reaper | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T5-demo-drills.md |
+| E9-T6 | 530 | - | Record the end-to-end demo: login, cited answer, refusal, trace, deploy, rollback | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T6-record-the-demo.md |
 | E9-T7 | 506 | Run the first prod deploy from a runbook | Production, paid: first deploy from the runbook | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T7-first-prod-deploy.md |
-| E9-T8 | - | - | Production, paid: domain cutover and edge tests | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T8-prod-cutover-and-edge-tests.md |
-| E9-T9 | - | - | Production, paid: restore drill | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T9-prod-restore-drill.md |
+| E9-T8 | 531 | - | Production, paid: domain cutover and edge tests | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T8-prod-cutover-and-edge-tests.md |
+| E9-T9 | 532 | - | Production, paid: restore drill | yes | context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T9-prod-restore-drill.md |
 | - | - | - | - | yes | context/finadvisor/epic/README.md |
 | - | - | - | - | yes | context/finadvisor/epic/plan.md |
 | - | - | - | - | yes | context/finadvisor/epic/ticket-renumber.md |
@@ -162,7 +162,7 @@
 - E7-T14: Add env-up and the first deploy workflows (size M, depends on E7-T13, E7-T11, E7-T12; context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T14-env-up-and-first-deploy-workflows.md)
 - E7-T22: Add the frontend deploy, its rollback and the contract check (size M, depends on E7-T21, E3-T2; context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T22-frontend-deploy-and-contract-check.md)
 - E9-T10: Production, paid: load test (size M, depends on E9-T8, E8-T24; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T10-prod-load-test.md)
-- E9-T1: Run the full stack locally: all tests, coverage and Playwright with real OpenAI (size M, depends on E2-T3, E2-T4, E2-T7, E2-T17, E3-T12, E3-T13, E4-T10, E4-T11, E5-T1, E5-T13, E6-T2, E6-T7, E7-T25, E8-T23; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md)
+- E9-T1: Run the full stack locally: all tests, coverage and Playwright with real OpenAI (size M, depends on E2-T3, E2-T4, E2-T7, E2-T15, E2-T17, E3-T12, E3-T13, E4-T9, E4-T10, E4-T11, E5-T1, E5-T13, E6-T2, E6-T7, E7-T25, E8-T4, E8-T23, E8-T24; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md)
 - E9-T3: Check traces, metrics, logs, alarms, budgets and drift on the live demo (size M, depends on E9-T2, E7-T3, E7-T4, E8-T2, E8-T3, E8-T4, E8-T5, E8-T6, E8-T7, E8-T23; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T3-live-observability-check.md)
 - E9-T4: Run the full evaluation and the release gate on the live demo (size M, depends on E9-T2, E4-T9, E5-T3, E5-T5, E5-T7, E5-T10, E5-T12, E5-T13, E7-T19, E8-T4; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T4-live-evaluation-and-release-gate.md)
 - E9-T5: Run the demo drills: rollback, reindex, erasure, TTL reaper (size M, depends on E9-T4, E7-T20, E7-T21, E7-T22, E7-T23, E7-T24, E7-T25; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T5-demo-drills.md)
@@ -227,12 +227,13 @@
 - E8-T21: ['E7-T12', 'E8-T11', 'E8-T14', 'E8-T15', 'E8-T18', 'E8-T21'] -> ['E7-T12', 'E8-T11', 'E8-T14', 'E8-T15', 'E8-T18', 'E8-T20']
 - E8-T22: ['E8-T8', 'E8-T12', 'E8-T13', 'E8-T15', 'E8-T21'] -> ['E8-T8', 'E8-T12', 'E8-T13', 'E8-T15', 'E8-T20']
 - E8-T23: ['E2-T13', 'E8-T13', 'E8-T14'] -> ['E2-T15', 'E8-T13', 'E8-T14']
-- E8-T24: ['E8-T22', 'E8-T18', 'E2-T10', 'E2-T11', 'E2-T12', 'E2-T14'] -> ['E8-T21', 'E8-T18', 'E2-T2', 'E2-T12', 'E2-T13', 'E2-T14', 'E2-T16']
+- E8-T24: ['E8-T22', 'E8-T18', 'E2-T10', 'E2-T11', 'E2-T12', 'E2-T14'] -> ['E2-T2', 'E2-T12', 'E2-T13', 'E2-T14', 'E2-T16', 'E8-T18', 'E8-T20', 'E8-T21']
 - E8-T25: ['E2-T2', 'E2-T8', 'E2-T14', 'E4-T7', 'E7-T8'] -> ['E2-T4', 'E2-T10', 'E2-T16', 'E4-T7', 'E7-T5', 'E7-T8']
 - E8-T3: ['E7-T17', 'E7-T11'] -> ['E3-T11', 'E7-T18', 'E7-T11']
 - E8-T5: ['E0-T8'] -> ['E0-T8', 'E5-T12']
 - E8-T6: ['E2-T11', 'E7-T16', 'E8-T5'] -> ['E2-T13', 'E7-T17', 'E8-T5']
 - E8-T8: ['E7-T23', 'E8-T7'] -> ['E7-T24', 'E8-T7']
+- E8-T9: ['E7-T3'] -> ['E7-T3', 'E7-T13']
 - E9-T11: ['E8-T25', 'E8-T21'] -> ['E9-T7', 'E9-T10']
 - E9-T2: ['E7-T13', 'E7-T14', 'E7-T16', 'E2-T9', 'E1-T4', 'E4-T2', 'E5-T2', 'E6-T1', 'E6-T2', 'E3-T2', 'E3-T4', 'E0-T8', 'E7-T17', 'E2-T14'] -> ['E9-T1', 'E7-T3', 'E7-T4', 'E7-T13', 'E7-T14', 'E7-T15', 'E7-T16', 'E7-T17', 'E7-T20', 'E7-T23', 'E8-T4', 'E8-T7']
 - E9-T7: ['E8-T20'] -> ['E9-T4', 'E4-T11', 'E8-T14', 'E8-T17', 'E8-T18', 'E8-T19', 'E8-T20', 'E8-T22', 'E8-T23']

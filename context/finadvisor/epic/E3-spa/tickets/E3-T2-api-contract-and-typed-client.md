@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E3-T1", "E2-T11", "E2-T16", "E2-T17"]
 arch_refs: ["deep-dive/17-frontend.md#174-api-contract", "deep-dive/17-frontend.md#1714-tests-and-coverage", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/11-tech-stack.md#111-runtime-and-application", "decision-logs.md#adr-078-frontend-and-backend-are-two-separate-systems"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":516,"id":7324010875,"node_id":"I_kwDOSfd6OM8AAAABtIuJew","url":"https://github.com/Keshav0375/FinAdvisor/issues/516"}
 branch: null
 pr: null
 updated: "2026-12-27"
@@ -64,4 +64,4 @@ Out of scope: `apiFetch` (E3-T5), SSE client (E3-T7), login in the app (E3-T5), 
 - [ ] `tests/ci/test_contract_check.py::test_breaking_change_fails` (a removed field in a response, and in an SSE payload of `ChatEventMap`, make `check_contract.sh` exit non-zero) and `::test_additive_change_passes`, `::test_ignore_file_accepts` pass. The job `backend-contract` installs oasdiff and runs this file; a skip there is a failure.
 - [ ] `tests/ci/test_workflow_rules.py::test_gate_needs_all_jobs` passes with `backend-contract` in `backend-gate`, and `::test_changed_paths` gives `run=true` for `docs/contracts/openapi.json` on the backend side (`::test_changed_paths_frontend` for the frontend side).
 - [ ] `npm run types:check` exits 0, and exits non-zero after a change of `openapi.json` without `npm run types`. `client.test.ts::test_request_is_same_origin_and_typed` passes and `npm run typecheck` rejects an unknown path.
-- [ ] `mock-api.int.test.ts::test_plays_cited_stream`, `::test_drop_then_resume_from_last_event_id` and `::test_mock_login_token_verifies_with_jwks` pass against a started mock server.
+- [ ] `mock-api.int.test.ts::test_plays_cited_stream`, `::test_drop_then_resume_from_last_event_id`, `::test_mock_login_token_verifies_with_jwks` and `::test_token_and_revoke_answer_cors` pass against a started mock server.

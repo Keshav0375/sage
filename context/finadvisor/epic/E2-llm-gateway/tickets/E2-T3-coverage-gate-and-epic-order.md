@@ -7,7 +7,7 @@ size: "S"
 status: "todo"
 depends_on: ["E2-T2"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":514,"id":7324009507,"node_id":"I_kwDOSfd6OM8AAAABtIuEIw","url":"https://github.com/Keshav0375/FinAdvisor/issues/514"}
 branch: null
 pr: null
 updated: "2026-12-27"
@@ -26,7 +26,7 @@ Paths are in the FinAdvisor repo. E2-T2 has split `ci.yml`: `.github/workflows/c
 - Both limits are ASSUMPTIONS: 80% of lines for unit and integration together, 90% of changed lines in a PR. First measure the present combined value and write it in the PR. If it is lower than 80, set `fail_under` to the present value (rounded down). The limit only goes up.
 - `docs/ci.md` and `docs/repo-layout.md`: add the coverage limits.
 
-**2. Epic order.** Append the E9 epic issue number to `ORDER` in `.github/scripts/epic_flow.py` and its comment. The number comes from the publish step of the tickets. Do not guess it.
+**2. Epic order.** Append the E9 epic issue number to `ORDER` in `.github/scripts/epic_flow.py` and its comment. The number is 525.
 
 Out of scope: the workflow split, gates and branch rules (E2-T2), frontend coverage (E3-T1). No new required check: `backend-gate` covers the job.
 

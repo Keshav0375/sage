@@ -7,7 +7,7 @@ size: "M"
 status: "todo"
 depends_on: ["E9-T2", "E4-T9", "E5-T3", "E5-T5", "E5-T7", "E5-T10", "E5-T12", "E5-T13", "E7-T19", "E8-T4"]
 arch_refs: ["deep-dive/13-evaluation-and-llmops.md#131-components", "deep-dive/13-evaluation-and-llmops.md#136-release-gate", "deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052"]
-issue: null
+issue: {"repo":"Keshav0375/FinAdvisor","number":528,"id":7324019431,"node_id":"I_kwDOSfd6OM8AAAABtIuq5w","url":"https://github.com/Keshav0375/FinAdvisor/issues/528"}
 branch: null
 pr: null
 updated: "2026-12-27"

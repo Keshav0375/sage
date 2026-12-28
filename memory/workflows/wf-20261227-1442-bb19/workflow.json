@@ -14,7 +14,7 @@
   "policy_version": 7,
   "session": "9ac5236d-20f6-4deb-9d88-018aaefb561d",
   "created": "2026-12-27T19:42:51.212Z",
-  "updated": "2026-12-28T04:51:25.109Z",
+  "updated": "2026-12-28T05:06:43.793Z",
   "steps": [
     {
       "id": "replan",
@@ -40,8 +40,9 @@
       "id": "publish",
       "title": "Publish to GitHub and board 7, then independent comparison",
       "owner": "boss:planner",
-      "status": "pending",
-      "artifacts": []
+      "status": "running",
+      "artifacts": [],
+      "updated": "2026-12-28T05:06:09.308Z"
     },
     {
       "id": "frontend-arch",
@@ -1448,9 +1449,11 @@
       "attempt": 1,
       "started": 1798433449240,
       "deadline": 1798444249240,
-      "status": "running",
-      "usd": 0.3180356,
-      "tokens": 76782
+      "status": "completed",
+      "usd": 0.7850236,
+      "tokens": 466387,
+      "ended": 1798433713195,
+      "verdict": "failed"
     },
     "a6e94164fddfef618": {
       "id": "a6e94164fddfef618",
@@ -1463,9 +1466,11 @@
       "attempt": 1,
       "started": 1798433449255,
       "deadline": 1798444249255,
-      "status": "running",
-      "usd": 0.3675862,
-      "tokens": 82222
+      "status": "completed",
+      "usd": 0.8546988,
+      "tokens": 431908,
+      "ended": 1798433759483,
+      "verdict": "failed"
     },
     "a00bbaa5ace013108": {
       "id": "a00bbaa5ace013108",
@@ -1479,9 +1484,11 @@
       "attempt": 1,
       "started": 1798433475886,
       "deadline": 1798434675886,
-      "status": "running",
-      "usd": 0.3816175,
-      "tokens": 470329
+      "status": "completed",
+      "usd": 0.7182532,
+      "tokens": 1429162,
+      "ended": 1798433603606,
+      "verdict": "claim"
     },
     "a407618e29a581013": {
       "id": "a407618e29a581013",
@@ -1495,9 +1502,11 @@
       "attempt": 1,
       "started": 1798433475966,
       "deadline": 1798434675966,
-      "status": "running",
-      "usd": 0.3761967,
-      "tokens": 307561
+      "status": "completed",
+      "usd": 0.8828486,
+      "tokens": 1765517,
+      "ended": 1798433636354,
+      "verdict": "claim"
     },
     "a39e1744cccbaae5d": {
       "id": "a39e1744cccbaae5d",
@@ -1511,9 +1520,11 @@
       "attempt": 1,
       "started": 1798433485038,
       "deadline": 1798434685038,
-      "status": "running",
-      "usd": 0.3226828,
-      "tokens": 306794
+      "status": "completed",
+      "usd": 0.6714138000000001,
+      "tokens": 1212304,
+      "ended": 1798433618346,
+      "verdict": "claim"
     },
     "adba9a7229299309a": {
       "id": "adba9a7229299309a",
@@ -1527,9 +1538,11 @@
       "attempt": 1,
       "started": 1798433485057,
       "deadline": 1798434685057,
-      "status": "running",
-      "usd": 0.3318522,
-      "tokens": 318163
+      "status": "completed",
+      "usd": 0.8376219,
+      "tokens": 1592333,
+      "ended": 1798433639793,
+      "verdict": "claim"
     },
     "aa064f9444b60f716": {
       "id": "aa064f9444b60f716",
@@ -1543,12 +1556,45 @@
       "attempt": 1,
       "started": 1798433485109,
       "deadline": 1798434685109,
+      "status": "completed",
+      "usd": 0.9385970999999999,
+      "tokens": 1682612,
+      "ended": 1798433673796,
+      "verdict": "claim"
+    },
+    "ac1e4c879d343731b": {
+      "id": "ac1e4c879d343731b",
+      "type": "boss:reviewer",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "low",
+      "step": "publish",
+      "attempt": 1,
+      "started": 1798434386917,
+      "deadline": 1798445186917,
       "status": "running",
-      "usd": 0.1815564,
-      "tokens": 154197
+      "usd": 0.172838,
+      "tokens": 28088
+    },
+    "a5c58e8633929605f": {
+      "id": "a5c58e8633929605f",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "ac1e4c879d343731b",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "publish",
+      "attempt": 1,
+      "started": 1798434403793,
+      "deadline": 1798435603793,
+      "status": "running",
+      "usd": 0.093304,
+      "tokens": 36746
     }
   },
-  "usd": 77.97289498499988,
+  "usd": 82.73529708499989,
   "approvals": [],
   "next": "step replan-check: brief boss:reviewer"
 }

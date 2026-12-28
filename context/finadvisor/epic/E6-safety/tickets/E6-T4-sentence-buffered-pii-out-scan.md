@@ -34,5 +34,5 @@ Out of scope: input-side pseudonymization (T2), measuring recall (T6). Live run:
 - [ ] Given a sentence containing an email address, when scanned, then `ok=False, reason=pii_out` and the email never appears in logs (`backend/tests/guard_out/test_pii_out.py::test_email_dropped`, `::test_no_value_in_logs`).
 - [ ] Given a sentence naming "European Securities and Markets Authority", then it passes (`test_pii_out.py::test_org_names_pass`).
 - [ ] Given the Presidio engine raises, then the sentence is not released (`test_pii_out.py::test_fail_closed_drops`).
-- [ ] Given the shared engine, then `guard_in` and `guard_out` submit to one pool and the api process builds no `AnalyzerEngine` (`test_pii_out.py::test_shared_engine`).
+- [ ] Given `guard_in` and `guard_out`, then they submit to one pool and the api process builds no `AnalyzerEngine` (`test_pii_out.py::test_one_presidio_pool`).
 - [ ] Given a verified sentence with an email, then `verify_sentence` returns `pii_out` (`backend/tests/guard_out/test_pii_out.py::test_verify_sentence_drops`).
