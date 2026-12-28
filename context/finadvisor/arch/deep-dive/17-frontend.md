@@ -128,7 +128,8 @@ A browser `EventSource` cannot `POST` or send `Authorization`, so the client rea
 6. **`error` event with `retryable: true`:** no automatic retry. The Retry button sends a new `Idempotency-Key` and replaces the failed text.
 7. **HTTP error answer:** no automatic retry; the code and `Retry-After` go to the notice. The one exception is the 401 rule of 17.5, with the same key.
 8. **Stop or leave the page:** the client stops reading. The turn goes on in the api and is saved and paid, so the Stop button says "Stop showing", and the saved answer shows when the messages load again.
-9. After `done`, `refusal` or a failure the client refreshes the messages. The live answer stays on the screen until the saved one is there.
+9. **Steps (ADR-081).** The turn state holds `steps[]`, one entry per `stage`; a later `status` of the same stage updates it. The screen shows them as a list above the answer: name, a check mark or other state sign with text, time, and the facts, for example "Searched the documents: 30 passages, 0.2 s". The list is open while the answer is made. When the first sentence shows, it closes to one line, "6 steps, 3.2 s", that the user can open again (native `<details>`). A saved answer shows its saved steps, closed. The steps are the fixed functions of [12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9), not thoughts of the model: the answer call runs without reasoning, and a text that did not pass the verifiers never shows.
+10. After `done`, `refusal` or a failure the client refreshes the messages. The live answer stays on the screen until the saved one is there.
 
 Feedback needs the id of the message. `meta` gets one more field, `message_id`: the api makes the id at the start of the turn (contract target, E2-T11). A saved answer comes back as one text with a numbered source list; the marker after each sentence exists only in a live answer, because the saved message has no sentence borders ([5.3](05-data-model-and-storage.md#53-tables)).
 
@@ -149,7 +150,8 @@ Cognito managed login, Authorization-code with PKCE, public client, no secret ([
 
 - `shared/ui/tokens.css`: CSS custom properties for colour, space, type size, radius and focus ring. Components use CSS Modules and only these tokens. No CSS framework and no component library: about nine base components are needed.
 - Base components: `Button`, `TextArea`, `Banner`, `Panel` (native `<dialog>`), `ConfirmDialog`, `StatusLine`, `List`, `ExternalLink`, `Skeleton`.
-- No visual style is chosen yet, so E3-T3 uses a plain neutral set. A style that Keshav picks later changes `tokens.css` only.
+- **Style (ADR-080):** [design-system.md](../design-system.md), the Claude style with the project rules at its end. The project rules win over the rest of that file. `tokens.css` holds its values.
+- **Screen references:** the layout follows the Claude chat (list at the left, one centre column, question box at the bottom); sources follow [NotebookLM](https://support.google.com/notebooklm/answer/16179559?hl=en) (a click on a number opens the exact quote).
 - Target WCAG 2.2 level AA: all actions by keyboard, visible focus, contrast 4.5:1 for text, no meaning by colour only, text can grow to 200%, motion off with `prefers-reduced-motion`.
 - The answer is a region with `role="log"`: a screen reader hears each new sentence once. Focus stays in the question box. A citation marker is a button with a name such as "Source 2". Closing the panel returns the focus to its marker.
 - Tests: `axe-core` on each base component and notice in vitest; `@axe-core/playwright` on each screen; one unit test calculates the contrast of the token pairs, because jsdom cannot. Automatic tests find only a part of the problems, so E3-T13 has a short keyboard check by hand.

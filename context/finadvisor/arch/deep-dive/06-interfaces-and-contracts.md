@@ -45,7 +45,7 @@ Counter keys: [04 4.13](04-components-and-responsibilities.md#413-valkey-contain
 | Event | Notes |
 |---|---|
 | `meta` | turn id, `message_id`, `conversation_id`, `as_of` applied, `retrieval_degraded` flag |
-| `status` | stage progress (retrieving, reranking, answering) |
+| `status` | one step of the work starts or ends: `{stage, state, duration_ms?, facts?}` (ADR-081). `stage`: `checking`, `searching`, `reranking`, `deciding`, `answering`, `verifying`. `state`: `start`, `done`, `skipped`, `failed`. `facts`: counts and flags, and the titles of the kept sources on `deciding`. Never question text, answer text, a dropped sentence, a prompt or a model name |
 | `delta` | output text, released sentence by sentence after the verifiers pass |
 | `citation` | emitted after the sentence verifies; chunk id and range; the api computes the range from where the model's quote matches the chunk |
 | `refusal` | `NO_FIRM_DOCUMENTATION` (gate failed; costs the rerank call, about $0.001, ESTIMATE), `INSUFFICIENT_CONTEXT` (`sufficient=false`), `UNVERIFIED` or policy refusals; escalate offer |

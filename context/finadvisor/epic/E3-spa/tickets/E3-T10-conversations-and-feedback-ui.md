@@ -30,7 +30,7 @@ Implements 17.3 ("The conversation list is a side panel of `/` and `/c/...`, not
 - The list and the history each have four states: `Skeleton` while the first page loads, an empty text, an error with Retry, and data (17.3). A refresh of data that already shows does not bring the skeleton back.
 - `/c/:conversationId` shows the history, then new turns. After the first answer of a new chat the URL becomes `/c/<id>` without a remount of the answer. An unknown id shows the general error and a link to `/`.
 - Delete asks first (`ConfirmDialog`). "A delete removes the conversation from the cache after the 204." A delete of the open one goes to `/`. No automatic retry; a failure keeps the item and shows Retry.
-- A saved answer is one text with a numbered source list; no markers after sentences (17.6). It uses the same sanitized markdown as E3-T8. `refused`, `interrupted` and `failed` messages show their notice text of E3-T9.
+- A saved answer shows its saved `steps` in a closed `StepList` (E3-T8); null shows no list. It is one text with a numbered source list; no markers after sentences (17.6). It uses the same sanitized markdown as E3-T8. `refused`, `interrupted` and `failed` messages show their notice text of E3-T9.
 - Feedback shows on a complete answer only (ASSUMPTION). A live answer uses `meta.message_id` (keep it in the stream state if it is not there yet). A saved one shows `feedback_score` as pressed. A second click changes the score. Buttons have names and `aria-pressed`, so colour is not the only sign.
 - Add the routes and examples that are missing to `frontend/mock-api` and `docs/contracts/examples/` (the backend test of E3-T2 checks the examples).
 
@@ -43,6 +43,7 @@ Live run: E9-T1.
 
 ## Acceptance criteria
 - [ ] Given two pages, then "Load more" adds the second page and then goes away; an empty list shows an empty text (`ConversationList.test.tsx::pages_and_empty`).
+- [ ] Given a saved message with `steps`, then a closed step list shows; with null there is none (`SavedAnswer.test.tsx::saved_steps`).
 - [ ] Given a slow first page, then the skeleton shows and goes away with the data; a 503 shows an error with Retry; a later refresh shows no skeleton (`ConversationList.test.tsx::loading_error_data`, `History` too in `conversations.int.test.tsx::history_states`).
 - [ ] Given a click on delete, then no request goes out before the confirm; after a 204 the item is gone; after a 503 it stays and Retry shows (`ConversationList.test.tsx::delete_confirm`).
 - [ ] Given score 1 and then -1, then each click calls the callback once with the value, `aria-pressed` follows, and a failed call restores the old state with an error text (`FeedbackButtons.test.tsx::score_and_comment`).

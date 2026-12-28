@@ -1,8 +1,40 @@
 # finadvisor: decisions (ADRs)
 
-v2 ADRs (001-039) describe the GCP design; where marked superseded, ADR-040..079 rule.
+v2 ADRs (001-039) describe the GCP design; where marked superseded, ADR-040..081 rule.
 
 Newest first. Each entry: status (date, decided-by), context, options with costs, evidence (docs, papers, council), decision, dissent, what it makes harder later, trigger to revisit.
+
+## ADR-081: The user sees each step of an answer
+
+**Status.** Accepted 2026-12-28. decided-by: Keshav (direction), boss (detail).
+
+**Context.** The screen showed one short status line. Keshav wants the user to see the work step by step, tool calls too. The default path has no tool loop (ADR-044): six fixed functions run in order, and the answer call has reasoning off.
+
+**Options.** (1) Show only the present stage (rejected: it hides the work). (2) Turn on model reasoning and show a summary of it (rejected: slower and more expensive, and its text does not pass the verifiers). (3) Show the real steps with time and counts (chosen).
+
+**Decision.** The `status` event carries `stage`, `state`, `duration_ms` and `facts` ([6.2](deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5)). The number of event types stays eight. The finished steps are saved in `messages.steps`. The screen rules are in [17.6](deep-dive/17-frontend.md#176-sse-client-and-stream-state). If `AGENTIC_FOLLOWUP` is ever turned on, each extra search is one more `searching` step.
+
+**Dissent.** The counts show users some of the inner work. Titles go out only after the gate passed, and only for documents that the user may read (RLS).
+
+**What it makes harder later.** A new stage changes the contract, the mock api and the screen texts.
+
+**Trigger to revisit.** A model with reasoning becomes the answer model, or the agentic arm wins its evaluation.
+
+## ADR-080: UI style: Claude style with NotebookLM sources
+
+**Status.** Accepted 2026-12-28. decided-by: Keshav.
+
+**Context.** E3 had neutral tokens and no visual reference.
+
+**Options.** Claude style; Stripe style (more like a finance product); Linear style (compact, for use all day). Keshav chose Claude.
+
+**Decision.** [design-system.md](design-system.md) is the binding style. It is a community analysis (awesome-design-md, MIT), not an Anthropic document. FinAdvisor keeps its own name, a teal accent and the free font Inter. Sources work as in NotebookLM: a click on a number opens the exact quote.
+
+**Dissent.** The style can look like a copy. The own accent, the source panel and the step list make the difference.
+
+**What it makes harder later.** Little: the values are only in `tokens.css`.
+
+**Trigger to revisit.** User tests show that the text is hard to read, or a brand is chosen.
 
 ## ADR-079: One workflow for one job, and merge rules
 

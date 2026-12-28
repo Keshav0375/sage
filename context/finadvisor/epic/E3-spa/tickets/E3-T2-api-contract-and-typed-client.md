@@ -48,7 +48,7 @@ Paths are in the FinAdvisor repo. This implements arch 17.4: "They share no code
 - `frontend/src/shared/api/client.ts`: `openapi-fetch` 0.17.0 `createClient<paths>`, paths relative to the page origin. Token and the 401 rule are E3-T5; errors and retry are E3-T6.
 
 **6. Mock api `frontend/mock-api/`** (plain Node, no package; MSW is not used). It serves vitest, Playwright and `npm run dev` (`DEV_PROXY_TARGET`).
-- `/v1/*`: plays the files of `docs/contracts/examples/`. The question text picks delays, a dropped connection, an error or a refusal; document the words in its README. Resume honors `Last-Event-ID`.
+- `/v1/*`: plays the files of `docs/contracts/examples/`. The question text picks delays, a dropped connection, an error or a refusal; every example stream has the `status` steps of E2-T11, with a slow one, a skipped one and a failed one; document the words in its README. Resume honors `Last-Event-ID`.
 - Mock login: `/oauth2/authorize`, `/oauth2/token`, `/oauth2/revoke`, `/logout` and a JWKS. It signs ID tokens with a key made at start. It is for local use and CI only. `/oauth2/token` and `/oauth2/revoke` answer the CORS preflight and send `Access-Control-Allow-Origin` for localhost origins, because the app is on another origin.
 
 Out of scope: `apiFetch` (E3-T5), SSE client (E3-T7), login in the app (E3-T5), compose service (E3-T12), `POST /v1/client-events` (E3-T11), the contract check before a deploy (17.4 rule 4, E7). Live run: E9-T1.

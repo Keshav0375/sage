@@ -35,6 +35,7 @@
   backend (arch/deep-dive/17-frontend.md), seven PR workflows with one gate each, separate index, evaluation and deploy
   workflows, coverage gate in E2-T4. 150 tickets, 10 epics; issues, order and board #7 are published from the files.
   Decision: library/research/r6/decision-v3.4-build-first-demo-last.md. Keys: epic/ticket-renumber.md.
+  UI (2026-12-28, Keshav): Claude style with NotebookLM sources (arch/design-system.md, ADR-080); step list for each answer (ADR-081).
   Each ticket has a type (story, spike, bug): label and board field `Ticket type`. Spikes come first in every epic.
 - NEXT: E2 (LLM gateway), first ticket E2-T1 (#473). The build starts only when Keshav says so.
 - History (v1, v2, round 4) is in the git history of this file and in library/research/.
