@@ -32,6 +32,6 @@ v3.4 (2026-12-27): code first, demo last (E9, new); the frontend is a separate s
 | E6 | L-SAFE | Safety | 7 | todo | https://github.com/Keshav0375/FinAdvisor/issues/359 |
 | E7 | L-INFRA | Infra and delivery | 25 | todo | https://github.com/Keshav0375/FinAdvisor/issues/354 |
 | E8 | L-OBS | Observability and production | 25 | todo | https://github.com/Keshav0375/FinAdvisor/issues/360 |
-| E9 | L-DEMO | End-to-end demo | 11 | todo | - |
+| E9 | L-DEMO | End-to-end demo | 11 | todo | https://github.com/Keshav0375/FinAdvisor/issues/525 |
 
 Total: 10 epics, 150 tickets. First slice: the whole of E2 (plan.md section 3, "First slice").
