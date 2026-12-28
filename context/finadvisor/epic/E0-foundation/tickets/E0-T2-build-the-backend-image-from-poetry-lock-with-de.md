@@ -1,6 +1,7 @@
 ---
 key: "E0-T2"
 title: "Build the backend image from poetry.lock with dev and runtime stages"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"

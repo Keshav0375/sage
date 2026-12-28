@@ -10,11 +10,11 @@
     "An independent checker passed the tickets; plan.md, arch 10 and 14 and the ticket map agree with the new order",
     "GitHub issues, parents, order and board 7 match the files, proved by an independent check"
   ],
-  "status": "active",
+  "status": "done",
   "policy_version": 7,
   "session": "9ac5236d-20f6-4deb-9d88-018aaefb561d",
   "created": "2026-12-27T19:42:51.212Z",
-  "updated": "2026-12-28T05:06:43.793Z",
+  "updated": "2026-12-28T05:17:59.626Z",
   "steps": [
     {
       "id": "replan",
@@ -32,17 +32,23 @@
       "id": "replan-check",
       "title": "Independent check of changed tickets and fixes",
       "owner": "boss:reviewer",
-      "status": "running",
+      "status": "skipped",
       "artifacts": [],
-      "updated": "2026-12-28T00:20:46.938Z"
+      "reason": "The first full check gave FAIL. All accepted findings were corrected and rechecked in step replan-fix (recheck-A, recheck-B, recheck-C; the last one by a8556cf5ca2f9e8b4, whose record is missing in workflow.json but is in the event log).",
+      "updated": "2026-12-28T05:17:59.612Z"
     },
     {
       "id": "publish",
       "title": "Publish to GitHub and board 7, then independent comparison",
       "owner": "boss:planner",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-28T05:06:09.308Z"
+      "status": "done",
+      "artifacts": [
+        "memory/workflows/wf-20261227-1442-bb19/review/github-check.md",
+        "memory/workflows/wf-20261227-1442-bb19/review/recheck-D.md",
+        "memory/workflows/wf-20261227-1442-bb19/ticket-map.md"
+      ],
+      "verified_by": "ab705df47977351d7",
+      "updated": "2026-12-28T05:17:13.888Z"
     },
     {
       "id": "frontend-arch",
@@ -95,9 +101,14 @@
       "id": "replan-fix",
       "title": "Apply the review findings with the boss rulings",
       "owner": "boss:planner",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2026-12-28T00:21:07.326Z"
+      "status": "done",
+      "artifacts": [
+        "memory/workflows/wf-20261227-1442-bb19/review/recheck-A.md",
+        "memory/workflows/wf-20261227-1442-bb19/review/recheck-B.md",
+        "memory/workflows/wf-20261227-1442-bb19/review/recheck-C.md"
+      ],
+      "verified_by": "a00bbaa5ace013108",
+      "updated": "2026-12-28T05:17:27.957Z"
     }
   ],
   "agents": {
@@ -1573,9 +1584,11 @@
       "attempt": 1,
       "started": 1798434386917,
       "deadline": 1798445186917,
-      "status": "running",
-      "usd": 0.172838,
-      "tokens": 28088
+      "status": "completed",
+      "usd": 0.5666062000000001,
+      "tokens": 374926,
+      "ended": 1798434557574,
+      "verdict": "done"
     },
     "a5c58e8633929605f": {
       "id": "a5c58e8633929605f",
@@ -1589,12 +1602,48 @@
       "attempt": 1,
       "started": 1798434403793,
       "deadline": 1798435603793,
-      "status": "running",
-      "usd": 0.093304,
-      "tokens": 36746
+      "status": "completed",
+      "usd": 0.26952539999999997,
+      "tokens": 397015,
+      "ended": 1798434464525,
+      "verdict": "claim"
+    },
+    "a75818ed02e2345ed": {
+      "id": "a75818ed02e2345ed",
+      "type": "boss:reviewer",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "low",
+      "step": "publish",
+      "attempt": 2,
+      "started": 1798434917841,
+      "deadline": 1798445717841,
+      "status": "completed",
+      "usd": 0.2511084,
+      "tokens": 69200,
+      "ended": 1798435006460,
+      "verdict": "done"
+    },
+    "ab705df47977351d7": {
+      "id": "ab705df47977351d7",
+      "type": "researcher:skeptic",
+      "role": "checker",
+      "parent": "a75818ed02e2345ed",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "publish",
+      "attempt": 2,
+      "started": 1798434929050,
+      "deadline": 1798436129050,
+      "status": "completed",
+      "usd": 0.37288340000000003,
+      "tokens": 579714,
+      "ended": 1798435001694,
+      "verdict": "claim"
     }
   },
-  "usd": 82.73529708499989,
-  "approvals": [],
-  "next": "step replan-check: brief boss:reviewer"
+  "usd": 85.50106298499989,
+  "approvals": []
 }

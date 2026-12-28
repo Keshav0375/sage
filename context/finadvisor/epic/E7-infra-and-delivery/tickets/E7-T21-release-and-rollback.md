@@ -1,6 +1,7 @@
 ---
 key: "E7-T21"
 title: "Add the backend deploy with rollback"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

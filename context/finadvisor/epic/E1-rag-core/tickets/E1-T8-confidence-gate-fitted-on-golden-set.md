@@ -1,6 +1,7 @@
 ---
 key: "E1-T8"
 title: "Add confidence gate with thresholds fitted on the golden set"
+type: "story"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"

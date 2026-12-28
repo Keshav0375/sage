@@ -1,6 +1,7 @@
 ---
 key: "E8-T18"
 title: "Add deploy-prod: approval, gate check, alarm rollback, smoke"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

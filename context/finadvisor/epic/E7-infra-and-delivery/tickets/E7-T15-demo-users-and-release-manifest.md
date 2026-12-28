@@ -1,6 +1,7 @@
 ---
 key: "E7-T15"
 title: "Add the Cognito demo users and the release manifest"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "S"

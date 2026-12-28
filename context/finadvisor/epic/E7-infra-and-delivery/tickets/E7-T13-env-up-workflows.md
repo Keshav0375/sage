@@ -1,6 +1,7 @@
 ---
 key: "E7-T13"
 title: "Add the build, migration and indexing workflows"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"
@@ -38,7 +39,7 @@ Out of scope: `env-up.yml`, the deploy and smoke workflows, the registry entry a
 ## Tests
 - Unit: `tests/infra/test_guard.py`; `backend/tests/test_entrypoint.py`.
 - Integration: none. `jobs seed` only calls the E4-T10 seed, which has its own Postgres tests; the workflows touch AWS only, and `aws` is a stub.
-- Plan / workflow: `tests/infra/test_workflows.py` (includes `::test_build_zip_only`); `tests/ci/test_workflow_rules.py` (present from E2-T2).
+- Plan / workflow: `tests/infra/test_workflows.py` (includes `::test_build_zip_only`); `tests/ci/test_workflow_rules.py` (present from E2-T3).
 - Frontend: none. No frontend code changes; the build is tested as a workflow step.
 
 ## Acceptance criteria

@@ -1,6 +1,7 @@
 ---
 key: "E0-T14"
 title: "Add trivy, gitleaks and pip-audit jobs that fail the PR"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"

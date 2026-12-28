@@ -1,6 +1,7 @@
 ---
 key: "E5-T6"
 title: "Run the judge over 150 system outputs with gpt-6.2-sol"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "S"

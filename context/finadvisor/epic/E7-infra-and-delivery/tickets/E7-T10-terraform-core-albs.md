@@ -1,6 +1,7 @@
 ---
 key: "E7-T10"
 title: "Terraform core: both ALBs, listeners and rules"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "S"

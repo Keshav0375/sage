@@ -1,6 +1,7 @@
 ---
 key: "E6-T5"
 title: "Ingest scan into quarantine"
+type: "story"
 epic: "E6"
 repo: "FinAdvisor"
 size: "S"

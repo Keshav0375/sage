@@ -1,6 +1,7 @@
 ---
 key: "E4-T10"
 title: "Three synthetic firms overlay: tier, jurisdiction, honeytokens"
+type: "story"
 epic: "E4"
 repo: "FinAdvisor"
 size: "S"

@@ -1,6 +1,7 @@
 ---
 key: "E8-T8"
 title: "Replay erasures from S3 after a database restore"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "S"

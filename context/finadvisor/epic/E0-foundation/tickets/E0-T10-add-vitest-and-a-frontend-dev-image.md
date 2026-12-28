@@ -1,6 +1,7 @@
 ---
 key: "E0-T10"
 title: "Add vitest and a frontend dev image"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "S"

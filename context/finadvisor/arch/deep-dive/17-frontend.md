@@ -52,7 +52,7 @@ Rules:
 
 ESLint core rule `no-restricted-imports` enforces rules 1 to 4, one config block per layer; no plugin is needed. The rule does not see dynamic `import()`, so `no-restricted-syntax` forbids `import()` outside `src/app`. A test runs ESLint on one bad example per rule, so the rules cannot stop working unseen.
 
-Backend borders: the api has no import check today. A pytest with the Python `ast` module (no new package) checks: nothing imports `src/api` except `main.py`; `llm_gateway` and `retrieval` import neither `chat_pipeline` nor each other's internals (only `interfaces.py` or `types.py`). ASSUMPTION for the exact list; E2-T2 adds it in job `backend-static` and fixes the list from the code.
+Backend borders: the api has no import check today. A pytest with the Python `ast` module (no new package) checks: nothing imports `src/api` except `main.py`; `llm_gateway` and `retrieval` import neither `chat_pipeline` nor each other's internals (only `interfaces.py` or `types.py`). ASSUMPTION for the exact list; E2-T3 adds it in job `backend-static` and fixes the list from the code.
 
 ### 17.3 Routes and screens
 

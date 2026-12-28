@@ -1,6 +1,7 @@
 ---
 key: "E2-T11"
 title: "Build the answer workflow and SSE mapper with the eight events"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"

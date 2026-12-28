@@ -1,6 +1,7 @@
 ---
 key: "E7-T17"
 title: "env-down and sweep: destroy in order, prove zero leftovers"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

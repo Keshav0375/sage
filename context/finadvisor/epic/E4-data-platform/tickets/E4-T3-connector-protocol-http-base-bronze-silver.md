@@ -1,6 +1,7 @@
 ---
 key: "E4-T3"
 title: "Connector protocol, HTTP fetch base, bronze sha256 and silver layers"
+type: "story"
 epic: "E4"
 repo: "FinAdvisor"
 size: "M"

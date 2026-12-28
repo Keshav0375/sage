@@ -1,6 +1,7 @@
 ---
 key: "E9-T7"
 title: "Production, paid: first deploy from the runbook"
+type: "story"
 epic: "E9"
 repo: "FinAdvisor"
 size: "M"

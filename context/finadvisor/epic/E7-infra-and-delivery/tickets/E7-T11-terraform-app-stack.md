@@ -1,6 +1,7 @@
 ---
 key: "E7-T11"
 title: "Terraform app: demo api and kong services"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

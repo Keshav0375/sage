@@ -1,6 +1,7 @@
 ---
 key: "E3-T4"
 title: "App shell: routes, layout, error boundary, config.json at run time"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"

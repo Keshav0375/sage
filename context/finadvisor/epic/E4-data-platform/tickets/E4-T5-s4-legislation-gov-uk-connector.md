@@ -1,6 +1,7 @@
 ---
 key: "E4-T5"
 title: "S4 legislation.gov.uk connector"
+type: "story"
 epic: "E4"
 repo: "FinAdvisor"
 size: "M"

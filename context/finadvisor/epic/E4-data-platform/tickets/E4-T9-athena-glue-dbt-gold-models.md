@@ -1,11 +1,12 @@
 ---
 key: "E4-T9"
 title: "Athena/Glue + dbt-athena gold: corpus_stats, eval_results, llm_usage"
+type: "story"
 epic: "E4"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E2-T2", "E4-T1", "E4-T3", "E4-T8"]
+depends_on: ["E2-T3", "E4-T1", "E4-T3", "E4-T8"]
 arch_refs: ["deep-dive/05-data-model-and-storage.md#55-s3-layers-and-warehouse-d11-d14", "deep-dive/05-data-model-and-storage.md#56-ingest-pipeline-outbox-and-connectors-d11-d28", "deep-dive/05-data-model-and-storage.md#58-config-keys-names-proposed", "deep-dive/05-data-model-and-storage.md#59-failure-modes", "decision-logs.md#adr-046-data-platform-outbox-s3-layers-athena-dbt", "deep-dive/16-everything-as-code.md#162-what-is-code"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":402,"id":7043481204,"node_id":"I_kwDOSfd6OM8AAAABo9L-dA","url":"https://github.com/Keshav0375/FinAdvisor/issues/402"}
 branch: null
@@ -26,7 +27,7 @@ Build `warehouse/dbt/` (dbt-athena adapter, pinned in the lockfile; profile read
 4. Terraform for the Glue database and the Athena workgroup, in `terraform/core/warehouse.tf`: the workgroup enforces its settings and sets the scan cap to 1,073,741,824 bytes. Its result location is `athena-results/` of the env data bucket (the bucket of `BRONZE_BUCKET`; the bucket name is a variable, E7-T6 passes it), and it has `force_destroy = true`, because Athena deletes a workgroup with query runs only recursively. `warehouse.tf` declares every variable it references, so `terraform validate` passes on it alone. This ticket owns this file; E7-T6 builds the rest of the `core` stack around it, keeps the file and does not define these resources again.
 
 5. The image: `ingest` runs dbt from the `fa-api` image, which needs a folder outside `backend/`. Change the build context to the repository root with `-f backend/Dockerfile`, in all these places together: `docker-compose.yml` (both `build: ./backend`), the `trivy` job of `ci-security.yml` (`docker build --target runtime -f backend/Dockerfile -t finadvisor-api:scan .`), `backend/tests/docker/check_image.sh` (its three builds) and `tests/ci/test_ci_workflow.py`. In `docker-compose.override.yml` set `api.build.context: .`, `dockerfile: backend/Dockerfile`, `target: dev`. Prefix every `COPY` source in `backend/Dockerfile` with `backend/`. Move `backend/.dockerignore` to a root `.dockerignore` with the same patterns plus `**/node_modules`. The runtime stage copies `warehouse/dbt/`, with `dbt-athena` as a main dependency. Later tickets only add their folder (`eval/judge-status.json`: E5-T12; `prompts/`: E5-T12).
-6. Tests use no AWS: a `test` dbt target on local DuckDB (`dbt-duckdb`, dev dependency, ASSUMPTION) runs the models on fixtures, and botocore `Stubber` answers the Athena calls. This holds for either S-D1 result. In `.github/workflows/ci-backend.yml` (split from `ci.yml` by E2-T2) the job `backend-integration` runs, from the repository root, `pytest warehouse/dbt/tests tests/infra/test_warehouse_tf.py`; `test_warehouse_tf.py` checks plan JSON: it copies `warehouse.tf` to a temporary folder, adds a test-only provider block with fake keys and the provider's skip-validation flags, runs `terraform plan -refresh=false` with test variable values, and reads `terraform show -json`. No AWS account is used. The job sets up a pinned Terraform, by full action SHA (ASSUMPTION).
+6. Tests use no AWS: a `test` dbt target on local DuckDB (`dbt-duckdb`, dev dependency, ASSUMPTION) runs the models on fixtures, and botocore `Stubber` answers the Athena calls. This holds for either S-D1 result. In `.github/workflows/ci-backend.yml` (split from `ci.yml` by E2-T3) the job `backend-integration` runs, from the repository root, `pytest warehouse/dbt/tests tests/infra/test_warehouse_tf.py`; `test_warehouse_tf.py` checks plan JSON: it copies `warehouse.tf` to a temporary folder, adds a test-only provider block with fake keys and the provider's skip-validation flags, runs `terraform plan -refresh=false` with test variable values, and reads `terraform show -json`. No AWS account is used. The job sets up a pinned Terraform, by full action SHA (ASSUMPTION).
 
 The wrapper inserts `quarantine_items` as `fa_worker`, with the grant of E4-T8. A failing gold test has no source document: the row has `tenant_id` = `PUBLIC_TENANT_ID`, `document_id` NULL and `bronze_sha256` = sha256 of the model name (ASSUMPTION). The wrapper sets `app.tenant_id` to `PUBLIC_TENANT_ID` for this insert.
 

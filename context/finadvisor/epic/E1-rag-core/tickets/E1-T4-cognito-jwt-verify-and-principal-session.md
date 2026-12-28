@@ -1,6 +1,7 @@
 ---
 key: "E1-T4"
 title: "Verify Cognito JWTs with PyJWT and set the tenant session"
+type: "story"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"

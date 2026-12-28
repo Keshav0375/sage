@@ -1,6 +1,7 @@
 ---
 key: "E7-T19"
 title: "Add release gate, eval-run workflow and deterministic CI gate"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

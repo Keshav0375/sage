@@ -1,6 +1,7 @@
 ---
 key: "E4-T2"
 title: "S2 eCFR Part 275 committed-file connector and ingest run-task"
+type: "story"
 epic: "E4"
 repo: "FinAdvisor"
 size: "M"

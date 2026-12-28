@@ -1,0 +1,37 @@
+open files 130 new 0 no phase []
+live body differs from the old file: ['E2-T2', 'E2-T5', 'E2', 'E2-T1', 'E2-T10', 'E2-T11', 'E2-T12', 'E2-T13', 'E2-T14', 'E2-T15', 'E2-T16', 'E2-T6', 'E2-T7', 'E2-T8', 'E2-T9', 'E3', 'E3-T1', 'E3-T13', 'E3-T5', 'E3-T7', 'E3-T8', 'E3-T9', 'E4', 'E4-T1', 'E4-T10', 'E4-T11', 'E4-T2', 'E4-T3', 'E4-T4', 'E4-T5', 'E4-T6', 'E4-T7', 'E4-T8', 'E4-T9', 'E5', 'E5-T1', 'E5-T10', 'E5-T11', 'E5-T12', 'E5-T13', 'E5-T2', 'E5-T3', 'E5-T4', 'E5-T5', 'E5-T6', 'E5-T7', 'E5-T8', 'E5-T9', 'E6', 'E6-T1', 'E6-T2', 'E6-T3', 'E6-T4', 'E6-T5', 'E6-T6', 'E6-T7', 'E7', 'E7-T1', 'E7-T10', 'E7-T11', 'E7-T12', 'E7-T13', 'E7-T15', 'E7-T16', 'E7-T17', 'E7-T18', 'E7-T19', 'E7-T2', 'E7-T20', 'E7-T21', 'E7-T23', 'E7-T24', 'E7-T25', 'E7-T3', 'E7-T4', 'E7-T5', 'E7-T6', 'E7-T7', 'E7-T8', 'E7-T9', 'E8', 'E8-T1', 'E8-T10', 'E8-T11', 'E8-T12', 'E8-T13', 'E8-T14', 'E8-T15', 'E8-T16', 'E8-T17', 'E8-T18', 'E8-T19', 'E8-T2', 'E8-T20', 'E8-T21', 'E8-T22', 'E8-T23', 'E8-T24', 'E8-T25', 'E8-T3', 'E8-T4', 'E8-T5', 'E8-T6', 'E8-T7', 'E8-T8', 'E8-T9', 'E9-T11', 'E9-T2', 'E9-T7']
+sensitive or @: {}
+open file, closed issue: []
+done, other title: []
+body > 65000: [] Counter({'1 Walking skeleton': 46, '3 LLMOps loop': 23, 'Production code': 18, '2 Quality core': 14, '0 Spikes': 6, 'Demo': 6, 'Production runs (paid)': 5, '4 Data platform': 4})
+edited 355 [E2] LLM gateway and answer workflow
+edited 473 [Fin-E2T01] Spike S-K1: Kong 3.9.5 model egress without a licence
+edited 374 [Fin-E2T02] Spikes S-L1 and S-E1: answer, embed and rerank through Kong
+edited 513 [Fin-E2T03] Split CI into backend, security and compose workflows with gates
+edited 514 [Fin-E2T04] Add the coverage gate and E9 to the epic order
+edited 474 [Fin-E2T05] Add Kong model egress routes /llm/* to the compose stack
+edited 375 [Fin-E2T06] llm_gateway v0: frozen types and OpenAI adapter through Kong
+edited 475 [Fin-E2T08] Replace Voyage embeddings with OpenAI embeddings through Kong
+edited 476 [Fin-E2T09] Replace Voyage rerank with luna scoring through Kong
+edited 481 [Fin-E2T10] Add Valkey to compose and CI, and move the answer cache to it
+edited 378 [Fin-E2T15] Add the langfuse-tracer Kong plugin for one generation per model call
+edited 483 [Fin-E2T16] Add the api edge middleware: header strip, body limit, fuse, request id
+edited 361 [E3] Frontend: React app, separate from the backend
+edited 190 [Fin-E3T01] Scaffold the React app with modules, import rules, coverage and its own CI job
+edited 402 [Fin-E4T09] Athena/Glue + dbt-athena gold: corpus_stats, eval_results, llm_usage
+edited 405 [Fin-E5T01] Build replay smoke harness: local target, 40 items, 0 live calls
+edited 416 [Fin-E5T10] Run the retrieval ladder A0-A3 with paired stats
+edited 366 [Fin-E7T03] Terraform bootstrap stack: state, ECR, OIDC roles, budgets
+edited 486 [Fin-E7T04] Add terraform/github and the scheduled drift workflow
+edited 363 [Fin-E7T05] PR CI v3 deltas: PG17 service, IaC checks, no Kafka
+edited 43 [Fin-E7T08] Make fa-kong a service image: status 8100 and graceful stop
+edited 370 [Fin-E7T13] Add the build, migration and indexing workflows
+edited 523 [Fin-E7T14] Add env-up and the first deploy workflows
+edited 510 [Fin-E8T24] Add the stub OpenAI and the load test script
+edited 512 [Fin-E8T25] Add the kustomize base and the kind CI job
+edited 526 [Fin-E9T01] Run the full stack locally: all tests, coverage and Playwright with real OpenAI
+board E2-T2 1
+board E2-T3 1
+board E2-T4 1
+board E2-T5 1
+DONE

@@ -1,6 +1,7 @@
 ---
 key: "E3-T10"
 title: "Conversations: list, open, delete; feedback on an answer"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"

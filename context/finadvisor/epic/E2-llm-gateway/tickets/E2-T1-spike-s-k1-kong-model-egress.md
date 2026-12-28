@@ -1,6 +1,7 @@
 ---
 key: "E2-T1"
 title: "Spike S-K1: Kong 3.9.5 model egress without a licence"
+type: "spike"
 epic: "E2"
 repo: "FinAdvisor"
 size: "S"
@@ -50,7 +51,7 @@ Each question must have a row in the note: `| question | command or check | resu
 
 The note ends with `## ADR-054 addendum` holding the text to paste into the decision log of the sage repo: `Addendum S-K1 (<date>): <one line per failed or changed item, or "model egress confirmed">`. A FAIL whose fallback is TBD: finish the other rows, then report to the boss.
 
-Out of scope: `kong/` product files (E2-T4), the Langfuse plugin (E2-T15), trace export.
+Out of scope: `kong/` product files (E2-T5), the Langfuse plugin (E2-T15), trace export.
 
 ## Tests
 - Unit: `backend/tests/spikes/test_spike_result_files.py`

@@ -1,11 +1,12 @@
 ---
 key: "E2-T10"
 title: "Add Valkey to compose and CI, and move the answer cache to it"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E2-T2"]
+depends_on: ["E2-T3"]
 arch_refs: ["deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048", "deep-dive/05-data-model-and-storage.md#53-tables", "decision-logs.md#adr-058-valkey-for-answer-cache-request-limits-and-stream-resume"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":481,"id":7315799503,"node_id":"I_kwDOSfd6OM8AAAABtA49zw","url":"https://github.com/Keshav0375/FinAdvisor/issues/481"}
 branch: null
@@ -25,7 +26,7 @@ Arch 04 4.13: "`fa:ac:{tenant_id}:{sha256}`, hash fields as in 12.6 | 24 h | Ten
 - `tests/compose/check_compose.sh`: check the image pin, give both projects their own `VALKEY_HOST_PORT` (like the other ports), expect `valkey` healthy, and the new alembic head.
 
 **CI and Make**
-- `.github/workflows/ci-backend.yml` (split from `ci.yml` by E2-T2) job `backend-integration`: a `valkey` service with the same image, a `valkey-cli ping` health check, and `VALKEY_URL=redis://localhost:6379/0`. Keep `tests/ci/test_ci_workflow.py` passing.
+- `.github/workflows/ci-backend.yml` (split from `ci.yml` by E2-T3) job `backend-integration`: a `valkey` service with the same image, a `valkey-cli ping` health check, and `VALKEY_URL=redis://localhost:6379/0`. Keep `tests/ci/test_ci_workflow.py` passing.
 - `Makefile`: `DEPS_UP` also starts `valkey`; `test-integration` exports `VALKEY_URL` built from `VALKEY_HOST_PORT`.
 
 **Setting** (`backend/src/config.py`)

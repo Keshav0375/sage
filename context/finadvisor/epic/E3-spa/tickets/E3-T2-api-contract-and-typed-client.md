@@ -1,6 +1,7 @@
 ---
 key: "E3-T2"
 title: "API contract: OpenAPI and SSE schemas, typed client, breaking-change check, mock api"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"

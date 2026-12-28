@@ -1,6 +1,7 @@
 ---
 key: "E6-T3"
 title: "Numeric gate: every number must appear in cited text"
+type: "story"
 epic: "E6"
 repo: "FinAdvisor"
 size: "M"

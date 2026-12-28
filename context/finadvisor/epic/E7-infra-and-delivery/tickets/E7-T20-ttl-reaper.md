@@ -1,6 +1,7 @@
 ---
 key: "E7-T20"
 title: "TTL reaper: GitHub cron layer 1, Lambda layer 2 if the spike passed"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "S"

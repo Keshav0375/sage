@@ -1,6 +1,7 @@
 ---
 key: "E0-T7"
 title: "Remove LiteLLM and Kong resources from Terraform"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "S"

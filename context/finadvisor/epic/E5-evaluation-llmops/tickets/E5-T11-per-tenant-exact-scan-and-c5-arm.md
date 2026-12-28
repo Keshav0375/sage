@@ -1,6 +1,7 @@
 ---
 key: "E5-T11"
 title: "Add the per-tenant exact-scan check, the C3 run and the C5 arm"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "M"

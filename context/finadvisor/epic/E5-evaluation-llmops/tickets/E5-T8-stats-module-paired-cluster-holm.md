@@ -1,6 +1,7 @@
 ---
 key: "E5-T8"
 title: "Build stats module: paired, cluster-aware, Holm m=3"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "M"

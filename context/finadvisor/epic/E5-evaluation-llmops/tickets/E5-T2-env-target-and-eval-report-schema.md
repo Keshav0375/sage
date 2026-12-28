@@ -1,6 +1,7 @@
 ---
 key: "E5-T2"
 title: "Add env target and freeze the eval report schema"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "S"

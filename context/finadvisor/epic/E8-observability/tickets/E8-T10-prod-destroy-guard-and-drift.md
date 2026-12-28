@@ -1,6 +1,7 @@
 ---
 key: "E8-T10"
 title: "Add the prod destroy guard and drift check"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "S"

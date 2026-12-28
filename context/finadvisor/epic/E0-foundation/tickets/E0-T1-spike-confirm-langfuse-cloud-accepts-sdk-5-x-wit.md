@@ -1,6 +1,7 @@
 ---
 key: "E0-T1"
 title: "Spike: confirm Langfuse Cloud accepts SDK 5.x with masking"
+type: "spike"
 epic: "E0"
 repo: "FinAdvisor"
 size: "S"

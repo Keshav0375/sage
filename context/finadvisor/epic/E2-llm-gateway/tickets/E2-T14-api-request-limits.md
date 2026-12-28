@@ -1,6 +1,7 @@
 ---
 key: "E2-T14"
 title: "Limit requests per user and tenant in the api"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "S"

@@ -1,6 +1,7 @@
 ---
 key: "E1-T10"
 title: "Add embedding generations with active-pointer switch and rollback"
+type: "story"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"

@@ -1,6 +1,7 @@
 ---
 key: "E7-T24"
 title: "Erasure ledger, erase_subject, proof and drill"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

@@ -80,7 +80,7 @@ Not done yet. The merged code and the tickets still describe the replaced provid
 | Merged E1 code | `backend/src/retrieval/embeddings.py` and `rerank.py`, config keys, cassette and `gate_thresholds.json` use Voyage and must be replaced |
 | `backend/src/main.py` | imports `anthropic` |
 | Gate thresholds | the committed thresholds are invalid for the luna reranker; fit them again |
-| Epics and tickets | mostly E2 (E2-T5, E2-T6, E2-T11, E2-T12, E2-T15 and the removed #377), E4 ingest, E5 arms and gate, E7 Kong |
+| Epics and tickets | mostly E2 (E2-T2, E2-T6, E2-T11, E2-T12, E2-T15 and the removed #377), E4 ingest, E5 arms and gate, E7 Kong |
 
 ### 10.5 Open questions for Keshav (v3.2)
 
@@ -101,7 +101,7 @@ Work continues with the recommendation.
 
 | Item | Why, and who decides |
 |---|---|
-| Real speed and CPU: terra tokens/s, CPU per turn, memory with 2 Presidio processes in 4 GB, search time | not measured. E2-T5 and E8-T24 decide; task counts can be wrong by 2x |
+| Real speed and CPU: terra tokens/s, CPU per turn, memory with 2 Presidio processes in 4 GB, search time | not measured. E2-T2 and E8-T24 decide; task counts can be wrong by 2x |
 | 15 rerank candidates and the similarity floor | need the golden set (E5-T10) |
 | Is partial text shown before a crash a legal record? | needs a lawyer. If yes, save each released sentence in Postgres |
 | SSE through CloudFront and the public ALB | not documented; E7-T1, E9-T2 (end to end) |

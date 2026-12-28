@@ -1,6 +1,7 @@
 ---
 key: "E1-T5"
 title: "Add Voyage voyage-4 embed client with sha256 embedding cache"
+type: "story"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"

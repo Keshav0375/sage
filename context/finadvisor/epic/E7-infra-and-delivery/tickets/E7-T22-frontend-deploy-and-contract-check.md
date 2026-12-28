@@ -1,6 +1,7 @@
 ---
 key: "E7-T22"
 title: "Add the frontend deploy, its rollback and the contract check"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

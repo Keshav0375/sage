@@ -1,6 +1,7 @@
 ---
 key: "E2-T13"
 title: "Per-tenant monthly budgets and ledger export"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"

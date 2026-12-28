@@ -1,6 +1,7 @@
 ---
 key: "E1-T3"
 title: "Create four DB roles, FORCE RLS on every table, leak matrix"
+type: "story"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"

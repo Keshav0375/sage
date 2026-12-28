@@ -1,6 +1,7 @@
 ---
 key: "E6-T2"
 title: "Input guard: Presidio, injection heuristics, spotlighting, disclaimer"
+type: "story"
 epic: "E6"
 repo: "FinAdvisor"
 size: "M"

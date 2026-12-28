@@ -1,6 +1,7 @@
 ---
 key: "E7-T16"
 title: "Add jobs schema-check with a committed schema fingerprint"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

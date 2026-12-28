@@ -1,6 +1,7 @@
 ---
 key: "E7-T6"
 title: "Terraform core: VPC, RDS PG17, buckets, Cognito, SSM, ECS cluster"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"

@@ -1,6 +1,7 @@
 ---
 key: "E9-T10"
 title: "Production, paid: load test"
+type: "story"
 epic: "E9"
 repo: "FinAdvisor"
 size: "M"

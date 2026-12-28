@@ -1,6 +1,7 @@
 ---
 key: "E8-T12"
 title: "Terraform prod core: network, RDS Multi-AZ and Valkey"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "M"

@@ -1,11 +1,12 @@
 ---
 key: "E3-T1"
 title: "Scaffold the React app with modules, import rules, coverage and its own CI job"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E0-T16", "E2-T2", "E2-T3"]
+depends_on: ["E0-T16", "E2-T3", "E2-T4"]
 arch_refs: ["deep-dive/04-components-and-responsibilities.md#44-spa-s3--cloudfront", "deep-dive/17-frontend.md#171-two-systems-and-their-border", "deep-dive/17-frontend.md#172-module-tree-and-import-rules", "deep-dive/17-frontend.md#1714-tests-and-coverage", "deep-dive/11-tech-stack.md#111-runtime-and-application", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/16-everything-as-code.md#162-what-is-code", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only", "decision-logs.md#adr-078-frontend-and-backend-are-two-separate-systems", "decision-logs.md#adr-079-one-workflow-for-one-job-and-merge-rules", "deep-dive/16-everything-as-code.md#164-manual-steps"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":190,"id":6263565998,"node_id":"I_kwDOSfd6OM8AAAABdVZurg","url":"https://github.com/Keshav0375/FinAdvisor/issues/190"}
 branch: null
@@ -37,12 +38,12 @@ Paths are in the FinAdvisor repo. This implements arch 4.4 ("static files on S3 
 | `frontend-static` | `npm run lint`, `npm run typecheck` |
 | `frontend-unit` | `npm run test:unit` |
 | `frontend-integration` | `npm run test:integration` |
-| `frontend-coverage` | `npm run coverage` (unit and integration together); in a PR also `diff-cover` on the Cobertura report with `--fail-under=90` (same pin as E2-T3; `fetch-depth: 0`; fails if no lines are reported when `frontend/src` changed) |
+| `frontend-coverage` | `npm run coverage` (unit and integration together); in a PR also `diff-cover` on the Cobertura report with `--fail-under=90` (same pin as E2-T4; `fetch-depth: 0`; fails if no lines are reported when `frontend/src` changed) |
 | `frontend-build` | `npm run build`, makes the zip without `*.map`, `node scripts/check_build.mjs` |
 | `frontend-gate` | `if: always()`, needs all jobs above, `ci_gate.py results` |
 
 - The work jobs use `needs: changes` and skip when it gives `run=false`.
-- This ticket adds `--side frontend` to `ci_gate.py changed` (no `--side` = the backend rule of E2-T2). It gives `run=false` only when every changed file is under `backend/`, is under `docs/` but not `docs/contracts/`, or ends in `.md`. An unknown path or a push gives `run=true`.
+- This ticket adds `--side frontend` to `ci_gate.py changed` (no `--side` = the backend rule of E2-T3). It gives `run=false` only when every changed file is under `backend/`, is under `docs/` but not `docs/contracts/`, or ends in `.md`. An unknown path or a push gives `run=true`.
 - Coverage limits: 80% of lines (v8) and 90% of changed lines in a PR. Both are ASSUMPTIONS. The limits never go down. Generated types (`schema.d.ts`) and test files do not count.
 - The job `frontend-coverage` is an ASSUMPTION: it runs the tests again, which is simpler than merging reports.
 - `scripts/check_build.mjs`: the zip has no `.map` file, and the first JavaScript load is at most 200 KB gzip (17.12, ASSUMPTION).

@@ -1,6 +1,7 @@
 ---
 key: "E6-T4"
 title: "Sentence-buffered PII-out scan"
+type: "story"
 epic: "E6"
 repo: "FinAdvisor"
 size: "S"

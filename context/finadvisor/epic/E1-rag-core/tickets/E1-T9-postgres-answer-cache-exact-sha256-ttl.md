@@ -1,6 +1,7 @@
 ---
 key: "E1-T9"
 title: "Add Postgres answer cache with exact sha256 key and 24 h TTL"
+type: "story"
 epic: "E1"
 repo: "FinAdvisor"
 size: "S"

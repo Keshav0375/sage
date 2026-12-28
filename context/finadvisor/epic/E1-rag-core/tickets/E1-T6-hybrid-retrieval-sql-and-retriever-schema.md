@@ -1,6 +1,7 @@
 ---
 key: "E1-T6"
 title: "Build hybrid dense+FTS RRF retrieval and freeze the Retriever schema"
+type: "story"
 epic: "E1"
 repo: "FinAdvisor"
 size: "M"

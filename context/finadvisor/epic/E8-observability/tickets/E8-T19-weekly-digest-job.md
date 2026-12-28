@@ -1,6 +1,7 @@
 ---
 key: "E8-T19"
 title: "Add the weekly-digest job: rescan images, check that digests exist"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "S"

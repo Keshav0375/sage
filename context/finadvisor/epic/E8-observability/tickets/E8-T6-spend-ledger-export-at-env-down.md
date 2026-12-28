@@ -1,6 +1,7 @@
 ---
 key: "E8-T6"
 title: "Spend ledger export and preflight check at env-down"
+type: "story"
 epic: "E8"
 repo: "FinAdvisor"
 size: "S"

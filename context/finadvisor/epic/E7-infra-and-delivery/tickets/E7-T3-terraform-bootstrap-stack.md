@@ -1,11 +1,12 @@
 ---
 key: "E7-T3"
 title: "Terraform bootstrap stack: state, ECR, OIDC roles, budgets"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"
 status: "todo"
-depends_on: ["E0-T13", "E2-T2"]
+depends_on: ["E0-T13", "E2-T3"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#144-environments-and-iac", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract", "deep-dive/15-images-and-rollback.md#154-retention-and-weekly-check", "deep-dive/16-everything-as-code.md#162-what-is-code", "deep-dive/16-everything-as-code.md#164-manual-steps", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/09-observability.md#91-tracing", "decision-logs.md#adr-073-images-are-built-once-promoted-by-digest-and-signed", "decision-logs.md#adr-077-everything-as-code"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":366,"id":7043445407,"node_id":"I_kwDOSfd6OM8AAAABo9Jynw","url":"https://github.com/Keshav0375/FinAdvisor/issues/366"}
 branch: null
@@ -31,13 +32,13 @@ Build `terraform/bootstrap/` (Terraform 1.17.x, AWS provider `~> 6.75`, us-east-
 5. Account settings: a Resource Explorer index, the cost allocation tag `env` (AWS may not know the key before the first env; `terraform/README.md` says to activate it then with a second apply) and X-Ray Transaction Search ([09 9.1](../../../arch/deep-dive/09-observability.md#91-tracing)).
 6. `.github/workflows/bootstrap.yml` (dispatch, role `plan-ro`): `plan -lock=false` only (`plan-ro` cannot write the lock file), never `apply` ([14.5](../../../arch/deep-dive/14-delivery-workflows.md#145-dispatch-workflows-d25-adr-052) row 0).
 7. `terraform/README.md`: the laptop apply steps and the backend config of the env stacks (`use_lockfile = true`, keys `envs/<env_id>/{core,edge,jobs,app}.tfstate`).
-8. CI: create `.github/workflows/ci-infra.yml` (E2-T2 replaced `ci.yml`, and master never had an `iac` job) with the job `iac` and the gate job `infra-gate`. The workflow starts on each PR and push to `master` and `main`, with no path filter on the workflow, and has least-privilege permissions, a concurrency group and time limits. `infra-gate` needs every job of the file, runs with `if: always()`, passes on success or skipped by path, and fails on failure or cancelled: it runs `python3 .github/scripts/ci_gate.py results` with `NEEDS: ${{ toJSON(needs) }}` (E2-T2 section 2). E7-T5 widens this file. The `iac` job (Terraform 1.17.x and tflint, SHA-pinned actions, `permissions: contents: read`, no AWS credentials): `terraform fmt -check -recursive`, `terraform init -backend=false && terraform validate`, `tflint` in `terraform/bootstrap`. The `iac` job also installs pytest itself and runs `python -m pytest tests/infra` (E7-T23 adds `tests/smoke`; a later ticket whose tests import another package, for example `moto`, adds it to this install), and runs `terraform init -backend=false && terraform test` in each `terraform/*/` directory that has `*.tftest.hcl` files. Update `tests/ci/test_ci_workflow.py`. Add `infra-gate` (not `iac`) to the required-checks constant of `.github/scripts/branch_rules.py` (E2-T2 section 3) and run it after one green run; `tests/ci/test_branch_rules.py` (E2-T2) keeps passing.
+8. CI: create `.github/workflows/ci-infra.yml` (E2-T3 replaced `ci.yml`, and master never had an `iac` job) with the job `iac` and the gate job `infra-gate`. The workflow starts on each PR and push to `master` and `main`, with no path filter on the workflow, and has least-privilege permissions, a concurrency group and time limits. `infra-gate` needs every job of the file, runs with `if: always()`, passes on success or skipped by path, and fails on failure or cancelled: it runs `python3 .github/scripts/ci_gate.py results` with `NEEDS: ${{ toJSON(needs) }}` (E2-T3 section 2). E7-T5 widens this file. The `iac` job (Terraform 1.17.x and tflint, SHA-pinned actions, `permissions: contents: read`, no AWS credentials): `terraform fmt -check -recursive`, `terraform init -backend=false && terraform validate`, `tflint` in `terraform/bootstrap`. The `iac` job also installs pytest itself and runs `python -m pytest tests/infra` (E7-T23 adds `tests/smoke`; a later ticket whose tests import another package, for example `moto`, adds it to this install), and runs `terraform init -backend=false && terraform test` in each `terraform/*/` directory that has `*.tftest.hcl` files. Update `tests/ci/test_ci_workflow.py`. Add `infra-gate` (not `iac`) to the required-checks constant of `.github/scripts/branch_rules.py` (E2-T3 section 3) and run it after one green run; `tests/ci/test_branch_rules.py` (E2-T3) keeps passing.
 9. `tests/infra/test_bootstrap_plan.py` (new) runs over `terraform show -json` of a plan made without real credentials (`skip_credentials_validation`), so it needs no AWS account.
 
 Out of scope: per-env resources, the reaper Lambda (E7-T20), the prod account and ECR signing (E8-T9), alarms (E8). The first apply and every run on AWS; live run: E9-T2 and E9-T3.
 
 ## Tests
-- Unit: `tests/ci/test_ci_workflow.py`, `tests/ci/test_workflow_rules.py`, `tests/ci/test_branch_rules.py` (both made by E2-T2).
+- Unit: `tests/ci/test_ci_workflow.py`, `tests/ci/test_workflow_rules.py`, `tests/ci/test_branch_rules.py` (both made by E2-T3).
 - Integration: none. Terraform and CI only; no code here reads Postgres, Valkey, Kong or S3.
 - Plan / workflow: `tests/infra/test_bootstrap_plan.py`, `tests/infra/test_workflows.py`.
 

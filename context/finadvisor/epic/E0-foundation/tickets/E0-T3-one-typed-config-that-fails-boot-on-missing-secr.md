@@ -1,6 +1,7 @@
 ---
 key: "E0-T3"
 title: "One typed config that fails boot on missing secrets"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"

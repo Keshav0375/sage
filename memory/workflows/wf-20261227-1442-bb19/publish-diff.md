@@ -2,14 +2,33 @@
 
 | Key | Issue | Old title | New title | Body changed | File |
 |---|---|---|---|---|---|
+| E0-T1 | 2 | Spike: confirm Langfuse Cloud accepts SDK 5.x with masking | Spike: confirm Langfuse Cloud accepts SDK 5.x with masking | no | context/finadvisor/epic/E0-foundation/tickets/E0-T1-spike-confirm-langfuse-cloud-accepts-sdk-5-x-wit.md |
+| E0-T10 | 11 | Add vitest and a frontend dev image | Add vitest and a frontend dev image | no | context/finadvisor/epic/E0-foundation/tickets/E0-T10-add-vitest-and-a-frontend-dev-image.md |
+| E0-T11 | 12 | Rewrite docker compose with healthchecks and env-driven host ports | Rewrite docker compose with healthchecks and env-driven host ports | no | context/finadvisor/epic/E0-foundation/tickets/E0-T11-rewrite-docker-compose-with-healthchecks-and-env.md |
+| E0-T12 | 13 | Split unit and integration tests and add a dependency start script | Split unit and integration tests and add a dependency start script | no | context/finadvisor/epic/E0-foundation/tickets/E0-T12-split-unit-and-integration-tests-and-add-a-depen.md |
+| E0-T13 | 14 | Rewrite CI: lockfile installs, service containers, all checks | Rewrite CI: lockfile installs, service containers, all checks | no | context/finadvisor/epic/E0-foundation/tickets/E0-T13-rewrite-ci-lockfile-installs-service-containers.md |
+| E0-T14 | 15 | Add trivy, gitleaks and pip-audit jobs that fail the PR | Add trivy, gitleaks and pip-audit jobs that fail the PR | no | context/finadvisor/epic/E0-foundation/tickets/E0-T14-add-trivy-gitleaks-and-pip-audit-jobs-that-fail.md |
+| E0-T15 | 118 | Add test helpers: VCR replay, race harness, Kafka-off | Add test helpers: VCR replay, race harness, Kafka-off | no | context/finadvisor/epic/E0-foundation/tickets/E0-T15-test-helpers-vcr-replay-race-harness-kafka-off.md |
+| E0-T16 | 458 | Remove v2 application code from master; keep the E0 foundation | Remove v2 application code from master; keep the E0 foundation | no | context/finadvisor/epic/E0-foundation/tickets/E0-T16-remove-v2-application-code-keep-the-e0-foundation.md |
+| E0-T2 | 3 | Build the backend image from poetry.lock with dev and runtime stages | Build the backend image from poetry.lock with dev and runtime stages | no | context/finadvisor/epic/E0-foundation/tickets/E0-T2-build-the-backend-image-from-poetry-lock-with-de.md |
+| E0-T3 | 4 | One typed config that fails boot on missing secrets | One typed config that fails boot on missing secrets | no | context/finadvisor/epic/E0-foundation/tickets/E0-T3-one-typed-config-that-fails-boot-on-missing-secr.md |
+| E0-T4 | 5 | Add a retired-model check for configured model ids | Add a retired-model check for configured model ids | no | context/finadvisor/epic/E0-foundation/tickets/E0-T4-add-a-retired-model-check-for-configured-model-i.md |
+| E0-T5 | 6 | Add /healthz and /readyz with database and model checks | Add /healthz and /readyz with database and model checks | no | context/finadvisor/epic/E0-foundation/tickets/E0-T5-add-healthz-and-readyz-with-database-and-model-c.md |
+| E0-T6 | 7 | Remove LiteLLM and Kong wiring; call Anthropic directly | Remove LiteLLM and Kong wiring; call Anthropic directly | no | context/finadvisor/epic/E0-foundation/tickets/E0-T6-remove-litellm-and-kong-wiring-call-anthropic-di.md |
+| E0-T7 | 8 | Remove LiteLLM and Kong resources from Terraform | Remove LiteLLM and Kong resources from Terraform | no | context/finadvisor/epic/E0-foundation/tickets/E0-T7-remove-litellm-and-kong-resources-from-terraform.md |
+| E0-T8 | 9 | Replace Langfuse v2 tracing with an SDK 5.x wrapper | Replace Langfuse v2 tracing with an SDK 5.x wrapper | no | context/finadvisor/epic/E0-foundation/tickets/E0-T8-replace-langfuse-v2-tracing-with-an-sdk-5-x-wrap.md |
+| E0-T9 | 10 | Alembic baseline from schema.sql and the migrate entrypoint | Alembic baseline from schema.sql and the migrate entrypoint | no | context/finadvisor/epic/E0-foundation/tickets/E0-T9-alembic-baseline-from-schema-sql-and-the-migrate.md |
 | E1 | 356 | RAG core: schema, RLS, identity, retrieval, gate, cache | RAG core: schema, RLS, identity, retrieval, gate, cache | yes | context/finadvisor/epic/E1-rag-core/epic.md |
+| E1-T1 | 379 | Spike S-V1: measure Voyage embed latency, dim and free tier | Spike S-V1: measure Voyage embed latency, dim and free tier | no | context/finadvisor/epic/E1-rag-core/tickets/E1-T1-spike-s-v1-voyage-latency-dim-free-tier.md |
 | E1-T10 | 388 | Add embedding generations with active-pointer switch and rollback | Add embedding generations with active-pointer switch and rollback | yes | context/finadvisor/epic/E1-rag-core/tickets/E1-T10-embedding-generations-active-pointer-switch.md |
+| E1-T11 | 386 | Add cell-ready id keys and 421 on wrong cell | Add cell-ready id keys and 421 on wrong cell | no | context/finadvisor/epic/E1-rag-core/tickets/E1-T11-cell-ready-keys-and-421-on-wrong-cell.md |
 | E1-T12 | 380 | Spike S-C2: Cognito same email in two tenants, custom claim | Spike S-C2: Cognito same email in two tenants, custom claim | yes | context/finadvisor/epic/E1-rag-core/tickets/E1-T12-spike-s-c2-cognito-same-email-claim.md |
 | E1-T2 | 381 | Add v3 Alembic migrations: tenants, bitemporal chunks, indexes | Add v3 Alembic migrations: tenants, bitemporal chunks, indexes | yes | context/finadvisor/epic/E1-rag-core/tickets/E1-T2-v3-migrations-tenancy-bitemporal-vector-fts.md |
 | E1-T3 | 384 | Create four DB roles, FORCE RLS on every table, leak matrix | Create four DB roles, FORCE RLS on every table, leak matrix | yes | context/finadvisor/epic/E1-rag-core/tickets/E1-T3-four-roles-force-rls-and-leak-matrix.md |
 | E1-T4 | 385 | Verify Cognito JWTs with PyJWT and set the tenant session | Verify Cognito JWTs with PyJWT and set the tenant session | yes | context/finadvisor/epic/E1-rag-core/tickets/E1-T4-cognito-jwt-verify-and-principal-session.md |
 | E1-T5 | 387 | Add Voyage voyage-4 embed client with sha256 embedding cache | Add Voyage voyage-4 embed client with sha256 embedding cache | yes | context/finadvisor/epic/E1-rag-core/tickets/E1-T5-voyage-embed-client-with-sha256-cache.md |
 | E1-T6 | 389 | Build hybrid dense+FTS RRF retrieval and freeze the Retriever schema | Build hybrid dense+FTS RRF retrieval and freeze the Retriever schema | yes | context/finadvisor/epic/E1-rag-core/tickets/E1-T6-hybrid-retrieval-sql-and-retriever-schema.md |
+| E1-T7 | 391 | Add rerank-3-lite top-6 with 700 ms timeout and RRF fallback | Add rerank-3-lite top-6 with 700 ms timeout and RRF fallback | no | context/finadvisor/epic/E1-rag-core/tickets/E1-T7-rerank-3-lite-top6-with-fallback.md |
 | E1-T8 | 409 | Add confidence gate with thresholds fitted on the golden set | Add confidence gate with thresholds fitted on the golden set | yes | context/finadvisor/epic/E1-rag-core/tickets/E1-T8-confidence-gate-fitted-on-golden-set.md |
 | E1-T9 | 392 | Add Postgres answer cache with exact sha256 key and 24 h TTL | Add Postgres answer cache with exact sha256 key and 24 h TTL | yes | context/finadvisor/epic/E1-rag-core/tickets/E1-T9-postgres-answer-cache-exact-sha256-ttl.md |
 | E2 | 355 | LLM gateway and answer workflow | LLM gateway and answer workflow | yes | context/finadvisor/epic/E2-llm-gateway/epic.md |
@@ -22,10 +41,11 @@
 | E2-T15 | 378 | Add the langfuse-tracer Kong plugin for one generation per model call | Add the langfuse-tracer Kong plugin for one generation per model call | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T15-langfuse-generation-spans.md |
 | E2-T16 | 483 | Add the api edge middleware: header strip, body limit, fuse, request id | Add the api edge middleware: header strip, body limit, fuse, request id | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T16-api-edge-middleware.md |
 | E2-T17 | 515 | - | Add the api routes for conversations and feedback | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T17-conversation-and-feedback-routes.md |
-| E2-T2 | 513 | - | Split CI into backend, security and compose workflows with gates | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T2-coverage-gate-and-epic-order.md |
-| E2-T3 | 514 | - | Add the coverage gate and E9 to the epic order | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T3-coverage-gate-and-epic-order.md |
-| E2-T4 | 474 | Add Kong model egress routes /llm/* to the compose stack | Add Kong model egress routes /llm/* to the compose stack | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T4-kong-model-egress-service.md |
-| E2-T5 | 374 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T5-spike-s-c1-citations-ttft-rate-tier.md |
+| E2-T3 | 374 | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | close (file deleted) | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T2-spike-s-c1-citations-ttft-rate-tier.md |
+| E2-T2 | 374 | - | Spikes S-L1 and S-E1: answer, embed and rerank through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T2-spikes-s-l1-s-e1.md |
+| E2-T3 | 513 | - | Split CI into backend, security and compose workflows with gates | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T3-split-ci-workflows-and-gates.md |
+| E2-T4 | 514 | - | Add the coverage gate and E9 to the epic order | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T4-coverage-gate-and-epic-order.md |
+| E2-T5 | 474 | Add Kong model egress routes /llm/* to the compose stack | Add Kong model egress routes /llm/* to the compose stack | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T5-kong-model-egress-service.md |
 | E2-T6 | 375 | llm_gateway v0: frozen types and OpenAI adapter through Kong | llm_gateway v0: frozen types and OpenAI adapter through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T6-llm-gateway-v0-interface-freeze.md |
 | E2-T7 | 382 | Cost meter, llm_ledger appends and OpenAI replay cassettes | Cost meter, llm_ledger appends and OpenAI replay cassettes | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T7-cost-meter-ledger-cassettes.md |
 | E2-T8 | 475 | Replace Voyage embeddings with OpenAI embeddings through Kong | Replace Voyage embeddings with OpenAI embeddings through Kong | yes | context/finadvisor/epic/E2-llm-gateway/tickets/E2-T8-openai-embeddings-through-kong.md |
@@ -150,8 +170,9 @@
 ## New tickets (no issue yet)
 
 - E2-T17: Add the api routes for conversations and feedback (size M, depends on E2-T11, E2-T16; context/finadvisor/epic/E2-llm-gateway/tickets/E2-T17-conversation-and-feedback-routes.md)
-- E2-T2: Split CI into backend, security and compose workflows with gates (size M, depends on -; context/finadvisor/epic/E2-llm-gateway/tickets/E2-T2-coverage-gate-and-epic-order.md)
-- E2-T3: Add the coverage gate and E9 to the epic order (size S, depends on E2-T2; context/finadvisor/epic/E2-llm-gateway/tickets/E2-T3-coverage-gate-and-epic-order.md)
+- E2-T2: Spikes S-L1 and S-E1: answer, embed and rerank through Kong (size M, depends on E2-T1; context/finadvisor/epic/E2-llm-gateway/tickets/E2-T2-spikes-s-l1-s-e1.md)
+- E2-T3: Split CI into backend, security and compose workflows with gates (size M, depends on -; context/finadvisor/epic/E2-llm-gateway/tickets/E2-T3-split-ci-workflows-and-gates.md)
+- E2-T4: Add the coverage gate and E9 to the epic order (size S, depends on E2-T3; context/finadvisor/epic/E2-llm-gateway/tickets/E2-T4-coverage-gate-and-epic-order.md)
 - E3-T10: Conversations: list, open, delete; feedback on an answer (size M, depends on E3-T6, E3-T8, E3-T9, E2-T17; context/finadvisor/epic/E3-spa/tickets/E3-T10-conversations-and-feedback-ui.md)
 - E3-T11: Frontend monitoring: errors, page speed, request id link to backend traces (size M, depends on E3-T6, E3-T7, E3-T9; context/finadvisor/epic/E3-spa/tickets/E3-T11-frontend-monitoring.md)
 - E3-T12: Frontend container and compose service (size M, depends on E3-T4, E3-T2; context/finadvisor/epic/E3-spa/tickets/E3-T12-frontend-container-and-compose.md)
@@ -162,7 +183,7 @@
 - E7-T14: Add env-up and the first deploy workflows (size M, depends on E7-T13, E7-T11, E7-T12; context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T14-env-up-and-first-deploy-workflows.md)
 - E7-T22: Add the frontend deploy, its rollback and the contract check (size M, depends on E7-T21, E3-T2; context/finadvisor/epic/E7-infra-and-delivery/tickets/E7-T22-frontend-deploy-and-contract-check.md)
 - E9-T10: Production, paid: load test (size M, depends on E9-T8, E8-T24; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T10-prod-load-test.md)
-- E9-T1: Run the full stack locally: all tests, coverage and Playwright with real OpenAI (size M, depends on E2-T3, E2-T4, E2-T7, E2-T15, E2-T17, E3-T12, E3-T13, E4-T9, E4-T10, E4-T11, E5-T1, E5-T13, E6-T2, E6-T7, E7-T25, E8-T4, E8-T23, E8-T24; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md)
+- E9-T1: Run the full stack locally: all tests, coverage and Playwright with real OpenAI (size M, depends on E2-T4, E2-T5, E2-T7, E2-T15, E2-T17, E3-T12, E3-T13, E4-T9, E4-T10, E4-T11, E5-T1, E5-T13, E6-T2, E6-T7, E7-T25, E8-T4, E8-T23, E8-T24; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T1-full-stack-local-run.md)
 - E9-T3: Check traces, metrics, logs, alarms, budgets and drift on the live demo (size M, depends on E9-T2, E7-T3, E7-T4, E8-T2, E8-T3, E8-T4, E8-T5, E8-T6, E8-T7, E8-T23; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T3-live-observability-check.md)
 - E9-T4: Run the full evaluation and the release gate on the live demo (size M, depends on E9-T2, E4-T9, E5-T3, E5-T5, E5-T7, E5-T10, E5-T12, E5-T13, E7-T19, E8-T4; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T4-live-evaluation-and-release-gate.md)
 - E9-T5: Run the demo drills: rollback, reindex, erasure, TTL reaper (size M, depends on E9-T4, E7-T20, E7-T21, E7-T22, E7-T23, E7-T24, E7-T25; context/finadvisor/epic/E9-end-to-end-demo/tickets/E9-T5-demo-drills.md)
@@ -172,21 +193,20 @@
 
 ## depends_on changes
 
-- E2-T10: [] -> ['E2-T2']
+- E2-T10: [] -> ['E2-T3']
 - E2-T11: ['E2-T4', 'E2-T7', 'E2-T8'] -> ['E2-T6', 'E2-T9', 'E2-T10']
 - E2-T12: ['E2-T4', 'E2-T9'] -> ['E2-T6', 'E2-T11']
 - E2-T13: ['E2-T5', 'E2-T9', 'E2-T6', 'E2-T7'] -> ['E2-T7', 'E2-T11', 'E2-T8', 'E2-T9']
 - E2-T14: ['E2-T9', 'E2-T8'] -> ['E2-T11', 'E2-T10']
-- E2-T15: ['E2-T2', 'E2-T5'] -> ['E2-T4', 'E2-T7']
+- E2-T15: ['E2-T2', 'E2-T5'] -> ['E2-T5', 'E2-T7']
 - E2-T16: ['E2-T9', 'E2-T12'] -> ['E2-T11', 'E2-T14']
-- E2-T4: ['E2-T1'] -> ['E2-T1', 'E2-T2']
-- E2-T5: ['E2-T2'] -> ['E2-T4']
-- E2-T6: ['E2-T3'] -> ['E2-T5']
+- E2-T5: ['E2-T1'] -> ['E2-T1', 'E2-T2', 'E2-T3']
+- E2-T6: ['E2-T3'] -> ['E2-T2', 'E2-T5']
 - E2-T7: ['E2-T4'] -> ['E2-T6']
 - E2-T8: ['E2-T5'] -> ['E2-T7']
 - E2-T9: ['E2-T6'] -> ['E2-T8']
 - E3 (epic): ['E0'] -> ['E0', 'E1', 'E2']
-- E3-T1: ['E0-T16'] -> ['E0-T16', 'E2-T2', 'E2-T3']
+- E3-T1: ['E0-T16'] -> ['E0-T16', 'E2-T3', 'E2-T4']
 - E3-T13: ['E3-T5', 'E3-T2'] -> ['E3-T5', 'E3-T9', 'E3-T10', 'E3-T12']
 - E3-T5: ['E3-T1', 'E1-T12'] -> ['E3-T2', 'E3-T4', 'E1-T12']
 - E3-T7: ['E2-T9', 'E3-T1'] -> ['E3-T2', 'E3-T6', 'E2-T11']
@@ -195,8 +215,8 @@
 - E4-T10: ['E1-T3', 'E2-T11', 'E4-T3'] -> ['E1-T3', 'E2-T13', 'E4-T3']
 - E4-T2: ['E1-T2', 'E1-T5', 'E2-T11'] -> ['E1-T2', 'E1-T5', 'E2-T8', 'E2-T13']
 - E4-T7: ['E4-T3', 'E2-T9', 'E2-T8'] -> ['E4-T3', 'E2-T11', 'E2-T10']
-- E4-T9: ['E4-T1', 'E4-T3', 'E4-T8'] -> ['E2-T2', 'E4-T1', 'E4-T3', 'E4-T8']
-- E5-T1: ['E2-T5', 'E1-T6'] -> ['E2-T2', 'E3-T1', 'E2-T7', 'E1-T6']
+- E4-T9: ['E4-T1', 'E4-T3', 'E4-T8'] -> ['E2-T3', 'E4-T1', 'E4-T3', 'E4-T8']
+- E5-T1: ['E2-T5', 'E1-T6'] -> ['E2-T3', 'E3-T1', 'E2-T7', 'E1-T6']
 - E5-T12: ['E5-T9', 'E4-T7', 'E4-T9', 'E2-T11'] -> ['E5-T9', 'E4-T7', 'E4-T9', 'E2-T13', 'E2-T17']
 - E5-T13: ['E2-T13', 'E4-T9', 'E5-T12'] -> ['E2-T15', 'E4-T9', 'E5-T12']
 - E6-T1: ['E2-T4', 'E2-T9'] -> ['E2-T6', 'E2-T10', 'E2-T11']
@@ -214,10 +234,10 @@
 - E7-T21: ['E7-T13', 'E7-T14', 'E7-T15', 'E7-T16', 'E7-T18', 'E7-T19'] -> ['E7-T13', 'E7-T14', 'E7-T15', 'E7-T16', 'E7-T17', 'E7-T19']
 - E7-T23: ['E7-T21'] -> ['E7-T14', 'E7-T15', 'E7-T21', 'E7-T22', 'E2-T11', 'E2-T15', 'E4-T10']
 - E7-T25: ['E7-T13', 'E1-T10', 'E4-T10', 'E7-T23', 'E7-T15'] -> ['E7-T13', 'E1-T10', 'E4-T10', 'E7-T24', 'E7-T16', 'E7-T9', 'E7-T11']
-- E7-T3: ['E0-T13'] -> ['E0-T13', 'E2-T2']
-- E7-T5: ['E0-T13', 'E7-T3'] -> ['E0-T13', 'E7-T3', 'E2-T4']
+- E7-T3: ['E0-T13'] -> ['E0-T13', 'E2-T3']
+- E7-T5: ['E0-T13', 'E7-T3'] -> ['E0-T13', 'E7-T3', 'E2-T5']
 - E7-T6: ['E7-T3'] -> ['E7-T3', 'E4-T9']
-- E7-T8: ['E2-T2'] -> ['E2-T4', 'E2-T15']
+- E7-T8: ['E2-T2'] -> ['E2-T5', 'E2-T15']
 - E7-T9: ['E7-T7', 'E7-T8'] -> ['E7-T7', 'E7-T8', 'E4-T2', 'E2-T10']
 - E8-T10: ['E8-T9', 'E7-T4', 'E7-T16'] -> ['E8-T9', 'E7-T4', 'E7-T17']
 - E8-T13: ['E7-T7', 'E7-T9', 'E7-T15', 'E8-T12', 'E7-T23', 'E8-T8', 'E8-T11'] -> ['E7-T7', 'E7-T9', 'E7-T16', 'E8-T12', 'E7-T24', 'E8-T8', 'E8-T11']
@@ -227,8 +247,8 @@
 - E8-T21: ['E7-T12', 'E8-T11', 'E8-T14', 'E8-T15', 'E8-T18', 'E8-T21'] -> ['E7-T12', 'E8-T11', 'E8-T14', 'E8-T15', 'E8-T18', 'E8-T20']
 - E8-T22: ['E8-T8', 'E8-T12', 'E8-T13', 'E8-T15', 'E8-T21'] -> ['E8-T8', 'E8-T12', 'E8-T13', 'E8-T15', 'E8-T20']
 - E8-T23: ['E2-T13', 'E8-T13', 'E8-T14'] -> ['E2-T15', 'E8-T13', 'E8-T14']
-- E8-T24: ['E8-T22', 'E8-T18', 'E2-T10', 'E2-T11', 'E2-T12', 'E2-T14'] -> ['E2-T2', 'E2-T12', 'E2-T13', 'E2-T14', 'E2-T16', 'E8-T18', 'E8-T20', 'E8-T21']
-- E8-T25: ['E2-T2', 'E2-T8', 'E2-T14', 'E4-T7', 'E7-T8'] -> ['E2-T4', 'E2-T10', 'E2-T16', 'E4-T7', 'E7-T5', 'E7-T8']
+- E8-T24: ['E8-T22', 'E8-T18', 'E2-T10', 'E2-T11', 'E2-T12', 'E2-T14'] -> ['E2-T3', 'E2-T12', 'E2-T13', 'E2-T14', 'E2-T16', 'E8-T18', 'E8-T20', 'E8-T21']
+- E8-T25: ['E2-T2', 'E2-T8', 'E2-T14', 'E4-T7', 'E7-T8'] -> ['E2-T5', 'E2-T10', 'E2-T16', 'E4-T7', 'E7-T5', 'E7-T8']
 - E8-T3: ['E7-T17', 'E7-T11'] -> ['E3-T11', 'E7-T18', 'E7-T11']
 - E8-T5: ['E0-T8'] -> ['E0-T8', 'E5-T12']
 - E8-T6: ['E2-T11', 'E7-T16', 'E8-T5'] -> ['E2-T13', 'E7-T17', 'E8-T5']

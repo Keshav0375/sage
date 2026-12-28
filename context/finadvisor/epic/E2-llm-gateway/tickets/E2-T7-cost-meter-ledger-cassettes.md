@@ -1,6 +1,7 @@
 ---
 key: "E2-T7"
 title: "Cost meter, llm_ledger appends and OpenAI replay cassettes"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "S"

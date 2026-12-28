@@ -1,6 +1,7 @@
 ---
 key: "E3-T8"
 title: "Cited answer UI: sanitized markdown, citation panels"
+type: "story"
 epic: "E3"
 repo: "FinAdvisor"
 size: "M"

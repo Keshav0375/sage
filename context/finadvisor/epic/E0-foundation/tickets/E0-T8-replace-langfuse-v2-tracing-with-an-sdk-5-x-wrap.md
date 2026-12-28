@@ -1,6 +1,7 @@
 ---
 key: "E0-T8"
 title: "Replace Langfuse v2 tracing with an SDK 5.x wrapper"
+type: "story"
 epic: "E0"
 repo: "FinAdvisor"
 size: "M"

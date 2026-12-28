@@ -1,6 +1,7 @@
 ---
 key: "E9-T9"
 title: "Production, paid: restore drill"
+type: "story"
 epic: "E9"
 repo: "FinAdvisor"
 size: "S"

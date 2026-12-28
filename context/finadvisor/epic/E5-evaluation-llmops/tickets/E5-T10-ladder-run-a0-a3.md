@@ -1,6 +1,7 @@
 ---
 key: "E5-T10"
 title: "Run the retrieval ladder A0-A3 with paired stats"
+type: "story"
 epic: "E5"
 repo: "FinAdvisor"
 size: "M"
@@ -31,7 +32,7 @@ Rerank and gate checks (13.12, D43, D44, ADR-061):
 1. 15 against 30 candidates: run both. "15 is released only if recall@6 and refusal precision each stay within 2 points of 30". The report holds both numbers for both counts. If 15 loses more, the result is: 30 candidates cut to 300 tokens each. E7-T19 reads this from the report. This check is separate from the exploratory arms.
 2. Fit the luna gate on the 15-candidate scores (or on the count that is released).
 3. Fit `SIMILARITY_FLOOR` and set it (`backend/src/config.py`, `.env.example`, `docker-compose.yml`; it is unset until this ticket). It is compared with the cosine similarity of the best vector hit. With no rerank score: below the floor refuse, above it answer marked degraded. With no query vector: passages only.
-4. Repeat the failure check of E2-T5: `gpt-6-luna` rerank timeouts (`RERANK_TIMEOUT_MS=1500`) plus errors <= 0.3% over at least 1,000 calls. If it fails: send a second equal call at 700 ms and use the first valid reply. If that also fails: tell Keshav the full-answer rate we can reach. Do not switch the gate off.
+4. Repeat the failure check of E2-T2: `gpt-6-luna` rerank timeouts (`RERANK_TIMEOUT_MS=1500`) plus errors <= 0.3% over at least 1,000 calls. If it fails: send a second equal call at 700 ms and use the first valid reply. If that also fails: tell Keshav the full-answer rate we can reach. Do not switch the gate off.
 
 This ticket owns two open questions (10.3). Measure each on the golden set and record the decision: (a) FTS uses `websearch_to_tsquery`, which requires every word: should it use an OR query or keywords? (c) Children of one parent can fill several of the 6 rerank places: should one parent be limited?
 

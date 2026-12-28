@@ -1,6 +1,7 @@
 ---
 key: "E2-T17"
 title: "Add the api routes for conversations and feedback"
+type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"

@@ -135,7 +135,7 @@ Run in E5-T10 and E7-T19 on the golden set; nothing is measured yet.
 1. **15 against 30 candidates.** E5-T10 compares them. 15 is released only if recall@6 and refusal precision each stay within 2 points of 30; E7-T19 fails the run if 15 loses more. Else: 30 candidates cut to 300 tokens each.
 2. **Gate refit for luna.** Fit `GATE_SCORE_MIN` and `GATE_GAP_MIN` again ([12.11](12-ai-system.md#1211-confidence-gate-d7)). Needed in any case.
 3. **`SIMILARITY_FLOOR`.** E5-T10 fits and sets it. Until then a turn with no rerank score gets passages only.
-4. **Failure rate.** Repeat the check of E2-T5: timeouts plus errors <= 0.3% over at least 1,000 calls ([12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9) has the rule and what happens if it fails).
+4. **Failure rate.** Repeat the check of E2-T2: timeouts plus errors <= 0.3% over at least 1,000 calls ([12.2](12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9) has the rule and what happens if it fails).
 
 ### 13.13 Eval spend: project, budget, role and spend file (D45, D50)
 

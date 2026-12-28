@@ -1,6 +1,7 @@
 ---
 key: "E7-T23"
 title: "Add the smoke script and the smoke check step of _deploy"
+type: "story"
 epic: "E7"
 repo: "FinAdvisor"
 size: "M"
