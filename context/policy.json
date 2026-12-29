@@ -1,8 +1,8 @@
 {
   "_doc": "The one policy of sage. The boss mod (plugins/boss) enforces it on every spawn, model request and tool call. Roles give defaults; agents override. Decision order: plugins/factory/skills/software-factory/references/policy.md. Change a number here and the next spawn follows it, with no prompt edit. Bump version when you change a rule.",
-  "version": 7,
+  "version": 8,
   "main": {
-    "_doc": "The boss: the main loop. It decides and routes. It spawns scopes and the gimme-job leads, plus Explore for a quick search.",
+    "_doc": "The boss: the main loop. It decides and routes. It spawns scopes and the gimme-job leads, plus Explore for a quick search, and general-purpose (editor) with Plan (checker) for direct edits to sage.",
     "model": "opus",
     "effort": "medium",
     "max_concurrent": 5,
@@ -11,6 +11,8 @@
     ],
     "spawns": [
       "Explore",
+      "general-purpose",
+      "Plan",
       "gimme-job:scout-lead",
       "gimme-job:analyst-lead",
       "gimme-job:writer-lead"
@@ -445,7 +447,8 @@
     "general-purpose": {
       "role": "worker",
       "model": "sonnet",
-      "effort": "medium"
+      "effort": "medium",
+      "timeout_min": 45
     },
     "Plan": {
       "role": "checker",
