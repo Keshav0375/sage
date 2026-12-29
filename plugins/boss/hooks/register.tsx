@@ -26,6 +26,8 @@ import { checkBash } from './guard.ts'
 import { budgetGuard } from './budget.ts'
 import { ticketPaths } from './ledger.ts'
 import { setTicketFields } from './tickets.ts'
+import { shortHash, errorText, inputHash, loopStep, bashTargets, nearLimits } from './observe.ts'
+import type { LoopState, Limit } from './observe.ts'
 import { parseRun, updateRun, runBlock, shouldCompact } from './runs.ts'
 import { loadRegistry, projectCard, ticketPath, contextFor, runsText, ledgerSpawn, shipGate, loadRuns } from './project.ts'
 
@@ -37,7 +39,7 @@ const cardsAtom = atom({ plugin: 'boss', key: 'cards' } as const, {} as Record<s
 const boardAtom = atom({ plugin: 'boss', key: 'board' } as const, null as BossBoard | null, { shape: 'board-1' })
 const liveAtom = atom({ plugin: 'boss', key: 'live' } as const, null as BossLive | null, { shape: 'live-1' })
 
-type Live = AgentRec & { workflow?: string; resolved: Resolved; timedOut?: boolean; overBudget?: boolean }
+type Live = AgentRec & { workflow?: string; resolved: Resolved; timedOut?: boolean; overBudget?: boolean; toolCount?: number; lastActive?: number }
 
 const BOSS_SECTION = `# You are the boss of sage
 
@@ -85,6 +87,13 @@ const S = {
   liveKey: '',
   lastCompact: 0, // last automatic compaction, so the guard compacts at most once per cooldown
   ticketWrites: Promise.resolve() as Promise<unknown>,
+  seq: 0, // makes model call ids unique within a load
+  spawnedAt: new Map<string, number>(), // until the agent's first model request
+  calls: new Map<string, string>(), // tool_use_id -> the model call that asked for it
+  loops: new Map<string, LoopState>(),
+  warned: new Set<string>(),
+  notes: new Map<string, string[]>(), // limit warnings an agent reads with its next tool result
+  progress: undefined as { cancel: () => void } | undefined,
 }
 
 function ctxDir() {
@@ -160,7 +169,7 @@ async function emit($, type: EventType, fields: EventFields = {}): Promise<Facto
   S.todayLines.push(e)
   S.dirty = true
   // per-call events wait for the 5 s clock flush or the next event; the rest are written at once
-  if (type !== 'tool.called' && type !== 'model.called') await flush($)
+  if (type !== 'tool.called' && type !== 'model.called' && type !== 'worker.progress') await flush($)
   return e
 }
 
@@ -178,6 +187,14 @@ async function remember($, row: Record<string, unknown>) {
   } catch {
     // failure memory is best effort; the event stream still has the failure
   }
+}
+
+/** Which text an agent ran on: a hash of its definition file; built-in agents have none. */
+async function promptVersion($, type: string): Promise<string | undefined> {
+  const [a, b] = type.split(':')
+  const path = b ? `${S.root}/plugins/${a}/agents/${b}.md` : `${S.root}/.claude/agents/${a}.md`
+  const text = await readOr($, path).catch(() => undefined)
+  return text ? shortHash(text) : undefined
 }
 
 // ---- workflows ----------------------------------------------------------------------------------
@@ -619,10 +636,13 @@ export const register: Register = (on, options) => {
       }
     }
     const p = await loadPolicy($)
+    const versions = { prompt_version: await promptVersion($, type), brief_hash: shortHash(String(e.prompt ?? '')) }
     if (!p || e.fork || e.resume) {
+      const asked = Date.now()
       const r = await next(e)
       const id = r && 'agentId' in r ? r.agentId : e.resume?.agentId
-      await emit($, 'worker.started', { agent: id, agent_type: type, parent: e.parentAgentId, model: r && 'model' in r ? r.model : undefined, data: { fork: e.fork || undefined, resume: e.resume ? true : undefined, no_policy: !p || undefined, description: String(e.description ?? '').slice(0, 80) } })
+      if (id && !e.resume) S.spawnedAt.set(id, asked)
+      await emit($, 'worker.started', { agent: id, agent_type: type, parent: e.parentAgentId, model: r && 'model' in r ? r.model : undefined, data: { fork: e.fork || undefined, resume: e.resume ? true : undefined, no_policy: !p || undefined, description: String(e.description ?? '').slice(0, 80), ...versions } })
       return r
     }
     const brief = parseBrief(String(e.prompt ?? ''))
@@ -645,9 +665,11 @@ export const register: Register = (on, options) => {
       const handoff = wf && ['budget', 'worker-cap'].includes(d.deny.rule) ? `\nThe boss gives the user this prompt for a new chat, word for word:\n${handoffPrompt(wf)}` : ''
       return { deny: d.deny.reason + handoff }
     }
+    const asked = Date.now()
     const r = await next(d.model ? { ...e, model: d.model } : e)
     const id = r && 'agentId' in r ? r.agentId : undefined
     if (!id) return r
+    S.spawnedAt.set(id, asked)
     const now = Date.now()
     const live: Live = {
       id, type, role: d.role, parent: e.parentAgentId, depth: d.depth, model: d.model ?? ('model' in r ? r.model : undefined), effort: d.effort,
@@ -661,7 +683,7 @@ export const register: Register = (on, options) => {
       putWf({ ...wf, steps, agents: { ...wf.agents, [id]: rec }, updated: new Date(now).toISOString() })
     }
     const base = { workflow: wf?.id, step, agent: id, agent_type: type, role: d.role, parent: e.parentAgentId, model: live.model, effort: d.effort }
-    await emit($, 'worker.started', { ...base, data: { attempt, route: d.route, asked_model: brief.model ?? e.model, asked_effort: brief.effort, deadline: live.deadline ? new Date(live.deadline).toISOString() : undefined, description: String(e.description ?? '').slice(0, 80) } })
+    await emit($, 'worker.started', { ...base, data: { attempt, route: d.route, asked_model: brief.model ?? e.model, asked_effort: brief.effort, deadline: live.deadline ? new Date(live.deadline).toISOString() : undefined, description: String(e.description ?? '').slice(0, 80), ...versions } })
     if (d.escalated) await emit($, 'worker.retry', { ...base, data: { attempt, escalated_model: d.model } })
     await refreshBand($)
     return r
@@ -682,14 +704,49 @@ export const register: Register = (on, options) => {
       if (S.policy.main.model && !String(e.model).includes(S.policy.main.model)) step = { ...step, model: S.policy.main.model }
       if (S.policy.main.effort && e.effort !== undefined && e.effort !== S.policy.main.effort) step = { ...step, effort: S.policy.main.effort }
     }
-    const r = yield* next(step)
+    const call = `c-${Date.now().toString(36)}-${++S.seq}`
+    const t0 = Date.now()
+    if (live) live.lastActive = t0
+    const who = {
+      workflow: live?.workflow ?? (e.agentId ? undefined : S.active), step: live?.step, agent: live?.id ?? e.agentId ?? 'boss', agent_type: live?.type ?? (e.agentId ? undefined : 'boss'), role: live?.role ?? (e.agentId ? undefined : 'boss'),
+      model: String(step.model), effort: step.effort === undefined ? undefined : String(step.effort),
+    }
+    const failedCall = (error: unknown) => emit($, 'model.failed', { ...who, data: { call, duration_ms: Date.now() - t0, error: errorText(error) } }).catch(() => {})
+    let r
+    try {
+      // pass the stream through and note which tool calls this request asked for, as they stream
+      const inner = next(step)[Symbol.asyncIterator]()
+      r = yield* {
+        [Symbol.asyncIterator]: () => ({
+          next: async (v?: unknown) => {
+            const it = await inner.next(v as never)
+            if (!it.done && it.value?.kind === 'tool') S.calls.set(it.value.id, call)
+            return it
+          },
+          return: async (v?: unknown) => (await inner.return?.(v as never)) ?? { done: true as const, value: v as never },
+          throw: async (err?: unknown) => {
+            if (inner.throw) return inner.throw(err)
+            throw err
+          },
+        }),
+      }
+    } catch (err) {
+      await failedCall(err)
+      throw err
+    }
+    if (live) live.lastActive = Date.now()
+    const at = e.agentId ? S.spawnedAt.get(e.agentId) : undefined
+    if (at !== undefined) S.spawnedAt.delete(e.agentId!)
+    if (r && r.stopReason === null && !r.usage) {
+      await failedCall('no response: the request failed or was interrupted')
+      return r
+    }
     const usage = usageOfStep(r as unknown as { usage?: Record<string, number> })
     const callUsd = usage && S.policy ? usdOf(S.policy.prices, String(step.model), usage) : undefined
     // usd and tokens sit in data under other names, so the KPI sums (worker events) do not count them twice
     await emit($, 'model.called', {
-      workflow: live?.workflow ?? (e.agentId ? undefined : S.active), step: live?.step, agent: live?.id ?? e.agentId ?? 'boss', agent_type: live?.type ?? (e.agentId ? undefined : 'boss'), role: live?.role ?? (e.agentId ? undefined : 'boss'),
-      model: String(step.model), effort: step.effort === undefined ? undefined : String(step.effort),
-      data: { asked_model: step.model !== e.model ? String(e.model) : undefined, asked_effort: step.effort !== e.effort ? String(e.effort) : undefined, input: usage?.input, output: usage?.output, cache_read: usage?.cacheRead, cost_usd: callUsd },
+      ...who,
+      data: { call, duration_ms: Date.now() - t0, wait_ms: at === undefined ? undefined : t0 - at, asked_model: step.model !== e.model ? String(e.model) : undefined, asked_effort: step.effort !== e.effort ? String(e.effort) : undefined, input: usage?.input, output: usage?.output, cache_read: usage?.cacheRead, cost_usd: callUsd },
     })
     if (usage && S.policy) {
       const usd = callUsd ?? 0
@@ -718,12 +775,27 @@ export const register: Register = (on, options) => {
     const tool = String(e.tool)
     const live = e.agentId ? S.agents.get(e.agentId) : undefined
     const who = { step: live?.step, agent: live?.id ?? e.agentId ?? 'boss', agent_type: live?.type ?? (e.agentId ? undefined : 'boss'), role: live?.role ?? (e.agentId ? undefined : 'boss') }
-    const okOf = (r: unknown) => !(r && typeof r === 'object' && 'isError' in r && (r as { isError?: boolean }).isError)
-    if (tool.startsWith('mcp__boss__')) {
-      const r = await next(e)
-      await emit($, 'tool.called', { workflow: live?.workflow ?? S.active, ...who, data: { tool, ok: okOf(r) } })
+    const call = S.calls.get(String(e.tool_use_id))
+    S.calls.delete(String(e.tool_use_id))
+    // the tool itself, timed; a refusal, an error result and a throw are all recorded as failed
+    const run = async (workflow: string | undefined, extra: Record<string, unknown> = {}) => {
+      const t0 = Date.now()
+      const done = (error?: unknown) => {
+        if (live) live.lastActive = Date.now()
+        return emit($, 'tool.called', { workflow, ...who, data: { tool, ok: error === undefined, call, duration_ms: Date.now() - t0, error: error === undefined ? undefined : errorText(error), ...extra } })
+      }
+      let r
+      try {
+        r = await next(e)
+      } catch (err) {
+        await done(err ?? 'threw')
+        throw err
+      }
+      const res = r as { isError?: boolean; deny?: string; text?: string; result?: unknown } | undefined
+      await done(res?.deny ?? (res?.isError ? res.text ?? res.result ?? 'error' : undefined))
       return r
     }
+    if (tool.startsWith('mcp__boss__')) return run(live?.workflow ?? S.active)
     const wf = await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active))
     const input = e as unknown as Record<string, unknown>
     const path = String(input.file_path ?? input.notebook_path ?? '') || undefined
@@ -740,9 +812,8 @@ export const register: Register = (on, options) => {
         return { deny: deny.reason }
       }
     }
-    const r = await next(e)
-    const ok = okOf(r)
-    await emit($, 'tool.called', { workflow: wf?.id, ...who, data: { tool, ok, path: path ? relPath(path, S.root) : undefined, skill: tool === 'Skill' ? String(input.skill ?? '') || undefined : undefined } })
+    const r = await run(wf?.id, { path: path ? relPath(path, S.root) : undefined, skill: tool === 'Skill' ? String(input.skill ?? '') || undefined : undefined })
+    const ok = !(r && (('isError' in r && r.isError) || ('deny' in r && r.deny)))
     if (!wf) return r
     if (ok && path && WRITE_TOOLS.includes(tool)) {
       const rel = relPath(path, S.root)
@@ -756,8 +827,11 @@ export const register: Register = (on, options) => {
     }
     return r
   }).catch(async ($, e, next) => {
-    await traceHookError($, 'tool.call', e, next.error)
-    return next(e)
+    // after next(), a throw is most often the tool's own: the replay rethrows it, and it is already traced
+    if (!next.called) await traceHookError($, 'tool.call', e, next.error)
+    const r = await next(e)
+    if (next.called) await traceHookError($, 'tool.call', e, next.error)
+    return r
   })
 
   // ---- worker reports ---------------------------------------------------------------------------

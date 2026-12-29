@@ -3,8 +3,9 @@
 export const EVENT_TYPES = [
   'workflow.started', 'workflow.step', 'workflow.completed', 'workflow.failed', 'workflow.cancelled',
   'worker.started', 'worker.completed', 'worker.failed', 'worker.time_out', 'worker.retry',
-  'tool.called', 'model.called', 'artifact.created', 'policy.denied', 'hook.error',
+  'tool.called', 'model.called', 'model.failed', 'artifact.created', 'policy.denied', 'hook.error',
   'approval.requested', 'approval.resolved', 'budget.exceeded',
+  'worker.progress', 'loop.detected', 'limit.warning', 'check.started', 'check.passed', 'check.failed', 'check.blocked',
 ] as const
 
 export type EventType = (typeof EVENT_TYPES)[number]
