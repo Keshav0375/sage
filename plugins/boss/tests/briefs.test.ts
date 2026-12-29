@@ -33,6 +33,8 @@ test('refused: a missing required line, and a placeholder left in', () => {
 })
 
 test('literal braces and code start: at most a warning', () => {
+  // a fence opens only at the start of a line
+  for (const mid of ['say ``` here', 'a ~~~ b', '```inline``` code']) expect(refused(`${GOOD}${mid}\n- {path}`)).toEqual(['placeholder'])
   const fine = ['- {name}', 'reply: {verdict}', '~~~\n- {path}\n~~~', '```\ngoal: {check}\n```', 'code:\n\n    - {path}', '<p>\n{children}\n</p>', '- {id} is the path param', 'step: <step> as text', '- {имя}', 'a `{path}` left in', '{"a": 1}', '- {a,b}.ts', 'data: {}', '<inputs>']
   for (const text of fine) {
     expect(refused(`${GOOD}${text}`)).toEqual([])

@@ -212,7 +212,8 @@ function badWrite(glob: string): string | undefined {
   const parts = glob.toLowerCase().split('/')
   if (parts.some((s) => s === '' || s === '.' || s === '..')) return 'has an empty, . or .. part'
   if (parts.some((s) => s.includes('**') && s !== '**')) return 'has ** that is not a whole part'
-  // each wildcard multiplies the matching time of one tool call
+  // each wildcard multiplies the matching time of one tool call, `**` the most
+  if (parts.filter((s) => s === '**').length > 2) return 'has more than 2 **'
   if ((glob.match(/\*\*|\*|\?/g) ?? []).length > 4) return 'has more than 4 wildcards'
   const [top, sub = '', third] = parts
   if (top === 'context' && parts.length >= 3 && sub !== '**') return undefined
@@ -352,8 +353,10 @@ export function mergePolicy(central: string, plugins: PluginSource[], lastGood: 
     agents,
     capabilities: { ...Object.fromEntries(capabilities), ...centralCaps },
   }))
-  if (Object.keys(blocked).length) policy.blocked = blocked
-  return { policy, problems, used }
+  // a manifest's own strings end up in these texts, and the texts in the boss context
+  const cut = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.slice(0, 300)]))
+  if (Object.keys(blocked).length) policy.blocked = cut(blocked)
+  return { policy, problems: cut(problems), used }
 }
 
 /** The main loop (the boss) as a parent. */
@@ -458,7 +461,7 @@ export const WRITE_TOOLS = ['Write', 'Edit', 'NotebookEdit']
 export function outsideWrite(write: string[] | undefined, path: string, root: string, workflow?: string): boolean {
   if (!write) return false
   // `a/./b` and `a//b` are `a/b` on disk: match the file that is written, not the spelling
-  const rel = relPath(path, root).replace(/\/(?:\.?\/)+/g, '/')
+  const rel = relPath(path, root).replace(/\/(?:\.?\/)+/g, '/').replace(/(?:\/\.?)+$/, '')
   return rel.split('/').includes('..') || !write.some((g) => globMatch(g, rel, workflow))
 }
 

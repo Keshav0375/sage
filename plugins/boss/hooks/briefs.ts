@@ -69,7 +69,7 @@ export function briefLint(prompt: string, ctx: LintContext): Lint {
   if (BUILT_IN.includes(ctx.type)) return out
 
   // text in code (fenced, indented or in backticks) talks about a placeholder; it is not one left in
-  const bare = prompt.replace(/(```|~~~)[\s\S]*?(\1|$)/g, '').replace(/^(?: {4}|\t).*$/gm, '').replace(/`[^`\n]*`/g, '')
+  const bare = prompt.replace(/^[ \t]*(```|~~~)(?![^\n]*\1)[\s\S]*?(?:^[ \t]*\1|(?![\s\S]))/gm, '').replace(/^(?: {4}|\t).*$/gm, '').replace(/`[^`\n]*`/g, '')
   const lines = bare.split('\n')
   const values = lines.map((l) => l.replace(LEAD, ''))
   const headers = lines.slice(0, 8).flatMap((l) => [...l.matchAll(HEADER_VALUE)].map((m) => m[1]!))

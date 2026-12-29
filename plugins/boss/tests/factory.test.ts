@@ -59,7 +59,7 @@ test('a manifest cannot raise its own rights: each refusal names the plugin and 
   ]
   for (const w of ['/etc/**', '~/x', 'context/../plugins/**', './plugins/**', 'plugins/**', 'Plugins/toy/**', '.claude/**', '**', 'p*/**', 'context/**', 'context/*.json', 'context/Policy.json', 'context//policy.json',
     'context/registry.json', 'context/p**/son', 'context/**/x', '.claude-plugin/**', '.git/**', '.github/**', 'memory/**', 'memory/*/x', 'memory/events/**', 'memory/kpi/x.json', 'memory/failures.jsonl',
-    'memory/workflows/**', 'memory/workflows/*/a', 'memory/Events/**', 'pluginſ/**', 'context/p/ſ/**', 'context/p/***', 'context/*/a*a*/*/b?']) {
+    'memory/workflows/**', 'memory/workflows/*/a', 'memory/Events/**', 'pluginſ/**', 'context/p/ſ/**', 'context/p/***', 'context/*/a*a*/*/b?', 'context/x/**/a/**/b/**']) {
     bad.push([agent('toy:a', { write: [w] }), 'agents.toy:a.write'])
   }
   for (const [manifest, field] of bad) {
@@ -132,11 +132,17 @@ test('one capability name in two plugins goes to neither; central and boss win',
   expect(won.problems).toEqual({})
 })
 
+test('a problem text is cut, so a manifest cannot flood the boss context', () => {
+  const { policy, problems } = mergePolicy(CENTRAL, [src({ ['k'.repeat(5000)]: 1 })])
+  expect(problems.toy).toHaveLength(300)
+  expect(policy.blocked?.toy).toHaveLength(300)
+})
+
 test('the default worker may write below a context folder, not the top-level files', () => {
   const a = resolveAgent(mergePolicy(CENTRAL, []).policy, 'some:worker')
   const deny = (path: string) => decideTool({ agent: a, tool: 'Write', path, root: '/r', cancelled: false, now: 0 }).deny?.rule
   for (const ok of ['context/.runtime/x.md', 'context/p/state.md', 'context/p/epic/e/t.md']) expect(deny(`/r/${ok}`)).toBeUndefined()
-  for (const no of ['context/policy.json', 'context/registry.json', 'context/./policy.json', 'context/x/../policy.json']) expect(deny(`/r/${no}`)).toBe('write-path')
+  for (const no of ['context/policy.json', 'context/registry.json', 'context/./policy.json', 'context/x/../policy.json', 'context/policy.json/.', 'context/registry.json/.', 'context/policy.json/', 'context/policy.json/./.']) expect(deny(`/r/${no}`)).toBe('write-path')
 })
 
 function engine(on, manifest: string, fail = { read: false }) {
@@ -207,4 +213,10 @@ test('a first read that fails is read again on the next call', async ($, on) => 
   await $.agent.spawn({ subagentType: 'toy:maker', prompt: 'goal: x', description: 'm' })
   fail.read = false
   expect(JSON.stringify(await $.agent.spawn({ subagentType: 'toy:maker', prompt: 'goal: x', description: 'm' }))).toContain('may not spawn')
+})
+
+test('a resume of a blocked plugin agent is refused', async ($, on) => {
+  engine(on, '{ nope')
+  const r = await $.agent.spawn({ subagentType: 'toy:lead', prompt: 'go on', description: 'l', resume: { agentId: 'a9' } } as any)
+  expect(JSON.stringify(r)).toContain('toy:lead is not resumed: plugin toy')
 })

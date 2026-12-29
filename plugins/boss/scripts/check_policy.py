@@ -34,7 +34,7 @@ def bad_write(path: str) -> bool:
     parts = path.lower().split("/")
     if any(s in ("", ".", "..") or ("**" in s and s != "**") for s in parts):
         return True
-    if path.replace("**", "*").count("*") + path.count("?") > 4:
+    if parts.count("**") > 2 or path.replace("**", "*").count("*") + path.count("?") > 4:
         return True
     top, sub = parts[0], parts[1] if len(parts) > 1 else ""
     if top == "context" and len(parts) >= 3 and sub != "**":

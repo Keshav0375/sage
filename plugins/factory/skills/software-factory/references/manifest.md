@@ -1,7 +1,7 @@
 # The plugin manifest
 
-`plugins/<name>/factory.json` makes a plugin a vertical: the boss can route to it with no central
-edit. Template: `../templates/factory.json`. Add the plugin to the marketplace and enable it.
+Plugins scale horizontally: `plugins/<name>/factory.json` lets the boss route to a plugin with no
+central edit; add one next to the others. Template: `../templates/factory.json`. Add the plugin to the marketplace and enable it.
 
 ## Fields
 
@@ -29,7 +29,7 @@ The merge refuses the whole manifest, and names the plugin and the field, on:
 - a `write` glob outside this allow list: `context/<folder>/...` or `memory/<folder>/...`, where
   `memory/events`, `memory/kpi` and `memory/failures.jsonl` are closed and `memory/workflows` opens
   only as `memory/workflows/{workflow}/...`. ASCII only, no empty, `.` or `..` part, `**` only as a
-  whole part, at most 4 wildcards.
+  whole part, at most 4 wildcards and 2 `**`.
 
 Write rules cover Write, Edit and NotebookEdit. They do not cover Bash: a command that writes a
 file is not checked against them.
