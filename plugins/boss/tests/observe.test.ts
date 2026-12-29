@@ -1,4 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
+import { register } from '../hooks/register.tsx'
 import { errorText, toolError, inputHash, loopStep, bashTargets, nearLimits, shortHash } from '../hooks/observe.ts'
 import { replyVerdict, checkOutcome, parseLines } from '../hooks/events.ts'
 import { computeKpis } from '../hooks/kpi.ts'
@@ -40,14 +41,18 @@ function engine(on, disk: Record<string, string> = {}, timers = false) {
   on('store.set', () => ({ value: undefined }))
   on('store.get', () => ({ value: undefined }))
   on('session.cwd', () => ({ value: '/repo' }))
-  on('agent.list', () => ({ value: [] }))
-  on('agent.spawn', (_, e) => ({ model: e.model ?? 'claude-sonnet-5-5', agentId: `a${++n}` }))
+  const agents: { id: string; status: string }[] = []
+  on('agent.list', () => ({ value: agents }))
+  on('agent.spawn', (_, e) => {
+    agents.push({ id: `a${++n}`, status: 'running' })
+    return { model: e.model ?? 'claude-sonnet-5-5', agentId: `a${n}` }
+  })
   on('agent.report', (_, e) => ({ text: e.text }))
   on('session.end', () => ({ sessionId: 's1' }))
   on('session.id', () => ({ value: 's1' }))
   for (const ev of ['tool.register', 'command.register', 'ui.toast', ...(timers ? [] : ['clock.every'])]) on(ev as any, () => ({ value: undefined }))
   on('session.start', (_, e) => e)
-  return { files, mtime }
+  return { files, mtime, agents }
 }
 const start = ($) => $.session.start({ source: 'startup', cwd: '/repo' } as any)
 
@@ -375,4 +380,114 @@ test('F8: cp -t and mv -t, and no artifacts under /tmp or /dev', () => {
   for (const c of ['cp -t dir a b', 'mv -t dir a b', 'cp -rtdir a b', 'cp --target-directory=dir a b', 'mv a b -t dir']) expect([c, bashTargets(c, '/w')]).toEqual([c, [{ path: '/w/dir', sources: ['a', 'b'] }]])
   expect(bashTargets('echo x > /tmp/a; touch /private/tmp/b /dev/c; cp x /tmp; cp -t /tmp/d x; cd /tmp && touch e', '/w')).toEqual([])
   expect(bashTargets('touch /tmpfiles/a', '/w').map((t) => t.path)).toEqual(['/tmpfiles/a'])
+})
+
+test('F6: no progress for an agent that stopped or is twice past its limit', { options: { progress_seconds: 60 } }, async ($, on) => {
+  const clock = mock.clock(on)
+  const policy = JSON.parse(POLICY)
+  // 300 ms, in real time: the mod reads Date.now, which the mock clock does not move
+  policy.agents['researcher:web-scout'].timeout_min = 0.005
+  const { files, agents } = engine(on, { 'policy.json': JSON.stringify(policy) }, true)
+  await start($)
+  await spawn($, 'researcher:web-scout')
+  await spawn($, 'researcher:web-scout')
+  agents[1]!.status = 'killed'
+  await clock.advance(60_000)
+  await new Promise((r) => setTimeout(r, 700))
+  await clock.advance(60_000)
+  expect(ofType(await trace($, files), 'worker.progress').map((e) => e.agent)).toEqual(['a1'])
+})
+
+test('F6: session.end stops the progress timer', { options: { progress_seconds: 1 } }, async ($, on) => {
+  const clock = mock.clock(on)
+  const { files } = engine(on, {}, true)
+  await start($)
+  await spawn($, 'researcher:web-scout')
+  await clock.advance(1000)
+  expect(ofType(await trace($, files), 'worker.progress').length).toBe(1)
+  await clock.advance(10_000)
+  expect(ofType(await trace($, files), 'worker.progress').length).toBe(1)
+})
+
+// The turn.step hook called directly, so chunks, the return value and the error object are the test's own.
+function turnStep() {
+  const hooks: Record<string, any> = {}
+  register(((ev: string, a: unknown, b: unknown) => {
+    hooks[ev] ??= b ?? a
+    return { catch() {} }
+  }) as any, {} as any)
+  return async () => {
+    // only the session id is needed to write events; the rest of session.start fails on this $
+    await hooks['session.start']({ session: { id: async () => 'direct' }, plugin: { root: '/p' } }, {}, async () => {}).catch(() => {})
+    return hooks['turn.step']
+  }
+}
+// a $ that keeps what is written; every other call fails
+function recorder() {
+  const written: string[] = []
+  const no = async () => {
+    throw new Error('no')
+  }
+  const $ = { fs: { read: no, exists: no, write: async (_: string, text: string) => void written.push(text) } }
+  const logged = () => (written.at(-1) ?? '').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
+  return { $, logged }
+}
+const request = { turnId: 't', index: 0, model: 'm', messageCount: 1 }
+const modelEvents = (all: any[]) => all.filter((e) => e.type.startsWith('model.')).map((e) => e.type)
+
+test('F5: chunks and the return value pass through; an early stop is one model.failed', async () => {
+  const hook = await turnStep()()
+  const chunks = [{ kind: 'text', text: 'a' }, { kind: 'text', text: 'b' }]
+  const answer = { stopReason: 'end_turn', usage: null }
+  const next = async function* () {
+    yield* chunks
+    return answer
+  }
+  const whole = recorder()
+  const it = hook(whole.$, request, next)
+  expect((await it.next()).value === chunks[0]).toBe(true)
+  expect((await it.next()).value === chunks[1]).toBe(true)
+  const end = await it.next()
+  expect([end.done, end.value === answer]).toEqual([true, true])
+  const early = recorder()
+  const cut = hook(early.$, request, next)
+  await cut.next()
+  await cut.return(undefined)
+  // one line for the whole request, one for the stopped one
+  expect(modelEvents(early.logged())).toEqual(['model.called', 'model.failed'])
+})
+
+test('F5: the same error object is thrown on', async () => {
+  const boom = new Error('boom')
+  const { $, logged } = recorder()
+  const it = (await turnStep()())($, request, async function* () {
+    throw boom
+  })
+  const err = await it.next().catch((e: unknown) => e)
+  expect(err === boom).toBe(true)
+  expect(modelEvents(logged()).at(-1)).toBe('model.failed')
+})
+
+test('F5: a logging failure breaks neither the request nor a tool call', async ($, on) => {
+  const answer = {
+    stopReason: 'end_turn',
+    get usage(): never {
+      throw new Error('log')
+    },
+  }
+  const broken = {} as any
+  const it = (await turnStep()())(broken, request, async function* () {
+    return answer
+  })
+  expect((await it.next()).value === answer).toBe(true)
+  on('fs.write', () => ({ deny: 'disk full' }))
+  on('fs.read', () => ({ deny: 'disk full' }))
+  on('fs.exists', () => ({ value: false }))
+  on('session.id', () => ({ value: 's1' }))
+  on('session.cwd', () => ({ value: '/repo' }))
+  for (const ev of ['tool.register', 'command.register', 'clock.every', 'store.get', 'store.set', 'ui.toast']) on(ev as any, () => ({ value: undefined }))
+  on('session.start', (_, e) => e)
+  on('tool.call', () => ({ result: 'ran' }))
+  await start($)
+  expect(await $.tool.call({ tool: 'Read', file_path: '/x' } as any)).toMatchObject({ result: 'ran' })
 })

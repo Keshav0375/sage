@@ -318,8 +318,12 @@ async function checkLimits($, live: Live | undefined, wf: Workflow | undefined, 
 /** "Still working": one line for each running agent at every tick. */
 async function progress($) {
   const now = Date.now()
+  const listed = await $.agent.list().catch(() => undefined)
   for (const live of [...S.agents.values()]) {
     if (live.status !== 'running') continue
+    // silent for an agent that died without a report: the engine no longer runs it, or it is twice past its time limit
+    if (listed && !listed.some((a) => a.id === live.id && !['completed', 'failed', 'killed', 'idle'].includes(a.status))) continue
+    if (live.deadline && now - live.started > 2 * (live.deadline - live.started)) continue
     const elapsed = now - live.started
     const share = (x: number) => Math.round(x * 100) / 100
     await emit($, 'worker.progress', {
@@ -798,11 +802,17 @@ export const register: Register = (on, options) => {
       workflow: live?.workflow ?? (e.agentId ? undefined : S.active), step: live?.step, agent: live?.id ?? e.agentId ?? 'boss', agent_type: live?.type ?? (e.agentId ? undefined : 'boss'), role: live?.role ?? (e.agentId ? undefined : 'boss'),
       model: String(step.model), effort: step.effort === undefined ? undefined : String(step.effort),
     }
-    const failedCall = (error: unknown) => emit($, 'model.failed', { ...who, data: { call, duration_ms: Date.now() - t0, error: errorText(error) } }).catch(() => {})
-    const stream = next(step)
+    // each request logs exactly one of model.called or model.failed; logging never reaches the caller
+    const failedCall = async (error: unknown) => {
+      try {
+        await emit($, 'model.failed', { ...who, data: { call, duration_ms: Date.now() - t0, error: errorText(error) } })
+      } catch {}
+    }
     let r
+    let settled = false
     try {
       // pass the stream through and note which tool calls this request asked for, as they stream
+      const stream = next(step)
       const inner = stream[Symbol.asyncIterator]()
       r = yield* ({
         [Symbol.asyncIterator]: () => ({
@@ -818,42 +828,49 @@ export const register: Register = (on, options) => {
           },
         }),
       } as unknown as typeof stream)
+      settled = true
     } catch (err) {
+      settled = true
       await failedCall(err)
       throw err
+    } finally {
+      // the caller stopped reading: neither branch above ran
+      if (!settled) await failedCall('the stream was stopped before it ended')
     }
-    if (live) live.lastActive = Date.now()
-    const at = e.agentId ? S.spawnedAt.get(e.agentId) : undefined
-    if (at !== undefined) S.spawnedAt.delete(e.agentId!)
-    if (r && r.stopReason === null && !r.usage) {
-      await failedCall('no response: the request failed or was interrupted')
-      return r
-    }
-    const usage = usageOfStep(r as unknown as { usage?: Record<string, number> })
-    const callUsd = usage && S.policy ? usdOf(S.policy.prices, String(step.model), usage) : undefined
-    // usd and tokens sit in data under other names, so the KPI sums (worker events) do not count them twice
-    await emit($, 'model.called', {
-      ...who,
-      data: { call, duration_ms: Date.now() - t0, wait_ms: at === undefined ? undefined : t0 - at, asked_model: step.model !== e.model ? String(e.model) : undefined, asked_effort: step.effort !== e.effort ? String(e.effort) : undefined, input: usage?.input, output: usage?.output, cache_read: usage?.cacheRead, cost_usd: callUsd },
-    })
-    if (usage && S.policy) {
-      const usd = callUsd ?? 0
-      const wf = await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active))
-      if (live) {
-        live.usd += usd
-        live.tokens += totalTokens(usage)
-        if (!live.overBudget && live.usd >= S.policy.budgets.worker_usd) {
-          live.overBudget = true
-          await emit($, 'budget.exceeded', { workflow: live.workflow, agent: live.id, agent_type: live.type, data: { cap: 'worker_usd', value: live.usd } })
-        }
-      } else if (!e.agentId) S.bossUsd += usd
-      if (wf && wf.status !== 'done') {
-        const rec = live ? wf.agents[live.id] : undefined
-        const agents = rec && live ? { ...wf.agents, [rec.id]: { ...rec, usd: live.usd, tokens: live.tokens } } : wf.agents
-        putWf({ ...wf, usd: wf.usd + usd, agents })
+    try {
+      if (live) live.lastActive = Date.now()
+      const at = e.agentId ? S.spawnedAt.get(e.agentId) : undefined
+      if (at !== undefined) S.spawnedAt.delete(e.agentId!)
+      if (r && r.stopReason === null && !r.usage) {
+        await failedCall('no response: the request failed or was interrupted')
+        return r
       }
-      await checkLimits($, live, wf && S.workflows.get(wf.id), e.agentId ?? 'boss').catch(() => {})
-    }
+      const usage = usageOfStep(r as unknown as { usage?: Record<string, number> })
+      const callUsd = usage && S.policy ? usdOf(S.policy.prices, String(step.model), usage) : undefined
+      // usd and tokens sit in data under other names, so the KPI sums (worker events) do not count them twice
+      await emit($, 'model.called', {
+        ...who,
+        data: { call, duration_ms: Date.now() - t0, wait_ms: at === undefined ? undefined : t0 - at, asked_model: step.model !== e.model ? String(e.model) : undefined, asked_effort: step.effort !== e.effort ? String(e.effort) : undefined, input: usage?.input, output: usage?.output, cache_read: usage?.cacheRead, cost_usd: callUsd },
+      })
+      if (usage && S.policy) {
+        const usd = callUsd ?? 0
+        const wf = await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active))
+        if (live) {
+          live.usd += usd
+          live.tokens += totalTokens(usage)
+          if (!live.overBudget && live.usd >= S.policy.budgets.worker_usd) {
+            live.overBudget = true
+            await emit($, 'budget.exceeded', { workflow: live.workflow, agent: live.id, agent_type: live.type, data: { cap: 'worker_usd', value: live.usd } })
+          }
+        } else if (!e.agentId) S.bossUsd += usd
+        if (wf && wf.status !== 'done') {
+          const rec = live ? wf.agents[live.id] : undefined
+          const agents = rec && live ? { ...wf.agents, [rec.id]: { ...rec, usd: live.usd, tokens: live.tokens } } : wf.agents
+          putWf({ ...wf, usd: wf.usd + usd, agents })
+        }
+        await checkLimits($, live, wf && S.workflows.get(wf.id), e.agentId ?? 'boss')
+      }
+    } catch {}
     return r
   })
 
