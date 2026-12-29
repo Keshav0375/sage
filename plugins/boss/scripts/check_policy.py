@@ -1,4 +1,6 @@
-"""Check context/policy.json against the plugins: every agent file has an entry, roles and efforts
+"""Check context/policy.json and the plugin manifests (plugins/<name>/factory.json): every agent
+file has an entry in one of the two, every lead has an agent file, no manifest passes its limits
+(references/manifest.md, the same as checkManifest in hooks/policy.ts), roles and efforts
 are valid, checkers are checker roles, scopes reason on the main tier, prices cover the models,
 the depth limit in .claude/settings.json is the same.
 
@@ -9,10 +11,86 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 
 ROLES = {"scope", "coordinator", "worker", "checker"}
 EFFORTS = {"low", "medium", "high", "xhigh", "max"}
+MODELS = ["haiku", "sonnet", "opus"]
+FIELDS = {"role", "model", "max_model", "effort", "timeout_min", "max_concurrent", "spawns", "write", "tools_deny"}
+
+
+def clean(d: dict) -> dict:
+    return {k: v for k, v in d.items() if not k.startswith("_")}
+
+
+def rank(model) -> int:
+    return next((i for i, m in enumerate(MODELS) if isinstance(model, str) and m in model), -1)
+
+
+def bad_write(path: str) -> bool:
+    g = path.lower()
+    parts = g.split("/")
+    if g.startswith(("/", "~")) or ".." in parts or "." in parts or "" in parts:
+        return True
+    if "*" in parts[0] or "?" in parts[0] or parts[0] in ("plugins", ".claude"):
+        return True
+    rx, i = "", 0
+    while i < len(g):
+        if g.startswith("**", i):
+            rx += ".*"
+            i += 3 if g[i + 2 : i + 3] == "/" else 2
+            continue
+        rx += "[^/]*" if g[i] == "*" else "[^/]" if g[i] == "?" else re.escape(g[i])
+        i += 1
+    return re.fullmatch(rx, "context/policy.json") is not None
+
+
+def manifest_problems(name: str, m: dict, p: dict) -> list:
+    """The limits a plugin manifest may not pass."""
+    out = []
+    own = name + ":"
+    agents = clean(m.get("agents", {}))
+    for k in clean(m):
+        if k not in ("leads", "capabilities", "agents"):
+            out.append(f"{k} may be set only in context/policy.json")
+    for key, a in agents.items():
+        override = p.get("agents", {}).get(key, {})
+        role = a.get("role")
+        if not key.startswith(own):
+            out.append(f"agents.{key} is outside the {own} prefix")
+        if role not in ROLES - {"scope"}:
+            out.append(f"agents.{key}.role must be coordinator, worker or checker")
+            continue
+        base = p.get("roles", {}).get(override.get("role", role), {})
+        ceiling = override.get("max_model") or base.get("max_model") or base.get("model")
+        for f in sorted(set(clean(a)) - FIELDS):
+            out.append(f"agents.{key}.{f} is not a manifest field")
+        for f in ("model", "max_model"):
+            if f in a and not 0 <= rank(a[f]) <= rank(ceiling):
+                out.append(f"agents.{key}.{f} is above the ceiling {ceiling}")
+        if "effort" in a and a["effort"] not in ("low", "medium", "high"):
+            out.append(f"agents.{key}.effort must be low, medium or high")
+        for f in ("timeout_min", "max_concurrent"):
+            limit = p.get("roles", {}).get("scope", {}).get(f, 0)
+            if f in a and not 0 <= a[f] <= limit:
+                out.append(f"agents.{key}.{f} must be 0 to {limit}, the scope value")
+        for child in a.get("spawns", []):
+            if not child.startswith(own):
+                out.append(f"agents.{key}.spawns names {child}, outside the {own} prefix")
+        for w in a.get("write", []):
+            if bad_write(w):
+                out.append(f"agents.{key}.write {w} is not allowed in a manifest")
+        if "tools_deny" in a and set(base.get("tools_deny", [])) - set(a["tools_deny"]):
+            out.append(f"agents.{key}.tools_deny removes a tool the {role} role denies")
+    for lead in m.get("leads", []):
+        if not lead.startswith(own) or lead not in agents:
+            out.append(f"leads: {lead} is not an agent of this manifest")
+    for cap, c in clean(m.get("capabilities", {})).items():
+        lead = c.get("lead")
+        if lead and not lead.startswith(own) and lead not in p.get("plugin_grants", {}).get(name, []):
+            out.append(f"capabilities.{cap}.lead {lead} has no grant in plugin_grants.{name}")
+    return out
 
 
 def problems(root: str) -> list:
@@ -20,7 +98,24 @@ def problems(root: str) -> list:
     with open(os.path.join(root, "context", "policy.json"), encoding="utf-8") as f:
         p = json.load(f)
     roles = p.get("roles", {})
-    agents = {k: v for k, v in p.get("agents", {}).items() if not k.startswith("_")}
+    agents, capabilities, leads = {}, {}, []
+    for f in sorted(glob.glob(os.path.join(root, "plugins", "*", "factory.json"))):
+        name = f.split(os.sep)[-2]
+        try:
+            with open(f, encoding="utf-8") as fh:
+                m = json.load(fh)
+            out += [f"plugin {name}: {line}" for line in manifest_problems(name, m, p)]
+            agents.update(clean(m.get("agents", {})))
+            leads += m.get("leads", [])
+            for cap, c in clean(m.get("capabilities", {})).items():
+                if cap in capabilities:
+                    out.append(f"plugin {name}: capabilities.{cap} is already declared by another plugin")
+                capabilities[cap] = c
+        except (ValueError, TypeError, AttributeError) as err:
+            out.append(f"plugin {name}: factory.json does not parse: {err}")
+    for k, v in clean(p.get("agents", {})).items():
+        agents[k] = {**agents.get(k, {}), **v}
+    capabilities.update(clean(p.get("capabilities", {})))
     prices = {k for k in p.get("prices", {}) if not k.startswith("_")}
     main = p.get("main", {})
     for name in ROLES:
@@ -50,10 +145,12 @@ def problems(root: str) -> list:
         plugin = f.split(os.sep)[-3]
         key = f"{plugin}:{os.path.basename(f)[:-3]}"
         if key not in agents:
-            out.append(f"{key}: agent file with no policy entry (it would run as {p.get('default_role', 'worker')})")
-    for cap, c in p.get("capabilities", {}).items():
-        if cap.startswith("_"):
-            continue
+            out.append(f"{key}: agent file with no entry in context/policy.json or a manifest (it would run as {p.get('default_role', 'worker')})")
+    for lead in leads + [s for s in main.get("spawns", []) if ":" in s]:
+        plugin, _, agent = lead.partition(":")
+        if not os.path.isfile(os.path.join(root, "plugins", plugin, "agents", f"{agent}.md")):
+            out.append(f"lead {lead} has no agent file")
+    for cap, c in capabilities.items():
         if c.get("lead") and c["lead"] not in agents:
             out.append(f"capabilities.{cap}: lead {c['lead']} has no entry")
     with open(os.path.join(root, ".claude", "settings.json"), encoding="utf-8") as f:
