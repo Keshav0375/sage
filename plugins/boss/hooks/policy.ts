@@ -206,6 +206,8 @@ export type SpawnInput = {
   want?: { model?: string; effort?: Effort }
   /** Required brief lines that are missing or invalid (`briefGaps`). */
   gaps?: string[]
+  /** Other faults the brief lint refuses (`briefLint`), each with how to fix it. */
+  faults?: string[]
 }
 
 export type SpawnDecision = { deny: Deny } | { model?: string; effort?: Effort; deadlineMin: number; role: Role; escalated: boolean; depth: number; route: { model: Route; effort: Route } }
@@ -221,7 +223,9 @@ export function decideSpawn(p: Policy, s: SpawnInput): SpawnDecision {
     const can = [...s.parent.may_spawn.map((r) => `any ${r}`), ...s.parent.spawns].join(', ') || 'nothing'
     return { deny: { rule: 'spawn-rule', reason: `${s.parent.type} (${s.parent.role}) may not spawn ${s.child} (${c.role}). It may spawn: ${can}. Do the step through the right coordinator, or return to your parent.` } }
   }
-  if (s.gaps?.length) return { deny: { rule: 'brief', reason: `The brief for ${s.child} has no valid ${s.gaps.map((g) => `"${g}:"`).join(', ')} line. The parent decides these for each task. Add them and spawn again.` } }
+  const faults = s.faults ?? []
+  if (s.gaps?.length) faults.unshift(`The brief for ${s.child} has no valid ${s.gaps.map((g) => `"${g}:"`).join(', ')} line. The parent decides these for each task. Add them and spawn again.`)
+  if (faults.length) return { deny: { rule: 'brief', reason: faults.join(' ') } }
   const depth = s.parentDepth + 1
   if (depth > p.budgets.max_depth) return { deny: { rule: 'depth', reason: `Spawn depth ${depth} passes the limit ${p.budgets.max_depth}. Return to your parent.` } }
   if (s.runningChildren >= Math.max(1, s.parent.max_concurrent)) {

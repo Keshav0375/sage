@@ -13,7 +13,8 @@ Read this file first. Load a reference only when you need its detail:
 
 | Need | Read |
 |---|---|
-| Roles, the delegation brief, how a coordinator divides work | `references/roles-and-loops.md` |
+| Roles, how a coordinator divides work | `references/roles-and-loops.md` |
+| How to write a brief (the prompt standard) and what the lint checks | `references/briefs.md` |
 | The event vocabulary, the memory layout, KPI formulas | `references/events-and-memory.md` |
 | The policy file: tiers, caps, permissions, budgets, decision order | `references/policy.md` |
 | Score an existing harness against these rules | `references/checklist.md` |
@@ -54,10 +55,10 @@ says "use Haiku" is not a bound; the engine did not apply a frontmatter model in
 *Check:* change the policy file and the next spawn changes, with no prompt edit.
 
 ### 4. Each worker has its own context
-A worker gets a brief: goal, inputs (paths), output path, done-when, budget. It gets nothing from
+A worker gets a brief written for its task: goal, why, inputs (paths), output path, done-when, budget. It gets nothing from
 the parent's conversation. It returns at most 8 lines; the detail is in files. Context never
 travels as chat; it travels as files.
-*Check:* briefs follow `templates/brief.md`; replies over the line limit are flagged.
+*Check:* code lints each brief against `references/briefs.md`; replies over the line limit are flagged.
 
 ### 5. No agent declares its own success
 The maker of an artifact cannot mark it done. A different agent, with a checker role, verifies it
@@ -76,7 +77,7 @@ A fixed vocabulary, append-only, one JSON line each:
 `worker.started`, `worker.completed`, `worker.failed`, `worker.time_out`, `worker.retry`,
 `worker.progress`, `model.called`, `model.failed`, `tool.called`, `loop.detected`,
 `check.started`, `check.passed`, `check.failed`, `check.blocked`, `artifact.created`,
-`policy.denied`, `hook.error`, `approval.requested`, `approval.resolved`, `limit.warning`,
+`policy.denied`, `brief.warned`, `hook.error`, `approval.requested`, `approval.resolved`, `limit.warning`,
 `budget.exceeded`. Each event carries time and, where they apply, workflow id, agent id, role,
 model and cost. These events observe and warn; only policy denies.
 *Check:* KPIs, cards and resume read only events and state files, never chat.

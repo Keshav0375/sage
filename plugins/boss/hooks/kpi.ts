@@ -3,6 +3,7 @@
 import type { FactoryEvent } from './events.ts'
 
 export type Count = Record<string, number>
+export type Tries = { ok: number; total: number }
 
 export type Kpis = {
   since?: string
@@ -27,6 +28,8 @@ export type Kpis = {
   checks: { passed: number; failed: number; blocked: number }
   /** passed / (passed + failed); a blocked check decided nothing. */
   checkPassRate?: number
+  /** First attempts that ended, by whether the lint warned on the brief. Lines from before the lint count in neither. */
+  briefs: { clean: Tries; warned: Tries; byWarning: Count }
   topFailures: { reason: string; count: number }[]
   recent: { ts: string; type: string; text: string }[]
 }
@@ -74,6 +77,7 @@ export function describe(e: FactoryEvent): string {
     case 'model.failed': return `${who} model error: ${String(d.error ?? '').slice(0, 60)}`
     case 'loop.detected': return `${who} loops on ${d.tool} ×${d.count}`
     case 'limit.warning': return `${who} near ${d.limit}: ${d.used}/${d.cap}`
+    case 'brief.warned': return `${who} brief warned: ${(d.warnings as string[] | undefined)?.join(', ')}`
     case 'check.started': return `${who} checks ${d.checked_step ?? 'work'}`
     case 'check.passed':
     case 'check.failed':
@@ -98,6 +102,7 @@ export function computeKpis(events: FactoryEvent[], recentN = 8): Kpis {
     loops: 0,
     limitWarnings: 0,
     checks: { passed: 0, failed: 0, blocked: 0 },
+    briefs: { clean: { ok: 0, total: 0 }, warned: { ok: 0, total: 0 }, byWarning: {} },
     topFailures: [],
     recent: [],
   }
@@ -106,6 +111,17 @@ export function computeKpis(events: FactoryEvent[], recentN = 8): Kpis {
   const toolMs: number[] = []
   const failures: Count = {}
   let verified = 0
+  // linted first attempts that have not ended, by session and agent
+  const tries = new Map<string, { warned: boolean; timedOut?: boolean }>()
+  const ended = (e: FactoryEvent, ok: boolean) => {
+    const key = `${e.session} ${e.agent}`
+    const t = tries.get(key)
+    if (!t) return
+    tries.delete(key)
+    const bucket = k.briefs[t.warned ? 'warned' : 'clean']
+    bucket.total++
+    if (ok && !t.timedOut) bucket.ok++
+  }
   const open = new Set<string>()
   for (const e of events) {
     if (!k.since || e.ts < k.since) k.since = e.ts
@@ -135,10 +151,21 @@ export function computeKpis(events: FactoryEvent[], recentN = 8): Kpis {
         inc(k.workers.byRole, e.role)
         inc(k.workers.byModel, familyLabel(e.model))
         inc(k.workers.byType, e.agent_type)
+        if (d.brief_warnings && d.attempt === 1) {
+          const names = (d.brief_warnings as { names?: string[] }).names ?? []
+          names.forEach((n) => inc(k.briefs.byWarning, n))
+          tries.set(`${e.session} ${e.agent}`, { warned: names.length > 0 })
+        }
         break
-      case 'worker.completed': k.workers.completed++; if (typeof d.duration_ms === 'number') durations.push(d.duration_ms); break
-      case 'worker.failed': k.workers.failed++; inc(failures, `${e.agent_type ?? 'agent'}: ${String(d.reason ?? 'unknown').slice(0, 80)}`); break
-      case 'worker.time_out': k.workers.timedOut++; inc(failures, `${e.agent_type ?? 'agent'}: timeout`); break
+      case 'worker.completed': k.workers.completed++; ended(e, true); if (typeof d.duration_ms === 'number') durations.push(d.duration_ms); break
+      case 'worker.failed': k.workers.failed++; ended(e, false); inc(failures, `${e.agent_type ?? 'agent'}: ${String(d.reason ?? 'unknown').slice(0, 80)}`); break
+      case 'worker.time_out': {
+        k.workers.timedOut++
+        inc(failures, `${e.agent_type ?? 'agent'}: timeout`)
+        const t = tries.get(`${e.session} ${e.agent}`)
+        if (t) t.timedOut = true
+        break
+      }
       case 'worker.retry': k.workers.retries++; break
       case 'policy.denied': k.denials.total++; inc(k.denials.byRule, String(d.rule ?? 'unknown')); break
       case 'artifact.created': k.artifacts++; break

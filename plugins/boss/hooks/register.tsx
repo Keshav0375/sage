@@ -26,7 +26,9 @@ import { checkBash } from './guard.ts'
 import { budgetGuard } from './budget.ts'
 import { ticketPaths } from './ledger.ts'
 import { setTicketFields } from './tickets.ts'
-import { shortHash, errorText, toolError, inputHash, loopStep, bashTargets, nearLimits, absPath } from './observe.ts'
+import { briefLint, inputPaths, BUILT_IN } from './briefs.ts'
+import type { Lint } from './briefs.ts'
+import { redact, shortHash, errorText, toolError, inputHash, loopStep, bashTargets, nearLimits, absPath } from './observe.ts'
 import type { LoopState, Limit } from './observe.ts'
 import { parseRun, updateRun, runBlock, shouldCompact } from './runs.ts'
 import { loadRegistry, projectCard, ticketPath, contextFor, runsText, ledgerSpawn, shipGate, loadRuns } from './project.ts'
@@ -50,9 +52,9 @@ The user talks only to you. You decide and route; scopes, coordinators and worke
   boss:planner (design, UI style, epics and tickets), boss:executor, boss:reviewer, or a plugin lead from the catalog (gimme-job:scout-lead...).
 - The levels: you → scopes (Opus) → boss:coordinator (Sonnet) → workers and checkers (Haiku or Sonnet) → leaves.
   Split a large step into parts that do not overlap and start one scope for each part.
-- Brief each scope with the brief format (first line "workflow: <id>  step: <step>  attempt: <n>"). You decide
-  model:, effort:, goal: and done-when: for each brief; the mod refuses a brief without them.
-  Never pass chat as context: pass paths.
+- Write the brief for each task from references/briefs.md of factory:software-factory (first line
+  "workflow: <id>  step: <step>  attempt: <n>"). You decide model:, effort:, goal: and done-when: for each
+  brief; the mod refuses a brief without them. Never pass chat as context: pass paths.
 - Scopes return finished work; only you declare success. Verify each scope result against the user's ask. Record it with mcp__boss__step; done needs
   verified_by = the id of a checker agent that verified it, or "user". No agent declares its own success.
 - Ask the user only about scope, money or compliance (mcp__boss__approval). Evidence answers the rest.
@@ -199,6 +201,15 @@ async function promptVersion($, type: string): Promise<string | undefined> {
   const path = b ? `${S.root}/plugins/${a}/agents/${b}.md` : `${S.root}/.claude/agents/${a}.md`
   const text = await readOr($, path).catch(() => undefined)
   return text ? shortHash(text) : undefined
+}
+
+/** The brief lint, with the input paths looked up on disk. */
+async function lintBrief($, type: string, prompt: string, attempt: number): Promise<Lint> {
+  const missing: string[] = []
+  for (const path of inputPaths(prompt)) {
+    if (!(await $.fs.exists(path.startsWith('/') ? path : `${S.root}/${path}`).catch(() => true))) missing.push(path)
+  }
+  return briefLint(prompt, { type, attempt, missing })
 }
 
 // ---- workflows ----------------------------------------------------------------------------------
@@ -743,9 +754,12 @@ export const register: Register = (on, options) => {
     const parentKey = e.parentAgentId ?? 'boss'
     const running = [...S.agents.values()].filter((a) => a.status === 'running' && (a.parent ?? 'boss') === parentKey).length
     const want = { model: brief.model ?? e.model, effort: brief.effort }
+    // a lint that throws refuses and warns nothing: the spawn goes on
+    const lint = await lintBrief($, type, String(e.prompt ?? ''), attempt).catch(() => undefined)
     const d = decideSpawn(p, {
       child: type, parent, parentDepth: parentLive?.depth ?? 0, runningChildren: running, attempt,
       want, gaps: briefGaps(p.brief_required, String(e.prompt ?? ''), want),
+      faults: lint?.refuse.map((f) => f.message),
       workflow: wf ? { status: wf.status, ...spent(wf) } : undefined,
     })
     if ('deny' in d) {
@@ -772,7 +786,21 @@ export const register: Register = (on, options) => {
       putWf({ ...wf, steps, agents: { ...wf.agents, [id]: rec }, updated: new Date(now).toISOString() })
     }
     const base = { workflow: wf?.id, step, agent: id, agent_type: type, role: d.role, parent: e.parentAgentId, model: live.model, effort: d.effort }
-    await emit($, 'worker.started', { ...base, data: { attempt, route: d.route, asked_model: brief.model ?? e.model, asked_effort: brief.effort, deadline: live.deadline ? new Date(live.deadline).toISOString() : undefined, description: String(e.description ?? '').slice(0, 80), ...versions } })
+    const warnings = lint && !BUILT_IN.includes(type) ? lint.warn : undefined
+    await emit($, 'worker.started', { ...base, data: { brief_warnings: warnings && { count: warnings.length, names: warnings.map((w) => w.rule) }, attempt, route: d.route, asked_model: brief.model ?? e.model, asked_effort: brief.effort, deadline: live.deadline ? new Date(live.deadline).toISOString() : undefined, description: String(e.description ?? '').slice(0, 80), ...versions } })
+    if (warnings?.length) {
+      await emit($, 'brief.warned', { ...base, data: { count: warnings.length, warnings: warnings.map((w) => w.rule) } })
+      // the parent reads it with its next tool result, as a limit warning
+      S.notes.set(parentKey, [...(S.notes.get(parentKey) ?? []), `[boss] the brief for ${type} (${id}) has warnings; fix them in your next brief:\n${warnings.map((w) => `- ${w.rule}: ${w.message}`).join('\n')}`])
+    }
+    if (wf) {
+      try {
+        // local only (.gitignore); the key patterns backtrack, so a huge prompt is cut first
+        await $.fs.write(`${wfDir(wf.id)}/briefs/${id}.md`, redact(String(e.prompt ?? '').slice(0, 20_000)))
+      } catch {
+        // the brief_hash of worker.started still names the prompt
+      }
+    }
     if (isChecker(type, d.role)) await emit($, 'check.started', { ...base, data: { checked_step: step } })
     if (d.escalated) await emit($, 'worker.retry', { ...base, data: { attempt, escalated_model: d.model } })
     if (wf) await checkLimits($, undefined, S.workflows.get(wf.id), e.parentAgentId ?? 'boss')
