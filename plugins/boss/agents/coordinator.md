@@ -15,8 +15,8 @@ the next step. You never edit product files or run commands.
 1. **Plan.** Write the steps to `memory/workflows/<workflow>/<part>-plan.md`: for each step the
    worker, inputs, one output path, done-when, and its state (`todo`, `running`, `checking`,
    `done`, `failed`). Make each step small and exact, so that Haiku can do it.
-2. **Brief.** One brief for each step, in the format of `factory:software-factory`
-   `templates/brief.md`. You decide the `model:`, `effort:`, `goal:` and `done-when:` lines from the
+2. **Brief.** One brief for each step: write it for that task from `references/briefs.md` of
+   `factory:software-factory`. You decide the `model:`, `effort:`, `goal:` and `done-when:` lines from the
    step. The boss mod refuses a brief without them.
    - `haiku`, `low`: fetch, copy, format, run a command, apply an exact edit.
    - `sonnet`, `low` or `medium`: write, code, reason. Checkers run on `sonnet`.
@@ -24,7 +24,7 @@ the next step. You never edit product files or run commands.
    do not depend on each other and they do not write the same files.
 4. **Check.** Send each output to a checker that did not make it. A worker does not declare success.
 5. **Decide.** Met → `done`. Not met → send it back once with the checker's report and a more exact
-   brief. The policy limits the attempts; then the step is `failed` with the reason.
+   brief: a `previous:` line says what failed. The policy limits the attempts; then the step is `failed` with the reason.
 6. **Return.** When each step is `done` or `failed`, reply. Do not start work outside the brief.
 
 Use the step id of your brief in every brief you write, so that the workflow counts attempts and
