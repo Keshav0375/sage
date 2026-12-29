@@ -257,13 +257,14 @@ test('B9: one warning per limit at 80%, and the agent reads it with its next too
 })
 
 test('B10: the verdict parser reads FAIL, RED, PASS and GREEN with punctuation and bold', () => {
-  for (const t of ['FAIL. Closed 34 rows', 'FAIL', 'FAILED: x', '**FAIL** compat', '**FAIL.** x', 'RED', 'VERDICT RED v.md', 'VERDICT: **RED**', '**VERDICT: FAIL**']) {
+  for (const t of ['FAIL. Closed 34 rows', 'FAIL', 'VERDICT FAILED', '**FAIL** compat', '**FAIL.** x', 'RED', 'VERDICT RED v.md', 'VERDICT: **RED**', '**VERDICT: FAIL**']) {
     expect([t, replyVerdict(t).kind, checkOutcome(t).outcome]).toEqual([t, 'failed', 'failed'])
   }
   for (const t of ['PASS', 'PASS. all met', '**PASS** standards', 'GREEN', 'VERDICT GREEN (was RED)', 'CLEAN']) {
     expect([t, replyVerdict(t).kind, checkOutcome(t).outcome]).toEqual([t, 'done', 'passed'])
   }
   for (const t of ['GAP x', 'HALT y', 'BLOCKED no access', 'CLAIMS\nWRONG x', 'I think it passed', 'FAIL-closed design holds']) expect([t, checkOutcome(t).outcome]).toEqual([t, 'blocked'])
+  expect([replyVerdict('FAILED: x').kind, checkOutcome('FAILED: x').outcome]).toEqual(['failed', 'blocked'])
   expect(checkOutcome('BLOCK 2 path').outcome).toBe('failed')
   expect(checkOutcome('FINDINGS\n⚠️ a.ts:1 x').outcome).toBe('failed')
   expect(checkOutcome('FINDINGS\n- 💡 a.ts:1 x').outcome).toBe('passed')
@@ -310,4 +311,16 @@ test('B11: time, errors, loops, warnings and pass rate; an old log without the n
   expect(old.toolCalls).toBe(1)
   expect(old.models.medianMs).toBeUndefined()
   expect(cardText(healthCard(old))).toContain('median –')
+})
+
+test('F1: a checker that could not finish is worker.failed and check.blocked, and cannot verify', async ($, on) => {
+  const { files } = engine(on)
+  await start($)
+  const id = await begin($)
+  await spawn($, 'researcher:skeptic', `workflow: ${id}  step: s`)
+  await report($, 'a1', 'researcher:skeptic', 'FAILED no access to the sources')
+  const gate = await $.tool.call({ tool: 'mcp__boss__step', step: 's', status: 'done', artifacts: ['context/a.md'], verified_by: 'a1' })
+  expect(JSON.stringify(gate)).toContain('reported FAILED or RED')
+  const all = await trace($, files)
+  expect([ofType(all, 'worker.failed').length, ofType(all, 'check.blocked').length, ofType(all, 'check.failed').length]).toEqual([1, 1, 0])
 })

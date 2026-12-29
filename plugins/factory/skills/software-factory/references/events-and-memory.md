@@ -22,7 +22,7 @@ event; put a path instead.
 | workflow.cancelled | user or boss cancels | reason |
 | worker.started | an agent started | description, prompt_version, brief_hash; with policy also attempt, route, asked_model, asked_effort, deadline |
 | worker.completed | a report arrived, status completed (also a checker that says FAIL) | duration_ms, tokens, reply, claim_only, reply_lines; usd on the envelope |
-| worker.failed | status failed, stopped or time_out; a maker that says FAIL; a checker that says GAP or HALT | reason, duration_ms, tokens |
+| worker.failed | status failed, stopped or time_out; a maker that says FAIL; a checker that says FAILED (it could not finish), GAP or HALT | reason, duration_ms, tokens |
 | worker.time_out | deadline passed | deadline |
 | worker.retry | a spawn with attempt > 1 | attempt, escalated_model |
 | worker.progress | every 60 s (option progress_seconds) for each running agent | elapsed_ms, idle_ms, tools, cost_usd, time_share, cost_share |
@@ -31,8 +31,8 @@ event; put a path instead.
 | tool.called | a tool call ran, any agent and the boss | tool, ok, call (the model request that asked for it), duration_ms, error, path, skill |
 | loop.detected | the same agent, tool and input 3 times in its last 10 calls; once per loop | tool, count, input_hash |
 | check.started | a checker or boss:reviewer started | checked_step |
-| check.passed / check.failed | its reply says PASS, GREEN, CLEAN / FAIL, FAILED, RED, BLOCK | verdict, checked_step, defects (only if stated) |
-| check.blocked | it decided neither: GAP, HALT, BLOCKED, no verdict, or the run did not complete | verdict, checked_step, defects |
+| check.passed / check.failed | its reply says PASS, GREEN, CLEAN / FAIL, VERDICT FAILED, RED, BLOCK | verdict, checked_step, defects (only if stated) |
+| check.blocked | it decided neither: FAILED as the first word, GAP, HALT, BLOCKED, no verdict, or the run did not complete | verdict, checked_step, defects |
 | artifact.created | a file written in a workflow by Write, Edit, NotebookEdit or Bash | path, tool, bytes, outside_write_path |
 | policy.denied | any refusal | rule, reason, target |
 | approval.requested | boss needs the user | question |

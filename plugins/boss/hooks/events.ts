@@ -91,7 +91,7 @@ export type Check = { outcome: 'passed' | 'failed' | 'blocked'; verdict: string;
 
 /**
  * What a checker decided about the work it checked. Blocked: the reply states no pass or fail
- * (GAP, HALT, BLOCKED, or a reply such as CLAIMS with no overall verdict).
+ * (FAILED as its first word: it could not finish; GAP, HALT, BLOCKED; CLAIMS with no overall verdict).
  */
 export function checkOutcome(text: string): Check {
   const { first, word, rest } = keyword(text)
@@ -99,6 +99,8 @@ export function checkOutcome(text: string): Check {
   const stated = first.match(/\b(\d+)\s+(?:defects?|findings?)\b|\b(?:defects?|findings?)\s*[:=]\s*(\d+)/i)
   const known = [...DONE_WORDS, ...FAIL_WORDS, 'BLOCK', 'BLOCKED'].includes(verdict ?? '')
   const check = (outcome: Check['outcome']): Check => ({ outcome, verdict: known ? verdict! : 'none', defects: stated ? Number(stated[1] ?? stated[2]) : undefined })
+  // "FAILED <reason>": the checker could not finish, which says nothing about the work
+  if (word === 'FAILED') return check('blocked')
   // BLOCK is the fact gate's fail word
   if (['FAIL', 'FAILED', 'RED', 'BLOCK'].includes(verdict ?? '')) return check('failed')
   if (['PASS', 'GREEN', 'CLEAN'].includes(verdict ?? '')) return check('passed')
