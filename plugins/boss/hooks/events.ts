@@ -74,7 +74,9 @@ function keyword(text: string): { first: string; word: string; rest: string } {
 
 /** The pass or fail word of a "VERDICT ..." line, or of the keyword itself. */
 function verdictWord(word: string, rest: string): string | undefined {
-  return word === 'VERDICT' ? rest.match(/\b(PASS|GREEN|FAIL|FAILED|RED)\b/)?.[1] : word || undefined
+  if (word !== 'VERDICT') return word || undefined
+  // a choice or a denied pass states nothing
+  return /\b(PASS|GREEN)\b(\s*[/|]|\s+is not\b)/.test(rest) ? undefined : rest.match(/\b(PASS|GREEN|FAIL|FAILED|RED)\b/)?.[1]
 }
 
 /** First line of a reply: a done keyword, a fail keyword (or VERDICT RED or FAIL), or a bare claim. */
@@ -87,8 +89,9 @@ export function replyVerdict(text: string): { kind: 'done' | 'failed' | 'claim';
   return { kind: 'claim', detail: first.slice(0, 160) }
 }
 
-// a verdict the reply declares on its own line, such as "Verdict: FAIL"
-const DECLARED = /^[\s#>*_`-]*verdict[\s*_`]*:[\s*_`]*(pass|fail)(?![\w-])/i
+// a verdict the reply declares on its own line, such as "Verdict: FAIL". A pass word counts only when
+// the sentence ends there or goes on to say what passed; "PASS/FAIL" and "pass is not possible" do not.
+const DECLARED = /^[\s#>*_`-]*verdict[\s*_`]*:[\s*_`]*((?:fail|red)(?![\w/|-])|(?:pass|green)(?=[\s*_`]*(?:$|[.,;:!([—–]|-\s|(?:with|on|for|at)\b)))/i
 
 /** A CLAIMS body line that starts with FAIL and counts more than none, or names a blocker. */
 function failLine(line: string): boolean {
@@ -107,7 +110,7 @@ export type Check = { outcome: 'passed' | 'failed' | 'blocked'; verdict: string;
 export function checkOutcome(text: string): Check {
   const { first, word, rest } = keyword(text)
   // CLAIMS carries its overall verdict on the same line: "CLAIMS FAIL"
-  let verdict = (word === 'CLAIMS' ? rest.match(/^[(\s—–-]*(PASS|FAIL)(?![\w-])/)?.[1] : undefined) ?? verdictWord(word, rest)
+  let verdict = (word === 'CLAIMS' ? rest.match(/^[(\s—–-]*(PASS|FAIL)(?![\w/|-])/)?.[1] : undefined) ?? verdictWord(word, rest)
   // no pass or fail on the first line, and the checker did not say it could not finish: look just below
   if (!['PASS', 'GREEN', 'CLEAN', 'FAIL', 'FAILED', 'RED'].includes(verdict ?? '') && !['FAILED', 'GAP', 'HALT', 'BLOCK', 'BLOCKED'].includes(word)) {
     const lines = String(text ?? '').trim().split('\n')

@@ -342,13 +342,13 @@ test('F2: every secret shape is redacted', () => {
     [k('curl -u admin:', v, ' http://h'), v], [k('mysql -u root -p', v, ' db'), v], [k('https://', v, '@github.com/o/r'), v],
     [k('postgres://u:a@', v, '@db:5432/x'), v], [k('Cook', 'ie: session=', v, '; b=', v), v], [k('Account', 'Key=', v, '==;Endpoint=x'), v],
     [k('https://h/b?se=1&si', 'g=', v), v], [k('-----BEGIN PGP PRIVATE', ' KEY BLOCK-----\n', v, '\n-----END PGP PRIVATE', ' KEY BLOCK-----'), v],
-    [k('-----BEGIN RSA PRIVATE', ' KEY-----\n', v), v], [k('DB_PA', 'SS=', v), v], [k('Author', 'ization: Bearer ', v), v], [k('--to', 'ken ', v), v],
+    [k('-----BEGIN RSA PRIVATE', ' KEY-----\n', v), v], [k('DB_PA', 'SS=', v), v], [k('docker login -u me -p ', v, ' r.io'), v], [k('sshpass -p ', v, ' ssh -p 22 h'), v], [k('sshpass -p', v, ' ssh h'), v], [k('Author', 'ization: Bearer ', v), v], [k('--to', 'ken ', v), v],
   ]
   for (const [text, secret] of rows) {
     const out = errorText(`failed: ${text}`)
     expect([text, out.includes(secret), out.includes('[redacted]')]).toEqual([text, false, true])
   }
-  for (const plain of ['failed: passed 3, bypass=1', 'see https://host:8080/a@b', 'mysql -P 3306 -p db']) expect(errorText(plain)).toBe(plain)
+  for (const plain of ['failed: passed 3, bypass=1', 'see https://host:8080/a@b', 'mysql -P 3306 -p db', 'mkdir -p /a/b', 'ssh -p 22 host', 'docker run -p 80:80 x', 'sshpass -e ssh -p 22 h']) expect(errorText(plain)).toBe(plain)
 })
 
 test('F4: a long error is cut before redaction, and no half secret shows at the edge', () => {
@@ -364,6 +364,8 @@ test('F4: a long error is cut before redaction, and no half secret shows at the 
 test('F3: a failed Bash or edit keeps no command output or file content', () => {
   expect(toolError('Bash', { isError: true, text: 'Exit code 2\nFILE CONTENT' })).toBe('exit code 2')
   expect(toolError('Bash', { result: { code: 1, stderr: 'cat: x: No such file\nFILE CONTENT', stdout: 'FILE CONTENT' } })).toBe('exit code 1: cat: x: No such file')
+  expect(toolError('Bash', { isError: true, text: 'Permission to use Bash with command ls has been denied.' })).toBe('permission denied')
+  expect(toolError('Bash', { isError: true, text: 'Exit code 1\ncat: Permission denied' })).toBe('exit code 1')
   expect(toolError('Bash', new TypeError('FILE CONTENT'))).toBe('TypeError')
   expect(toolError('Edit', { text: 'String to replace not found in file.\nString: FILE CONTENT' })).toBe('String to replace not found in file.\nString:')
   expect(toolError('Write', new Error('no. String: FILE CONTENT'))).toBe('no. String:')
@@ -494,7 +496,7 @@ test('F5: a logging failure breaks neither the request nor a tool call', async (
 
 test('F9: a verdict below the first line or after CLAIMS is read, and nothing is guessed', () => {
   const of = (t: string) => checkOutcome(t).outcome
-  for (const t of ['CLAIMS FAIL', 'CLAIMS: **FAIL** (3 blocking)', 'Verdict: FAIL, on one point', 'CLAIMS\n\n**Verdict:** fail', 'Report: x.md\nVERDICT: FAIL', 'CLAIMS\nHOLDS a\nFAIL: 2 claims', 'CLAIMS\nFAIL one blocker: x', 'FINDINGS\nVerdict: FAIL']) expect([t, of(t)]).toEqual([t, 'failed'])
-  for (const t of ['CLAIMS PASS', 'CLAIMS: **PASS**. No blocking item', 'CLAIMS\nVERDICT: PASS', 'Verdict: pass (docs only)']) expect([t, of(t)]).toEqual([t, 'passed'])
-  for (const t of ['CLAIMS\nWRONG x', 'CLAIMS\nFAIL: 0 blockers', 'CLAIMS\nFAIL none blocking', 'CLAIMS\nFAIL open question', 'CLAIMS VERDICT: met', 'CLAIMS\nPASS-fail ratio', 'a\nb\nc\nd\ne\nVerdict: FAIL', 'FAILED x\nVerdict: PASS', 'GAP\nVerdict: FAIL', 'Verdict: /path/verdict.md']) expect([t, of(t)]).toEqual([t, 'blocked'])
+  for (const t of ['CLAIMS FAIL', 'CLAIMS: **FAIL** (3 blocking)', 'Verdict: FAIL, on one point', 'CLAIMS\n\n**Verdict:** fail', 'Report: x.md\nVERDICT: FAIL', 'CLAIMS\nHOLDS a\nFAIL: 2 claims', 'CLAIMS\nFAIL one blocker: x', 'Verdict: RED', 'CLAIMS\n**Verdict:** red, two items', 'FINDINGS\nVerdict: FAIL']) expect([t, of(t)]).toEqual([t, 'failed'])
+  for (const t of ['CLAIMS PASS', 'CLAIMS: **PASS**. No blocking item', 'CLAIMS\nVERDICT: PASS', 'Verdict: pass (docs only)', 'Verdict: GREEN', 'Verdict: PASS, 2 FAIL items closed', 'Verdict: PASS. No FAIL items remain.']) expect([t, of(t)]).toEqual([t, 'passed'])
+  for (const t of ['CLAIMS\nWRONG x', 'CLAIMS\nFAIL: 0 blockers', 'CLAIMS\nFAIL none blocking', 'CLAIMS\nFAIL open question', 'CLAIMS VERDICT: met', 'CLAIMS\nPASS-fail ratio', 'a\nb\nc\nd\ne\nVerdict: FAIL', 'FAILED x\nVerdict: PASS', 'GAP\nVerdict: FAIL', 'Verdict: /path/verdict.md', 'Verdict: PASS/FAIL', 'VERDICT: PASS/FAIL', 'CLAIMS PASS/FAIL', 'Verdict: pass is not possible, FAIL', 'VERDICT PASS is not possible, FAIL']) expect([t, of(t)]).toEqual([t, 'blocked'])
 })

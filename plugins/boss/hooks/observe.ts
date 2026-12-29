@@ -17,6 +17,8 @@ const SECRETS: [RegExp, string][] = [
   [/(\/\/)[^/\s:@"'[\]]+@/g, '$1[redacted]@'],
   [/((?:^|\s)(?:-u|--user)(?:\s+|=)?["']?[^\s:"']+:)[^\s"']+/g, '$1[redacted]'],
   [/(\b(?:mysql|mariadb)\w*\b[^\n|;&]*?\s-p)(?!\s)("[^"]*"?|'[^']*'?|\S+)/g, '$1[redacted]'],
+  // -p means a password only for these; mkdir -p and ssh -p 22 stay readable
+  [/(\b(?:(?:docker|podman)\s+login\b[^\n|;&]*?\s-p|sshpass\s+(?:-v\s+)?-p)[\s=]*)("[^"]*"?|'[^']*'?|\S+)/g, '$1[redacted]'],
   [/(cookie["']?\s*:\s*)[^\n"'\\]+/gi, '$1[redacted]'],
   [/\b(sig=)[^&\s"';]+/gi, '$1[redacted]'],
   [/(authorization["']?\s*[:=]\s*["']?)(?:(?:bearer|basic|token)\s+)?[^\s"',]+/gi, '$1[redacted]'],
@@ -51,7 +53,9 @@ export function toolError(tool: string, failure: unknown): string {
   const text = [f?.message, f?.text, f?.result, failure].find((x): x is string => typeof x === 'string') ?? ''
   if (tool === 'Bash') {
     const code = text.match(/\bexit (?:code|status):? (\d+)/i)?.[1] ?? (typeof r?.code === 'number' ? r.code : undefined)
-    const kind = code !== undefined ? `exit code ${code}` : /timed out|timeout/i.test(text) ? 'timed out' : /interrupt|abort/i.test(text) ? 'interrupted' : (text.match(/^(?:<\w+>)?\s*(\w*Error)\b/)?.[1] ?? (f?.name || 'error'))
+    // only without an exit code: a command that ran may print "Permission denied" itself
+    const refused = /permission (to use|for this|.{0,40}denied)|requires approval|tool use was rejected/i.test(text)
+    const kind = code !== undefined ? `exit code ${code}` : refused ? 'permission denied' : /timed out|timeout/i.test(text) ? 'timed out' : /interrupt|abort/i.test(text) ? 'interrupted' : (text.match(/^(?:<\w+>)?\s*(\w*Error)\b/)?.[1] ?? (f?.name || 'error'))
     const line = typeof r?.stderr === 'string' ? r.stderr.trim().split('\n')[0] : ''
     return errorText(line ? `${kind}: ${line}` : kind)
   }
