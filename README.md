@@ -43,7 +43,8 @@ the work branch, failure memory, a scope gate, bounded cost, a plugin catalog, r
 
 1. Make `plugins/<name>/` with its agents and skills, and list it in `.claude-plugin/marketplace.json`.
 2. Add `plugins/<name>/factory.json`: leads, capabilities, agents (template and limits: `factory:software-factory`, `references/manifest.md`).
-3. Enable `<name>@hq` in `.claude/settings.json`, then run `python3 -I plugins/boss/scripts/check_policy.py`.
+3. Enable `<name>@hq` in `.claude/settings.json`, run `python3 -I plugins/boss/scripts/check_policy.py`, then reload the plugins.
+4. A new checker can verify steps only after `checkers` in `context/policy.json` names it.
 
 ## Use it
 

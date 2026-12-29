@@ -114,7 +114,8 @@ the policy table. At the cap, spawns stop and the boss asks the user. Cards show
 ### 13. Capabilities are plugins, found by a catalog
 A new capability (a job-hunt loop, an assessment helper) is a plugin with a lead agent, workers
 and one manifest (`references/manifest.md`). Enable it and the boss routes to it from the catalog;
-no central file changes, and a manifest cannot raise its own rights.
+no central file changes, and a manifest cannot raise its own rights. The plugins need a reload
+after it, and a new checker can verify steps only after the central `checkers` list names it.
 *Check:* add a plugin, run the catalog, and the boss can route to it.
 
 ### 14. Runs are reproducible

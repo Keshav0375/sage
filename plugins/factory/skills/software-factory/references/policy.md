@@ -22,7 +22,8 @@ merges them into one policy. Order: central agent entry, then manifest, then rol
 
 ## Decision order at a spawn
 
-1. Workflow cancelled → deny `cancelled`.
+1. Workflow cancelled → deny `cancelled`. An agent of a plugin with no usable manifest, or not
+   enabled → deny `plugin-blocked`.
 2. Parent may spawn the child: the child type is in the parent's `spawns`, or the child's role is in the parent role's `may_spawn` → else deny `spawn-rule`.
 3. The brief has each `brief_required` line → else deny `brief`.
 4. Depth ≤ `max_depth` → else deny `depth`.
@@ -44,3 +45,5 @@ merges them into one policy. Order: central agent entry, then manifest, then rol
 ## Glob rules
 `*` matches inside one path part, `**` matches any depth. Globs are relative to the harness root.
 `{workflow}` expands to the active workflow's id.
+The worker default `context/*/**` leaves out the top-level files (`policy.json`, `registry.json`).
+Write rules cover Write, Edit and NotebookEdit. They do not cover Bash.

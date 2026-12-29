@@ -12,7 +12,7 @@
     "worker": {
       "model": "sonnet", "effort": "low", "max_concurrent": 0, "timeout_min": 15,
       "may_spawn": [],
-      "write": ["context/**", "memory/workflows/{workflow}/**"]
+      "write": ["context/*/**", "memory/workflows/{workflow}/**"]
     },
     "checker": {
       "model": "sonnet", "effort": "medium", "max_concurrent": 0, "timeout_min": 15,
