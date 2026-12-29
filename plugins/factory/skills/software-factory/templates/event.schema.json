@@ -14,7 +14,8 @@
         "tool.called", "model.called", "model.failed", "artifact.created", "policy.denied", "hook.error",
         "approval.requested", "approval.resolved", "budget.exceeded",
         "worker.progress", "loop.detected", "limit.warning",
-        "check.started", "check.passed", "check.failed", "check.blocked"
+        "check.started", "check.passed", "check.failed", "check.blocked",
+        "brief.warned"
       ]
     },
     "session": { "type": "string" },

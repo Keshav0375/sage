@@ -15,19 +15,11 @@ Never put a step that decides, declares or verifies on the cheapest model.
 
 ## The delegation brief (every spawn)
 
-```
-workflow: <id>            step: <step id>          attempt: <n>
-role: <worker type>       budget: <usd> / <minutes>
-goal: one sentence, the result, not the method
-inputs: paths to read (no pasted chat)
-output: the one path to write
-done-when: 2-6 checks a checker can run
-out-of-scope: what not to touch
-reply: at most 8 lines; first line DONE <path> or FAILED <reason>
-```
+The parent writes it for that one task from `briefs.md` (the standard) in the shape of
+`../templates/brief.md`: header lines, goal, why, inputs as paths, output, done-when, reply.
 
-The first three lines are machine-read: the policy layer counts attempts and ties events to the
-step from them.
+The first line and `model:` / `effort:` are machine-read: the policy layer counts attempts, ties
+events to the step and picks the tier from them.
 
 ## Reply contract (every worker and coordinator)
 

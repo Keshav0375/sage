@@ -1,0 +1,132 @@
+{
+  "leads": [
+    "gimme-job:scout-lead",
+    "gimme-job:analyst-lead",
+    "gimme-job:writer-lead"
+  ],
+  "capabilities": {
+    "jobs": {
+      "lead": "gimme-job:scout-lead",
+      "skills": [
+        "gimme-job:run",
+        "gimme-job:scan",
+        "gimme-job:rank",
+        "gimme-job:improve"
+      ],
+      "when": "find jobs, rank them, rewrite the resume, judge it"
+    }
+  },
+  "agents": {
+    "gimme-job:scout-lead": {
+      "role": "coordinator"
+    },
+    "gimme-job:analyst-lead": {
+      "role": "coordinator"
+    },
+    "gimme-job:writer-lead": {
+      "role": "coordinator"
+    },
+    "gimme-job:source-worker": {
+      "role": "worker",
+      "model": "haiku",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:mail-worker": {
+      "role": "worker",
+      "model": "haiku",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:signal-worker": {
+      "role": "worker",
+      "model": "haiku",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:script-worker": {
+      "role": "worker",
+      "model": "haiku",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:page-worker": {
+      "role": "worker",
+      "model": "haiku",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:extract-worker": {
+      "role": "worker",
+      "model": "haiku",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:evidence-worker": {
+      "role": "worker",
+      "model": "haiku",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:jd-evaluator": {
+      "role": "worker",
+      "model": "sonnet",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:gap-analyst": {
+      "role": "worker",
+      "model": "sonnet",
+      "effort": "medium",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:resume-writer": {
+      "role": "worker",
+      "model": "sonnet",
+      "effort": "high",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:layout-fixer": {
+      "role": "worker",
+      "model": "sonnet",
+      "effort": "medium",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:fact-checker": {
+      "role": "checker",
+      "write": [
+        "memory/resume/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "gimme-job:blind-judge": {
+      "role": "checker",
+      "effort": "high"
+    }
+  }
+}

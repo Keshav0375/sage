@@ -10,6 +10,7 @@ context/*/library/files/
 # provenance and failures are committed (no secrets or tool output go into them)
 memory/events/
 memory/workflows/*/reports/
+memory/workflows/*/briefs/
 memory/kpi/
 
 # generated mod types

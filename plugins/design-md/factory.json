@@ -1,0 +1,11 @@
+{
+  "capabilities": {
+    "ui": {
+      "lead": "boss:planner",
+      "skills": [
+        "design-md:pick"
+      ],
+      "when": "UI look and feel: pick a DESIGN.md style, design tokens, design system for a frontend"
+    }
+  }
+}

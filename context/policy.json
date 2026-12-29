@@ -1,6 +1,6 @@
 {
-  "_doc": "The one policy of sage. The boss mod (plugins/boss) enforces it on every spawn, model request and tool call. Roles give defaults; agents override. Decision order: plugins/factory/skills/software-factory/references/policy.md. Change a number here and the next spawn follows it, with no prompt edit. Bump version when you change a rule.",
-  "version": 9,
+  "_doc": "The one policy of sage. The boss mod (plugins/boss) enforces it on every spawn, model request and tool call. Roles give defaults; each plugin declares its agents, leads and capabilities in plugins/<name>/factory.json; an entry here overrides the manifest (the plugin entries stay here as well until every session runs the manifest loader). Decision order: plugins/factory/skills/software-factory/references/policy.md. Change a number here and the next spawn follows it, with no prompt edit. Bump version when you change a rule.",
+  "version": 10,
   "main": {
     "_doc": "The boss: the main loop. It decides and routes. It spawns scopes and the gimme-job leads, plus Explore for a quick search, and general-purpose (editor) with Plan (checker) for direct edits to sage.",
     "model": "opus",
@@ -58,7 +58,7 @@
       ]
     },
     "worker": {
-      "_doc": "Do one task from one brief. Reply in 8 lines, detail in files. The brief picks haiku or sonnet.",
+      "_doc": "Do one task from one brief. Reply in 8 lines, detail in files. The brief picks haiku or sonnet. context/*/** leaves out the top-level files (policy.json, registry.json). Write rules cover Write, Edit and NotebookEdit, not Bash.",
       "max_model": "sonnet",
       "model": "sonnet",
       "effort": "low",
@@ -67,7 +67,7 @@
       "may_spawn": [],
       "tools_deny": [],
       "write": [
-        "context/**",
+        "context/*/**",
         "memory/workflows/{workflow}/**"
       ]
     },
@@ -96,6 +96,20 @@
     "goal",
     "done-when"
   ],
+  "plugin_grants": {
+    "_doc": "Boss scopes a plugin's capabilities may name as lead. Without a grant a plugin names only its own agents.",
+    "researcher": [
+      "boss:researcher",
+      "boss:planner"
+    ],
+    "design-md": [
+      "boss:planner"
+    ],
+    "builder": [
+      "boss:executor",
+      "boss:reviewer"
+    ]
+  },
   "agents": {
     "boss:researcher": {
       "role": "scope"

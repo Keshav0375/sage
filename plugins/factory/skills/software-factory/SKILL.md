@@ -13,7 +13,8 @@ Read this file first. Load a reference only when you need its detail:
 
 | Need | Read |
 |---|---|
-| Roles, the delegation brief, how a coordinator divides work | `references/roles-and-loops.md` |
+| Roles, how a coordinator divides work | `references/roles-and-loops.md` |
+| How to write a brief (the prompt standard) and what the lint checks | `references/briefs.md` |
 | The event vocabulary, the memory layout, KPI formulas | `references/events-and-memory.md` |
 | The policy file: tiers, caps, permissions, budgets, decision order | `references/policy.md` |
 | Score an existing harness against these rules | `references/checklist.md` |
@@ -54,10 +55,10 @@ says "use Haiku" is not a bound; the engine did not apply a frontmatter model in
 *Check:* change the policy file and the next spawn changes, with no prompt edit.
 
 ### 4. Each worker has its own context
-A worker gets a brief: goal, inputs (paths), output path, done-when, budget. It gets nothing from
+A worker gets a brief written for its task: goal, why, inputs (paths), output path, done-when, budget. It gets nothing from
 the parent's conversation. It returns at most 8 lines; the detail is in files. Context never
 travels as chat; it travels as files.
-*Check:* briefs follow `templates/brief.md`; replies over the line limit are flagged.
+*Check:* code lints each brief against `references/briefs.md`; replies over the line limit are flagged.
 
 ### 5. No agent declares its own success
 The maker of an artifact cannot mark it done. A different agent, with a checker role, verifies it
@@ -76,7 +77,7 @@ A fixed vocabulary, append-only, one JSON line each:
 `worker.started`, `worker.completed`, `worker.failed`, `worker.time_out`, `worker.retry`,
 `worker.progress`, `model.called`, `model.failed`, `tool.called`, `loop.detected`,
 `check.started`, `check.passed`, `check.failed`, `check.blocked`, `artifact.created`,
-`policy.denied`, `hook.error`, `approval.requested`, `approval.resolved`, `limit.warning`,
+`policy.denied`, `brief.warned`, `hook.error`, `approval.requested`, `approval.resolved`, `limit.warning`,
 `budget.exceeded`. Each event carries time and, where they apply, workflow id, agent id, role,
 model and cost. These events observe and warn; only policy denies.
 *Check:* KPIs, cards and resume read only events and state files, never chat.
@@ -112,8 +113,10 @@ the policy table. At the cap, spawns stop and the boss asks the user. Cards show
 *Check:* `budget.exceeded` fires before the cap is passed by more than one request.
 
 ### 13. Capabilities are plugins, found by a catalog
-A new capability (a job-hunt loop, an assessment helper) is a plugin with a lead agent and
-workers, registered in the catalog and the policy. The boss routes to it; no other file changes.
+A new capability (a job-hunt loop, an assessment helper) is a plugin with a lead agent, workers
+and one manifest (`references/manifest.md`). Enable it and the boss routes to it from the catalog;
+no central file changes, and a manifest cannot raise its own rights. The plugins need a reload
+after it, and a new checker can verify steps only after the central `checkers` list names it.
 *Check:* add a plugin, run the catalog, and the boss can route to it.
 
 ### 14. Runs are reproducible

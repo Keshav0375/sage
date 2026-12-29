@@ -4,7 +4,7 @@ import type { Policy } from './policy.ts'
 import { resolveAgent } from './policy.ts'
 
 export type MdEntry = { name: string; description: string; model?: string }
-export type PluginListing = { name: string; description: string; enabled: boolean; agents: MdEntry[]; skills: MdEntry[] }
+export type PluginListing = { name: string; description: string; enabled: boolean; agents: MdEntry[]; skills: MdEntry[]; leads?: string[]; capabilities?: string[]; problem?: string }
 
 /** The frontmatter fields of an agent or skill file (single-line values). */
 export function frontmatter(text: string): Record<string, string> {
@@ -35,7 +35,7 @@ const short = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…
 export function renderCatalog(plugins: PluginListing[], policy: Policy | undefined): string {
   const lines: string[] = []
   if (policy && Object.keys(policy.capabilities).length) {
-    lines.push('Routing (context/policy.json capabilities):')
+    lines.push('Routing (capabilities):')
     for (const [name, c] of Object.entries(policy.capabilities)) {
       lines.push(`- ${name}: lead ${c.lead ?? '-'}${c.skills?.length ? `, skills ${c.skills.join(', ')}` : ''}${c.when ? ` — when ${c.when}` : ''}`)
     }
@@ -43,6 +43,9 @@ export function renderCatalog(plugins: PluginListing[], policy: Policy | undefin
   }
   for (const p of plugins) {
     lines.push(`## ${p.name}${p.enabled ? '' : ' (not enabled)'} — ${short(p.description, 110)}`)
+    if (p.problem) lines.push(`PROBLEM: ${p.problem}`)
+    if (p.leads?.length) lines.push(`leads: ${p.leads.join(', ')}`)
+    if (p.capabilities?.length) lines.push(`capabilities: ${p.capabilities.join(', ')}`)
     if (p.agents.length) {
       lines.push('agents:')
       for (const a of p.agents) {

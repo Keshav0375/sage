@@ -28,6 +28,21 @@ const SECRETS: [RegExp, string][] = [
   [/(?<![\w-])([\w-]*(?:api[_-]?key|token|secret|passw(?:or)?d|passphrase|[_-]pass(?![a-z])|pwd|credential|access[_-]?key|account[_-]?key|private[_-]?key)[\w-]*(?:\\*["'])?\s*[:=]\s*)(\\+["'][^"'\\]*(?:\\+["'])?|"[^"]*"?|'[^']*'?|[^\s"',;&]+)/gi, '$1[redacted]'],
 ]
 
+/** The text with each known secret shape replaced. */
+export function redact(text: string): string {
+  let s = text
+  for (const [re, to] of SECRETS) s = s.replace(re, to)
+  return s
+}
+
+/** A long text redacted and then cut, so no half secret stays at the cut. */
+export function redactCut(text: string, max = 20_000): string {
+  // the key patterns backtrack, so only a window is read; its last word may be half a secret, so it goes
+  const long = text.length > 2 * max
+  const s = redact(long ? text.slice(0, 2 * max).replace(/\S+$/, '') : text)
+  return long || s.length > max ? `${s.slice(0, max)}\n[cut]` : s
+}
+
 /** An error for the trace: secrets out first, then the first 200 characters. */
 export function errorText(value: unknown): string {
   let s: string
@@ -39,8 +54,7 @@ export function errorText(value: unknown): string {
   // cut first: the key patterns backtrack, and a failed command can print megabytes. The last word of a
   // cut text may be half a secret that no pattern knows, so it goes.
   if (s.length > 1000) s = s.slice(0, 1000).replace(/\S+$/, '…')
-  for (const [re, to] of SECRETS) s = s.replace(re, to)
-  return s.slice(0, 200)
+  return redact(s).slice(0, 200)
 }
 
 /**

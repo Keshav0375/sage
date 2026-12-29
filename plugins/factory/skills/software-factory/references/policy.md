@@ -1,6 +1,8 @@
 # The policy file
 
-One file, versioned, read on every decision. Example: `../templates/policy.example.json`.
+One central file, versioned, read on every decision. Example: `../templates/policy.example.json`.
+Each plugin adds its agents, leads and capabilities with a manifest (`manifest.md`); the loader
+merges them into one policy. Order: central agent entry, then manifest, then role default.
 
 ## Sections
 
@@ -10,16 +12,18 @@ One file, versioned, read on every decision. Example: `../templates/policy.examp
 | `main` | the boss tier: model, effort |
 | `roles.<role>` | defaults for a role: model, effort, max_concurrent (children at once), timeout_min, tools_deny, write (path globs), may_spawn (roles) |
 | `agents.<type>` | one agent type: role, and any override (model, effort, timeout_min, write, spawns: exact child types) |
-| `brief_required` | header lines every brief must have (model, effort, goal, done-when), so the parent decides them at run time |
+| `brief_required` | header lines every brief must have (model, effort, goal, done-when), so the parent decides them at run time. The rest of the brief lint is in `briefs.md` |
 | `checkers` | agent types that may verify a step |
 | `budgets` | workflow_usd, worker_usd, max_workers_per_workflow, max_depth |
 | `retry` | max_attempts, escalate (model ladder) |
 | `prices` | usd per million tokens per model family: input, output, cache_write, cache_read |
-| `capabilities.<plugin>` | lead agent, skills, and when to route there |
+| `capabilities.<name>` | lead agent, skills, and when to route there (most come from manifests) |
+| `plugin_grants.<plugin>` | boss scopes that plugin's capabilities may name as lead |
 
 ## Decision order at a spawn
 
-1. Workflow cancelled → deny `cancelled`.
+1. Workflow cancelled → deny `cancelled`. An agent of a plugin with no usable manifest, or not
+   enabled → deny `plugin-blocked`.
 2. Parent may spawn the child: the child type is in the parent's `spawns`, or the child's role is in the parent role's `may_spawn` → else deny `spawn-rule`.
 3. The brief has each `brief_required` line → else deny `brief`.
 4. Depth ≤ `max_depth` → else deny `depth`.
@@ -41,3 +45,5 @@ One file, versioned, read on every decision. Example: `../templates/policy.examp
 ## Glob rules
 `*` matches inside one path part, `**` matches any depth. Globs are relative to the harness root.
 `{workflow}` expands to the active workflow's id.
+The worker default `context/*/**` leaves out the top-level files (`policy.json`, `registry.json`).
+Write rules cover Write, Edit and NotebookEdit. They do not cover Bash.

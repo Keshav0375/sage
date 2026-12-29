@@ -1,0 +1,72 @@
+{
+  "capabilities": {
+    "build": {
+      "lead": "boss:executor",
+      "skills": [
+        "builder:build",
+        "ponytail:ponytail"
+      ],
+      "when": "build an epic or tickets: branch, code, tests, PR, land; coding runs in ponytail mode (simplest code that meets the ticket)"
+    },
+    "review": {
+      "lead": "boss:reviewer",
+      "skills": [
+        "builder:status",
+        "ponytail:ponytail-review"
+      ],
+      "when": "review code, a PR, or verify a ticket"
+    }
+  },
+  "agents": {
+    "builder:fetcher": {
+      "role": "worker",
+      "model": "sonnet",
+      "write": [
+        "context/.runtime/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "builder:brancher": {
+      "role": "worker",
+      "model": "haiku",
+      "write": [
+        "context/.runtime/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "builder:editor": {
+      "role": "worker",
+      "model": "sonnet",
+      "effort": "high",
+      "timeout_min": 45,
+      "write": [
+        "context/.runtime/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "builder:runner": {
+      "role": "worker",
+      "model": "sonnet",
+      "effort": "low",
+      "timeout_min": 30,
+      "write": [
+        "context/.runtime/**",
+        "memory/workflows/{workflow}/**"
+      ]
+    },
+    "builder:code-reviewer": {
+      "role": "checker",
+      "effort": "high"
+    },
+    "builder:security-reviewer": {
+      "role": "checker"
+    },
+    "builder:warden": {
+      "role": "checker",
+      "effort": "low"
+    },
+    "builder:verifier": {
+      "role": "checker"
+    }
+  }
+}

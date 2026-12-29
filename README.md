@@ -17,6 +17,7 @@ me ─▶ BOSS  (main loop, Opus medium)                          plugins/boss
         ├─▶ boss:reviewer   ─▶ code / security / arch checkers    ─▶ verifier
         └─▶ gimme-job leads ─▶ scanners, evaluators, writer       ─▶ fact-checker, blind judge
 context/policy.json ── model, effort, concurrency, depth, time, retries, cost, tools, write paths
+plugins/*/factory.json ── each plugin's agents, leads and capabilities, merged under the policy
 memory/             ── events, workflow state, provenance, failures, KPIs → cards in chat
 ```
 
@@ -37,6 +38,13 @@ the work branch, failure memory, a scope gate, bounded cost, a plugin catalog, r
 | **observe** | Transcript token audit by agent type (`/observe:traces`). |
 | **design-md** | UI design thinking: picks a DESIGN.md style from VoltAgent/awesome-design-md into `arch/design-system.md` (`/design-md:pick`). |
 | **ponytail** (external, `DietrichGebert/ponytail`) | Simplest-code rules in every coding session and subagent. |
+
+## Add a plugin
+
+1. Make `plugins/<name>/` with its agents and skills, and list it in `.claude-plugin/marketplace.json`.
+2. Add `plugins/<name>/factory.json`: leads, capabilities, agents (template and limits: `factory:software-factory`, `references/manifest.md`).
+3. Enable `<name>@hq` in `.claude/settings.json`, run `python3 -I plugins/boss/scripts/check_policy.py`, then reload the plugins.
+4. A new checker can verify steps only after `checkers` in `context/policy.json` names it.
 
 ## Use it
 
@@ -59,7 +67,7 @@ writes the same board as HTML. A dead session loses nothing: the next one resume
 ```
 context/                     what the factory knows about the work (committed)
   registry.json              projects and their repos
-  policy.json                the one policy: roles, agents, tiers, caps, budgets, retry, prices, routing
+  policy.json                the central policy: roles, tiers, caps, budgets, retry, prices, overrides
   <project>/                 state.md, library/, arch/, epic/   (layout: boss:layout)
   .runtime/                  builder ledger, worktrees, drafts (local)
 memory/                      what the factory did (see memory/README.md)

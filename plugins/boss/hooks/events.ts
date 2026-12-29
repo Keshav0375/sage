@@ -6,6 +6,7 @@ export const EVENT_TYPES = [
   'tool.called', 'model.called', 'model.failed', 'artifact.created', 'policy.denied', 'hook.error',
   'approval.requested', 'approval.resolved', 'budget.exceeded',
   'worker.progress', 'loop.detected', 'limit.warning', 'check.started', 'check.passed', 'check.failed', 'check.blocked',
+  'brief.warned',
 ] as const
 
 export type EventType = (typeof EVENT_TYPES)[number]
