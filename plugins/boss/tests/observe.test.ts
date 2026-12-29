@@ -1,5 +1,6 @@
 import { expect, test, mock } from 'claude-code/testing'
 import { errorText, inputHash, loopStep, bashTargets, nearLimits, shortHash } from '../hooks/observe.ts'
+import { replyVerdict, checkOutcome } from '../hooks/events.ts'
 
 const POLICY = JSON.stringify({
   version: 9,
@@ -241,4 +242,43 @@ test('B9: one warning per limit at 80%, and the agent reads it with its next too
   expect(nearLimits([{ ...time, used: 15 }], warned)).toEqual([])
   expect(nearLimits([time], warned)).toEqual([time])
   expect(nearLimits([time], warned)).toEqual([])
+})
+
+test('B10: the verdict parser reads FAIL, RED, PASS and GREEN with punctuation and bold', () => {
+  for (const t of ['FAIL. Closed 34 rows', 'FAIL', 'FAILED: x', '**FAIL** compat', '**FAIL.** x', 'RED', 'VERDICT RED v.md', 'VERDICT: **RED**', '**VERDICT: FAIL**']) {
+    expect([t, replyVerdict(t).kind, checkOutcome(t).outcome]).toEqual([t, 'failed', 'failed'])
+  }
+  for (const t of ['PASS', 'PASS. all met', '**PASS** standards', 'GREEN', 'VERDICT GREEN (was RED)', 'CLEAN']) {
+    expect([t, replyVerdict(t).kind, checkOutcome(t).outcome]).toEqual([t, 'done', 'passed'])
+  }
+  for (const t of ['GAP x', 'HALT y', 'BLOCKED no access', 'CLAIMS\nWRONG x', 'I think it passed', 'FAIL-closed design holds']) expect([t, checkOutcome(t).outcome]).toEqual([t, 'blocked'])
+  expect(checkOutcome('BLOCK 2 path').outcome).toBe('failed')
+  expect(checkOutcome('FINDINGS\n⚠️ a.ts:1 x').outcome).toBe('failed')
+  expect(checkOutcome('FINDINGS\n- 💡 a.ts:1 x').outcome).toBe('passed')
+  expect(checkOutcome('FAIL 3 defects').defects).toBe(3)
+  expect(checkOutcome('FAIL').defects).toBeUndefined()
+  expect(replyVerdict('DONE .runtime/a.md').detail).toBe('.runtime/a.md')
+})
+
+test('B10: a checker that says FAIL completed, the check failed, and it cannot verify the step', async ($, on) => {
+  const { files } = engine(on)
+  await start($)
+  const id = await begin($)
+  await spawn($, 'researcher:skeptic', `workflow: ${id}  step: s`)
+  await spawn($, 'boss:reviewer', `workflow: ${id}  step: s`)
+  await spawn($, 'researcher:skeptic', `workflow: ${id}  step: s`)
+  await report($, 'a1', 'researcher:skeptic', 'FAIL. Closed 34 rows')
+  await report($, 'a2', 'boss:reviewer', 'VERDICT GREEN v.md')
+  await report($, 'a3', 'researcher:skeptic', 'partial', 'failed')
+  const gate = await $.tool.call({ tool: 'mcp__boss__step', step: 's', status: 'done', artifacts: ['context/a.md'], verified_by: 'a1' })
+  expect(JSON.stringify(gate)).toContain('reported FAILED or RED')
+  const all = await trace($, files)
+  expect(ofType(all, 'check.started').map((e) => e.data.checked_step)).toEqual(['s', 's', 's'])
+  expect(ofType(all, 'check.failed')[0]).toMatchObject({ agent: 'a1', data: { verdict: 'FAIL', checked_step: 's' } })
+  expect(ofType(all, 'check.passed')[0].agent).toBe('a2')
+  expect(ofType(all, 'check.blocked')[0].agent).toBe('a3')
+  expect(ofType(all, 'worker.completed').map((e) => e.agent)).toEqual(['a1', 'a2'])
+  expect(ofType(all, 'worker.failed').map((e) => e.agent)).toEqual(['a3'])
+  const memory = Object.entries(files).find(([k]) => k.endsWith('failures.jsonl'))![1].trim().split('\n').map((l) => JSON.parse(l).type)
+  expect(memory).toEqual(['check.failed', 'worker.failed'])
 })

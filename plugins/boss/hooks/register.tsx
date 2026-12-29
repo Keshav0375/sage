@@ -8,7 +8,7 @@ import type { BossBand, BossBoard, BossCard, BossLive, BossRow } from '../types'
 
 import { parsePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, parseBrief, briefGaps, relPath, outsideWrite, WRITE_TOOLS } from './policy.ts'
 import type { Policy, Resolved } from './policy.ts'
-import { makeEvent, parseLines, toLines, dayOf, replyVerdict } from './events.ts'
+import { makeEvent, parseLines, toLines, dayOf, replyVerdict, checkOutcome } from './events.ts'
 import type { EventType, EventFields, FactoryEvent } from './events.ts'
 import { usdOf, usageOfStep, totalTokens, money } from './cost.ts'
 import {
@@ -189,6 +189,9 @@ async function remember($, row: Record<string, unknown>) {
     // failure memory is best effort; the event stream still has the failure
   }
 }
+
+/** Agents whose reply is a verdict on other work: the checker role, and the review scope. */
+const isChecker = (type: string, role: string | undefined) => role === 'checker' || type === 'boss:reviewer'
 
 /** Which text an agent ran on: a hash of its definition file; built-in agents have none. */
 async function promptVersion($, type: string): Promise<string | undefined> {
@@ -765,6 +768,7 @@ export const register: Register = (on, options) => {
     }
     const base = { workflow: wf?.id, step, agent: id, agent_type: type, role: d.role, parent: e.parentAgentId, model: live.model, effort: d.effort }
     await emit($, 'worker.started', { ...base, data: { attempt, route: d.route, asked_model: brief.model ?? e.model, asked_effort: brief.effort, deadline: live.deadline ? new Date(live.deadline).toISOString() : undefined, description: String(e.description ?? '').slice(0, 80), ...versions } })
+    if (isChecker(type, d.role)) await emit($, 'check.started', { ...base, data: { checked_step: step } })
     if (d.escalated) await emit($, 'worker.retry', { ...base, data: { attempt, escalated_model: d.model } })
     if (wf) await checkLimits($, undefined, S.workflows.get(wf.id), e.parentAgentId ?? 'boss')
     await refreshBand($)
@@ -939,7 +943,9 @@ export const register: Register = (on, options) => {
     const live = S.agents.get(e.agentId)
     if (!live) {
       const v = replyVerdict(e.text)
-      const failed = e.status !== 'completed' || v.kind === 'failed'
+      const check = S.policy && isChecker(e.subagentType, resolveAgent(S.policy, e.subagentType).role) ? (e.status === 'completed' ? checkOutcome(e.text) : { outcome: 'blocked' as const, verdict: e.status }) : undefined
+      const failed = e.status !== 'completed' || (v.kind === 'failed' && check?.outcome !== 'failed')
+      if (check) await emit($, `check.${check.outcome}`, { agent: e.agentId, agent_type: e.subagentType, parent: e.parentAgentId, data: { verdict: check.verdict, defects: 'defects' in check ? check.defects : undefined } })
       await emit($, failed ? 'worker.failed' : 'worker.completed', { agent: e.agentId, agent_type: e.subagentType, parent: e.parentAgentId, data: failed ? { reason: `${e.status}: ${v.detail}`.slice(0, 160) } : { reply: v.detail } })
       return next(e)
     }
@@ -951,27 +957,34 @@ export const register: Register = (on, options) => {
     const status = e.status === 'completed' ? (live.timedOut ? 'time_out' : 'completed') : e.status
     live.status = status as Live['status']
     live.ended = now
-    live.verdict = v.kind
+    // a checker that says FAIL did its own job: the check failed, not the worker
+    const check = isChecker(live.type, live.role) ? (status === 'completed' ? checkOutcome(e.text) : { outcome: 'blocked' as const, verdict: status, defects: undefined }) : undefined
+    const verdict = check?.outcome === 'failed' ? 'failed' : v.kind
+    live.verdict = verdict
     const lines = String(e.text ?? '').split('\n').filter((l) => l.trim()).length
     const base = { workflow: live.workflow, step: live.step, agent: live.id, agent_type: live.type, role: live.role, parent: live.parent, model: live.model, effort: live.effort, usd: live.usd || undefined }
-    const failed = status !== 'completed' || v.kind === 'failed'
+    const failed = status !== 'completed' || (v.kind === 'failed' && check?.outcome !== 'failed')
     if (failed) {
       const reason = status !== 'completed' ? `${status}${v.detail ? `: ${v.detail}` : ''}` : v.detail
       await emit($, 'worker.failed', { ...base, data: { reason, duration_ms: now - live.started, tokens: live.tokens } })
       await remember($, { type: 'worker.failed', workflow: live.workflow, step: live.step, agent_type: live.type, model: live.model, attempt: live.attempt, reason })
     } else {
-      await emit($, 'worker.completed', { ...base, data: { duration_ms: now - live.started, tokens: live.tokens, reply: v.detail, claim_only: v.kind === 'claim' || undefined, reply_lines: lines > 12 ? lines : undefined } })
+      await emit($, 'worker.completed', { ...base, data: { duration_ms: now - live.started, tokens: live.tokens, reply: v.detail, claim_only: verdict === 'claim' || undefined, reply_lines: lines > 12 ? lines : undefined } })
+    }
+    if (check) {
+      await emit($, `check.${check.outcome}`, { ...base, usd: undefined, data: { verdict: check.verdict, checked_step: live.step, defects: check.defects } })
+      if (check.outcome === 'failed' && !failed) await remember($, { type: 'check.failed', workflow: live.workflow, step: live.step, agent_type: live.type, model: live.model, attempt: live.attempt, reason: v.detail })
     }
     const wf = await getWf($, live.workflow)
     if (wf) {
       const rec = wf.agents[live.id]
-      if (rec) putWf({ ...wf, agents: { ...wf.agents, [live.id]: { ...rec, status: live.status, ended: now, verdict: v.kind, usd: live.usd, tokens: live.tokens } } })
+      if (rec) putWf({ ...wf, agents: { ...wf.agents, [live.id]: { ...rec, status: live.status, ended: now, verdict, usd: live.usd, tokens: live.tokens } } })
       await $.fs.write(`${wfDir(wf.id)}/reports/${live.id}.md`, `# ${live.type} (${live.status})\nstep: ${live.step ?? '-'}  attempt: ${live.attempt}  model: ${live.model ?? '-'}  cost: ${money(live.usd)}\n\n${e.text}\n`)
     }
     await refreshBand($)
     const r = await next(e)
     // The parent learns the agent id, so it can pass a checker's id to mcp__boss__step as verified_by.
-    if (r && 'text' in r && typeof r.text === 'string' && live.workflow) return { ...r, text: `${r.text}\n\n[boss] agent ${live.id} (${live.type}) ${failed ? 'FAILED' : 'completed'}; cost ${money(live.usd)}.` }
+    if (r && 'text' in r && typeof r.text === 'string' && live.workflow) return { ...r, text: `${r.text}\n\n[boss] agent ${live.id} (${live.type}) ${failed ? 'FAILED' : check?.outcome === 'failed' ? 'completed; check FAILED' : 'completed'}; cost ${money(live.usd)}.` }
     return r
   })
 

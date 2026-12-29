@@ -62,17 +62,50 @@ export function dayOf(d: Date): string {
 }
 
 // Reply keywords of the agents (boss:ground-rules handoff contract). GAP and HALT mean blocked.
-const DONE_WORDS = ['DONE', 'FINDINGS', 'CLEAN', 'CONTEXT', 'EVIDENCE', 'OPTIONS', 'CLAIMS', 'TICKETS', 'PUBLISHED', 'RESULTS', 'VERDICT', 'SCORE']
-const FAIL_WORDS = ['FAILED', 'GAP', 'HALT']
+const DONE_WORDS = ['DONE', 'FINDINGS', 'CLEAN', 'CONTEXT', 'EVIDENCE', 'OPTIONS', 'CLAIMS', 'TICKETS', 'PUBLISHED', 'RESULTS', 'VERDICT', 'SCORE', 'PASS', 'GREEN']
+const FAIL_WORDS = ['FAILED', 'FAIL', 'RED', 'GAP', 'HALT']
 
-/** First line of a reply: a done keyword, a fail keyword (or VERDICT RED), or a bare claim. */
-export function replyVerdict(text: string): { kind: 'done' | 'failed' | 'claim'; detail: string } {
+/** The leading keyword of a reply's first line, through markdown and punctuation, and the text after it. */
+function keyword(text: string): { first: string; word: string; rest: string } {
   const first = String(text ?? '').trim().split('\n')[0]?.trim() ?? ''
-  const m = first.match(/^(?:\*\*)?([A-Z]+)(?:\*\*)?(?:[:\s]+(.*))?$/)
-  const word = m?.[1] ?? ''
-  const rest = (m?.[2] ?? '').slice(0, 160)
+  const m = first.match(/^[#>*_`\s]*([A-Z]+)(?![\w'-])(?:\s|[*_`]|[:.,;!](?=\s|$|[*_`]))*(.*)$/)
+  return { first, word: m?.[1] ?? '', rest: (m?.[2] ?? '').replace(/\*\*|__|`/g, '').trim() }
+}
+
+/** The pass or fail word of a "VERDICT ..." line, or of the keyword itself. */
+function verdictWord(word: string, rest: string): string | undefined {
+  return word === 'VERDICT' ? rest.match(/\b(PASS|GREEN|FAIL|FAILED|RED)\b/)?.[1] : word || undefined
+}
+
+/** First line of a reply: a done keyword, a fail keyword (or VERDICT RED or FAIL), or a bare claim. */
+export function replyVerdict(text: string): { kind: 'done' | 'failed' | 'claim'; detail: string } {
+  const { first, word, rest: after } = keyword(text)
+  const rest = after.slice(0, 160)
   if (FAIL_WORDS.includes(word)) return { kind: 'failed', detail: `${word === 'FAILED' ? '' : word + ' '}${rest}`.trim() || 'no reason given' }
-  if (word === 'VERDICT' && /\bRED\b/.test(rest)) return { kind: 'failed', detail: `verdict ${rest}`.slice(0, 160) }
+  if (word === 'VERDICT' && FAIL_WORDS.includes(verdictWord(word, after) ?? '')) return { kind: 'failed', detail: `verdict ${rest}`.slice(0, 160) }
   if (DONE_WORDS.includes(word)) return { kind: 'done', detail: rest || word }
   return { kind: 'claim', detail: first.slice(0, 160) }
+}
+
+export type Check = { outcome: 'passed' | 'failed' | 'blocked'; verdict: string; defects?: number }
+
+/**
+ * What a checker decided about the work it checked. Blocked: the reply states no pass or fail
+ * (GAP, HALT, BLOCKED, or a reply such as CLAIMS with no overall verdict).
+ */
+export function checkOutcome(text: string): Check {
+  const { first, word, rest } = keyword(text)
+  const verdict = verdictWord(word, rest)
+  const stated = first.match(/\b(\d+)\s+(?:defects?|findings?)\b|\b(?:defects?|findings?)\s*[:=]\s*(\d+)/i)
+  const known = [...DONE_WORDS, ...FAIL_WORDS, 'BLOCK', 'BLOCKED'].includes(verdict ?? '')
+  const check = (outcome: Check['outcome']): Check => ({ outcome, verdict: known ? verdict! : 'none', defects: stated ? Number(stated[1] ?? stated[2]) : undefined })
+  // BLOCK is the fact gate's fail word
+  if (['FAIL', 'FAILED', 'RED', 'BLOCK'].includes(verdict ?? '')) return check('failed')
+  if (['PASS', 'GREEN', 'CLEAN'].includes(verdict ?? '')) return check('passed')
+  if (verdict === 'FINDINGS') {
+    // the builder checkers' own severity rule: a blocker or a fix fails, notes alone do not
+    const marked = (re: string) => new RegExp(`^[\\s\\-*\\d.)\`]*(?:${re})`, 'm').test(text)
+    return check(marked('🚨|⚠') ? 'failed' : marked('💡|ARCH-GAP') ? 'passed' : 'blocked')
+  }
+  return check('blocked')
 }
