@@ -24,7 +24,7 @@ Read this file first. Load a reference only when you need its detail:
 ```
 user ─▶ BOSS (main loop, decides)                       one front door
           │ brief + caps
-          ├─▶ COORDINATOR  researcher | designer | planner | executor | reviewer | <plugin lead>
+          ├─▶ COORDINATOR  researcher | planner | executor | reviewer | <plugin lead>
           │      │ brief + caps                           decide, divide, verify; do no work
           │      ├─▶ WORKER (cheap model)  read, search, write, code, test
           │      └─▶ CHECKER (other worker) verifies the maker's output with evidence
