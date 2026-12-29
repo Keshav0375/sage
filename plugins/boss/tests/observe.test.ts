@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, test, mock } from 'claude-code/testing'
 import { errorText, inputHash, loopStep, bashTargets, nearLimits, shortHash } from '../hooks/observe.ts'
 
 const POLICY = JSON.stringify({
@@ -16,7 +16,7 @@ const POLICY = JSON.stringify({
 })
 
 // The engine beneath the plugin. `disk` is what files hold; a test changes it to play a tool that writes.
-function engine(on, disk: Record<string, string> = {}) {
+function engine(on, disk: Record<string, string> = {}, timers = false) {
   let n = 0
   const files: Record<string, string> = {}
   const mtime: Record<string, number> = {}
@@ -42,7 +42,7 @@ function engine(on, disk: Record<string, string> = {}) {
   on('agent.report', (_, e) => ({ text: e.text }))
   on('session.end', () => ({ sessionId: 's1' }))
   on('session.id', () => ({ value: 's1' }))
-  for (const ev of ['tool.register', 'command.register', 'clock.every', 'ui.toast']) on(ev as any, () => ({ value: undefined }))
+  for (const ev of ['tool.register', 'command.register', 'ui.toast', ...(timers ? [] : ['clock.every'])]) on(ev as any, () => ({ value: undefined }))
   on('session.start', (_, e) => e)
   return { files, mtime }
 }
@@ -140,4 +140,105 @@ test('B4: redaction of keys, tokens and passwords, then 200 characters', () => {
   for (const s of secrets) expect(text).not.toContain(s)
   expect(errorText('x'.repeat(500)).length).toBe(200)
   expect(errorText('plain failure in file a.ts')).toBe('plain failure in file a.ts')
+})
+
+const begin = async ($, steps = [{ id: 's' }, { id: 't' }]) => {
+  const out = await $.tool.call({ tool: 'mcp__boss__workflow_start', goal: 'g', done_when: ['d'], steps })
+  return String(JSON.stringify(out).match(/wf-\d{8}-\d{4}-[0-9a-f]{4}/)?.[0])
+}
+
+test('B5: a running agent writes worker.progress at each tick, a finished one does not', { options: { progress_seconds: 1 } }, async ($, on) => {
+  const clock = mock.clock(on)
+  const { files } = engine(on, {}, true)
+  on('tool.call', () => ({ result: 'ran' }))
+  await start($)
+  await spawn($, 'researcher:web-scout')
+  await $.tool.call({ tool: 'Read', file_path: '/x', agentId: 'a1' })
+  await clock.advance(1000)
+  await report($, 'a1', 'researcher:web-scout', 'DONE x')
+  await clock.advance(1000)
+  const ticks = ofType(await trace($, files), 'worker.progress')
+  expect(ticks.length).toBe(1)
+  expect(ticks[0].data).toMatchObject({ tools: 1, cost_usd: 0, cost_share: 0 })
+  for (const k of ['elapsed_ms', 'idle_ms', 'time_share']) expect(typeof ticks[0].data[k]).toBe('number')
+})
+
+test('B6: workflow.step carries the share of finished steps', async ($, on) => {
+  const { files } = engine(on)
+  await start($)
+  await begin($)
+  await $.tool.call({ tool: 'mcp__boss__step', step: 's', status: 'skipped' })
+  await $.tool.call({ tool: 'mcp__boss__step', step: 't', status: 'running' })
+  expect(ofType(await trace($, files), 'workflow.step').map((e) => e.data.percent_done)).toEqual([50, 50])
+})
+
+test('B7: the third identical call in ten is one loop.detected, with no raw input', async ($, on) => {
+  const { files } = engine(on)
+  on('tool.call', () => ({ result: 'ran' }))
+  await start($)
+  for (let i = 0; i < 5; i++) await $.tool.call({ tool: 'Read', file_path: '/secret-name', tool_use_id: `u${i}` } as any)
+  const loops = ofType(await trace($, files), 'loop.detected')
+  expect(loops.length).toBe(1)
+  expect(loops[0].data).toMatchObject({ tool: 'Read', count: 3 })
+  expect(JSON.stringify(loops)).not.toContain('secret-name')
+})
+
+test('B7: the window is the last ten calls and the input hash ignores ids and key order', () => {
+  const s = { recent: [] as string[], flagged: new Set<string>() }
+  const seen = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'a', 'h', 'i', 'j', 'a'].map((k) => loopStep(s, k))
+  expect(seen.every((x) => x === undefined)).toBe(true)
+  expect(inputHash({ tool: 'Read', a: 1, b: 2, tool_use_id: 'x' })).toBe(inputHash({ tool: 'Read', b: 2, a: 1, agentId: 'y' }))
+})
+
+test('B8: Bash write targets', () => {
+  const paths = (cmd: string) => bashTargets(cmd, '/w', '/home/k').map((t) => t.path)
+  expect(paths('echo "a > b" > out.txt 2>&1')).toEqual(['/w/out.txt'])
+  expect(paths('ls 2>/dev/null >>log; x | tee -a /t/one two')).toEqual(['/w/log', '/t/one', '/w/two'])
+  expect(paths("sed -i '' 's/a/b/' f.ts && sed -i.bak -e 's/x/y/' g.ts; sed -n 1p h.ts")).toEqual(['/w/f.ts', '/w/g.ts'])
+  expect(paths('cd sub && touch a.md ../b.md ~/c.md')).toEqual(['/w/sub/a.md', '/w/b.md', '/home/k/c.md'])
+  expect(bashTargets('cp a b dir; mv x y', '/w')).toEqual([{ path: '/w/dir', sources: ['a', 'b'] }, { path: '/w/y', sources: ['x'] }])
+  expect(paths("cat <<'EOF' > n.md\nx > y\nEOF\ntouch $F # > no")).toEqual(['/w/n.md'])
+})
+
+test('B8: a file changed by Bash is an artifact with provenance, flagged outside the write rule', { options: { sage_root: '/repo' } }, async ($, on) => {
+  const { files, mtime } = engine(on, {})
+  on('tool.call', (_, e: any) => {
+    files['/repo/context/in.md'] = 'new'
+    files['/repo/out.md'] = 'new'
+    files['/repo/dir/a'] = 'copied'
+    mtime['/repo/same.md'] = 1
+    return { result: 'ran' }
+  })
+  files['/repo/same.md'] = 'old'
+  await start($)
+  const id = await begin($)
+  await spawn($, 'researcher:web-scout', `workflow: ${id}  step: s`)
+  await $.tool.call({ tool: 'Bash', command: 'echo x > context/in.md; echo x > out.md; cp a dir; touch same.md never.md', agentId: 'a1' })
+  const made = ofType(await trace($, files), 'artifact.created')
+  expect(made.map((e) => [e.data.path, e.data.tool, e.data.outside_write_path])).toEqual([['context/in.md', 'Bash', undefined], ['out.md', 'Bash', true], ['dir/a', 'Bash', true]])
+  expect(files[`/repo/memory/workflows/${id}/artifacts.jsonl`].trim().split('\n').length).toBe(3)
+})
+
+test('B9: one warning per limit at 80%, and the agent reads it with its next tool result', async ($, on) => {
+  const { files } = engine(on)
+  model(on)
+  on('tool.call', () => ({ result: 'ran' }))
+  await start($)
+  const id = await begin($)
+  for (let i = 0; i < 3; i++) await spawn($, 'researcher:web-scout', `workflow: ${id}  step: s`).then(() => report($, `a${i + 1}`, 'researcher:web-scout', 'DONE x'))
+  await spawn($, 'researcher:skeptic', `workflow: ${id}  step: s`)
+  await step($, 'a4', 't1')
+  await step($, 'a4', 't2')
+  const r = await $.tool.call({ tool: 'Read', file_path: '/x', agentId: 'a4' })
+  expect(JSON.stringify(r)).toContain('agent_usd')
+  const again = await $.tool.call({ tool: 'Read', file_path: '/y', agentId: 'a4' })
+  expect(JSON.stringify(again)).not.toContain('limit warning')
+  const limits = ofType(await trace($, files), 'limit.warning').map((e) => e.data.limit)
+  expect(limits.filter((l) => l === 'agent_usd').length).toBe(1)
+  expect(limits.filter((l) => l === 'workflow_agents').length).toBe(1)
+  const warned = new Set<string>()
+  const time = { limit: 'agent_time_min' as const, subject: 'a', used: 16, cap: 20 }
+  expect(nearLimits([{ ...time, used: 15 }], warned)).toEqual([])
+  expect(nearLimits([time], warned)).toEqual([time])
+  expect(nearLimits([time], warned)).toEqual([])
 })

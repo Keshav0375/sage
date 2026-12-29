@@ -6,14 +6,14 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 import type { BossBand, BossBoard, BossCard, BossLive, BossRow } from '../types'
 
-import { parsePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, parseBrief, briefGaps, relPath, WRITE_TOOLS } from './policy.ts'
+import { parsePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, parseBrief, briefGaps, relPath, outsideWrite, WRITE_TOOLS } from './policy.ts'
 import type { Policy, Resolved } from './policy.ts'
 import { makeEvent, parseLines, toLines, dayOf, replyVerdict } from './events.ts'
 import type { EventType, EventFields, FactoryEvent } from './events.ts'
 import { usdOf, usageOfStep, totalTokens, money } from './cost.ts'
 import {
   startWorkflow, updateStep, addStep, completeWorkflow, failWorkflow, cancelWorkflow, requestApproval, resolveApproval,
-  priorAttempts, workerCount, openWindow, spent, handoffPrompt, parseWorkflow, resumeBlock, newWorkflowId,
+  priorAttempts, workerCount, percentDone, openWindow, spent, handoffPrompt, parseWorkflow, resumeBlock, newWorkflowId,
 } from './workflow.ts'
 import type { Workflow, AgentRec, StepStatus } from './workflow.ts'
 import { computeKpis } from './kpi.ts'
@@ -26,8 +26,8 @@ import { checkBash } from './guard.ts'
 import { budgetGuard } from './budget.ts'
 import { ticketPaths } from './ledger.ts'
 import { setTicketFields } from './tickets.ts'
-import { shortHash, errorText, inputHash, loopStep, bashTargets, nearLimits } from './observe.ts'
-import type { LoopState, Limit } from './observe.ts'
+import { shortHash, errorText, inputHash, loopStep, bashTargets, nearLimits, absPath } from './observe.ts'
+import type { LoopState, Limit, BashTarget } from './observe.ts'
 import { parseRun, updateRun, runBlock, shouldCompact } from './runs.ts'
 import { loadRegistry, projectCard, ticketPath, contextFor, runsText, ledgerSpawn, shipGate, loadRuns } from './project.ts'
 
@@ -65,6 +65,7 @@ const S = {
   enforceMain: true,
   bossMode: true,
   boardDays: 7,
+  progressMs: 60_000,
   rootOption: '',
   root: '',
   session: '',
@@ -289,6 +290,83 @@ async function sweepTimeouts($) {
     live.timedOut = true
     await emit($, 'worker.time_out', { workflow: live.workflow, step: live.step, agent: live.id, agent_type: live.type, role: live.role, data: { deadline: new Date(live.deadline).toISOString() } })
   }
+}
+
+// ---- progress, limits, loops, files written -----------------------------------------------------
+
+/** One limit.warning per limit at 80% of its cap. The agent reads it with its next tool result. */
+async function checkLimits($, live: Live | undefined, wf: Workflow | undefined, agent: string) {
+  const b = S.policy?.budgets
+  if (!b) return
+  const limits: Limit[] = []
+  if (live?.deadline) limits.push({ limit: 'agent_time_min', subject: live.id, used: Math.round((Date.now() - live.started) / 6000) / 10, cap: (live.deadline - live.started) / 60_000 })
+  if (live) limits.push({ limit: 'agent_usd', subject: live.id, used: live.usd, cap: b.worker_usd })
+  if (wf) {
+    const s = spent(wf)
+    limits.push({ limit: 'workflow_usd', subject: wf.id, used: s.usd, cap: b.workflow_usd }, { limit: 'workflow_agents', subject: wf.id, used: s.workers, cap: b.max_workers_per_workflow })
+  }
+  for (const l of nearLimits(limits, S.warned)) {
+    await emit($, 'limit.warning', { workflow: wf?.id, step: live?.step, agent, agent_type: live?.type, role: live?.role, data: { limit: l.limit, used: l.used, cap: l.cap } })
+    S.notes.set(agent, [...(S.notes.get(agent) ?? []), `[boss] limit warning: ${l.limit} is at ${Math.round(l.used * 100) / 100} of ${l.cap}. Finish and report before it runs out.`])
+  }
+}
+
+/** "Still working": one line for each running agent at every tick. */
+async function progress($) {
+  const now = Date.now()
+  for (const live of [...S.agents.values()]) {
+    if (live.status !== 'running') continue
+    const elapsed = now - live.started
+    const share = (x: number) => Math.round(x * 100) / 100
+    await emit($, 'worker.progress', {
+      workflow: live.workflow, step: live.step, agent: live.id, agent_type: live.type, role: live.role,
+      data: {
+        elapsed_ms: elapsed, idle_ms: now - (live.lastActive ?? live.started), tools: live.toolCount ?? 0, cost_usd: live.usd,
+        time_share: live.deadline ? share(elapsed / (live.deadline - live.started)) : undefined,
+        cost_share: S.policy?.budgets.worker_usd ? share(live.usd / S.policy.budgets.worker_usd) : undefined,
+      },
+    })
+    await checkLimits($, live, await getWf($, live.workflow), live.id)
+  }
+}
+
+async function noteLoop($, agent: string, live: Live | undefined, e: Record<string, unknown>) {
+  const tool = String(e.tool)
+  const hash = inputHash(e)
+  const state = S.loops.get(agent) ?? { recent: [], flagged: new Set<string>() }
+  S.loops.set(agent, state)
+  const count = loopStep(state, `${tool}:${hash}`)
+  if (count) await emit($, 'loop.detected', { workflow: live?.workflow ?? S.active, step: live?.step, agent, agent_type: live?.type, role: live?.role, data: { tool, count, input_hash: hash } })
+}
+
+async function fileState($, path: string) {
+  const s = await $.fs.stat(path).catch(() => undefined)
+  return s ? { kind: s.kind, print: `${s.mtimeMs}:${s.size}:${s.version ?? ''}` } : undefined
+}
+
+/** The files a command may write, with how each looks before it runs. */
+async function bashBefore($, agentId: string | undefined, command: string) {
+  const own = agentId ? (await $.agent.list().catch(() => [])).find((a) => a.id === agentId)?.cwd : undefined
+  const cwd = own ?? (await $.session.cwd().catch(() => S.root))
+  const home = await $.env.get('HOME').catch(() => undefined)
+  const before = new Map<string, string | undefined>()
+  for (const t of bashTargets(command, String(cwd), home as string | undefined) as BashTarget[]) {
+    const into = t.sources && (await fileState($, t.path))?.kind === 'dir'
+    const paths = into ? t.sources!.map((s) => absPath(`${t.path}/${s.replace(/\/+$/, '').split('/').pop()}`, undefined, undefined)) : [t.path]
+    for (const p of paths) if (p) before.set(p, (await fileState($, p))?.print)
+  }
+  return before
+}
+
+/** One provenance row and its artifact.created event. */
+async function addArtifact($, wf: Workflow, live: Live | undefined, path: string, tool: string, extra: { bytes?: number; outside_write_path?: true }) {
+  const row = { ts: new Date().toISOString(), path, workflow: wf.id, step: live?.step, agent: live?.id ?? 'boss', agent_type: live?.type ?? 'boss', model: live?.model ?? S.policy?.main.model, effort: live?.effort ?? S.policy?.main.effort, tool, ...extra, policy_version: S.policy?.version }
+  const loaded = S.ledgers.get(wf.id) ?? parseLedger(await readOr($, `${wfDir(wf.id)}/artifacts.jsonl`))
+  const rows = S.ledgers.get(wf.id) ?? loaded
+  rows.push(JSON.stringify(row))
+  S.ledgers.set(wf.id, rows)
+  await $.fs.write(`${wfDir(wf.id)}/artifacts.jsonl`, rows.join('\n') + '\n')
+  await emit($, 'artifact.created', { workflow: wf.id, step: live?.step, agent: row.agent, agent_type: row.agent_type, role: live?.role ?? 'boss', model: row.model, data: { path, tool, ...extra } })
 }
 
 // ---- KPIs ---------------------------------------------------------------------------------------
@@ -528,6 +606,7 @@ export const register: Register = (on, options) => {
   S.enforceMain = options?.enforce_main !== false
   S.bossMode = options?.boss_mode !== false
   S.boardDays = Math.max(1, Number(options?.board_days ?? 7))
+  S.progressMs = Math.max(1, Number(options?.progress_seconds ?? 60)) * 1000
   S.rootOption = String(options?.sage_root || '').replace(/\/$/, '')
   S.guardContext = Number(options?.guard_context_percent ?? 50)
   S.guardWindow = Number(options?.guard_window_percent ?? 90)
@@ -545,6 +624,8 @@ export const register: Register = (on, options) => {
       await refreshLive($)
     })
     $.clock.every(30_000, () => sweepTimeouts($))
+    S.progress?.cancel()
+    S.progress = $.clock.every(S.progressMs, () => progress($))
     $.clock.every(60_000, () => refreshBoard($))
     // State files go to main through a PR that merges itself; the script holds the lock and the interval.
     $.clock.every(60_000, () => syncState($, 15))
@@ -685,6 +766,7 @@ export const register: Register = (on, options) => {
     const base = { workflow: wf?.id, step, agent: id, agent_type: type, role: d.role, parent: e.parentAgentId, model: live.model, effort: d.effort }
     await emit($, 'worker.started', { ...base, data: { attempt, route: d.route, asked_model: brief.model ?? e.model, asked_effort: brief.effort, deadline: live.deadline ? new Date(live.deadline).toISOString() : undefined, description: String(e.description ?? '').slice(0, 80), ...versions } })
     if (d.escalated) await emit($, 'worker.retry', { ...base, data: { attempt, escalated_model: d.model } })
+    if (wf) await checkLimits($, undefined, S.workflows.get(wf.id), e.parentAgentId ?? 'boss')
     await refreshBand($)
     return r
   }).catch(async ($, e, next) => {
@@ -764,6 +846,7 @@ export const register: Register = (on, options) => {
         const agents = rec && live ? { ...wf.agents, [rec.id]: { ...rec, usd: live.usd, tokens: live.tokens } } : wf.agents
         putWf({ ...wf, usd: wf.usd + usd, agents })
       }
+      await checkLimits($, live, wf && S.workflows.get(wf.id), e.agentId ?? 'boss')
     }
     return r
   })
@@ -777,6 +860,20 @@ export const register: Register = (on, options) => {
     const who = { step: live?.step, agent: live?.id ?? e.agentId ?? 'boss', agent_type: live?.type ?? (e.agentId ? undefined : 'boss'), role: live?.role ?? (e.agentId ? undefined : 'boss') }
     const call = S.calls.get(String(e.tool_use_id))
     S.calls.delete(String(e.tool_use_id))
+    const agent = e.agentId ?? 'boss'
+    if (live) {
+      live.toolCount = (live.toolCount ?? 0) + 1
+      live.lastActive = Date.now()
+    }
+    await noteLoop($, agent, live, e as unknown as Record<string, unknown>)
+    await checkLimits($, live, await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active)), agent)
+    // waiting limit warnings ride on the result, where only the model reads them
+    const noted = <R,>(r: R): R => {
+      const notes = S.notes.get(agent)
+      if (!notes || !r || (r as { deny?: string }).deny !== undefined) return r
+      S.notes.delete(agent)
+      return { ...r, context: [...((r as { context?: string[] }).context ?? []), ...notes] }
+    }
     // the tool itself, timed; a refusal, an error result and a throw are all recorded as failed
     const run = async (workflow: string | undefined, extra: Record<string, unknown> = {}) => {
       const t0 = Date.now()
@@ -795,7 +892,7 @@ export const register: Register = (on, options) => {
       await done(res?.deny ?? (res?.isError ? res.text ?? res.result ?? 'error' : undefined))
       return r
     }
-    if (tool.startsWith('mcp__boss__')) return run(live?.workflow ?? S.active)
+    if (tool.startsWith('mcp__boss__')) return noted(await run(live?.workflow ?? S.active))
     const wf = await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active))
     const input = e as unknown as Record<string, unknown>
     const path = String(input.file_path ?? input.notebook_path ?? '') || undefined
@@ -812,20 +909,22 @@ export const register: Register = (on, options) => {
         return { deny: deny.reason }
       }
     }
+    const before = tool === 'Bash' && wf ? await bashBefore($, e.agentId, String(input.command ?? '')) : undefined
     const r = await run(wf?.id, { path: path ? relPath(path, S.root) : undefined, skill: tool === 'Skill' ? String(input.skill ?? '') || undefined : undefined })
     const ok = !(r && (('isError' in r && r.isError) || ('deny' in r && r.deny)))
-    if (!wf) return r
-    if (ok && path && WRITE_TOOLS.includes(tool)) {
-      const rel = relPath(path, S.root)
-      const content = typeof input.content === 'string' ? input.content : undefined
-      const row = { ts: new Date().toISOString(), path: rel, workflow: wf.id, step: live?.step, agent: live?.id ?? 'boss', agent_type: live?.type ?? 'boss', model: live?.model ?? S.policy?.main.model, effort: live?.effort ?? S.policy?.main.effort, tool, bytes: content?.length, policy_version: S.policy?.version }
-      const rows = S.ledgers.get(wf.id) ?? parseLedger(await readOr($, `${wfDir(wf.id)}/artifacts.jsonl`))
-      rows.push(JSON.stringify(row))
-      S.ledgers.set(wf.id, rows)
-      await $.fs.write(`${wfDir(wf.id)}/artifacts.jsonl`, rows.join('\n') + '\n')
-      await emit($, 'artifact.created', { workflow: wf.id, step: live?.step, agent: row.agent, agent_type: row.agent_type, role: live?.role ?? 'boss', model: row.model, data: { path: rel, tool, bytes: row.bytes } })
+    if (!wf) return noted(r)
+    // a failed command may still have written, so the disk decides, not the exit status
+    for (const [file, was] of before ?? []) {
+      const now = await fileState($, file)
+      if (now?.kind !== 'file' || now.print === was) continue
+      const outside = live && outsideWrite(live.resolved.write, file, S.root, live.workflow)
+      await addArtifact($, wf, live, relPath(file, S.root), 'Bash', outside ? { outside_write_path: true } : {})
     }
-    return r
+    if (ok && path && WRITE_TOOLS.includes(tool)) {
+      const content = typeof input.content === 'string' ? input.content : undefined
+      await addArtifact($, wf, live, relPath(path, S.root), tool, { bytes: content?.length })
+    }
+    return noted(r)
   }).catch(async ($, e, next) => {
     // after next(), a throw is most often the tool's own: the replay rethrows it, and it is already traced
     if (!next.called) await traceHookError($, 'tool.call', e, next.error)
@@ -845,6 +944,9 @@ export const register: Register = (on, options) => {
       return next(e)
     }
     const now = Date.now()
+    S.spawnedAt.delete(live.id)
+    S.loops.delete(live.id)
+    S.notes.delete(live.id)
     const v = replyVerdict(e.text)
     const status = e.status === 'completed' ? (live.timedOut ? 'time_out' : 'completed') : e.status
     live.status = status as Live['status']
@@ -905,7 +1007,7 @@ export const register: Register = (on, options) => {
       return result(`Refused: ${out.error}`)
     }
     putWf(out)
-    await bossEvent($, 'workflow.step', out, { status: u.status, artifacts: u.artifacts, verified_by: u.verified_by, reason: u.reason }, u.step)
+    await bossEvent($, 'workflow.step', out, { percent_done: percentDone(out), status: u.status, artifacts: u.artifacts, verified_by: u.verified_by, reason: u.reason }, u.step)
     if (u.status === 'failed') await remember($, { type: 'step.failed', workflow: wf.id, step: u.step, reason: u.reason })
     await refreshBand($)
     return result(`Step ${u.step}: ${u.status}.${out.next ? ` Next: ${out.next}` : ''}`)
@@ -1180,6 +1282,7 @@ export const register: Register = (on, options) => {
   })
 
   on('session.end', async ($, e, next) => {
+    S.progress?.cancel()
     await flush($)
     return next(e)
   })

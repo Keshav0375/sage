@@ -162,6 +162,9 @@ export function priorAttempts(wf: Workflow | undefined, step: string | undefined
   return Object.values(wf.agents).filter((a) => a.step === step && a.type === type && a.parent === parent && (a.status === 'failed' || a.status === 'time_out')).length
 }
 
+/** Finished steps (done or skipped) out of all steps, 0 to 100. Time used says nothing about this. */
+export const percentDone = (wf: Workflow): number => Math.round((100 * wf.steps.filter((s) => s.status === 'done' || s.status === 'skipped').length) / Math.max(1, wf.steps.length))
+
 export const workerCount = (wf: Workflow): number => Object.keys(wf.agents).length
 
 /** A new chat takes the workflow over with a full budget; the same chat keeps what it has spent. */
