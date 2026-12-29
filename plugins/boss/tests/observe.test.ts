@@ -209,6 +209,7 @@ test('B8: Bash write targets', () => {
 test('B8: a file changed by Bash is an artifact with provenance, flagged outside the write rule', { options: { sage_root: '/repo' } }, async ($, on) => {
   const { files, mtime } = engine(on, {})
   on('tool.call', (_, e: any) => {
+    if (e.command?.startsWith('touch context')) mtime['/repo/context/in.md'] = 2
     files['/repo/context/in.md'] = 'new'
     files['/repo/out.md'] = 'new'
     files['/repo/dir/a'] = 'copied'
@@ -223,6 +224,12 @@ test('B8: a file changed by Bash is an artifact with provenance, flagged outside
   const made = ofType(await trace($, files), 'artifact.created')
   expect(made.map((e) => [e.data.path, e.data.tool, e.data.outside_write_path])).toEqual([['context/in.md', 'Bash', undefined], ['out.md', 'Bash', true], ['dir/a', 'Bash', true]])
   expect(files[`/repo/memory/workflows/${id}/artifacts.jsonl`].trim().split('\n').length).toBe(3)
+  // the Bash rows do not change who may verify a step
+  await spawn($, 'researcher:skeptic', `workflow: ${id}  step: s`)
+  await $.tool.call({ tool: 'Bash', command: 'touch context/in.md', agentId: 'a2' })
+  await report($, 'a2', 'researcher:skeptic', 'PASS')
+  const gate = await $.tool.call({ tool: 'mcp__boss__step', step: 's', status: 'done', artifacts: ['context/in.md'], verified_by: 'a2' })
+  expect(JSON.stringify(gate)).toContain('s: done')
 })
 
 test('B9: one warning per limit at 80%, and the agent reads it with its next tool result', async ($, on) => {

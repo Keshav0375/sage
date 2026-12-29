@@ -278,7 +278,8 @@ async function makersOf($, wfId: string, artifacts: string[]): Promise<string[]>
   for (const l of rows) {
     try {
       const r = JSON.parse(l)
-      if (want.has(r.path)) out.add(r.agent)
+      // Bash rows are trace only: counting them would refuse verifiers that were allowed before
+      if (want.has(r.path) && r.tool !== 'Bash') out.add(r.agent)
     } catch {
       // skip a torn row
     }
@@ -628,7 +629,7 @@ export const register: Register = (on, options) => {
     })
     $.clock.every(30_000, () => sweepTimeouts($))
     S.progress?.cancel()
-    S.progress = $.clock.every(S.progressMs, () => progress($))
+    S.progress = $.clock.every(S.progressMs, () => progress($).catch(() => {}))
     $.clock.every(60_000, () => refreshBoard($))
     // State files go to main through a PR that merges itself; the script holds the lock and the interval.
     $.clock.every(60_000, () => syncState($, 15))
@@ -851,7 +852,7 @@ export const register: Register = (on, options) => {
         const agents = rec && live ? { ...wf.agents, [rec.id]: { ...rec, usd: live.usd, tokens: live.tokens } } : wf.agents
         putWf({ ...wf, usd: wf.usd + usd, agents })
       }
-      await checkLimits($, live, wf && S.workflows.get(wf.id), e.agentId ?? 'boss')
+      await checkLimits($, live, wf && S.workflows.get(wf.id), e.agentId ?? 'boss').catch(() => {})
     }
     return r
   })
@@ -870,8 +871,9 @@ export const register: Register = (on, options) => {
       live.toolCount = (live.toolCount ?? 0) + 1
       live.lastActive = Date.now()
     }
-    await noteLoop($, agent, live, e as unknown as Record<string, unknown>)
-    await checkLimits($, live, await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active)), agent)
+    // observing must not throw past here: the hook would fail open and skip the checks below
+    await noteLoop($, agent, live, e as unknown as Record<string, unknown>).catch(() => {})
+    await checkLimits($, live, await getWf($, live?.workflow ?? (e.agentId ? undefined : S.active)), agent).catch(() => {})
     // waiting limit warnings ride on the result, where only the model reads them
     const noted = <R,>(r: R): R => {
       const notes = S.notes.get(agent)
@@ -914,7 +916,7 @@ export const register: Register = (on, options) => {
         return { deny: deny.reason }
       }
     }
-    const before = tool === 'Bash' && wf ? await bashBefore($, e.agentId, String(input.command ?? '')) : undefined
+    const before = tool === 'Bash' && wf ? await bashBefore($, e.agentId, String(input.command ?? '')).catch(() => undefined) : undefined
     const r = await run(wf?.id, { path: path ? relPath(path, S.root) : undefined, skill: tool === 'Skill' ? String(input.skill ?? '') || undefined : undefined })
     const ok = !(r && (('isError' in r && r.isError) || ('deny' in r && r.deny)))
     if (!wf) return noted(r)
