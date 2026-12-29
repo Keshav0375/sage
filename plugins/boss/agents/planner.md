@@ -56,7 +56,7 @@ Size this part to the decision: a small design change needs one proposal and one
    `researcher:skeptic` checks the arch files against your decisions and each other. Fix once.
 
 **UI look and feel.** When the ask is the visual style of a product UI (capability `ui`), follow
-`/design-md:pick` instead of steps 2-6: the result is `arch/design-system.md` and one ADR.
+`/design-md:pick` instead of steps 2-6: the result is `arch/design-system.md` and one ADR. One checker verifies it.
 
 ## Part 2: Tickets
 Follow `researcher:plan`, then `researcher:publish` and `researcher:board`.
