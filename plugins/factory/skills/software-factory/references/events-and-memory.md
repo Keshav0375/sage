@@ -50,7 +50,10 @@ built-in agent has none. Lines written before these fields existed stay valid (`
 
 ## Verdicts
 
-The first word of a reply's first line, through bold and punctuation, is the verdict. `FINDINGS`
+The first word of a reply's first line, through bold and punctuation, is the verdict. A checker may also put
+`PASS` or `FAIL` after `CLAIMS` on that line, or write `Verdict: PASS` or `Verdict: FAIL` (any case) in
+the first 5 lines; a `CLAIMS` reply also fails on a line in the first 10 that starts with `FAIL` with a
+count above 0 or names a blocker. `FINDINGS`
 fails a check when a line is marked 🚨 or ⚠️, passes it when only 💡 or ARCH-GAP lines are marked,
 and is blocked otherwise. A failed check cannot be `verified_by` for a `done` step, and goes to
 failure memory as `check.failed`.

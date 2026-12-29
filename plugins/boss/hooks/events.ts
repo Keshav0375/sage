@@ -87,6 +87,17 @@ export function replyVerdict(text: string): { kind: 'done' | 'failed' | 'claim';
   return { kind: 'claim', detail: first.slice(0, 160) }
 }
 
+// a verdict the reply declares on its own line, such as "Verdict: FAIL"
+const DECLARED = /^[\s#>*_`-]*verdict[\s*_`]*:[\s*_`]*(pass|fail)(?![\w-])/i
+
+/** A CLAIMS body line that starts with FAIL and counts more than none, or names a blocker. */
+function failLine(line: string): boolean {
+  const after = line.match(/^[\s#>*_`-]*FAIL(?:ED|S)?(?![\w-])(.*)$/)?.[1]
+  if (after === undefined) return false
+  const count = after.match(/^[\s:=(*_`\]-]*(\d+)/)?.[1]
+  return count !== undefined ? Number(count) > 0 : /\bblock(?:er|ing)/i.test(after) && !/\b(?:no|none|zero|0)\s+block/i.test(after)
+}
+
 export type Check = { outcome: 'passed' | 'failed' | 'blocked'; verdict: string; defects?: number }
 
 /**
@@ -95,7 +106,14 @@ export type Check = { outcome: 'passed' | 'failed' | 'blocked'; verdict: string;
  */
 export function checkOutcome(text: string): Check {
   const { first, word, rest } = keyword(text)
-  const verdict = verdictWord(word, rest)
+  // CLAIMS carries its overall verdict on the same line: "CLAIMS FAIL"
+  let verdict = (word === 'CLAIMS' ? rest.match(/^[(\s—–-]*(PASS|FAIL)(?![\w-])/)?.[1] : undefined) ?? verdictWord(word, rest)
+  // no pass or fail on the first line, and the checker did not say it could not finish: look just below
+  if (!['PASS', 'GREEN', 'CLEAN', 'FAIL', 'FAILED', 'RED'].includes(verdict ?? '') && !['FAILED', 'GAP', 'HALT', 'BLOCK', 'BLOCKED'].includes(word)) {
+    const lines = String(text ?? '').trim().split('\n')
+    const declared = lines.slice(0, 5).map((l) => l.match(DECLARED)?.[1]).find(Boolean)?.toUpperCase()
+    verdict = declared ?? (word === 'CLAIMS' && lines.slice(0, 10).some(failLine) ? 'FAIL' : verdict)
+  }
   const stated = first.match(/\b(\d+)\s+(?:defects?|findings?)\b|\b(?:defects?|findings?)\s*[:=]\s*(\d+)/i)
   const known = [...DONE_WORDS, ...FAIL_WORDS, 'BLOCK', 'BLOCKED'].includes(verdict ?? '')
   const check = (outcome: Check['outcome']): Check => ({ outcome, verdict: known ? verdict! : 'none', defects: stated ? Number(stated[1] ?? stated[2]) : undefined })

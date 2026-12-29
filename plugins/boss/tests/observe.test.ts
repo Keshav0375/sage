@@ -491,3 +491,10 @@ test('F5: a logging failure breaks neither the request nor a tool call', async (
   await start($)
   expect(await $.tool.call({ tool: 'Read', file_path: '/x' } as any)).toMatchObject({ result: 'ran' })
 })
+
+test('F9: a verdict below the first line or after CLAIMS is read, and nothing is guessed', () => {
+  const of = (t: string) => checkOutcome(t).outcome
+  for (const t of ['CLAIMS FAIL', 'CLAIMS: **FAIL** (3 blocking)', 'Verdict: FAIL, on one point', 'CLAIMS\n\n**Verdict:** fail', 'Report: x.md\nVERDICT: FAIL', 'CLAIMS\nHOLDS a\nFAIL: 2 claims', 'CLAIMS\nFAIL one blocker: x', 'FINDINGS\nVerdict: FAIL']) expect([t, of(t)]).toEqual([t, 'failed'])
+  for (const t of ['CLAIMS PASS', 'CLAIMS: **PASS**. No blocking item', 'CLAIMS\nVERDICT: PASS', 'Verdict: pass (docs only)']) expect([t, of(t)]).toEqual([t, 'passed'])
+  for (const t of ['CLAIMS\nWRONG x', 'CLAIMS\nFAIL: 0 blockers', 'CLAIMS\nFAIL none blocking', 'CLAIMS\nFAIL open question', 'CLAIMS VERDICT: met', 'CLAIMS\nPASS-fail ratio', 'a\nb\nc\nd\ne\nVerdict: FAIL', 'FAILED x\nVerdict: PASS', 'GAP\nVerdict: FAIL', 'Verdict: /path/verdict.md']) expect([t, of(t)]).toEqual([t, 'blocked'])
+})
