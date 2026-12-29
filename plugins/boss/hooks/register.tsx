@@ -322,7 +322,7 @@ async function progress($) {
   for (const live of [...S.agents.values()]) {
     if (live.status !== 'running') continue
     // silent for an agent that died without a report: the engine no longer runs it, or it is twice past its time limit
-    if (listed && !listed.some((a) => a.id === live.id && !['completed', 'failed', 'killed', 'idle'].includes(a.status))) continue
+    if (listed && !listed.some((a: { id: string; status: string }) => a.id === live.id && !['completed', 'failed', 'killed', 'idle'].includes(a.status))) continue
     if (live.deadline && now - live.started > 2 * (live.deadline - live.started)) continue
     const elapsed = now - live.started
     const share = (x: number) => Math.round(x * 100) / 100

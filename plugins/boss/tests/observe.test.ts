@@ -393,7 +393,7 @@ test('F6: no progress for an agent that stopped or is twice past its limit', { o
   await spawn($, 'researcher:web-scout')
   agents[1]!.status = 'killed'
   await clock.advance(60_000)
-  await new Promise((r) => setTimeout(r, 700))
+  await new Promise((r) => (globalThis as any).setTimeout(r, 700))
   await clock.advance(60_000)
   expect(ofType(await trace($, files), 'worker.progress').map((e) => e.agent)).toEqual(['a1'])
 })
