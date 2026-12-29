@@ -178,7 +178,7 @@ export function resolveAgent(p: Policy, type: string): Resolved {
   if (effort) out.effort = effort
   const write = a?.write ?? base.write
   if (write) out.write = write
-  if (type.includes(':') && p.blocked?.includes(type.split(':')[0])) {
+  if (type.includes(':') && p.blocked?.includes(type.split(':')[0] ?? '')) {
     // Bash too: it is a way to write and to start agents.
     return { ...out, may_spawn: [], spawns: [], write: [], tools_deny: [...new Set([...out.tools_deny, 'Bash'])] }
   }
@@ -205,7 +205,7 @@ function badWrite(glob: string): string | undefined {
   const parts = g.split('/')
   if (g.startsWith('/') || g.startsWith('~')) return 'is absolute'
   if (parts.includes('..') || parts.includes('.') || parts.includes('')) return 'has an empty, . or .. part'
-  if (/[*?]/.test(parts[0]) || PROTECTED_DIRS.includes(parts[0])) return 'covers plugins/** or .claude/**'
+  if (/[*?]/.test(parts[0] ?? '') || PROTECTED_DIRS.includes(parts[0] ?? '')) return 'covers plugins/** or .claude/**'
   if (globMatch(g, 'context/policy.json')) return 'covers context/policy.json'
   return undefined
 }
