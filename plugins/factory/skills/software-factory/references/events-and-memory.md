@@ -16,21 +16,49 @@ event; put a path instead.
 | Type | When | data |
 |---|---|---|
 | workflow.started | boss starts a workflow | goal, project, done_when, steps, policy_version |
-| workflow.step | a step changes status | step, status, artifacts, verified_by, reason |
+| workflow.step | a step changes status | percent_done, status, artifacts, verified_by, reason |
 | workflow.completed | every step verified | duration_ms, usd |
 | workflow.failed | a step failed past retries, or budget | reason |
 | workflow.cancelled | user or boss cancels | reason |
-| worker.started | a spawn passed policy | brief summary, deadline, attempt |
-| worker.completed | a report arrived, status completed | duration_ms, tokens, usd, first reply line |
-| worker.failed | a report with FAILED or status failed/stopped | reason |
+| worker.started | an agent started | description, prompt_version, brief_hash; with policy also attempt, route, asked_model, asked_effort, deadline |
+| worker.completed | a report arrived, status completed (also a checker that says FAIL) | duration_ms, tokens, reply, claim_only, reply_lines; usd on the envelope |
+| worker.failed | status failed, stopped or time_out; a maker that says FAIL; a checker that says GAP or HALT | reason, duration_ms, tokens |
 | worker.time_out | deadline passed | deadline |
 | worker.retry | a spawn with attempt > 1 | attempt, escalated_model |
-| tool.called | a tool call of a workflow agent | tool, ok |
-| artifact.created | a write or edit in a workflow | path, tool, bytes |
+| worker.progress | every 60 s (option progress_seconds) for each running agent | elapsed_ms, idle_ms, tools, cost_usd, time_share, cost_share |
+| model.called | a model request answered | call, duration_ms, wait_ms (first request after the spawn), input, output, cache_read, cost_usd, asked_model, asked_effort |
+| model.failed | a model request threw, or no response arrived | call, duration_ms, error |
+| tool.called | a tool call ran, any agent and the boss | tool, ok, call (the model request that asked for it), duration_ms, error, path, skill |
+| loop.detected | the same agent, tool and input 3 times in its last 10 calls; once per loop | tool, count, input_hash |
+| check.started | a checker or boss:reviewer started | checked_step |
+| check.passed / check.failed | its reply says PASS, GREEN, CLEAN / FAIL, FAILED, RED, BLOCK | verdict, checked_step, defects (only if stated) |
+| check.blocked | it decided neither: GAP, HALT, BLOCKED, no verdict, or the run did not complete | verdict, checked_step, defects |
+| artifact.created | a file written in a workflow by Write, Edit, NotebookEdit or Bash | path, tool, bytes, outside_write_path |
 | policy.denied | any refusal | rule, reason, target |
 | approval.requested | boss needs the user | question |
 | approval.resolved | the user answered | answer |
+| limit.warning | once per limit at 80%: agent_time_min, agent_usd, workflow_usd, workflow_agents | limit, used, cap |
 | budget.exceeded | a cap is reached | cap, value |
+| hook.error | a hook of the mod failed and let the event through | hook, target, error |
+
+`error` is at most 200 characters, with keys, tokens and passwords of known shapes or under
+secret-sounding names redacted. `prompt_version` is a hash of the agent's definition file, so a
+built-in agent has none. Lines written before these fields existed stay valid (`v` is still 1).
+
+## Verdicts
+
+The first word of a reply's first line, through bold and punctuation, is the verdict. `FINDINGS`
+fails a check when a line is marked 🚨 or ⚠️, passes it when only 💡 or ARCH-GAP lines are marked,
+and is blocked otherwise. A failed check cannot be `verified_by` for a `done` step, and goes to
+failure memory as `check.failed`.
+
+## Limits of what is seen
+
+- Bash: a written file is found from redirects, `tee`, `sed -i`, `cp`, `mv` and `touch` with literal
+  paths, then confirmed changed on disk. Files written by a script (Python, Node, make), an
+  installer, git, variables, globs or a background command are not seen.
+- A limit warning reaches the agent with its next tool result; an agent that calls no tool sees none.
+- Provider retries of a model request are not exposed by the hook API, so they are not recorded.
 
 ## Memory layout
 
@@ -40,7 +68,7 @@ memory/
   workflows/<id>/workflow.json          the state machine: goal, steps, agents, next, status
   workflows/<id>/artifacts.jsonl        provenance ledger
   workflows/<id>/reports/<agent>.md     each worker's reply (local only)
-  failures.jsonl                        one row per failure: type, agent_type, step, reason
+  failures.jsonl                        one row per failure or failed check: type, agent_type, step, reason
   kpi/latest.json                       KPI snapshot for boards
 ```
 
@@ -60,4 +88,8 @@ memory/
 | median worker time | median duration_ms of worker.completed |
 | artifacts | count of artifact.created |
 | approvals pending | requested - resolved |
-| top failure reasons | count of worker.failed + workflow.failed by reason |
+| top failure reasons | count of worker.failed + workflow.failed by reason, check.failed by agent |
+| model time, errors | median and p95 duration_ms of model.called and model.failed; count of model.failed |
+| tool time, errors | median and p95 duration_ms of tool.called; ok = false by tool |
+| loops, limit warnings | count of loop.detected, limit.warning |
+| check pass rate | check.passed / (passed + failed); blocked is not counted |
