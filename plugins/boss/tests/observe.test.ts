@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { errorText, inputHash, loopStep, bashTargets, nearLimits, shortHash } from '../hooks/observe.ts'
+import { errorText, toolError, inputHash, loopStep, bashTargets, nearLimits, shortHash } from '../hooks/observe.ts'
 import { replyVerdict, checkOutcome, parseLines } from '../hooks/events.ts'
 import { computeKpis } from '../hooks/kpi.ts'
 import { healthCard, cardText } from '../hooks/cards.ts'
@@ -323,4 +323,56 @@ test('F1: a checker that could not finish is worker.failed and check.blocked, an
   expect(JSON.stringify(gate)).toContain('reported FAILED or RED')
   const all = await trace($, files)
   expect([ofType(all, 'worker.failed').length, ofType(all, 'check.blocked').length, ofType(all, 'check.failed').length]).toEqual([1, 1, 0])
+})
+
+test('F2: every secret shape is redacted', () => {
+  // built from parts, so that secret scanners do not stop a commit
+  const k = (...p: string[]) => p.join('')
+  const v = k('Zq9', 'fakeValue', '0000')
+  const rows: [string, string][] = [
+    [k('sk', '-ant-', v), v], [k('sk', '_live_', v), v], [k('wh', 'sec_', v), v], [k('np', 'm_', v), v], [k('h', 'f_', v), v],
+    [k('gh', 'p_', v), v], [k('github', '_pat_', v), v], [k('xo', 'xb-', v), v], [k('AK', 'IA', 'FAKEFAKEFAKE0000'), 'FAKEFAKE'], [k('AS', 'IA', 'FAKEFAKEFAKE0000'), 'FAKEFAKE'],
+    [k('AI', 'za', v, v), v], [k('ey', 'J', v, '.', v, '.', v), v],
+    [k('{\\"pass', 'word\\": \\"', v, '\\"}'), v], [k('{"pass', 'word": "', v, '"}'), v], [k('pass', 'word=', v), v],
+    [k('curl -u admin:', v, ' http://h'), v], [k('mysql -u root -p', v, ' db'), v], [k('https://', v, '@github.com/o/r'), v],
+    [k('postgres://u:a@', v, '@db:5432/x'), v], [k('Cook', 'ie: session=', v, '; b=', v), v], [k('Account', 'Key=', v, '==;Endpoint=x'), v],
+    [k('https://h/b?se=1&si', 'g=', v), v], [k('-----BEGIN PGP PRIVATE', ' KEY BLOCK-----\n', v, '\n-----END PGP PRIVATE', ' KEY BLOCK-----'), v],
+    [k('-----BEGIN RSA PRIVATE', ' KEY-----\n', v), v], [k('DB_PA', 'SS=', v), v], [k('Author', 'ization: Bearer ', v), v], [k('--to', 'ken ', v), v],
+  ]
+  for (const [text, secret] of rows) {
+    const out = errorText(`failed: ${text}`)
+    expect([text, out.includes(secret), out.includes('[redacted]')]).toEqual([text, false, true])
+  }
+  for (const plain of ['failed: passed 3, bypass=1', 'see https://host:8080/a@b', 'mysql -P 3306 -p db']) expect(errorText(plain)).toBe(plain)
+})
+
+test('F4: a long error is cut before redaction, and no half secret shows at the edge', () => {
+  const k = (...p: string[]) => p.join('')
+  const head = k('-----BEGIN RSA PRIVATE', ' KEY-----\n', 'A'.repeat(900), '\n-----END RSA PRIVATE', ' KEY-----')
+  const text = head + ' '.repeat(994 - head.length) + k('sk', '-', 'zzzzzzzzzzzzzzzz') + ' tail'
+  expect(errorText(text)).not.toContain(k('sk', '-'))
+  const t0 = Date.now()
+  errorText('secret'.repeat(1_000_000))
+  expect(Date.now() - t0 < 1000).toBe(true)
+})
+
+test('F3: a failed Bash or edit keeps no command output or file content', () => {
+  expect(toolError('Bash', { isError: true, text: 'Exit code 2\nFILE CONTENT' })).toBe('exit code 2')
+  expect(toolError('Bash', { result: { code: 1, stderr: 'cat: x: No such file\nFILE CONTENT', stdout: 'FILE CONTENT' } })).toBe('exit code 1: cat: x: No such file')
+  expect(toolError('Bash', new TypeError('FILE CONTENT'))).toBe('TypeError')
+  expect(toolError('Edit', { text: 'String to replace not found in file.\nString: FILE CONTENT' })).toBe('String to replace not found in file.\nString:')
+  expect(toolError('Write', new Error('no. String: FILE CONTENT'))).toBe('no. String:')
+  expect(toolError('Read', { text: 'no such file' })).toBe('no such file')
+})
+
+test('F7: the Bash description does not change the loop hash', () => {
+  const call = { tool: 'Bash', command: 'ls' }
+  expect(inputHash({ ...call, description: 'one' })).toBe(inputHash({ ...call, description: 'two' }))
+  expect(inputHash({ tool: 'Agent', description: 'one' })).not.toBe(inputHash({ tool: 'Agent', description: 'two' }))
+})
+
+test('F8: cp -t and mv -t, and no artifacts under /tmp or /dev', () => {
+  for (const c of ['cp -t dir a b', 'mv -t dir a b', 'cp -rtdir a b', 'cp --target-directory=dir a b', 'mv a b -t dir']) expect([c, bashTargets(c, '/w')]).toEqual([c, [{ path: '/w/dir', sources: ['a', 'b'] }]])
+  expect(bashTargets('echo x > /tmp/a; touch /private/tmp/b /dev/c; cp x /tmp; cp -t /tmp/d x; cd /tmp && touch e', '/w')).toEqual([])
+  expect(bashTargets('touch /tmpfiles/a', '/w').map((t) => t.path)).toEqual(['/tmpfiles/a'])
 })

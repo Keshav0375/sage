@@ -10,26 +10,59 @@ export function shortHash(text: string): string {
 
 // shortcut: known token shapes and secret-named keys only; an unnamed random string passes. Add its shape here.
 const SECRETS: [RegExp, string][] = [
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, '[redacted]'],
-  [/\b(?:sk-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{10,}|github_pat_\w{10,}|xox[abprs]-[A-Za-z0-9-]{8,}|AKIA[0-9A-Z]{12,}|AIza[\w-]{20,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+)/g, '[redacted]'],
-  [/(\/\/[^/\s:@]+:)[^/\s@]+@/g, '$1[redacted]@'],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|$)/g, '[redacted]'],
+  [/\b(?:sk-[A-Za-z0-9_-]{8,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|whsec_[\w+/=]{8,}|npm_[A-Za-z0-9]{10,}|hf_[A-Za-z0-9]{10,}|gh[pousr]_[A-Za-z0-9]{10,}|github_pat_\w{10,}|xox[abprs]-[A-Za-z0-9-]{8,}|A[KS]IA[0-9A-Z]{12,}|AIza[\w-]{20,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+)/g, '[redacted]'],
+  // URL passwords (which may hold "@"), then a lone token before the host
+  [/(\/\/[^/\s:@"']*:)[^/\s"']*@/g, '$1[redacted]@'],
+  [/(\/\/)[^/\s:@"'[\]]+@/g, '$1[redacted]@'],
+  [/((?:^|\s)(?:-u|--user)(?:\s+|=)?["']?[^\s:"']+:)[^\s"']+/g, '$1[redacted]'],
+  [/(\b(?:mysql|mariadb)\w*\b[^\n|;&]*?\s-p)(?!\s)("[^"]*"?|'[^']*'?|\S+)/g, '$1[redacted]'],
+  [/(cookie["']?\s*:\s*)[^\n"'\\]+/gi, '$1[redacted]'],
+  [/\b(sig=)[^&\s"';]+/gi, '$1[redacted]'],
   [/(authorization["']?\s*[:=]\s*["']?)(?:(?:bearer|basic|token)\s+)?[^\s"',]+/gi, '$1[redacted]'],
   [/\b(bearer|basic)\s+[\w.~+/=-]{8,}/gi, '$1 [redacted]'],
   [/(--(?:password|passwd|token|secret|api-?key)[ =])("[^"]*"?|'[^']*'?|\S+)/gi, '$1[redacted]'],
-  [/([\w-]*(?:api[_-]?key|token|secret|passw(?:or)?d|pwd|credential|access[_-]?key|private[_-]?key)[\w-]*["']?\s*[:=]\s*)("[^"]*"?|'[^']*'?|[^\s"',;&]+)/gi, '$1[redacted]'],
+  // the value may sit in escaped quotes, as in JSON inside a string
+  [/(?<![\w-])([\w-]*(?:api[_-]?key|token|secret|passw(?:or)?d|passphrase|[_-]pass(?![a-z])|pwd|credential|access[_-]?key|account[_-]?key|private[_-]?key)[\w-]*(?:\\*["'])?\s*[:=]\s*)(\\+["'][^"'\\]*(?:\\+["'])?|"[^"]*"?|'[^']*'?|[^\s"',;&]+)/gi, '$1[redacted]'],
 ]
 
 /** An error for the trace: secrets out first, then the first 200 characters. */
 export function errorText(value: unknown): string {
-  // cut first: the key patterns backtrack, and a failed command can print megabytes
-  let s = String((value as { message?: string } | undefined)?.message ?? value ?? 'unknown').slice(0, 4000)
+  let s: string
+  try {
+    s = String((value as { message?: string } | undefined)?.message ?? value ?? 'unknown')
+  } catch {
+    return 'unprintable error'
+  }
+  // cut first: the key patterns backtrack, and a failed command can print megabytes. The last word of a
+  // cut text may be half a secret that no pattern knows, so it goes.
+  if (s.length > 1000) s = s.slice(0, 1000).replace(/\S+$/, '…')
   for (const [re, to] of SECRETS) s = s.replace(re, to)
   return s.slice(0, 200)
 }
 
+/**
+ * The part of a failed tool call that may be traced. A command's output and an edit's strings are file
+ * content: for Bash only the exit code or error class and, where stderr is apart, its first line.
+ */
+export function toolError(tool: string, failure: unknown): string {
+  const f = failure as { message?: unknown; text?: unknown; result?: unknown; code?: unknown; stderr?: unknown; name?: string } | undefined
+  const r = (f?.result && typeof f.result === 'object' ? f.result : f) as typeof f
+  const text = [f?.message, f?.text, f?.result, failure].find((x): x is string => typeof x === 'string') ?? ''
+  if (tool === 'Bash') {
+    const code = text.match(/\bexit (?:code|status):? (\d+)/i)?.[1] ?? (typeof r?.code === 'number' ? r.code : undefined)
+    const kind = code !== undefined ? `exit code ${code}` : /timed out|timeout/i.test(text) ? 'timed out' : /interrupt|abort/i.test(text) ? 'interrupted' : (text.match(/^(?:<\w+>)?\s*(\w*Error)\b/)?.[1] ?? (f?.name || 'error'))
+    const line = typeof r?.stderr === 'string' ? r.stderr.trim().split('\n')[0] : ''
+    return errorText(line ? `${kind}: ${line}` : kind)
+  }
+  return errorText(tool === 'Edit' || tool === 'Write' ? (text || 'error').replace(/(String:)[\s\S]*/, '$1') : text || failure)
+}
+
 /** A hash of a tool call's arguments, the same for any key order; the raw input never leaves. */
 export function inputHash(call: Record<string, unknown>): string {
-  const { tool: _t, tool_use_id: _i, agentId: _a, consent: _c, requestMeta: _m, ...args } = call
+  const { tool, tool_use_id: _i, agentId: _a, consent: _c, requestMeta: _m, ...args } = call
+  // the model words the same command anew each time
+  if (tool === 'Bash') delete args.description
   return shortHash(JSON.stringify(args, (_k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v)))
 }
 
@@ -123,7 +156,8 @@ export function bashTargets(command: string, cwd: string, home?: string): BashTa
   let redirect = ''
   const add = (path: string, sources?: string[]) => {
     const abs = absPath(path, dir, home)
-    if (abs && !abs.startsWith('/dev/')) out.push(sources ? { path: abs, sources } : { path: abs })
+    // scratch and device files are not artifacts
+    if (abs && !/^\/(dev|tmp|private\/tmp)(\/|$)/.test(abs)) out.push(sources ? { path: abs, sources } : { path: abs })
   }
   const segment = () => {
     while (words.length && (/^\w+=/.test(words[0]!) || ['sudo', 'command', 'time', 'nohup', 'env'].includes(words[0]!))) words.shift()
@@ -133,7 +167,16 @@ export function bashTargets(command: string, cwd: string, home?: string): BashTa
     const files = args.filter((a, i) => !a.startsWith('-') && !(cmd === 'touch' && ['-t', '-d', '-r'].includes(args[i - 1]!)))
     if (cmd === 'cd') dir = absPath(args[0] ?? '', dir, home)
     else if (cmd === 'tee' || cmd === 'touch') files.forEach((f) => add(f))
-    else if ((cmd === 'cp' || cmd === 'mv') && files.length > 1) add(files[files.length - 1]!, files.slice(0, -1))
+    else if (cmd === 'cp' || cmd === 'mv') {
+      // -t DIR (also -rtDIR and --target-directory) names the destination first
+      const at = args.findIndex((a) => /^(-[a-zA-Z]*?t|--target-directory(=|$))/.test(a))
+      const inline = at < 0 ? '' : args[at]!.replace(/^(-[a-zA-Z]*?t|--target-directory=?)/, '')
+      const target = at < 0 ? undefined : inline || args[at + 1]
+      if (target) {
+        const sources = args.filter((a, i) => !a.startsWith('-') && !(i === at + 1 && !inline))
+        if (sources.length) add(target, sources)
+      } else if (files.length > 1) add(files[files.length - 1]!, files.slice(0, -1))
+    }
     else if (cmd === 'sed' && args.some((a) => /^(-[a-zA-Z]*i|--in-place)/.test(a))) {
       let script = args.some((a) => a === '-e' || a === '-f')
       for (let i = 0; i < args.length; i++) {

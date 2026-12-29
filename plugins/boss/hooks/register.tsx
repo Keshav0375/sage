@@ -26,7 +26,7 @@ import { checkBash } from './guard.ts'
 import { budgetGuard } from './budget.ts'
 import { ticketPaths } from './ledger.ts'
 import { setTicketFields } from './tickets.ts'
-import { shortHash, errorText, inputHash, loopStep, bashTargets, nearLimits, absPath } from './observe.ts'
+import { shortHash, errorText, toolError, inputHash, loopStep, bashTargets, nearLimits, absPath } from './observe.ts'
 import type { LoopState, Limit } from './observe.ts'
 import { parseRun, updateRun, runBlock, shouldCompact } from './runs.ts'
 import { loadRegistry, projectCard, ticketPath, contextFor, runsText, ledgerSpawn, shipGate, loadRuns } from './project.ts'
@@ -884,19 +884,20 @@ export const register: Register = (on, options) => {
     // the tool itself, timed; a refusal, an error result and a throw are all recorded as failed
     const run = async (workflow: string | undefined, extra: Record<string, unknown> = {}) => {
       const t0 = Date.now()
-      const done = (error?: unknown) => {
+      // a logging failure never fails the tool call
+      const done = async (error?: string) => {
         if (live) live.lastActive = Date.now()
-        return emit($, 'tool.called', { workflow, ...who, data: { tool, ok: error === undefined, call, duration_ms: Date.now() - t0, error: error === undefined ? undefined : errorText(error), ...extra } })
+        await emit($, 'tool.called', { workflow, ...who, data: { tool, ok: error === undefined, call, duration_ms: Date.now() - t0, error, ...extra } }).catch(() => {})
       }
       let r
       try {
         r = await next(e)
       } catch (err) {
-        await done(err ?? 'threw')
+        await done(toolError(tool, err ?? 'threw'))
         throw err
       }
-      const res = r as { isError?: boolean; deny?: string; text?: string; result?: unknown } | undefined
-      await done(res?.deny ?? (res?.isError ? res.text ?? res.result ?? 'error' : undefined))
+      const res = r as { isError?: boolean; deny?: string } | undefined
+      await done(res?.deny !== undefined ? errorText(res.deny) : res?.isError ? toolError(tool, res) : undefined)
       return r
     }
     if (tool.startsWith('mcp__boss__')) return noted(await run(live?.workflow ?? S.active))

@@ -42,7 +42,10 @@ event; put a path instead.
 | hook.error | a hook of the mod failed and let the event through | hook, target, error |
 
 `error` is at most 200 characters, with keys, tokens and passwords of known shapes or under
-secret-sounding names redacted. `prompt_version` is a hash of the agent's definition file, so a
+secret-sounding names redacted; a text over 1000 characters is cut there first. For a failed Bash
+call it is only the exit code or error class (plus the first stderr line when the result keeps it
+apart); for Edit and Write everything after `String:` is dropped. The loop hash leaves out the Bash
+`description`. `prompt_version` is a hash of the agent's definition file, so a
 built-in agent has none. Lines written before these fields existed stay valid (`v` is still 1).
 
 ## Verdicts
@@ -54,8 +57,8 @@ failure memory as `check.failed`.
 
 ## Limits of what is seen
 
-- Bash: a written file is found from redirects, `tee`, `sed -i`, `cp`, `mv` and `touch` with literal
-  paths, then confirmed changed on disk. Files written by a script (Python, Node, make), an
+- Bash: a written file is found from redirects, `tee`, `sed -i`, `cp`, `mv` (also with `-t dir`)
+  and `touch` with literal paths, outside `/tmp`, `/private/tmp` and `/dev`, then confirmed changed on disk. Files written by a script (Python, Node, make), an
   installer, git, variables, globs or a background command are not seen, nor the files inside a
   directory that is copied or moved as a whole.
 - A limit warning reaches the agent with its next tool result; an agent that calls no tool sees none.
