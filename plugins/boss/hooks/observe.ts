@@ -35,6 +35,14 @@ export function redact(text: string): string {
   return s
 }
 
+/** A long text redacted and then cut, so no half secret stays at the cut. */
+export function redactCut(text: string, max = 20_000): string {
+  // the key patterns backtrack, so only a window is read; its last word may be half a secret, so it goes
+  const long = text.length > 2 * max
+  const s = redact(long ? text.slice(0, 2 * max).replace(/\S+$/, '') : text)
+  return long || s.length > max ? `${s.slice(0, max)}\n[cut]` : s
+}
+
 /** An error for the trace: secrets out first, then the first 200 characters. */
 export function errorText(value: unknown): string {
   let s: string

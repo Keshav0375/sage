@@ -3,6 +3,7 @@ import { briefLint, inputPaths } from '../hooks/briefs.ts'
 import { computeKpis } from '../hooks/kpi.ts'
 import { healthCard, cardText } from '../hooks/cards.ts'
 import { makeEvent } from '../hooks/events.ts'
+import { redactCut } from '../hooks/observe.ts'
 
 const GOOD = `goal: the route answers 503
 inputs:
@@ -24,12 +25,33 @@ test('refused: a missing required line, and a placeholder left in', () => {
   for (const left of ['- {path}', 'goal: {one sentence: the result, not the method}', 'budget: {usd} usd / {minutes} min']) {
     expect(refused(`${GOOD}${left}`)).toEqual(['placeholder'])
   }
-  // a header value in <> counts only at the top, where the header is read
-  for (const header of ['workflow: <id>  step: build', 'workflow: w  step: {step id}']) expect(refused(`${header}\n${GOOD}`)).toEqual(['placeholder'])
-  // talk about a placeholder, JSON, a glob and an XML tag are not one left in
-  for (const fine of ['a placeholder such as `{path}` left in', '```\ngoal: {x}\n```', '{"a": 1}', '- {a,b}.ts', 'data: {}', '<inputs>', 'write memory/workflows/<id>/x.md']) {
-    expect(refused(`${GOOD}${fine}`)).toEqual([])
+  // the header is read at the top, past its first key too
+  for (const header of ['workflow: w  step: {step id}', 'workflow: {workflow id}  step: {step id}  attempt: {1}']) expect(refused(`${header}\n${GOOD}`)).toEqual(['placeholder'])
+  expect(refused(`${GOOD}- {path}: {what to take from it}`)).toEqual(['placeholder'])
+  expect(refused(`${GOOD}model: {haiku | sonnet | opus — pick by the task: capped by the agent's max_model}`)).toEqual(['placeholder'])
+  expect(lint(`${GOOD}- {path}`).refuse[0]!.message).toContain('If it is literal text, put it in backticks.')
+})
+
+test('literal braces and code start: at most a warning', () => {
+  const fine = ['- {name}', 'reply: {verdict}', '~~~\n- {path}\n~~~', '```\ngoal: {check}\n```', 'code:\n\n    - {path}', '<p>\n{children}\n</p>', '- {id} is the path param', 'step: <step> as text', '- {имя}', 'a `{path}` left in', '{"a": 1}', '- {a,b}.ts', 'data: {}', '<inputs>']
+  for (const text of fine) {
+    expect(refused(`${GOOD}${text}`)).toEqual([])
+    expect(refused(`${text}\n${GOOD}`)).toEqual([])
   }
+  expect(warned(`${GOOD}- {name}`)).toEqual(['maybe-placeholder'])
+  expect(warned(`workflow: <id>  step: build\n${GOOD}`)).toEqual(['maybe-placeholder'])
+})
+
+test('a saved prompt is redacted before it is cut: no half secret stays at the cut', () => {
+  for (const at of [19_990, 39_990]) {
+    for (const secret of ['sk-ant-abcdef1234567890abcdef', 'https://u:hunter2secret@host']) {
+      const out = redactCut(`${'a '.repeat((at - 1) / 2)}${secret} ${'b '.repeat(30_000)}`)
+      expect(out).not.toContain('sk-a')
+      expect(out).not.toContain('hunter')
+      expect(out.endsWith('[cut]')).toBe(true)
+    }
+  }
+  expect(redactCut('short')).toBe('short')
 })
 
 test('the retry rule: attempt above 1 with no previous: line warns, and says how to fix it', () => {
@@ -45,7 +67,8 @@ test('warned: no output or inputs, a missing path, a vague or long check list, a
   expect(warned('goal: x')).toEqual(['no-output', 'no-inputs'])
   expect(warned(GOOD, { missing: ['context/p/a.md'] })).toEqual(['missing-path'])
   expect(warned(`${GOOD}- the code works properly`)).toEqual(['vague-check'])
-  expect(warned(`${GOOD}- errors are handled properly: \`npm test\` passes`)).toEqual([])
+  for (const vague of ['works properly in all cases/scenarios', 'handles 2 cases properly']) expect(warned(`${GOOD}- ${vague}`)).toEqual(['vague-check'])
+  for (const fine of ['errors are handled properly: `npm test` passes', 'p95 under 200 ms', '`npm test` passes', 'answers properly, p95 under 200 ms', 'docs/a.md is good']) expect(warned(`${GOOD}- ${fine}`)).toEqual([])
   expect(warned(`${GOOD}- a.ts\n- b.ts\n- c.ts\n- d.ts\n- e.ts\n- f.ts\n`)).toEqual(['too-many-checks'])
   expect(warned(`${GOOD}\n${'x'.repeat(6001)}`)).toEqual(['long-brief'])
   expect(warned(`${GOOD}\n\`\`\`\n${'line\n'.repeat(50)}\`\`\``)).toEqual(['pasted-text'])
@@ -94,7 +117,7 @@ test('spawn: a placeholder is refused; a warned brief starts, is saved redacted,
   const out = await $.tool.call({ tool: 'mcp__boss__workflow_start', goal: 'g', done_when: ['d'], steps: [{ id: 's' }] })
   const id = String(JSON.stringify(out).match(/wf-\d{8}-\d{4}-[0-9a-f]{4}/)?.[0])
   const spawn = (prompt: string) => $.agent.spawn({ subagentType: 'demo:editor', prompt, description: 'd' })
-  expect(JSON.stringify(await spawn('goal: {one sentence}'))).toContain('placeholder')
+  expect(JSON.stringify(await spawn('goal: x\n- {path}'))).toContain('placeholder')
   expect(await spawn(`workflow: ${id}  step: s\ngoal: x password=hunter2\ninputs:\n- context/p/gone.md\n- context/p/a.md`)).toMatchObject({ agentId: 'a1' })
   const next = await $.tool.call({ tool: 'Read', file_path: '/repo/x' })
   expect(JSON.stringify(next)).toContain('missing-path: Input not found: context/p/gone.md.')

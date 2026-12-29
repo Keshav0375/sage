@@ -28,7 +28,7 @@ import { ticketPaths } from './ledger.ts'
 import { setTicketFields } from './tickets.ts'
 import { briefLint, inputPaths, BUILT_IN } from './briefs.ts'
 import type { Lint } from './briefs.ts'
-import { redact, shortHash, errorText, toolError, inputHash, loopStep, bashTargets, nearLimits, absPath } from './observe.ts'
+import { redactCut, shortHash, errorText, toolError, inputHash, loopStep, bashTargets, nearLimits, absPath } from './observe.ts'
 import type { LoopState, Limit } from './observe.ts'
 import { parseRun, updateRun, runBlock, shouldCompact } from './runs.ts'
 import { loadRegistry, projectCard, ticketPath, contextFor, runsText, ledgerSpawn, shipGate, loadRuns } from './project.ts'
@@ -795,8 +795,8 @@ export const register: Register = (on, options) => {
     }
     if (wf) {
       try {
-        // local only (.gitignore); the key patterns backtrack, so a huge prompt is cut first
-        await $.fs.write(`${wfDir(wf.id)}/briefs/${id}.md`, redact(String(e.prompt ?? '').slice(0, 20_000)))
+        // local only (.gitignore)
+        await $.fs.write(`${wfDir(wf.id)}/briefs/${id}.md`, redactCut(String(e.prompt ?? '')))
       } catch {
         // the brief_hash of worker.started still names the prompt
       }

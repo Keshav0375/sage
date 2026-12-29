@@ -21,10 +21,10 @@ from this text alone?
 | `example:` | one short sample of the output | the format is easy to describe |
 | `done-when:` | 2-6 checks a checker can run | never |
 | `if-unsure:` | a missing input, facts that conflict: stop, choose, or ask | a one-command step |
-| `reply:` | first line `DONE <path>` or `FAILED <reason>`, then what | the agent file fixes the format |
+| `reply:` | at most 8 lines; first line `DONE <path>` or `FAILED <reason>`, then what | the agent file fixes the format |
 
-The boss mod refuses a brief without the lines in policy `brief_required`, or with a `{placeholder}`
-left in. It warns (and the spawn goes on) on: no `output:` or `inputs:`, an input path that does not
+The boss mod refuses a brief without the lines in policy `brief_required`, or with a placeholder of
+`templates/brief.md` (or `{path}`) left in; other braces only warn. It warns (and the spawn goes on) on: no `output:` or `inputs:`, an input path that does not
 exist, a `done-when` item such as "works properly" with no check, more than 6 items, more than 6000
 characters, a pasted chat or file, a retry with no `previous:`. Accepted briefs are saved to
 `memory/workflows/<id>/briefs/<agent id>.md`.
@@ -39,11 +39,15 @@ characters, a pasted chat or file, a retry with no `previous:`. Accepted briefs 
 
 ## Adapt to the child
 
-- **haiku**: exact small steps, the exact paths and commands, the expected output. Keep it short; say
-  to work until the whole step is done. Use `medium` effort if it must not stop early or skip a check.
+"Sage rule" marks our own practice, not advice from the pages under Sources.
+
+- **haiku**: exact small steps, the exact paths and commands, the expected output, kept short (Sage
+  rule). Say to work until the whole step is done; use `medium` effort if it must not stop early or
+  skip a check.
 - **sonnet**: a goal with limits. Say the scope ("only these files"), or it may add changes nobody
   asked for. Its formatting rules are followed closely, so ask for the format you want.
-- **opus**: the problem, the reasons, the constraints and freedom in the method. Few prescribed steps.
+- **opus**: the problem, the reasons, the constraints and freedom in the method (Sage rule). Few
+  prescribed steps.
 - **checker**: the claim, the evidence paths and the checks. Never the maker's opinion or confidence.
   Ask for every defect with its evidence, and say a check that was not run is not `met`.
 - **retry**: `previous:` with what failed (the check, the error) and what to change. Do not resend the

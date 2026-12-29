@@ -21,12 +21,21 @@ export const BUILT_IN = ['Explore', 'claude-code-guide', 'statusline-setup']
 const MAX_CHARS = 6000
 const MAX_CHECKS = 6
 
-// a `{...}` that is still the whole value of a line, bullet or `key:`; JSON and `{a,b}.ts` are not
-const PLACEHOLDER = /^[ \t]*(?:(?:[-*]|\d+\.)[ \t]+)?(?:[a-z][\w-]*:[ \t]*)?(\{[^{}"'\n]+\})(?=\s|$)/m
-const HEADER_PLACEHOLDER = /\b(?:workflow|step|attempt|model|effort|role|budget):[ \t]*(\{[^{}\n]*\}|<[^<>\n]*>)/
+// what templates/brief.md leaves for the parent to fill; any other braces may be literal text
+const TEMPLATE_TOKENS = [
+  '{workflow id}', '{step id}', '{1}', '{worker agent type}', '{haiku | sonnet | opus —', '{low | medium | high —',
+  '{usd}', '{minutes}', '{one sentence: the result, not the method}', '{what the result is for}', '{retry only:',
+  '{path}', '{what to take from it}', '{the one path to write}', '{numbered steps, only when the way matters}',
+  '{limits}', '{what not to touch}', '{only when the format is hard to describe}', '{check a checker can run}',
+  '{check}', '{what to do when an input is missing or facts conflict}',
+]
+// the bullet and `key:` before a line's value
+const LEAD = /^[ \t]*(?:(?:[-*]|\d+\.)[ \t]+)?(?:[a-z][\w-]*:[ \t]*)?/
+const HEADER_VALUE = /\b(?:workflow|step|attempt|model|effort|role|budget):[ \t]*(\{[^{}\n]*\}|<[^<>\n]*>)/g
 const VAGUE = /\b(good|properly|as needed|appropriate(?:ly)?|reasonabl[ey]|nicely)\b/i
-// what makes a done-when item checkable: a command, a path, a number or an observable verb
-const CHECKABLE = /[`/\d]|\b(tests?|pass(?:es)?|exits?|prints?|lists?|contains?|matches|exists)\b/i
+// what makes a done-when item checkable: a command, a file, a measured number or an observable verb.
+// A "/" or a digit alone says nothing: "all cases/scenarios", "2 cases".
+const CHECKABLE = /`|\/\S*\.\w|\.(?:tsx?|jsx?|md|json|py|toml|ya?ml|sh|txt)\b|(?:[<>=]|\b(?:under|over|below|above|within|at (?:least|most))\b)\s*\$?\d|\d\s*(?:%|(?:ms|s|min|[KMG]B|usd|lines?|items?|rows?|files?|errors?|failures?)\b)|\b(?:tests?|pass(?:es)?|exits?|prints?|lists?|contains?|matches|exists)\b/i
 
 /** The lines of one `key:` section: the rest of its line, then the lines below up to the next key. */
 function section(prompt: string, key: string): string[] {
@@ -59,10 +68,16 @@ export function briefLint(prompt: string, ctx: LintContext): Lint {
   if (gaps.length) refuse('missing-line', `Missing ${gaps.map((g) => `"${g}:"`).join(', ')}. Add each line with a value for this task.`)
   if (BUILT_IN.includes(ctx.type)) return out
 
-  // text in code marks talks about a placeholder; it is not one left in
-  const bare = prompt.replace(/```[\s\S]*?(```|$)/g, '').replace(/`[^`\n]*`/g, '')
-  const left = bare.match(PLACEHOLDER)?.[1] ?? bare.split('\n').slice(0, 8).join('\n').match(HEADER_PLACEHOLDER)?.[1]
-  if (left) refuse('placeholder', `The placeholder ${left.slice(0, 60)} is left in the brief. Replace it with the value for this task, or delete the line.`)
+  // text in code (fenced, indented or in backticks) talks about a placeholder; it is not one left in
+  const bare = prompt.replace(/(```|~~~)[\s\S]*?(\1|$)/g, '').replace(/^(?: {4}|\t).*$/gm, '').replace(/`[^`\n]*`/g, '')
+  const lines = bare.split('\n')
+  const values = lines.map((l) => l.replace(LEAD, ''))
+  const headers = lines.slice(0, 8).flatMap((l) => [...l.matchAll(HEADER_VALUE)].map((m) => m[1]!))
+  const found = [...values, ...headers]
+  const left = TEMPLATE_TOKENS.find((t) => found.some((v) => v.startsWith(t)))
+  if (left) refuse('placeholder', `The template placeholder ${left} is left in the brief. Replace it with the value for this task, or delete the line. If it is literal text, put it in backticks.`)
+  const other = left ? undefined : (values.map((v) => v.match(/^\{[^{}"'\n]+\}(?=\s|:|$)/)?.[0]).find(Boolean) ?? headers[0])
+  if (other) warn('maybe-placeholder', `${other.slice(0, 60)} may be a placeholder left in. Fill it, or put literal text in backticks.`)
   if (ctx.attempt > 1 && briefGaps(['previous'], prompt, {}).length) {
     // a warning, not a refusal: 13.7% of the briefs that worked (177 of 1292) were retries with no such line
     warn('retry-previous', `This is attempt ${ctx.attempt} and the brief has no "previous:" line. Add "previous: <what the last try failed on, and what to change now>".`)
