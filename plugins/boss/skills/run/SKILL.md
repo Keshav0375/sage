@@ -22,9 +22,10 @@ Decide the steps and their owners from the routing table:
 | Ask | Step owner | Output |
 |---|---|---|
 | research X | `boss:researcher` | `context/<p>/library/research/<round>/synthesis.md` |
-| design / architecture | `boss:designer` | `context/<p>/arch/` |
-| UI look and feel, design system | `boss:designer` with `/design-md:pick` | `context/<p>/arch/design-system.md` |
-| epics and tickets | `boss:planner` | `context/<p>/epic/` + GitHub Project |
+| design, then epics and tickets | `boss:planner` (brief: both, one step; the default) | `context/<p>/arch/`, `context/<p>/epic/` + GitHub Project |
+| design / architecture | `boss:planner` (brief: design only) | `context/<p>/arch/` |
+| UI look and feel, design system | `boss:planner` (brief: design only) with `/design-md:pick` | `context/<p>/arch/design-system.md` |
+| epics and tickets | `boss:planner` (brief: tickets only) | `context/<p>/epic/` + GitHub Project |
 | build epic or tickets | `boss:executor` | PRs, landed green |
 | review | `boss:reviewer` | verdict file |
 | jobs, resume | `gimme-job:scout-lead`, `analyst-lead`, `writer-lead` (follow `gimme-job:run`) | `memory/resume/` |
@@ -69,7 +70,7 @@ One-step asks with no artifact (a question, a quick look) skip the workflow: ans
 | Pick up later | `mcp__boss__status {resume: <id>}`; the NEXT line says what to do |
 | Over budget (cost or agents) | the mod denies spawns; let running agents finish, record the steps, then give Keshav the prompt from the denial. In a new chat, `mcp__boss__status {resume}` starts a full budget |
 | A worker timed out | its next tool call is denied; it reports; treat it as a failed attempt |
-| See the factory | `mcp__boss__kpi` (overview, workflow, cost, workers, policy, failures, help), `/sage-board` |
+| See the factory | `mcp__boss__kpi` (overview, workflow, cost, workers, policy, failures, health, help), `/sage-board` |
 
 ## Never
 - Pass chat history as context. Mark a step done without a checker. Let research run without a

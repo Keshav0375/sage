@@ -11,8 +11,8 @@ me ─▶ BOSS  (main loop, Opus medium)                          plugins/boss
         │  each scope below starts boss:coordinator (Sonnet), which runs the workers
         │  workflow: goal + done_when (the scope gate) + steps
         ├─▶ boss:researcher ─▶ scouts, readers (Haiku/Sonnet) ─▶ skeptic checks
-        ├─▶ boss:designer   ─▶ solution architects, arch writer ─▶ skeptic, docs check
-        ├─▶ boss:planner    ─▶ ticket writers, publisher         ─▶ plan check → GitHub Project
+        ├─▶ boss:planner    ─▶ solution architects, arch writer ─▶ skeptic, docs check
+        │                      then ticket writers, publisher   ─▶ plan check → GitHub Project
         ├─▶ boss:executor   ─▶ fetcher, brancher, editor, runner  ─▶ reviewers, verifier → PR, land
         ├─▶ boss:reviewer   ─▶ code / security / arch checkers    ─▶ verifier
         └─▶ gimme-job leads ─▶ scanners, evaluators, writer       ─▶ fact-checker, blind judge
@@ -29,7 +29,7 @@ the work branch, failure memory, a scope gate, bounded cost, a plugin catalog, r
 
 | Plugin | Job |
 |---|---|
-| **boss** | The front door. Enforces `context/policy.json` on every spawn (role, caps, tier, deadline, retry), every model request (model, effort, cost) and every tool call (tools, write paths, deadline, cancel). Runs the workflow lifecycle (start, step, cancel, timeout, retry, resume, complete), writes events and provenance, draws KPI cards, the board pane and the band. It also holds the project registry and card, the builder ticket ledger and ship gate, the destructive-command guard, the weekly budget guard, lazy MCP and the STE style (formerly the brain plugin). Scopes: researcher, designer, planner, executor, reviewer; one generic coordinator. |
+| **boss** | The front door. Enforces `context/policy.json` on every spawn (role, caps, tier, deadline, retry), every model request (model, effort, cost) and every tool call (tools, write paths, deadline, cancel). Runs the workflow lifecycle (start, step, cancel, timeout, retry, resume, complete), writes events and provenance, draws KPI cards, the board pane and the band. It also holds the project registry and card, the builder ticket ledger and ship gate, the destructive-command guard, the weekly budget guard, lazy MCP and the STE style (formerly the brain plugin). Scopes: researcher, planner, executor, reviewer; one generic coordinator. |
 | **factory** | The `software-factory` skill: the rules, references (roles and briefs, events and KPIs, the policy, an audit checklist) and templates for any harness. |
 | **researcher** | Research, architecture and planning workers and skills (`/researcher:*`). |
 | **builder** | Build workers, the build loop skill, `pr_land.py` and `board_set.py`. |

@@ -31,6 +31,7 @@ export function activity(events: FactoryEvent[], now: number, buckets = 30, step
   const out = new Array(buckets).fill(0)
   const start = now - buckets * stepMs
   for (const e of events) {
+    if (e.type === 'worker.progress') continue // a timer tick is not activity
     const t = Date.parse(e.ts)
     if (t >= start && t <= now) out[Math.min(buckets - 1, Math.floor((t - start) / stepMs))]++
   }

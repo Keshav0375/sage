@@ -6,7 +6,7 @@ import { pct, top, bar } from './kpi.ts'
 import { money, compact } from './cost.ts'
 import type { Workflow } from './workflow.ts'
 
-export const CARD_KINDS = ['overview', 'workflow', 'cost', 'workers', 'policy', 'failures', 'help'] as const
+export const CARD_KINDS = ['overview', 'workflow', 'cost', 'workers', 'policy', 'failures', 'health', 'help'] as const
 export type CardKind = (typeof CARD_KINDS)[number]
 
 const rate = (x: number | undefined, good: number, bad: number, inverse = false): BossRow['tone'] => {
@@ -81,6 +81,25 @@ export function failuresCard(k: Kpis): BossCard {
   }
 }
 
+const secs = (ms: number | undefined) => (ms === undefined ? '–' : `${(ms / 1000).toFixed(1)}s`)
+
+export function healthCard(k: Kpis): BossCard {
+  const c = k.checks
+  return {
+    kind: 'health',
+    title: `Health · ${k.models.errors} model errors · ${k.tools.errors} tool errors`,
+    rows: [
+      { label: 'model time', value: `median ${secs(k.models.medianMs)} · p95 ${secs(k.models.p95Ms)}` },
+      { label: 'tool time', value: `median ${secs(k.tools.medianMs)} · p95 ${secs(k.tools.p95Ms)}` },
+      { label: 'check pass rate', value: `${pct(k.checkPassRate)} · ${c.passed} passed · ${c.failed} failed · ${c.blocked} blocked`, tone: rate(k.checkPassRate, 0.8, 0.5) },
+      { label: 'loops', value: String(k.loops), tone: k.loops ? 'warning' : 'subtle' },
+      { label: 'limit warnings', value: String(k.limitWarnings), tone: k.limitWarnings ? 'warning' : 'subtle' },
+      ...bars(k.tools.errorsByTool, String),
+    ],
+    foot: `${k.models.calls} model calls · ${k.toolCalls} tool calls`,
+  }
+}
+
 export function workflowCard(wf: Workflow): BossCard {
   const icon = { pending: '·', running: '▶', done: '✓', failed: '✗', skipped: '–' } as const
   const tone = { pending: 'subtle', running: 'claude', done: 'success', failed: 'error', skipped: 'subtle' } as const
@@ -107,6 +126,7 @@ export const CARD_HELP: Record<CardKind, string> = {
   workers: 'agents started, failed, timed out, median time',
   policy: 'policy denials by rule, artifacts with provenance',
   failures: 'top failure reasons from memory',
+  health: 'model and tool time and errors, check pass rate, loops, limit warnings',
   help: 'this list',
 }
 
@@ -129,6 +149,7 @@ export function cardFor(kind: string, k: Kpis, wf?: Workflow): BossCard {
     case 'workers': return workersCard(k)
     case 'policy': return policyCard(k)
     case 'failures': return failuresCard(k)
+    case 'health': return healthCard(k)
     case 'help': return helpCard()
     default: return overviewCard(k)
   }

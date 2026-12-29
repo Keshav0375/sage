@@ -38,7 +38,7 @@ reports) → on RED, one fix loop (the editor's second attempt runs one model st
 
 - Tickets run one after another (one ticket coordinator at a time) in the project's local clone: one working branch at a time.
 - A gap in the arch is not yours to fill: return it under `open:` so the boss sends it to the
-  designer.
+  planner (design).
 - Two RED verdicts on one ticket: stop that ticket, `FAILED` with the verifier's blocking items.
 
 ## Reply (to the boss, at most 8 lines)

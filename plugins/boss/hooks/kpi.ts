@@ -20,6 +20,13 @@ export type Kpis = {
   artifacts: number
   toolCalls: number
   approvalsPending: number
+  models: { calls: number; errors: number; medianMs?: number; p95Ms?: number }
+  tools: { medianMs?: number; p95Ms?: number; errors: number; errorsByTool: Count }
+  loops: number
+  limitWarnings: number
+  checks: { passed: number; failed: number; blocked: number }
+  /** passed / (passed + failed); a blocked check decided nothing. */
+  checkPassRate?: number
   topFailures: { reason: string; count: number }[]
   recent: { ts: string; type: string; text: string }[]
 }
@@ -35,6 +42,9 @@ const median = (xs: number[]): number | undefined => {
   const m = Math.floor(s.length / 2)
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
 }
+
+/** Nearest rank: 95 of 100 took this long or less. */
+const p95 = (xs: number[]): number | undefined => (xs.length ? [...xs].sort((a, b) => a - b)[Math.ceil(0.95 * xs.length) - 1] : undefined)
 
 const familyLabel = (model: string | undefined) => {
   const m = String(model ?? '').toLowerCase()
@@ -61,6 +71,13 @@ export function describe(e: FactoryEvent): string {
     case 'approval.requested': return `asks you: ${String(d.question ?? '').slice(0, 60)}`
     case 'approval.resolved': return `you answered`
     case 'budget.exceeded': return `budget hit: ${d.cap}`
+    case 'model.failed': return `${who} model error: ${String(d.error ?? '').slice(0, 60)}`
+    case 'loop.detected': return `${who} loops on ${d.tool} ×${d.count}`
+    case 'limit.warning': return `${who} near ${d.limit}: ${d.used}/${d.cap}`
+    case 'check.started': return `${who} checks ${d.checked_step ?? 'work'}`
+    case 'check.passed':
+    case 'check.failed':
+    case 'check.blocked': return `${who} ${e.type.replace('.', ' ')}`
     default: return e.type
   }
 }
@@ -76,10 +93,17 @@ export function computeKpis(events: FactoryEvent[], recentN = 8): Kpis {
     artifacts: 0,
     toolCalls: 0,
     approvalsPending: 0,
+    models: { calls: 0, errors: 0 },
+    tools: { errors: 0, errorsByTool: {} },
+    loops: 0,
+    limitWarnings: 0,
+    checks: { passed: 0, failed: 0, blocked: 0 },
     topFailures: [],
     recent: [],
   }
   const durations: number[] = []
+  const modelMs: number[] = []
+  const toolMs: number[] = []
   const failures: Count = {}
   let verified = 0
   const open = new Set<string>()
@@ -118,7 +142,18 @@ export function computeKpis(events: FactoryEvent[], recentN = 8): Kpis {
       case 'worker.retry': k.workers.retries++; break
       case 'policy.denied': k.denials.total++; inc(k.denials.byRule, String(d.rule ?? 'unknown')); break
       case 'artifact.created': k.artifacts++; break
-      case 'tool.called': k.toolCalls++; break
+      case 'tool.called':
+        k.toolCalls++
+        if (typeof d.duration_ms === 'number') toolMs.push(d.duration_ms)
+        if (d.ok === false) { k.tools.errors++; inc(k.tools.errorsByTool, String(d.tool ?? 'unknown')) }
+        break
+      case 'model.called': k.models.calls++; if (typeof d.duration_ms === 'number') modelMs.push(d.duration_ms); break
+      case 'model.failed': k.models.calls++; k.models.errors++; if (typeof d.duration_ms === 'number') modelMs.push(d.duration_ms); break
+      case 'loop.detected': k.loops++; break
+      case 'limit.warning': k.limitWarnings++; break
+      case 'check.passed': k.checks.passed++; break
+      case 'check.failed': k.checks.failed++; inc(failures, `${e.agent_type ?? 'agent'}: check failed`); break
+      case 'check.blocked': k.checks.blocked++; break
       case 'hook.error': inc(failures, `hook ${String(d.hook ?? '?')}: ${String(d.error ?? 'unknown').slice(0, 60)}`); break
       case 'approval.requested': k.approvalsPending++; break
       case 'approval.resolved': k.approvalsPending = Math.max(0, k.approvalsPending - 1); break
@@ -130,8 +165,12 @@ export function computeKpis(events: FactoryEvent[], recentN = 8): Kpis {
   if (k.stepsDone) k.verificationRate = verified / k.stepsDone
   if (k.workers.started) k.workerFailureRate = (k.workers.failed + k.workers.timedOut) / k.workers.started
   k.medianWorkerMs = median(durations)
+  Object.assign(k.models, { medianMs: median(modelMs), p95Ms: p95(modelMs) })
+  Object.assign(k.tools, { medianMs: median(toolMs), p95Ms: p95(toolMs) })
+  const decided = k.checks.passed + k.checks.failed
+  if (decided) k.checkPassRate = k.checks.passed / decided
   k.topFailures = Object.entries(failures).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([reason, count]) => ({ reason, count }))
-  k.recent = events.filter((e) => e.type !== 'tool.called' && e.type !== 'model.called').slice(-recentN).reverse().map((e) => ({ ts: e.ts, type: e.type, text: describe(e) }))
+  k.recent = events.filter((e) => !['tool.called', 'model.called', 'worker.progress'].includes(e.type)).slice(-recentN).reverse().map((e) => ({ ts: e.ts, type: e.type, text: describe(e) }))
   return k
 }
 

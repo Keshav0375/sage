@@ -8,7 +8,7 @@ const P = parsePolicy(JSON.stringify({
   agents: {
     _doc: 'x',
     'boss:researcher': { role: 'coordinator', model: 'opus' },
-    'boss:designer': { role: 'scope' },
+    'boss:planner': { role: 'scope' },
     'boss:coordinator': { role: 'coordinator' },
     'researcher:web-scout': { role: 'worker', model: 'haiku', spawns: ['researcher:page-reader'] },
     'researcher:page-reader': { role: 'worker', model: 'haiku' },
@@ -123,15 +123,15 @@ test('a brief routes model and effort by task, never past max_model', () => {
 
 test('boss → scope → coordinator → worker → leaf; no level is skipped', () => {
   const at = (child: string, parent: ReturnType<typeof resolveAgent>, parentDepth: number) => decideSpawn({ ...P, budgets: { ...P.budgets, max_depth: 5 } }, { child, parent, parentDepth, runningChildren: 0, attempt: 1 })
-  const scope = resolveAgent(P, 'boss:designer')
+  const scope = resolveAgent(P, 'boss:planner')
   const task = resolveAgent(P, 'boss:coordinator')
-  expect(at('boss:designer', boss, 0)).toMatchObject({ role: 'scope', model: 'opus', depth: 1 })
+  expect(at('boss:planner', boss, 0)).toMatchObject({ role: 'scope', model: 'opus', depth: 1 })
   expect(at('boss:coordinator', scope, 1)).toMatchObject({ role: 'coordinator', model: 'sonnet', depth: 2 })
   expect(at('researcher:web-scout', task, 2)).toMatchObject({ role: 'worker', model: 'haiku', depth: 3 })
   expect(at('researcher:page-reader', resolveAgent(P, 'researcher:web-scout'), 3)).toMatchObject({ depth: 4 })
   const rule = (d: ReturnType<typeof decideSpawn>) => 'deny' in d && d.deny.rule
   expect(rule(at('researcher:web-scout', scope, 1))).toBe('spawn-rule')
-  expect(rule(at('boss:designer', task, 2))).toBe('spawn-rule')
+  expect(rule(at('boss:planner', task, 2))).toBe('spawn-rule')
   expect(rule(at('boss:coordinator', task, 2))).toBe('spawn-rule')
 })
 
@@ -141,6 +141,6 @@ test('a brief must carry model, effort, goal and done-when', () => {
   expect(gaps('do it')).toEqual(need)
   expect(gaps('model: haiku  effort: low\ngoal: x\ndone-when:\n- tests pass')).toEqual([])
   expect(gaps('model: gpt-9\neffort: low\ngoal:\ndone-when:\nreply: x')).toEqual(['model', 'goal', 'done-when'])
-  const d = decideSpawn(P, { child: 'boss:designer', parent: boss, parentDepth: 0, runningChildren: 0, attempt: 1, gaps: ['goal'] })
+  const d = decideSpawn(P, { child: 'boss:planner', parent: boss, parentDepth: 0, runningChildren: 0, attempt: 1, gaps: ['goal'] })
   expect('deny' in d && d.deny.rule).toBe('brief')
 })

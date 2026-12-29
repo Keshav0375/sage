@@ -24,7 +24,7 @@ Read this file first. Load a reference only when you need its detail:
 ```
 user ─▶ BOSS (main loop, decides)                       one front door
           │ brief + caps
-          ├─▶ COORDINATOR  researcher | designer | planner | executor | reviewer | <plugin lead>
+          ├─▶ COORDINATOR  researcher | planner | executor | reviewer | <plugin lead>
           │      │ brief + caps                           decide, divide, verify; do no work
           │      ├─▶ WORKER (cheap model)  read, search, write, code, test
           │      └─▶ CHECKER (other worker) verifies the maker's output with evidence
@@ -74,8 +74,11 @@ Destructive commands need the user. Credentials never enter a worker brief.
 A fixed vocabulary, append-only, one JSON line each:
 `workflow.started`, `workflow.step`, `workflow.completed`, `workflow.failed`, `workflow.cancelled`,
 `worker.started`, `worker.completed`, `worker.failed`, `worker.time_out`, `worker.retry`,
-`tool.called`, `artifact.created`, `policy.denied`, `approval.requested`, `approval.resolved`,
-`budget.exceeded`. Each event carries workflow id, agent id, role, model, time and cost.
+`worker.progress`, `model.called`, `model.failed`, `tool.called`, `loop.detected`,
+`check.started`, `check.passed`, `check.failed`, `check.blocked`, `artifact.created`,
+`policy.denied`, `hook.error`, `approval.requested`, `approval.resolved`, `limit.warning`,
+`budget.exceeded`. Each event carries time and, where they apply, workflow id, agent id, role,
+model and cost. These events observe and warn; only policy denies.
 *Check:* KPIs, cards and resume read only events and state files, never chat.
 
 ### 8. Provenance on every artifact

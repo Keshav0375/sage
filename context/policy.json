@@ -1,6 +1,6 @@
 {
   "_doc": "The one policy of sage. The boss mod (plugins/boss) enforces it on every spawn, model request and tool call. Roles give defaults; agents override. Decision order: plugins/factory/skills/software-factory/references/policy.md. Change a number here and the next spawn follows it, with no prompt edit. Bump version when you change a rule.",
-  "version": 8,
+  "version": 9,
   "main": {
     "_doc": "The boss: the main loop. It decides and routes. It spawns scopes and the gimme-job leads, plus Explore for a quick search, and general-purpose (editor) with Plan (checker) for direct edits to sage.",
     "model": "opus",
@@ -98,9 +98,6 @@
   ],
   "agents": {
     "boss:researcher": {
-      "role": "scope"
-    },
-    "boss:designer": {
       "role": "scope"
     },
     "boss:planner": {
@@ -517,7 +514,7 @@
       "when": "research a topic, sources, prior art, papers, docs for a project"
     },
     "design": {
-      "lead": "boss:designer",
+      "lead": "boss:planner",
       "skills": [
         "researcher:architect",
         "researcher:decide",
@@ -526,7 +523,7 @@
       "when": "architecture, ADRs, diagrams, deep-dives from research"
     },
     "ui": {
-      "lead": "boss:designer",
+      "lead": "boss:planner",
       "skills": [
         "design-md:pick"
       ],

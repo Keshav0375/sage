@@ -271,6 +271,13 @@ export function relPath(path: string, root: string): string {
 
 export const WRITE_TOOLS = ['Write', 'Edit', 'NotebookEdit']
 
+/** True when an agent's write rule does not allow the path; an agent with no rule may write anywhere. */
+export function outsideWrite(write: string[] | undefined, path: string, root: string, workflow?: string): boolean {
+  if (!write) return false
+  const rel = relPath(path, root)
+  return rel.split('/').includes('..') || !write.some((g) => globMatch(g, rel, workflow))
+}
+
 export type ToolInput = {
   agent: Resolved
   tool: string
@@ -290,11 +297,8 @@ export function decideTool(t: ToolInput): { deny?: Deny; timedOut?: boolean } {
   if (t.agent.tools_deny.includes(t.tool)) {
     return { deny: { rule: 'tool', reason: `${t.agent.type} (${t.agent.role}) may not use ${t.tool}. ${t.agent.role === 'scope' ? 'Scopes reason and delegate: give this work to a coordinator.' : t.agent.role === 'coordinator' ? 'Coordinators reason and delegate: give this work to a worker.' : 'Return the content to your parent instead.'}` } }
   }
-  if (WRITE_TOOLS.includes(t.tool) && t.path && t.agent.write) {
-    const rel = relPath(t.path, t.root)
-    if (rel.split('/').includes('..') || !t.agent.write.some((g) => globMatch(g, rel, t.workflow))) {
-      return { deny: { rule: 'write-path', reason: `${t.agent.type} may write only: ${t.agent.write.join(', ').replace(/\{workflow\}/g, t.workflow || '<workflow>')}. ${rel} is outside. Return the content instead.` } }
-    }
+  if (WRITE_TOOLS.includes(t.tool) && t.path && t.agent.write && outsideWrite(t.agent.write, t.path, t.root, t.workflow)) {
+    return { deny: { rule: 'write-path', reason: `${t.agent.type} may write only: ${t.agent.write.join(', ').replace(/\{workflow\}/g, t.workflow || '<workflow>')}. ${relPath(t.path, t.root)} is outside. Return the content instead.` } }
   }
   return {}
 }

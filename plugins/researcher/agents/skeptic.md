@@ -27,7 +27,8 @@ You try to prove the proposal wrong. You are not here to agree.
 `UNSUPPORTED` (no source).
 
 ## Reply
-Start with `CLAIMS`. One line per claim: `<verdict> <claim> — <evidence url or quote>`.
+The first line is exactly `CLAIMS PASS` or `CLAIMS FAIL` (the trace reads it): `FAIL` when any
+load-bearing claim is `WRONG` or `UNSUPPORTED`. Then one line per claim: `<verdict> <claim> — <evidence url or quote>`.
 Then `Hidden assumptions:` and `Most dangerous problem:` (one sentence).
 
 ## Report to a file (token rule)

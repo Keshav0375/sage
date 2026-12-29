@@ -6,8 +6,8 @@ argument-hint: "<project> <goal or feature>"
 
 # /researcher:run
 
-Under the boss, `boss:researcher` (stages 0-1), `boss:designer` (stages 2-3) and `boss:planner`
-(stages 4-5) run these stages; this skill stays for a direct run. You are the orchestrator. Load `boss:pipeline`. You spawn subagents, read their replies,
+Under the boss, `boss:researcher` (stages 0-1) and `boss:planner`
+(stages 2-5) run these stages; this skill stays for a direct run. You are the orchestrator. Load `boss:pipeline`. You spawn subagents, read their replies,
 decide, and loop. You do not research, write arch files or create issues yourself.
 Progress lives in files, so the session can stop and resume at any stage:
 `context/<p>/arch/*`, `epic/`, `state.md`.

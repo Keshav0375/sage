@@ -33,6 +33,12 @@
       "description": "How many days of events the board and the KPI cards count.",
       "default": 7
     },
+    "progress_seconds": {
+      "type": "number",
+      "title": "Progress interval (s)",
+      "description": "How often a running agent writes a worker.progress event.",
+      "default": 60
+    },
     "guard_context_percent": {
       "type": "number",
       "title": "Context guard (%)",
