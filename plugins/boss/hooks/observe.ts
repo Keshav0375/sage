@@ -77,13 +77,13 @@ function tokens(command: string): Token[] {
       i = j < 0 ? s.length : j
     } else if (c === '"') {
       word ??= ''
-      for (i++; i < s.length && s[i] !== '"'; i++) word += s[i] === '\\' && '"\\$`'.includes(s[i + 1]) ? s[++i] : s[i]
+      for (i++; i < s.length && s[i] !== '"'; i++) word += s[i] === '\\' && '"\\$`'.includes(s[i + 1] ?? ' ') ? s[++i] : s[i]
     } else if (c === '\\') {
       if (s[++i] !== '\n') word = (word ?? '') + (s[i] ?? '')
     } else if (c === '#' && word === undefined) {
       while (i + 1 < s.length && s[i + 1] !== '\n') i++
     } else if (c === ' ' || c === '\t') push()
-    else if (';|&()<>\n'.includes(c)) {
+    else if (';|&()<>\n'.includes(c!)) {
       const op = s.slice(i).match(/^(&>>|&>|>>|>&|>\||<<<|<<|&&|\|\||[;|&()<>\n])/)![0]
       if (op[0] === '>' && /^\d+$/.test(word ?? '')) word = undefined // the file descriptor of 2>
       push()
@@ -126,18 +126,18 @@ export function bashTargets(command: string, cwd: string, home?: string): BashTa
     if (abs && !abs.startsWith('/dev/')) out.push(sources ? { path: abs, sources } : { path: abs })
   }
   const segment = () => {
-    while (words.length && (/^\w+=/.test(words[0]) || ['sudo', 'command', 'time', 'nohup', 'env'].includes(words[0]))) words.shift()
+    while (words.length && (/^\w+=/.test(words[0]!) || ['sudo', 'command', 'time', 'nohup', 'env'].includes(words[0]!))) words.shift()
     const [first = '', ...args] = words
     words = []
     const cmd = first.split('/').pop()
-    const files = args.filter((a, i) => !a.startsWith('-') && !(cmd === 'touch' && ['-t', '-d', '-r'].includes(args[i - 1])))
+    const files = args.filter((a, i) => !a.startsWith('-') && !(cmd === 'touch' && ['-t', '-d', '-r'].includes(args[i - 1]!)))
     if (cmd === 'cd') dir = absPath(args[0] ?? '', dir, home)
     else if (cmd === 'tee' || cmd === 'touch') files.forEach((f) => add(f))
-    else if ((cmd === 'cp' || cmd === 'mv') && files.length > 1) add(files[files.length - 1], files.slice(0, -1))
+    else if ((cmd === 'cp' || cmd === 'mv') && files.length > 1) add(files[files.length - 1]!, files.slice(0, -1))
     else if (cmd === 'sed' && args.some((a) => /^(-[a-zA-Z]*i|--in-place)/.test(a))) {
       let script = args.some((a) => a === '-e' || a === '-f')
       for (let i = 0; i < args.length; i++) {
-        const a = args[i]
+        const a = args[i]!
         if (a === '-e' || a === '-f') i++
         else if (a.startsWith('-') || a === '') continue
         else if (!script) script = true

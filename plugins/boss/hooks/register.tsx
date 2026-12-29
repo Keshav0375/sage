@@ -798,11 +798,12 @@ export const register: Register = (on, options) => {
       model: String(step.model), effort: step.effort === undefined ? undefined : String(step.effort),
     }
     const failedCall = (error: unknown) => emit($, 'model.failed', { ...who, data: { call, duration_ms: Date.now() - t0, error: errorText(error) } }).catch(() => {})
+    const stream = next(step)
     let r
     try {
       // pass the stream through and note which tool calls this request asked for, as they stream
-      const inner = next(step)[Symbol.asyncIterator]()
-      r = yield* {
+      const inner = stream[Symbol.asyncIterator]()
+      r = yield* ({
         [Symbol.asyncIterator]: () => ({
           next: async (v?: unknown) => {
             const it = await inner.next(v as never)
@@ -815,7 +816,7 @@ export const register: Register = (on, options) => {
             throw err
           },
         }),
-      }
+      } as unknown as typeof stream)
     } catch (err) {
       await failedCall(err)
       throw err
