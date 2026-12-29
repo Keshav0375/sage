@@ -1,6 +1,6 @@
 ---
 name: pipeline
-description: How work runs in sage — the boss (main loop) routes to scopes (boss:researcher, designer, planner, executor, reviewer) that start Sonnet coordinators, which brief cheap workers and checkers under context/policy.json; waves, briefs, file handoff and token rules. Load for any non-trivial task; the boss:run skill is the full loop.
+description: How work runs in sage — the boss (main loop) routes to scopes (boss:researcher, planner, executor, reviewer) that start Sonnet coordinators, which brief cheap workers and checkers under context/policy.json; waves, briefs, file handoff and token rules. Load for any non-trivial task; the boss:run skill is the full loop.
 ---
 
 # How work runs
@@ -11,7 +11,7 @@ The rules behind this file are portable: `factory:software-factory`. The loop is
 | Depth | Role | Who | Model / effort | Does |
 |---|---|---|---|---|
 | 0 | boss | the main loop | Opus / medium | routes, briefs coordinators, verifies, records steps, asks Keshav |
-| 1 | scope | boss:researcher, designer, planner, executor, reviewer; more than one can run, each on its own part | Opus | splits its part into tasks, briefs one coordinator per task, merges, returns finished work. No product writes, no shell. |
+| 1 | scope | boss:researcher, planner, executor, reviewer; more than one can run, each on its own part | Opus | splits its part into tasks, briefs one coordinator per task, merges, returns finished work. No product writes, no shell. |
 | 2 | coordinator | boss:coordinator (the gimme-job leads are coordinators on Opus at depth 1) | Sonnet | runs the lifecycle of one task: plan, brief, run, check, retry, return. No product writes, no shell. |
 | 3 | worker | scouts, readers, writers, editor, runner, brancher, fetcher, gimme-job workers | Sonnet or Haiku | one task from one brief; output to a file; 8-line reply |
 | 3 | checker | skeptic, code-reviewer, security-reviewer, warden, verifier, fact-checker, blind-judge | Sonnet | verifies one output with evidence; never fixes it |
@@ -62,6 +62,6 @@ Use `factory:software-factory` `templates/brief.md`. The first line is machine-r
 7. **Measure.** `mcp__boss__kpi` shows cost, workers, denials and failures; `/sage-board` shows all.
 
 ## The pipelines
-- **Product**: research (boss:researcher) → design (boss:designer) → plan (boss:planner, GitHub
+- **Product**: research (boss:researcher) → design and plan (boss:planner, GitHub
   Project with design links) → build (boss:executor, builder workers) → review (boss:reviewer).
 - **Jobs**: gimme-job leads (scout, analyst, writer) with their workers and the blind judge.

@@ -6,7 +6,7 @@ description: Pick the UI look and feel for a project from VoltAgent/awesome-desi
 # Pick a design system
 
 The design-thinking step for UI. The boss routes UI look-and-feel asks here (capability `ui` in
-`context/policy.json`); `boss:designer` owns it inside a workflow.
+`context/policy.json`); `boss:planner` owns it inside a workflow.
 
 ## Steps
 1. **Frame.** Read `context/<p>/arch/architecture.md` (users, product type, frontend stack) and any

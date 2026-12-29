@@ -68,7 +68,7 @@ The boss asks the user only about scope, money or compliance. Evidence answers t
 | User says | Boss sends | Coordinator uses workers | Output |
 |---|---|---|---|
 | research X | researcher | web scout, docs reader, paper scout, reference scout, page reader; skeptic checks | `context/<p>/library/` |
-| design the architecture | designer | solution architects (2-3), skeptic, arch writer; validation pass checks | `context/<p>/arch/` |
+| design the architecture | planner | solution architects (2-3), skeptic, arch writer; validation pass checks | `context/<p>/arch/` |
 | create epics and tickets | planner | ticket writers, publisher; structure check | `context/<p>/epic/` + GitHub Project, design linked in each issue |
 | build epic E | executor | fetcher, brancher, editor, runner | branch + PR per ticket |
 | review | reviewer | code reviewer, security reviewer, warden, verifier | verdict per ticket |

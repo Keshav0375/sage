@@ -6,7 +6,7 @@ const NOW = new Date('2026-11-29T18:00:00Z')
 const CHECKERS = ['researcher:skeptic', 'builder:verifier']
 
 function wf(): Workflow {
-  const w = startWorkflow({ goal: 'research RAG evals', project: 'finadvisor', done_when: ['5 sources'], steps: [{ id: 'research', owner: 'boss:researcher' }, { title: 'Design arch', owner: 'boss:designer' }] }, 'wf-1', 's1', 2, NOW)
+  const w = startWorkflow({ goal: 'research RAG evals', project: 'finadvisor', done_when: ['5 sources'], steps: [{ id: 'research', owner: 'boss:researcher' }, { title: 'Design arch', owner: 'boss:planner' }] }, 'wf-1', 's1', 2, NOW)
   if ('error' in w) throw new Error(w.error)
   return w
 }
