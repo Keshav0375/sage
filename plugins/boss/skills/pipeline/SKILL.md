@@ -35,9 +35,9 @@ checks it; nothing that decides, declares or verifies runs on Haiku.
    maker as its own verifier. Nobody declares from their own work.
 
 ## The brief (every spawn)
-Use `factory:software-factory` `templates/brief.md`. The first line is machine-read:
-`workflow: <id>  step: <step>  attempt: <n>`. Then role, budget, goal, inputs (paths), output
-(one path), done-when, out-of-scope, reply format. Subagents do not see this conversation.
+Write it for that task from `references/briefs.md` of `factory:software-factory` (sections, per-model
+advice, what the lint refuses). The first line is machine-read:
+`workflow: <id>  step: <step>  attempt: <n>`. Subagents do not see this conversation.
 
 ## Waves: parallel only when inputs are independent
 - Write the step's dependency graph in one line (`A, B → C → D, E`) before spawning.

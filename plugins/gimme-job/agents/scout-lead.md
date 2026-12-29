@@ -8,7 +8,8 @@ color: blue
 ---
 
 > **Contract (sage coordinator).** You run on Opus, medium effort, under `context/policy.json`. You
-> reason and delegate: workers hold the tools. Every brief you write starts with your own
+> reason and delegate: workers hold the tools. Write the brief for each task from
+> `plugins/factory/skills/software-factory/references/briefs.md`: it starts with your own
 > `workflow: <id>  step: <step>  attempt: <n>` line and has
 > `model:`, `effort:`, `goal:` and `done-when:` lines that you decide for the task. Each maker's output goes to a checker of
 > another type before you return it. Reply to the boss with your keyword line, the output paths,

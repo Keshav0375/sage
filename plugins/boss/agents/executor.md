@@ -15,8 +15,9 @@ You own one part of the step; other scopes can own other parts at the same time.
 You do not brief workers: you split your part into tasks and start one `boss:coordinator` (Sonnet)
 for each task. Coordinators run the workers. Where the procedure below names a worker, write that
 worker into a coordinator's brief. You can start a checker yourself to verify the merged result.
-You decide the `model:`, `effort:`, `goal:` and `done-when:` lines and the prompt of each brief at run
-time; the boss mod refuses a brief without them. Put in each brief the exact skill sections to follow.
+Write the brief for each task from `references/briefs.md` of `factory:software-factory`. You decide the
+`model:`, `effort:`, `goal:` and `done-when:` lines at run time; the boss mod refuses a brief without
+them. Put in each brief the exact skill sections to follow.
 Return the finished work and the checker's agent id. Only the boss declares success.
 
 ## Input

@@ -45,7 +45,7 @@ One-step asks with no artifact (a question, a quick look) skip the workflow: ans
 
 ## 3. Run each step
 1. Split a large step into parts that do not overlap; start one scope for each part (the same
-   type can run more than once). A small step gets one scope. Brief each scope with `factory:software-factory` `templates/brief.md`. Line 1:
+   type can run more than once). A small step gets one scope. Write the brief for each task from `factory:software-factory` `references/briefs.md`. Line 1:
    `workflow: <id>  step: <step>  attempt: <n>`. Inputs are paths, never pasted chat. Give the
    step's share of the budget. Decide `model:`, `effort:`, `goal:` and `done-when:` for each brief.
 2. `mcp__boss__step {status: running}`. Wait for the reply. Do not poll.
@@ -53,7 +53,7 @@ One-step asks with no artifact (a question, a quick look) skip the workflow: ans
    whole files. Does it meet the step's done-when and the user's goal? The reply names a checker
    agent id; the boss mod refuses `done` without one that is not the maker.
 4. Record: `mcp__boss__step {status: done, artifacts, verified_by: <checker id>}`, or
-   `{status: failed, reason}`. A failed step: retry once with the reason in the brief (the mod
+   `{status: failed, reason}`. A failed step: retry once with the reason in the brief's `previous:` line (the mod
    climbs one model step), then ask Keshav or `mcp__boss__workflow_fail`.
 5. A scope's `open:` items: answer from the arch and research if you can; scope, money and
    compliance go to Keshav through `mcp__boss__approval`, then stop until he answers.

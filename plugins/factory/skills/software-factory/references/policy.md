@@ -12,7 +12,7 @@ merges them into one policy. Order: central agent entry, then manifest, then rol
 | `main` | the boss tier: model, effort |
 | `roles.<role>` | defaults for a role: model, effort, max_concurrent (children at once), timeout_min, tools_deny, write (path globs), may_spawn (roles) |
 | `agents.<type>` | one agent type: role, and any override (model, effort, timeout_min, write, spawns: exact child types) |
-| `brief_required` | header lines every brief must have (model, effort, goal, done-when), so the parent decides them at run time |
+| `brief_required` | header lines every brief must have (model, effort, goal, done-when), so the parent decides them at run time. The rest of the brief lint is in `briefs.md` |
 | `checkers` | agent types that may verify a step |
 | `budgets` | workflow_usd, worker_usd, max_workers_per_workflow, max_depth |
 | `retry` | max_attempts, escalate (model ladder) |

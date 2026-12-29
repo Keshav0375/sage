@@ -85,6 +85,8 @@ const secs = (ms: number | undefined) => (ms === undefined ? '–' : `${(ms / 10
 
 export function healthCard(k: Kpis): BossCard {
   const c = k.checks
+  const b = k.briefs
+  const firstTry = [['clean', b.clean], ['warned', b.warned]] as const
   return {
     kind: 'health',
     title: `Health · ${k.models.errors} model errors · ${k.tools.errors} tool errors`,
@@ -95,6 +97,8 @@ export function healthCard(k: Kpis): BossCard {
       { label: 'loops', value: String(k.loops), tone: k.loops ? 'warning' : 'subtle' },
       { label: 'limit warnings', value: String(k.limitWarnings), tone: k.limitWarnings ? 'warning' : 'subtle' },
       ...bars(k.tools.errorsByTool, String),
+      ...firstTry.filter(([, t]) => t.total).map(([name, t]) => ({ label: `first try, ${name} brief`, value: `${pct(t.ok / t.total)} · ${t.ok}/${t.total}` })),
+      ...top(b.byWarning, 3).map(([name, n]) => ({ label: `brief warning: ${name}`, value: `×${n}`, tone: 'warning' as const })),
     ],
     foot: `${k.models.calls} model calls · ${k.toolCalls} tool calls`,
   }
@@ -126,7 +130,7 @@ export const CARD_HELP: Record<CardKind, string> = {
   workers: 'agents started, failed, timed out, median time',
   policy: 'policy denials by rule, artifacts with provenance',
   failures: 'top failure reasons from memory',
-  health: 'model and tool time and errors, check pass rate, loops, limit warnings',
+  health: 'model and tool time and errors, check pass rate, loops, limit warnings, brief warnings',
   help: 'this list',
 }
 

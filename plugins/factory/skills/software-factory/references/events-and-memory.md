@@ -20,7 +20,8 @@ event; put a path instead.
 | workflow.completed | every step verified | duration_ms, usd |
 | workflow.failed | a step failed past retries, or budget | reason |
 | workflow.cancelled | user or boss cancels | reason |
-| worker.started | an agent started | description, prompt_version, brief_hash; with policy also attempt, route, asked_model, asked_effort, deadline |
+| worker.started | an agent started | description, prompt_version, brief_hash; with policy also attempt, route, asked_model, asked_effort, deadline, brief_warnings (count, names; not on built-in agents) |
+| brief.warned | the brief lint warned; the spawn went on and the parent gets a note | count, warnings |
 | worker.completed | a report arrived, status completed (also a checker that says FAIL) | duration_ms, tokens, reply, claim_only, reply_lines; usd on the envelope |
 | worker.failed | status failed, stopped or time_out; a maker that says FAIL; a checker that says FAILED (it could not finish), GAP or HALT | reason, duration_ms, tokens |
 | worker.time_out | deadline passed | deadline |
@@ -75,6 +76,7 @@ memory/
   workflows/<id>/workflow.json          the state machine: goal, steps, agents, next, status
   workflows/<id>/artifacts.jsonl        provenance ledger
   workflows/<id>/reports/<agent>.md     each worker's reply (local only)
+  workflows/<id>/briefs/<agent>.md      the prompt it ran on, known secret shapes redacted (local only)
   failures.jsonl                        one row per failure or failed check: type, agent_type, step, reason
   kpi/latest.json                       KPI snapshot for boards
 ```
@@ -99,4 +101,6 @@ memory/
 | model time, errors | median and p95 duration_ms of model.called and model.failed; count of model.failed |
 | tool time, errors | median and p95 duration_ms of tool.called; ok = false by tool |
 | loops, limit warnings | count of loop.detected, limit.warning |
+| first-attempt success, clean or warned brief | worker.completed with no time_out / ended, over attempt 1 agents that have brief_warnings |
+| brief warnings | count by name, over those agents |
 | check pass rate | check.passed / (passed + failed); blocked is not counted |
