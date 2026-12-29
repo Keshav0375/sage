@@ -34,6 +34,8 @@ export type Policy = {
   brief_required: string[]
   prices: Record<string, Price>
   capabilities: Record<string, Capability>
+  /** Plugins with no usable manifest: their agents may not write or spawn. */
+  blocked?: string[]
 }
 
 /** An agent type resolved against its role defaults. */
@@ -176,7 +178,151 @@ export function resolveAgent(p: Policy, type: string): Resolved {
   if (effort) out.effort = effort
   const write = a?.write ?? base.write
   if (write) out.write = write
+  if (type.includes(':') && p.blocked?.includes(type.split(':')[0])) {
+    // Bash too: it is a way to write and to start agents.
+    return { ...out, may_spawn: [], spawns: [], write: [], tools_deny: [...new Set([...out.tools_deny, 'Bash'])] }
+  }
   return out
+}
+
+// ---- plugin manifests (plugins/<name>/factory.json) ----------------------------------------------
+// Format and limits: plugins/factory/skills/software-factory/references/manifest.md.
+
+export type Manifest = { leads: string[]; capabilities: Record<string, unknown>; agents: Record<string, unknown> }
+
+/** One plugin of the marketplace; `text` is undefined when it has no readable manifest. */
+export type PluginSource = { name: string; enabled: boolean; text?: string; broken?: string }
+
+const AGENT_FIELDS = ['role', 'model', 'max_model', 'effort', 'timeout_min', 'max_concurrent', 'spawns', 'write', 'tools_deny']
+const PROTECTED_DIRS = ['plugins', '.claude']
+
+const isStrs = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string')
+const isObj = (v: unknown) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
+
+/** Why a manifest may not write this glob; undefined when it may. Lower case: macOS ignores case. */
+function badWrite(glob: string): string | undefined {
+  const g = glob.toLowerCase()
+  const parts = g.split('/')
+  if (g.startsWith('/') || g.startsWith('~')) return 'is absolute'
+  if (parts.includes('..') || parts.includes('.') || parts.includes('')) return 'has an empty, . or .. part'
+  if (/[*?]/.test(parts[0]) || PROTECTED_DIRS.includes(parts[0])) return 'covers plugins/** or .claude/**'
+  if (globMatch(g, 'context/policy.json')) return 'covers context/policy.json'
+  return undefined
+}
+
+/** A manifest held to the limits of context/policy.json: the parsed manifest, or the first refusal. */
+export function checkManifest(name: string, text: string, central: string): { manifest: Manifest } | { error: string } {
+  const no = (field: string, why: string) => ({ error: `plugin ${name}: ${field} ${why}` })
+  let d: Record<string, unknown>
+  try {
+    const raw = JSON.parse(text)
+    if (!isObj(raw)) return no('factory.json', 'is not an object')
+    d = raw
+  } catch (err) {
+    return no('factory.json', `does not parse: ${err instanceof Error ? err.message : String(err)}`)
+  }
+  const c = obj(JSON.parse(central))
+  const p = parsePolicy(central)
+  const own = (id: string) => id.startsWith(`${name}:`) && id.length > name.length + 1
+  for (const k of Object.keys(d)) {
+    if (!k.startsWith('_') && !['leads', 'capabilities', 'agents'].includes(k)) return no(k, 'may be set only in context/policy.json')
+  }
+  if ('agents' in d && !isObj(d.agents)) return no('agents', 'is not an object')
+  if ('capabilities' in d && !isObj(d.capabilities)) return no('capabilities', 'is not an object')
+  if ('leads' in d && !isStrs(d.leads)) return no('leads', 'is not a list of strings')
+
+  for (const [id, v] of entries(d.agents)) {
+    const at = `agents.${id}`
+    if (!own(id)) return no(at, `is outside the ${name}: prefix`)
+    if (!isObj(v)) return no(at, 'is not an object')
+    const a = obj(v)
+    const override = obj(obj(c.agents)[id])
+    const extra = Object.keys(a).find((k) => !k.startsWith('_') && !AGENT_FIELDS.includes(k))
+    if (extra) return no(`${at}.${extra}`, 'is not a manifest field')
+    if (a.role !== 'coordinator' && a.role !== 'worker' && a.role !== 'checker') return no(`${at}.role`, 'must be coordinator, worker or checker')
+    const role = (str(override.role) ?? a.role) as Exclude<Role, 'boss'>
+    const base = p.roles[role] ?? p.roles.worker
+    const ceiling = str(override.max_model) ?? base.max_model ?? base.model
+    for (const k of ['model', 'max_model']) {
+      if (k in a && !(rank(str(a[k])) >= 0 && rank(str(a[k])) <= rank(ceiling))) return no(`${at}.${k}`, `is above the ${role} ceiling ${ceiling}`)
+    }
+    if ('effort' in a && !(effortOf(a.effort) && EFFORTS.indexOf(a.effort as Effort) <= EFFORTS.indexOf('high'))) return no(`${at}.effort`, 'must be low, medium or high')
+    for (const k of ['timeout_min', 'max_concurrent'] as const) {
+      const n = a[k]
+      if (k in a && !(typeof n === 'number' && n >= 0 && n <= p.roles.scope[k])) return no(`${at}.${k}`, `must be 0 to ${p.roles.scope[k]}, the scope value`)
+    }
+    for (const k of ['spawns', 'write', 'tools_deny']) if (k in a && !isStrs(a[k])) return no(`${at}.${k}`, 'is not a list of strings')
+    const child = strs(a.spawns).find((s) => !own(s))
+    if (child) return no(`${at}.spawns`, `names ${child}, outside the ${name}: prefix`)
+    for (const w of strs(a.write)) {
+      const why = badWrite(w)
+      if (why) return no(`${at}.write`, `${w} ${why}`)
+    }
+    const dropped = 'tools_deny' in a ? base.tools_deny.filter((t) => !strs(a.tools_deny).includes(t)) : []
+    if (dropped.length) return no(`${at}.tools_deny`, `removes ${dropped.join(', ')} of the ${role} role`)
+  }
+
+  const agents = Object.fromEntries(entries(d.agents))
+  const lead = strs(d.leads).find((l) => !own(l) || !(l in agents))
+  if (lead) return no('leads', `names ${lead}: a lead is an agent of this manifest, with the ${name}: prefix`)
+  const granted = strs(obj(c.plugin_grants)[name])
+  for (const [cap, v] of entries(d.capabilities)) {
+    const x = obj(v)
+    if ('lead' in x && !(typeof x.lead === 'string' && (own(x.lead) || granted.includes(x.lead)))) return no(`capabilities.${cap}.lead`, `${String(x.lead)} is outside the ${name}: prefix and not in plugin_grants.${name} of context/policy.json`)
+  }
+  return { manifest: { leads: strs(d.leads), capabilities: Object.fromEntries(entries(d.capabilities)), agents } }
+}
+
+/**
+ * context/policy.json plus the plugin manifests. Order: central agent entry > manifest > role default.
+ * A bad manifest is replaced by the plugin's last good text; with none, the plugin is blocked.
+ */
+export function mergePolicy(central: string, plugins: PluginSource[], lastGood: Map<string, string> = new Map()): { policy: Policy; problems: Record<string, string>; used: Record<string, Manifest> } {
+  const c = obj(JSON.parse(central))
+  const agents: Record<string, unknown> = {}
+  const capabilities: Record<string, unknown> = {}
+  const problems: Record<string, string> = {}
+  const used: Record<string, Manifest> = {}
+  const leads: string[] = []
+  const blocked: string[] = []
+  for (const s of plugins) {
+    const known = lastGood.get(s.name)
+    // no manifest and never had one: the agents keep the default role
+    if (s.text === undefined && !s.broken && known === undefined) continue
+    let got = s.text === undefined ? { error: `plugin ${s.name}: factory.json ${s.broken ?? 'is gone'}` } : checkManifest(s.name, s.text, central)
+    if ('error' in got) {
+      problems[s.name] = got.error
+      const old = known === undefined ? undefined : checkManifest(s.name, known, central)
+      if (!old || 'error' in old) {
+        blocked.push(s.name)
+        continue
+      }
+      got = old
+    } else lastGood.set(s.name, s.text as string)
+    // the agents of a plugin that is not enabled get no rights
+    if (!s.enabled) {
+      blocked.push(s.name)
+      continue
+    }
+    const m = got.manifest
+    used[s.name] = m
+    Object.assign(agents, m.agents)
+    leads.push(...m.leads)
+    for (const [k, v] of Object.entries(m.capabilities)) {
+      if (k in capabilities) problems[s.name] = `plugin ${s.name}: capabilities.${k} is already declared by another plugin`
+      else capabilities[k] = v
+    }
+  }
+  for (const [k, v] of entries(c.agents)) agents[k] = { ...obj(agents[k]), ...obj(v) }
+  const main = obj(c.main)
+  const policy = parsePolicy(JSON.stringify({
+    ...c,
+    main: { ...main, spawns: [...new Set([...strs(main.spawns), ...leads])] },
+    agents,
+    capabilities: { ...capabilities, ...Object.fromEntries(entries(c.capabilities)) },
+  }))
+  if (blocked.length) policy.blocked = blocked
+  return { policy, problems, used }
 }
 
 /** The main loop (the boss) as a parent. */
@@ -274,7 +420,8 @@ export const WRITE_TOOLS = ['Write', 'Edit', 'NotebookEdit']
 /** True when an agent's write rule does not allow the path; an agent with no rule may write anywhere. */
 export function outsideWrite(write: string[] | undefined, path: string, root: string, workflow?: string): boolean {
   if (!write) return false
-  const rel = relPath(path, root)
+  // `a/./b` and `a//b` are `a/b` on disk: match the file that is written, not the spelling
+  const rel = relPath(path, root).replace(/\/(?:\.?\/)+/g, '/')
   return rel.split('/').includes('..') || !write.some((g) => globMatch(g, rel, workflow))
 }
 

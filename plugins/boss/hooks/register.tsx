@@ -6,8 +6,8 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 import type { BossBand, BossBoard, BossCard, BossLive, BossRow } from '../types'
 
-import { parsePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, parseBrief, briefGaps, relPath, outsideWrite, WRITE_TOOLS } from './policy.ts'
-import type { Policy, Resolved } from './policy.ts'
+import { mergePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, parseBrief, briefGaps, relPath, outsideWrite, WRITE_TOOLS } from './policy.ts'
+import type { Manifest, PluginSource, Policy, Resolved } from './policy.ts'
 import { makeEvent, parseLines, toLines, dayOf, replyVerdict, checkOutcome } from './events.ts'
 import type { EventType, EventFields, FactoryEvent } from './events.ts'
 import { usdOf, usageOfStep, totalTokens, money } from './cost.ts'
@@ -73,6 +73,11 @@ const S = {
   policyText: '',
   policyError: '',
   policyReadAt: 0,
+  loading: undefined as Promise<unknown> | undefined,
+  market: [] as ReturnType<typeof parseMarketplace>,
+  lastGood: new Map<string, string>(), // the last accepted manifest text of each plugin
+  manifests: {} as Record<string, Manifest>,
+  pluginProblems: {} as Record<string, string>,
   active: undefined as string | undefined,
   todayLines: [] as FactoryEvent[],
   today: '',
@@ -117,26 +122,74 @@ async function readOr($, path: string): Promise<string | undefined> {
   return (await $.fs.exists(path)) ? String(await $.fs.read(path)) : undefined
 }
 
-async function loadPolicy($, force = false): Promise<Policy | undefined> {
-  const now = Date.now()
-  if (!force && now - S.policyReadAt < 30_000) return S.policy
-  S.policyReadAt = now
+/** The marketplace plugins with their manifest text. Enabled as settings.json says; all when it says nothing. */
+async function pluginSources($): Promise<PluginSource[]> {
+  const read = (path: string) => readOr($, path).catch(() => undefined)
+  const market = parseMarketplace((await read(`${S.root}/.claude-plugin/marketplace.json`)) ?? '{}')
+  if (market.length) S.market = market
+  let enabled: Record<string, boolean> = {}
+  try {
+    enabled = JSON.parse((await read(`${S.root}/.claude/settings.json`)) ?? '{}').enabledPlugins ?? {}
+  } catch {
+    // unreadable settings: every plugin counts as enabled
+  }
+  let list = S.market.map((m) => ({ name: m.name, dir: `${S.root}/${m.source.replace(/^\.\//, '')}`, broken: undefined as string | undefined }))
+  if (!list.length && (await $.fs.exists(`${S.root}/plugins`))) {
+    // no readable marketplace and none seen before: the manifests cannot be trusted
+    list = (await $.fs.list(`${S.root}/plugins`)).filter((d) => d.kind === 'dir').map((d) => ({ name: d.name, dir: `${S.root}/plugins/${d.name}`, broken: 'is not read: .claude-plugin/marketplace.json does not parse' }))
+  }
+  const out: PluginSource[] = []
+  for (const p of list) {
+    const on = Object.keys(enabled).length === 0 || Object.entries(enabled).some(([k, v]) => v && k.split('@')[0] === p.name)
+    const source: PluginSource = { name: p.name, enabled: on }
+    try {
+      if (await $.fs.exists(`${p.dir}/factory.json`)) {
+        if (p.broken) source.broken = p.broken
+        else source.text = String(await $.fs.read(`${p.dir}/factory.json`))
+      }
+    } catch (err) {
+      source.broken = `cannot be read: ${err instanceof Error ? err.message : String(err)}`
+    }
+    out.push(source)
+  }
+  return out
+}
+
+async function readPolicy($) {
   const text = await readOr($, `${ctxDir()}/policy.json`)
   if (text === undefined) {
     S.policy = undefined
     S.policyError = `no policy at ${ctxDir()}/policy.json`
-    return undefined
+    return
   }
-  if (text === S.policyText && S.policy) return S.policy
+  const plugins = await pluginSources($)
+  const key = JSON.stringify([text, plugins])
+  if (key === S.policyText && S.policy) return
   try {
-    S.policy = parsePolicy(text)
-    S.policyText = text
+    const merged = mergePolicy(text, plugins, S.lastGood)
+    S.policy = merged.policy
+    S.manifests = merged.used
+    S.pluginProblems = merged.problems
+    S.policyText = key
     S.policyError = ''
   } catch (err) {
     S.policyError = `context/policy.json does not parse: ${err instanceof Error ? err.message : String(err)}`
   }
+}
+
+async function loadPolicy($, force = false): Promise<Policy | undefined> {
+  const now = Date.now()
+  if (force || now - S.policyReadAt >= 30_000) {
+    S.policyReadAt = now
+    S.loading = readPolicy($)
+  }
+  // callers that arrive during a read wait for it, so none runs without the policy
+  await S.loading
   return S.policy
 }
+
+/** Bad manifests, for the toast and the context block; '' when all are good. */
+const pluginWarning = () => Object.values(S.pluginProblems).join('; ')
 
 // ---- events -------------------------------------------------------------------------------------
 
@@ -441,7 +494,8 @@ async function catalogText($): Promise<string> {
   for (const m of market) {
     const dir = `${S.root}/${m.source.replace(/^\.\//, '')}`
     const on = Object.keys(enabled).length === 0 || Object.entries(enabled).some(([k, v]) => v && k.split('@')[0] === m.name)
-    const listing: PluginListing = { name: m.name, description: m.description, enabled: on, agents: [], skills: [] }
+    const made = S.manifests[m.name]
+    const listing: PluginListing = { name: m.name, description: m.description, enabled: on, agents: [], skills: [], leads: made?.leads, capabilities: made && Object.keys(made.capabilities), problem: S.pluginProblems[m.name] }
     if (await $.fs.exists(`${dir}/agents`)) {
       for (const f of await $.fs.list(`${dir}/agents`)) {
         if (f.kind !== 'file' || !f.name.endsWith('.md')) continue
@@ -458,7 +512,9 @@ async function catalogText($): Promise<string> {
     }
     plugins.push(listing)
   }
-  return renderCatalog(plugins, S.policy)
+  // a problem of a plugin the marketplace no longer lists still shows
+  const lost = Object.entries(S.pluginProblems).filter(([n]) => !plugins.some((p) => p.name === n)).map(([, v]) => `PROBLEM: ${v}\n`)
+  return lost.join('') + renderCatalog(plugins, S.policy)
 }
 
 // ---- drawing ------------------------------------------------------------------------------------
@@ -572,7 +628,7 @@ const OTHER_CARDS = (kind: string) => `more cards: ${CARD_KINDS.filter((k) => k 
 // ---- tools --------------------------------------------------------------------------------------
 
 const TOOLS: { name: string; description: string; inputSchema?: Record<string, unknown> }[] = [
-  { name: 'catalog', description: 'Every installed plugin with its agents (role, model, effort from context/policy.json) and skills, plus the routing table. Read it before planning.' },
+  { name: 'catalog', description: 'Every installed plugin with its leads, capabilities, problems, agents (role, model, effort) and skills, plus the routing table. Read it before planning.' },
   {
     name: 'workflow_start',
     description: 'Start a workflow: goal, done_when (1-6 checks: the scope gate), steps (id, title, owner scope). It becomes the active workflow; every brief starts with "workflow: <id>  step: <step>".',
@@ -638,6 +694,7 @@ export const register: Register = (on, options) => {
     // State files go to main through a PR that merges itself; the script holds the lock and the interval.
     $.clock.every(60_000, () => syncState($, 15))
     if (S.policyError) $.ui.toast(`boss: ${S.policyError}. Policy is not enforced.`)
+    else if (pluginWarning()) $.ui.toast(`boss: ${pluginWarning()}`)
     await refreshBand($)
     return next(e)
   })
@@ -675,6 +732,7 @@ export const register: Register = (on, options) => {
     }).filter(Boolean)
     if (lines.length) blocks.push({ name: 'boss-failures', text: `Last failures (avoid repeating them):\n${lines.join('\n')}` })
     if (S.policyError) blocks.push({ name: 'boss-policy', text: `WARNING: ${S.policyError}. Spawns and tool calls run without policy checks until it is fixed.` })
+    else if (pluginWarning()) blocks.push({ name: 'boss-policy', text: `WARNING: ${pluginWarning()}. The last good manifest is used; with none, that plugin's agents may not write or spawn.` })
     return next({ ...e, blocks })
   })
 
