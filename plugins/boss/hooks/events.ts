@@ -69,7 +69,10 @@ const FAIL_WORDS = ['FAILED', 'FAIL', 'RED', 'GAP', 'HALT']
 function keyword(text: string): { first: string; word: string; rest: string } {
   const first = String(text ?? '').trim().split('\n')[0]?.trim() ?? ''
   const m = first.match(/^[#>*_`\s]*([A-Z]+)(?![\w'-])(?:\s|[*_`]|[:.,;!](?=\s|$|[*_`]))*(.*)$/)
-  return { first, word: m?.[1] ?? '', rest: (m?.[2] ?? '').replace(/\*\*|__|`/g, '').trim() }
+  const rest = (m?.[2] ?? '').replace(/\*\*|__|`/g, '').trim()
+  // "PASS/FAIL" is the choice, not the answer
+  const choice = /^(PASS|GREEN)$/.test(m?.[1] ?? '') && /^[/|]/.test(rest)
+  return { first, word: choice ? '' : (m?.[1] ?? ''), rest }
 }
 
 /** The pass or fail word of a "VERDICT ..." line, or of the keyword itself. */

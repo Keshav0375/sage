@@ -365,6 +365,7 @@ test('F3: a failed Bash or edit keeps no command output or file content', () => 
   expect(toolError('Bash', { isError: true, text: 'Exit code 2\nFILE CONTENT' })).toBe('exit code 2')
   expect(toolError('Bash', { result: { code: 1, stderr: 'cat: x: No such file\nFILE CONTENT', stdout: 'FILE CONTENT' } })).toBe('exit code 1: cat: x: No such file')
   expect(toolError('Bash', { isError: true, text: 'Permission to use Bash with command ls has been denied.' })).toBe('permission denied')
+  for (const text of ["ls in '/nope-xyz' was blocked. For security, Claude Code may only list files in the allowed working directories", 'Claude requested permissions to read from /x, but you have not granted it yet.']) expect(toolError('Bash', { isError: true, text })).toBe('permission denied')
   expect(toolError('Bash', { isError: true, text: 'Exit code 1\ncat: Permission denied' })).toBe('exit code 1')
   expect(toolError('Bash', new TypeError('FILE CONTENT'))).toBe('TypeError')
   expect(toolError('Edit', { text: 'String to replace not found in file.\nString: FILE CONTENT' })).toBe('String to replace not found in file.\nString:')
@@ -498,5 +499,5 @@ test('F9: a verdict below the first line or after CLAIMS is read, and nothing is
   const of = (t: string) => checkOutcome(t).outcome
   for (const t of ['CLAIMS FAIL', 'CLAIMS: **FAIL** (3 blocking)', 'Verdict: FAIL, on one point', 'CLAIMS\n\n**Verdict:** fail', 'Report: x.md\nVERDICT: FAIL', 'CLAIMS\nHOLDS a\nFAIL: 2 claims', 'CLAIMS\nFAIL one blocker: x', 'Verdict: RED', 'CLAIMS\n**Verdict:** red, two items', 'FINDINGS\nVerdict: FAIL']) expect([t, of(t)]).toEqual([t, 'failed'])
   for (const t of ['CLAIMS PASS', 'CLAIMS: **PASS**. No blocking item', 'CLAIMS\nVERDICT: PASS', 'Verdict: pass (docs only)', 'Verdict: GREEN', 'Verdict: PASS, 2 FAIL items closed', 'Verdict: PASS. No FAIL items remain.']) expect([t, of(t)]).toEqual([t, 'passed'])
-  for (const t of ['CLAIMS\nWRONG x', 'CLAIMS\nFAIL: 0 blockers', 'CLAIMS\nFAIL none blocking', 'CLAIMS\nFAIL open question', 'CLAIMS VERDICT: met', 'CLAIMS\nPASS-fail ratio', 'a\nb\nc\nd\ne\nVerdict: FAIL', 'FAILED x\nVerdict: PASS', 'GAP\nVerdict: FAIL', 'Verdict: /path/verdict.md', 'Verdict: PASS/FAIL', 'VERDICT: PASS/FAIL', 'CLAIMS PASS/FAIL', 'Verdict: pass is not possible, FAIL', 'VERDICT PASS is not possible, FAIL']) expect([t, of(t)]).toEqual([t, 'blocked'])
+  for (const t of ['CLAIMS\nWRONG x', 'CLAIMS\nFAIL: 0 blockers', 'CLAIMS\nFAIL none blocking', 'CLAIMS\nFAIL open question', 'CLAIMS VERDICT: met', 'CLAIMS\nPASS-fail ratio', 'a\nb\nc\nd\ne\nVerdict: FAIL', 'FAILED x\nVerdict: PASS', 'GAP\nVerdict: FAIL', 'Verdict: /path/verdict.md', 'Verdict: PASS/FAIL', 'VERDICT: PASS/FAIL', 'CLAIMS PASS/FAIL', 'Verdict: pass is not possible, FAIL', 'VERDICT PASS is not possible, FAIL', 'PASS/FAIL', '**PASS** / FAIL: see x', 'GREEN|RED']) expect([t, of(t)]).toEqual([t, 'blocked'])
 })

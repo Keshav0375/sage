@@ -54,7 +54,7 @@ export function toolError(tool: string, failure: unknown): string {
   if (tool === 'Bash') {
     const code = text.match(/\bexit (?:code|status):? (\d+)/i)?.[1] ?? (typeof r?.code === 'number' ? r.code : undefined)
     // only without an exit code: a command that ran may print "Permission denied" itself
-    const refused = /permission (to use|for this|.{0,40}denied)|requires approval|tool use was rejected/i.test(text)
+    const refused = /permission (to use|for this|.{0,40}denied)|requires approval|tool use was rejected|was blocked\. For security|requested permissions/i.test(text)
     const kind = code !== undefined ? `exit code ${code}` : refused ? 'permission denied' : /timed out|timeout/i.test(text) ? 'timed out' : /interrupt|abort/i.test(text) ? 'interrupted' : (text.match(/^(?:<\w+>)?\s*(\w*Error)\b/)?.[1] ?? (f?.name || 'error'))
     const line = typeof r?.stderr === 'string' ? r.stderr.trim().split('\n')[0] : ''
     return errorText(line ? `${kind}: ${line}` : kind)
