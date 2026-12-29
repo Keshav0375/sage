@@ -1,6 +1,8 @@
 import { expect, test, mock } from 'claude-code/testing'
 import { errorText, inputHash, loopStep, bashTargets, nearLimits, shortHash } from '../hooks/observe.ts'
-import { replyVerdict, checkOutcome } from '../hooks/events.ts'
+import { replyVerdict, checkOutcome, parseLines } from '../hooks/events.ts'
+import { computeKpis } from '../hooks/kpi.ts'
+import { healthCard, cardText } from '../hooks/cards.ts'
 
 const POLICY = JSON.stringify({
   version: 9,
@@ -281,4 +283,21 @@ test('B10: a checker that says FAIL completed, the check failed, and it cannot v
   expect(ofType(all, 'worker.failed').map((e) => e.agent)).toEqual(['a3'])
   const memory = Object.entries(files).find(([k]) => k.endsWith('failures.jsonl'))![1].trim().split('\n').map((l) => JSON.parse(l).type)
   expect(memory).toEqual(['check.failed', 'worker.failed'])
+})
+
+test('B11: time, errors, loops, warnings and pass rate; an old log without the new fields still counts', () => {
+  const lines = [
+    ['model.called', { call: 'c1', duration_ms: 100 }], ['model.called', { duration_ms: 300 }], ['model.failed', { duration_ms: 500, error: 'x' }],
+    ['tool.called', { tool: 'Read', ok: true, duration_ms: 10 }], ['tool.called', { tool: 'Bash', ok: false, duration_ms: 30 }],
+    ['loop.detected', {}], ['limit.warning', {}], ['check.passed', {}], ['check.passed', {}], ['check.failed', {}], ['check.blocked', {}],
+  ].map(([type, data]) => JSON.stringify({ v: 1, ts: '2026-12-29T00:00:00.000Z', type, session: 's', data })).join('\n')
+  const k = computeKpis(parseLines(lines))
+  expect(k.models).toEqual({ calls: 3, errors: 1, medianMs: 300, p95Ms: 500 })
+  expect(k.tools).toEqual({ medianMs: 20, p95Ms: 30, errors: 1, errorsByTool: { Bash: 1 } })
+  expect([k.loops, k.limitWarnings, k.checkPassRate]).toEqual([1, 1, 2 / 3])
+  expect(cardText(healthCard(k))).toContain('67% · 2 passed · 1 failed · 1 blocked')
+  const old = computeKpis(parseLines('{"v":1,"ts":"2026-01-01T00:00:00.000Z","type":"tool.called","session":"s","data":{"tool":"Read","ok":true}}\n{"v":1,"ts":"2026-01-01T00:00:00.000Z","type":"model.called","session":"s"}'))
+  expect(old.toolCalls).toBe(1)
+  expect(old.models.medianMs).toBeUndefined()
+  expect(cardText(healthCard(old))).toContain('median –')
 })

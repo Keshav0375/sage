@@ -17,7 +17,7 @@ import {
 } from './workflow.ts'
 import type { Workflow, AgentRec, StepStatus } from './workflow.ts'
 import { computeKpis } from './kpi.ts'
-import { cardFor, cardText, overviewCard, costCard, workersCard, policyCard, failuresCard, workflowCard, CARD_KINDS } from './cards.ts'
+import { cardFor, cardText, overviewCard, costCard, workersCard, policyCard, failuresCard, workflowCard, healthCard, CARD_KINDS } from './cards.ts'
 import { textSvg, type SvgText, pluginOf, pluginUses, activity, spark, activitySvg } from './live.ts'
 import { frontmatter, parseMarketplace, renderCatalog } from './catalog.ts'
 import type { PluginListing } from './catalog.ts'
@@ -27,7 +27,7 @@ import { budgetGuard } from './budget.ts'
 import { ticketPaths } from './ledger.ts'
 import { setTicketFields } from './tickets.ts'
 import { shortHash, errorText, inputHash, loopStep, bashTargets, nearLimits, absPath } from './observe.ts'
-import type { LoopState, Limit, BashTarget } from './observe.ts'
+import type { LoopState, Limit } from './observe.ts'
 import { parseRun, updateRun, runBlock, shouldCompact } from './runs.ts'
 import { loadRegistry, projectCard, ticketPath, contextFor, runsText, ledgerSpawn, shipGate, loadRuns } from './project.ts'
 
@@ -56,7 +56,7 @@ The user talks only to you. You decide and route; scopes, coordinators and worke
 - Scopes return finished work; only you declare success. Verify each scope result against the user's ask. Record it with mcp__boss__step; done needs
   verified_by = the id of a checker agent that verified it, or "user". No agent declares its own success.
 - Ask the user only about scope, money or compliance (mcp__boss__approval). Evidence answers the rest.
-- Show progress with mcp__boss__kpi (card: workflow, overview, cost, workers, policy, failures, help).
+- Show progress with mcp__boss__kpi (card: workflow, overview, cost, workers, policy, failures, health, help).
 - Small one-step asks (a question, a quick read) you answer directly; spawn Explore for a search.
 Load the boss:run skill for the full loop.`
 
@@ -353,7 +353,7 @@ async function bashBefore($, agentId: string | undefined, command: string) {
   const cwd = own ?? (await $.session.cwd().catch(() => S.root))
   const home = await $.env.get('HOME').catch(() => undefined)
   const before = new Map<string, string | undefined>()
-  for (const t of bashTargets(command, String(cwd), home as string | undefined) as BashTarget[]) {
+  for (const t of bashTargets(command, String(cwd), home as string | undefined)) {
     const into = t.sources && (await fileState($, t.path))?.kind === 'dir'
     const paths = into ? t.sources!.map((s) => absPath(`${t.path}/${s.replace(/\/+$/, '').split('/').pop()}`, undefined, undefined)) : [t.path]
     for (const p of paths) if (p) before.set(p, (await fileState($, p))?.print)
@@ -394,7 +394,7 @@ async function refreshBoard($): Promise<BossBoard> {
   const k = computeKpis(events, 10)
   const cards = [overviewCard(k)]
   for (const wf of (await listWorkflows($)).filter((w) => w.status === 'active' || w.status === 'waiting_user').slice(0, 3)) cards.push(workflowCard(wf))
-  cards.push(costCard(k), workersCard(k), policyCard(k), failuresCard(k))
+  cards.push(costCard(k), workersCard(k), policyCard(k), failuresCard(k), healthCard(k))
   const board: BossBoard = { updated: new Date().toISOString(), days: S.boardDays, cards, feed: k.recent.map((r) => ({ ts: r.ts, text: r.text })) }
   await update($, boardAtom, () => board)
   await $.fs.write(`${memDir()}/kpi/latest.json`, JSON.stringify({ ...board, kpis: k }, null, 2) + '\n')

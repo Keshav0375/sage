@@ -21,7 +21,8 @@ const SECRETS: [RegExp, string][] = [
 
 /** An error for the trace: secrets out first, then the first 200 characters. */
 export function errorText(value: unknown): string {
-  let s = String((value as { message?: string } | undefined)?.message ?? value ?? 'unknown')
+  // cut first: the key patterns backtrack, and a failed command can print megabytes
+  let s = String((value as { message?: string } | undefined)?.message ?? value ?? 'unknown').slice(0, 4000)
   for (const [re, to] of SECRETS) s = s.replace(re, to)
   return s.slice(0, 200)
 }
