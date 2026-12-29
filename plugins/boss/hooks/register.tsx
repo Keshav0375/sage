@@ -177,7 +177,7 @@ async function emit($, type: EventType, fields: EventFields = {}): Promise<Facto
 // A hook that throws lets the event through (fail open), and the trace says so: nothing goes untraced.
 async function traceHookError($, hook: string, e, error: unknown) {
   const err = error as { message?: string } | undefined
-  await emit($, 'hook.error', { agent: e.agentId ?? e.parentAgentId, agent_type: e.subagentType, data: { hook, target: e.tool, error: String(err?.message ?? error ?? 'unknown').slice(0, 160) } }).catch(() => {})
+  await emit($, 'hook.error', { agent: e.agentId ?? e.parentAgentId, agent_type: e.subagentType, data: { hook, target: e.tool, error: errorText(err?.message ?? error) } }).catch(() => {})
 }
 
 async function remember($, row: Record<string, unknown>) {

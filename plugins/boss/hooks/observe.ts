@@ -97,7 +97,7 @@ function tokens(command: string): Token[] {
 
 /** An absolute path with `.` and `..` folded; undefined when the shell would have to expand it. */
 export function absPath(path: string, cwd: string | undefined, home: string | undefined): string | undefined {
-  if (!path || /[$`*?{}[\]]/.test(path)) return undefined
+  if (!path || /[$`*?]/.test(path)) return undefined
   let p = path === '~' || path.startsWith('~/') ? (home ? home + path.slice(1) : '') : path
   if (p.startsWith('~') || !p) return undefined
   if (!p.startsWith('/')) {
@@ -113,7 +113,8 @@ export function absPath(path: string, cwd: string | undefined, home: string | un
 }
 
 // shortcut: redirects, tee, sed -i, cp, mv and touch with literal paths only. Files written by a
-// script (python, node, make), an installer, git, variables, globs or a background job are not seen.
+// script (python, node, make), an installer, git, variables, globs or a background job are not seen,
+// nor the files inside a directory that is copied or moved as a whole.
 /** The files a Bash command may write; the caller confirms on disk that each one changed. */
 export function bashTargets(command: string, cwd: string, home?: string): BashTarget[] {
   const out: BashTarget[] = []

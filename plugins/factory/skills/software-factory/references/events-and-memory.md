@@ -56,7 +56,8 @@ failure memory as `check.failed`.
 
 - Bash: a written file is found from redirects, `tee`, `sed -i`, `cp`, `mv` and `touch` with literal
   paths, then confirmed changed on disk. Files written by a script (Python, Node, make), an
-  installer, git, variables, globs or a background command are not seen.
+  installer, git, variables, globs or a background command are not seen, nor the files inside a
+  directory that is copied or moved as a whole.
 - A limit warning reaches the agent with its next tool result; an agent that calls no tool sees none.
 - Provider retries of a model request are not exposed by the hook API, so they are not recorded.
 

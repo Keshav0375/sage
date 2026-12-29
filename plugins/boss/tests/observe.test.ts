@@ -107,6 +107,7 @@ test('B4: parallel tools keep their own model call; a failing and a throwing too
   on('turn.step', async function* (_, e) {
     const id = `u${++turn}`
     yield { kind: 'tool', index: 0, id, name: 'Read' } as any
+    yield { kind: 'tool', index: 1, id: `${id}b`, name: 'Read' } as any
     return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'tool_use', usage: null } as any
   })
   on('tool.call', async (_, e: any) => {
@@ -122,6 +123,7 @@ test('B4: parallel tools keep their own model call; a failing and a throwing too
   await Promise.all([
     $.tool.call({ tool: 'Read', file_path: '/ok', agentId: 'a2', tool_use_id: 'u2' } as any),
     $.tool.call({ tool: 'Read', file_path: '/bad', agentId: 'a1', tool_use_id: 'u1' } as any),
+    $.tool.call({ tool: 'Read', file_path: '/two', agentId: 'a1', tool_use_id: 'u1b' } as any),
   ])
   await $.tool.call({ tool: 'Read', file_path: '/boom', agentId: 'a1' } as any).catch(() => {})
   const all = await trace($, files)
@@ -130,6 +132,7 @@ test('B4: parallel tools keep their own model call; a failing and a throwing too
   const by = (path: string) => tools.find((t) => t.data.path === path)!
   expect(by('/ok').data.call).toBe(calls.find((c) => c.agent === 'a2')!.data.call)
   expect(by('/bad').data.call).toBe(calls.find((c) => c.agent === 'a1')!.data.call)
+  expect(by('/two').data.call).toBe(by('/bad').data.call)
   expect(by('/bad').data).toMatchObject({ ok: false, error: 'no such file password=[redacted]' })
   expect(typeof by('/ok').data.duration_ms).toBe('number')
   expect(by('/boom').data.ok).toBe(false)
