@@ -34,8 +34,8 @@ export type Policy = {
   brief_required: string[]
   prices: Record<string, Price>
   capabilities: Record<string, Capability>
-  /** Plugins with no usable manifest: their agents may not write or spawn. */
-  blocked?: string[]
+  /** Plugins with no usable manifest, or not enabled, with the reason: none of their agents starts. */
+  blocked?: Record<string, string>
 }
 
 /** An agent type resolved against its role defaults. */
@@ -69,7 +69,7 @@ const entries = (v: unknown) => Object.entries(obj(v)).filter(([k]) => !k.starts
 const ROLE_DEFAULTS: Record<Exclude<Role, 'boss'>, RoleSpec> = {
   scope: { model: 'opus', effort: 'medium', max_concurrent: 3, timeout_min: 120, may_spawn: ['coordinator', 'checker'], tools_deny: ['Edit', 'NotebookEdit', 'Bash'], write: ['memory/workflows/{workflow}/**'] },
   coordinator: { model: 'sonnet', effort: 'medium', max_concurrent: 3, timeout_min: 60, may_spawn: ['worker', 'checker'], tools_deny: ['Edit', 'NotebookEdit', 'Bash'], write: ['memory/workflows/{workflow}/**'] },
-  worker: { model: 'sonnet', effort: 'low', max_concurrent: 0, timeout_min: 15, may_spawn: [], tools_deny: [], write: ['context/**', 'memory/workflows/{workflow}/**'] },
+  worker: { model: 'sonnet', effort: 'low', max_concurrent: 0, timeout_min: 15, may_spawn: [], tools_deny: [], write: ['context/*/**', 'memory/workflows/{workflow}/**'] },
   checker: { model: 'sonnet', effort: 'medium', max_concurrent: 0, timeout_min: 15, may_spawn: [], tools_deny: ['Edit', 'NotebookEdit'], write: ['memory/workflows/{workflow}/**'] },
 }
 
@@ -156,6 +156,12 @@ export function parsePolicy(text: string): Policy {
   }
 }
 
+/** Why no agent of this plugin may start; undefined when it may. */
+export function blockedReason(p: Policy, type: string): string | undefined {
+  const plugin = type.includes(':') ? type.split(':')[0] ?? '' : ''
+  return p.blocked && Object.hasOwn(p.blocked, plugin) ? p.blocked[plugin] : undefined
+}
+
 /** The policy of one agent type; an unknown type gets the default role. */
 export function resolveAgent(p: Policy, type: string): Resolved {
   const a = p.agents[type]
@@ -178,7 +184,8 @@ export function resolveAgent(p: Policy, type: string): Resolved {
   if (effort) out.effort = effort
   const write = a?.write ?? base.write
   if (write) out.write = write
-  if (type.includes(':') && p.blocked?.includes(type.split(':')[0] ?? '')) {
+  // an agent that already runs: take what can be taken. New ones are refused in decideSpawn.
+  if (blockedReason(p, type)) {
     // Bash too: it is a way to write and to start agents.
     return { ...out, may_spawn: [], spawns: [], write: [], tools_deny: [...new Set([...out.tools_deny, 'Bash'])] }
   }
@@ -194,20 +201,25 @@ export type Manifest = { leads: string[]; capabilities: Record<string, unknown>;
 export type PluginSource = { name: string; enabled: boolean; text?: string; broken?: string }
 
 const AGENT_FIELDS = ['role', 'model', 'max_model', 'effort', 'timeout_min', 'max_concurrent', 'spawns', 'write', 'tools_deny']
-const PROTECTED_DIRS = ['plugins', '.claude']
 
 const isStrs = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string')
 const isObj = (v: unknown) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
 
-/** Why a manifest may not write this glob; undefined when it may. Lower case: macOS ignores case. */
+/** Why a manifest may not write this glob; undefined when it may. An allow list; lower case, as macOS ignores case. */
 function badWrite(glob: string): string | undefined {
-  const g = glob.toLowerCase()
-  const parts = g.split('/')
-  if (g.startsWith('/') || g.startsWith('~')) return 'is absolute'
-  if (parts.includes('..') || parts.includes('.') || parts.includes('')) return 'has an empty, . or .. part'
-  if (/[*?]/.test(parts[0] ?? '') || PROTECTED_DIRS.includes(parts[0] ?? '')) return 'covers plugins/** or .claude/**'
-  if (globMatch(g, 'context/policy.json')) return 'covers context/policy.json'
-  return undefined
+  // ASCII only: macOS also folds some other letters onto these ("ſ" is "s")
+  if (/[^\x20-\x7e]/.test(glob)) return 'has a character outside ASCII'
+  const parts = glob.toLowerCase().split('/')
+  if (parts.some((s) => s === '' || s === '.' || s === '..')) return 'has an empty, . or .. part'
+  if (parts.some((s) => s.includes('**') && s !== '**')) return 'has ** that is not a whole part'
+  // each wildcard multiplies the matching time of one tool call
+  if ((glob.match(/\*\*|\*|\?/g) ?? []).length > 4) return 'has more than 4 wildcards'
+  const [top, sub = '', third] = parts
+  if (top === 'context' && parts.length >= 3 && sub !== '**') return undefined
+  if (top === 'memory' && parts.length >= 2 && !/[*?]/.test(sub)) {
+    if (sub === 'workflows' ? third === '{workflow}' && parts.length >= 4 : !['events', 'kpi', 'failures.jsonl'].includes(sub)) return undefined
+  }
+  return 'is not allowed: use context/<folder>/... or memory/<folder>/... (not events, kpi, failures.jsonl; workflows only as memory/workflows/{workflow}/...)'
 }
 
 /** A manifest held to the limits of context/policy.json: the parsed manifest, or the first refusal. */
@@ -249,7 +261,8 @@ export function checkManifest(name: string, text: string, central: string): { ma
     if ('effort' in a && !(effortOf(a.effort) && EFFORTS.indexOf(a.effort as Effort) <= EFFORTS.indexOf('high'))) return no(`${at}.effort`, 'must be low, medium or high')
     for (const k of ['timeout_min', 'max_concurrent'] as const) {
       const n = a[k]
-      if (k in a && !(typeof n === 'number' && n >= 0 && n <= p.roles.scope[k])) return no(`${at}.${k}`, `must be 0 to ${p.roles.scope[k]}, the scope value`)
+      // 0 is not a small value here: timeout_min 0 sets no deadline
+      if (k in a && !(typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= p.roles.scope[k])) return no(`${at}.${k}`, `must be a whole number from 1 to ${p.roles.scope[k]}, the scope value`)
     }
     for (const k of ['spawns', 'write', 'tools_deny']) if (k in a && !isStrs(a[k])) return no(`${at}.${k}`, 'is not a list of strings')
     const child = strs(a.spawns).find((s) => !own(s))
@@ -262,15 +275,18 @@ export function checkManifest(name: string, text: string, central: string): { ma
     if (dropped.length) return no(`${at}.tools_deny`, `removes ${dropped.join(', ')} of the ${role} role`)
   }
 
-  const agents = Object.fromEntries(entries(d.agents))
+  // only the known, checked fields leave this function: nothing else of the file reaches the merge
+  const agents = Object.fromEntries(entries(d.agents).map(([id, v]) => [id, Object.fromEntries(Object.entries(obj(v)).filter(([k]) => AGENT_FIELDS.includes(k)))]))
+  const capabilities: Manifest['capabilities'] = {}
   const lead = strs(d.leads).find((l) => !own(l) || !(l in agents))
   if (lead) return no('leads', `names ${lead}: a lead is an agent of this manifest, with the ${name}: prefix`)
   const granted = strs(obj(c.plugin_grants)[name])
   for (const [cap, v] of entries(d.capabilities)) {
     const x = obj(v)
-    if ('lead' in x && !(typeof x.lead === 'string' && (own(x.lead) || granted.includes(x.lead)))) return no(`capabilities.${cap}.lead`, `${String(x.lead)} is outside the ${name}: prefix and not in plugin_grants.${name} of context/policy.json`)
+    if ('lead' in x && !(typeof x.lead === 'string' && (own(x.lead) || granted.includes(x.lead)))) return no(`capabilities.${cap}.lead`, `${typeof x.lead === 'string' ? x.lead : '(not a string)'} is outside the ${name}: prefix and not in plugin_grants.${name} of context/policy.json`)
+    capabilities[cap] = { lead: str(x.lead), skills: strs(x.skills), when: str(x.when) }
   }
-  return { manifest: { leads: strs(d.leads), capabilities: Object.fromEntries(entries(d.capabilities)), agents } }
+  return { manifest: { leads: strs(d.leads), capabilities, agents } }
 }
 
 /**
@@ -280,37 +296,52 @@ export function checkManifest(name: string, text: string, central: string): { ma
 export function mergePolicy(central: string, plugins: PluginSource[], lastGood: Map<string, string> = new Map()): { policy: Policy; problems: Record<string, string>; used: Record<string, Manifest> } {
   const c = obj(JSON.parse(central))
   const agents: Record<string, unknown> = {}
-  const capabilities: Record<string, unknown> = {}
   const problems: Record<string, string> = {}
   const used: Record<string, Manifest> = {}
   const leads: string[] = []
-  const blocked: string[] = []
+  const blocked: Record<string, string> = {}
+  const problem = (name: string, text: string) => (problems[name] = problems[name] ? `${problems[name]}; ${text}` : text)
   for (const s of plugins) {
-    const known = lastGood.get(s.name)
-    // no manifest and never had one: the agents keep the default role
-    if (s.text === undefined && !s.broken && known === undefined) continue
-    let got = s.text === undefined ? { error: `plugin ${s.name}: factory.json ${s.broken ?? 'is gone'}` } : checkManifest(s.name, s.text, central)
-    if ('error' in got) {
-      problems[s.name] = got.error
-      const old = known === undefined ? undefined : checkManifest(s.name, known, central)
-      if (!old || 'error' in old) {
-        blocked.push(s.name)
+    try {
+      const known = lastGood.get(s.name)
+      // no manifest and never had one: the agents keep the default role
+      if (s.text === undefined && !s.broken && known === undefined) continue
+      let got = s.text === undefined ? { error: `plugin ${s.name}: factory.json ${s.broken ?? 'is gone'}` } : checkManifest(s.name, s.text, central)
+      if ('error' in got) {
+        problem(s.name, got.error)
+        const old = known === undefined ? undefined : checkManifest(s.name, known, central)
+        if (!old || 'error' in old) {
+          blocked[s.name] = got.error
+          continue
+        }
+        got = old
+      } else lastGood.set(s.name, s.text as string)
+      // the agents of a plugin that is not enabled get no rights
+      if (!s.enabled) {
+        blocked[s.name] = `plugin ${s.name} is not enabled in .claude/settings.json`
         continue
       }
-      got = old
-    } else lastGood.set(s.name, s.text as string)
-    // the agents of a plugin that is not enabled get no rights
-    if (!s.enabled) {
-      blocked.push(s.name)
-      continue
+      used[s.name] = got.manifest
+      Object.assign(agents, got.manifest.agents)
+      leads.push(...got.manifest.leads)
+    } catch (err) {
+      // whatever a manifest holds, the central policy stays in force
+      blocked[s.name] = `plugin ${s.name}: factory.json cannot be used: ${err instanceof Error ? err.message : 'unknown error'}`
+      problem(s.name, blocked[s.name] as string)
     }
-    const m = got.manifest
-    used[s.name] = m
-    Object.assign(agents, m.agents)
-    leads.push(...m.leads)
-    for (const [k, v] of Object.entries(m.capabilities)) {
-      if (k in capabilities) problems[s.name] = `plugin ${s.name}: capabilities.${k} is already declared by another plugin`
-      else capabilities[k] = v
+  }
+  // a capability name: central wins, then boss; two other plugins with one name get neither
+  const centralCaps = Object.fromEntries(entries(c.capabilities))
+  const owners = new Map<string, string[]>()
+  for (const [name, m] of Object.entries(used)) for (const k of Object.keys(m.capabilities)) owners.set(k, [...(owners.get(k) ?? []), name])
+  const capabilities: [string, unknown][] = []
+  for (const [k, names] of owners) {
+    if (Object.hasOwn(centralCaps, k)) continue
+    const owner = names.includes('boss') ? 'boss' : names.length === 1 ? names[0] : undefined
+    if (owner) capabilities.push([k, used[owner]?.capabilities[k]])
+    else for (const name of names) {
+      problem(name, `plugin ${name}: capabilities.${k} is declared by ${names.join(' and ')}: refused for all of them`)
+      delete used[name]?.capabilities[k]
     }
   }
   for (const [k, v] of entries(c.agents)) agents[k] = { ...obj(agents[k]), ...obj(v) }
@@ -319,9 +350,9 @@ export function mergePolicy(central: string, plugins: PluginSource[], lastGood: 
     ...c,
     main: { ...main, spawns: [...new Set([...strs(main.spawns), ...leads])] },
     agents,
-    capabilities: { ...capabilities, ...Object.fromEntries(entries(c.capabilities)) },
+    capabilities: { ...Object.fromEntries(capabilities), ...centralCaps },
   }))
-  if (blocked.length) policy.blocked = blocked
+  if (Object.keys(blocked).length) policy.blocked = blocked
   return { policy, problems, used }
 }
 
@@ -361,6 +392,8 @@ export type Route = 'asked' | 'clamped' | 'default'
 
 export function decideSpawn(p: Policy, s: SpawnInput): SpawnDecision {
   const c = resolveAgent(p, s.child)
+  const why = blockedReason(p, s.child)
+  if (why) return { deny: { rule: 'plugin-blocked', reason: `${s.child} is not started: ${why}. Do the step without this plugin, or tell the user to fix it.` } }
   if (s.workflow && s.workflow.status === 'cancelled') return { deny: { rule: 'cancelled', reason: 'The workflow is cancelled. Stop and report what you have.' } }
   const allowed = s.parent.spawns.includes(s.child) || s.parent.may_spawn.includes(c.role)
   if (!allowed) {

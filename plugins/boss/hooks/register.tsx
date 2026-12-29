@@ -6,7 +6,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 import type { BossBand, BossBoard, BossCard, BossLive, BossRow } from '../types'
 
-import { mergePolicy, resolveAgent, bossAsParent, decideSpawn, decideTool, parseBrief, briefGaps, relPath, outsideWrite, WRITE_TOOLS } from './policy.ts'
+import { mergePolicy, resolveAgent, bossAsParent, decideSpawn, blockedReason, decideTool, parseBrief, briefGaps, relPath, outsideWrite, WRITE_TOOLS } from './policy.ts'
 import type { Manifest, PluginSource, Policy, Resolved } from './policy.ts'
 import { makeEvent, parseLines, toLines, dayOf, replyVerdict, checkOutcome } from './events.ts'
 import type { EventType, EventFields, FactoryEvent } from './events.ts'
@@ -181,7 +181,12 @@ async function loadPolicy($, force = false): Promise<Policy | undefined> {
   const now = Date.now()
   if (force || now - S.policyReadAt >= 30_000) {
     S.policyReadAt = now
-    S.loading = readPolicy($)
+    // a failed read keeps the last good policy; with none, the next call reads again
+    S.loading = readPolicy($).catch((err) => {
+      if (S.policy) return
+      S.policyReadAt = 0
+      S.policyError = `the policy cannot be read: ${err instanceof Error ? err.message : String(err)}`
+    })
   }
   // callers that arrive during a read wait for it, so none runs without the policy
   await S.loading
@@ -732,7 +737,7 @@ export const register: Register = (on, options) => {
     }).filter(Boolean)
     if (lines.length) blocks.push({ name: 'boss-failures', text: `Last failures (avoid repeating them):\n${lines.join('\n')}` })
     if (S.policyError) blocks.push({ name: 'boss-policy', text: `WARNING: ${S.policyError}. Spawns and tool calls run without policy checks until it is fixed.` })
-    else if (pluginWarning()) blocks.push({ name: 'boss-policy', text: `WARNING: ${pluginWarning()}. The last good manifest is used; with none, that plugin's agents may not write or spawn.` })
+    else if (pluginWarning()) blocks.push({ name: 'boss-policy', text: `WARNING: ${pluginWarning()}. The last good manifest is used; with none, no agent of that plugin is started.` })
     return next({ ...e, blocks })
   })
 
@@ -784,6 +789,9 @@ export const register: Register = (on, options) => {
     }
     const p = await loadPolicy($)
     const versions = { prompt_version: await promptVersion($, type), brief_hash: shortHash(String(e.prompt ?? '')) }
+    // a resume skips decideSpawn, so a blocked plugin is refused here too
+    const why = p && e.resume ? blockedReason(p, type) : undefined
+    if (why) return { deny: `${type} is not resumed: ${why}.` }
     if (!p || e.fork || e.resume) {
       const asked = Date.now()
       const r = await next(e)

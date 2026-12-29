@@ -11,7 +11,6 @@ import argparse
 import glob
 import json
 import os
-import re
 import sys
 
 ROLES = {"scope", "coordinator", "worker", "checker"}
@@ -29,21 +28,22 @@ def rank(model) -> int:
 
 
 def bad_write(path: str) -> bool:
-    g = path.lower()
-    parts = g.split("/")
-    if g.startswith(("/", "~")) or ".." in parts or "." in parts or "" in parts:
+    """The write allow list of a manifest glob; the same as badWrite in hooks/policy.ts."""
+    if any(not " " <= ch <= "~" for ch in path):
         return True
-    if "*" in parts[0] or "?" in parts[0] or parts[0] in ("plugins", ".claude"):
+    parts = path.lower().split("/")
+    if any(s in ("", ".", "..") or ("**" in s and s != "**") for s in parts):
         return True
-    rx, i = "", 0
-    while i < len(g):
-        if g.startswith("**", i):
-            rx += ".*"
-            i += 3 if g[i + 2 : i + 3] == "/" else 2
-            continue
-        rx += "[^/]*" if g[i] == "*" else "[^/]" if g[i] == "?" else re.escape(g[i])
-        i += 1
-    return re.fullmatch(rx, "context/policy.json") is not None
+    if path.replace("**", "*").count("*") + path.count("?") > 4:
+        return True
+    top, sub = parts[0], parts[1] if len(parts) > 1 else ""
+    if top == "context" and len(parts) >= 3 and sub != "**":
+        return False
+    if top == "memory" and len(parts) >= 2 and "*" not in sub and "?" not in sub:
+        if sub == "workflows":
+            return not (len(parts) >= 4 and parts[2] == "{workflow}")
+        return sub in ("events", "kpi", "failures.jsonl")
+    return True
 
 
 def manifest_problems(name: str, m: dict, p: dict) -> list:
@@ -73,8 +73,8 @@ def manifest_problems(name: str, m: dict, p: dict) -> list:
             out.append(f"agents.{key}.effort must be low, medium or high")
         for f in ("timeout_min", "max_concurrent"):
             limit = p.get("roles", {}).get("scope", {}).get(f, 0)
-            if f in a and not 0 <= a[f] <= limit:
-                out.append(f"agents.{key}.{f} must be 0 to {limit}, the scope value")
+            if f in a and not (type(a[f]) in (int, float) and a[f] == int(a[f]) and 1 <= a[f] <= limit):
+                out.append(f"agents.{key}.{f} must be a whole number from 1 to {limit}, the scope value")
         for child in a.get("spawns", []):
             if not child.startswith(own):
                 out.append(f"agents.{key}.spawns names {child}, outside the {own} prefix")
@@ -99,6 +99,7 @@ def problems(root: str) -> list:
         p = json.load(f)
     roles = p.get("roles", {})
     agents, capabilities, leads = {}, {}, []
+    central_caps = clean(p.get("capabilities", {}))
     for f in sorted(glob.glob(os.path.join(root, "plugins", "*", "factory.json"))):
         name = f.split(os.sep)[-2]
         try:
@@ -108,14 +109,14 @@ def problems(root: str) -> list:
             agents.update(clean(m.get("agents", {})))
             leads += m.get("leads", [])
             for cap, c in clean(m.get("capabilities", {})).items():
-                if cap in capabilities:
-                    out.append(f"plugin {name}: capabilities.{cap} is already declared by another plugin")
+                if cap in capabilities and cap not in central_caps:
+                    out.append(f"plugin {name}: capabilities.{cap} is also declared by another plugin")
                 capabilities[cap] = c
-        except (ValueError, TypeError, AttributeError) as err:
+        except (ValueError, TypeError, AttributeError, RecursionError) as err:
             out.append(f"plugin {name}: factory.json does not parse: {err}")
     for k, v in clean(p.get("agents", {})).items():
         agents[k] = {**agents.get(k, {}), **v}
-    capabilities.update(clean(p.get("capabilities", {})))
+    capabilities.update(central_caps)
     prices = {k for k in p.get("prices", {}) if not k.startswith("_")}
     main = p.get("main", {})
     for name in ROLES:

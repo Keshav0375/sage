@@ -40,6 +40,9 @@ test('a manifest cannot raise its own rights: each refusal names the plugin and 
     [agent('toy:a', { max_model: 'fable' }), 'agents.toy:a.max_model'],
     [agent('toy:a', { effort: 'max' }), 'agents.toy:a.effort'],
     [agent('toy:a', { timeout_min: 9999 }), 'agents.toy:a.timeout_min'],
+    [agent('toy:a', { timeout_min: 0 }), 'agents.toy:a.timeout_min'],
+    [agent('toy:a', { timeout_min: 0.5 }), 'agents.toy:a.timeout_min'],
+    [agent('toy:a', { max_concurrent: 0 }), 'agents.toy:a.max_concurrent'],
     [agent('toy:a', { role: 'checker', tools_deny: ['Edit'] }), 'agents.toy:a.tools_deny'],
     [agent('toy:a', { spawns: ['boss:planner'] }), 'agents.toy:a.spawns'],
     [agent('toy:a', { may_spawn: ['scope'] }), 'agents.toy:a.may_spawn'],
@@ -54,12 +57,17 @@ test('a manifest cannot raise its own rights: each refusal names the plugin and 
     [{ checkers: ['toy:a'] }, 'checkers'],
     [{ plugin_grants: {} }, 'plugin_grants'],
   ]
-  for (const w of ['/etc/**', '~/x', 'context/../plugins/**', './plugins/**', 'plugins/**', 'Plugins/toy/**', '.claude/**', '**', 'p*/**', 'context/**', 'context/*.json', 'context/Policy.json', 'context//policy.json']) {
+  for (const w of ['/etc/**', '~/x', 'context/../plugins/**', './plugins/**', 'plugins/**', 'Plugins/toy/**', '.claude/**', '**', 'p*/**', 'context/**', 'context/*.json', 'context/Policy.json', 'context//policy.json',
+    'context/registry.json', 'context/p**/son', 'context/**/x', '.claude-plugin/**', '.git/**', '.github/**', 'memory/**', 'memory/*/x', 'memory/events/**', 'memory/kpi/x.json', 'memory/failures.jsonl',
+    'memory/workflows/**', 'memory/workflows/*/a', 'memory/Events/**', 'pluginſ/**', 'context/p/ſ/**', 'context/p/***', 'context/*/a*a*/*/b?']) {
     bad.push([agent('toy:a', { write: [w] }), 'agents.toy:a.write'])
   }
   for (const [manifest, field] of bad) {
     const got = checkManifest('toy', JSON.stringify(manifest), CENTRAL)
     expect(JSON.stringify(manifest) + ('error' in got ? got.error : 'accepted')).toContain(`plugin toy: ${field} `)
+  }
+  for (const w of ['context/*/library/**', 'context/.runtime/**', 'context/*/**', 'memory/resume/**', 'memory/workflows/{workflow}/**']) {
+    expect('manifest' in checkManifest('toy', JSON.stringify(agent('toy:a', { write: [w] })), CENTRAL)).toBe(true)
   }
   const granted = JSON.stringify({ ...JSON.parse(CENTRAL), plugin_grants: { toy: ['boss:planner'] } })
   expect('manifest' in checkManifest('toy', JSON.stringify({ capabilities: { x: { lead: 'boss:planner' } } }), granted)).toBe(true)
@@ -91,12 +99,47 @@ test('a bad manifest keeps the last good one; with none, the plugin may not writ
     expect('deny' in decideSpawn(none, { child: 'toy:maker', parent: a, parentDepth: 1, runningChildren: 0, attempt: 1 })).toBe(true)
   }
   expect('deny' in decideSpawn(none, { child: 'toy:lead', parent: bossAsParent(none), parentDepth: 0, runningChildren: 0, attempt: 1 })).toBe(true)
+  const spawn = decideSpawn(none, { child: 'toy:maker', parent: { ...bossAsParent(none), spawns: ['toy:maker'] }, parentDepth: 0, runningChildren: 0, attempt: 1 })
+  expect('deny' in spawn && spawn.deny.reason).toContain('plugin toy: factory.json does not parse')
   // not enabled: no rights either; no manifest at all: the default role
   expect(resolveAgent(mergePolicy(CENTRAL, [src(TOY, false)]).policy, 'toy:maker').write).toEqual([])
-  expect(resolveAgent(mergePolicy(CENTRAL, [{ name: 'toy', enabled: true }]).policy, 'toy:maker').write).toContain('context/**')
+  expect(resolveAgent(mergePolicy(CENTRAL, [{ name: 'toy', enabled: true }]).policy, 'toy:maker').write).toContain('context/*/**')
 })
 
-function engine(on, manifest: string) {
+test('nothing in a manifest leaves the central policy unenforced', () => {
+  const deep = '['.repeat(200000) + ']'.repeat(200000)
+  const hostile = ['{"capabilities":{"x":{"lead":{"toString":1}}}}', `{"capabilities":{"x":{"lead":${deep}}}}`, `{"agents":{"toy:a":{"role":"worker","_x":${deep}}}}`, `{"capabilities":{"x":{"when":${deep},"skills":[${deep}]}}}`, `{"agents":{"toy:a":{"role":${deep}}}}`, '{"agents":{"toy:a":{"role":"worker","model":{"toString":1}}}}']
+  for (const text of hostile) {
+    const { policy } = mergePolicy(CENTRAL, [src(text)])
+    expect(policy.main.spawns).toContain('Explore')
+    expect(resolveAgent(policy, 'boss:planner').role).toBe('scope')
+  }
+  // even a throw inside one plugin's merge only blocks that plugin
+  const thrown = mergePolicy(CENTRAL, [{ name: 'toy', enabled: true, get text(): string { throw new Error('boom') } }])
+  expect(thrown.policy.blocked?.toy).toContain('boom')
+  expect(thrown.problems.toy).toContain('plugin toy')
+})
+
+test('one capability name in two plugins goes to neither; central and boss win', () => {
+  const cap = (name: string): PluginSource => ({ name, enabled: true, text: JSON.stringify({ capabilities: { same: { when: name } } }) })
+  const both = mergePolicy(CENTRAL, [cap('a'), cap('b')])
+  expect(both.policy.capabilities.same).toBeUndefined()
+  for (const n of ['a', 'b']) expect(both.problems[n]).toContain('declared by a and b')
+  expect(mergePolicy(CENTRAL, [cap('a'), cap('boss')]).policy.capabilities.same?.when).toBe('boss')
+  const central = JSON.stringify({ ...JSON.parse(CENTRAL), capabilities: { same: { when: 'central' } } })
+  const won = mergePolicy(central, [cap('a'), cap('b')])
+  expect(won.policy.capabilities.same?.when).toBe('central')
+  expect(won.problems).toEqual({})
+})
+
+test('the default worker may write below a context folder, not the top-level files', () => {
+  const a = resolveAgent(mergePolicy(CENTRAL, []).policy, 'some:worker')
+  const deny = (path: string) => decideTool({ agent: a, tool: 'Write', path, root: '/r', cancelled: false, now: 0 }).deny?.rule
+  for (const ok of ['context/.runtime/x.md', 'context/p/state.md', 'context/p/epic/e/t.md']) expect(deny(`/r/${ok}`)).toBeUndefined()
+  for (const no of ['context/policy.json', 'context/registry.json', 'context/./policy.json', 'context/x/../policy.json']) expect(deny(`/r/${no}`)).toBe('write-path')
+})
+
+function engine(on, manifest: string, fail = { read: false }) {
   let n = 0
   const disk: Record<string, string> = {
     'context/policy.json': CENTRAL,
@@ -107,7 +150,10 @@ function engine(on, manifest: string) {
   const files: Record<string, string> = {}
   const onDisk = (path: string) => Object.entries(disk).find(([k]) => path.endsWith(k))?.[1]
   on('fs.exists', (_, e) => ({ value: onDisk(String(e.path ?? e)) !== undefined }))
-  on('fs.read', (_, e) => ({ value: onDisk(String(e.path ?? e)) ?? files[String(e.path ?? e)] ?? '' }))
+  on('fs.read', (_, e) => {
+    if (fail.read && String(e.path ?? e).endsWith('context/policy.json')) throw new Error('EACCES')
+    return { value: onDisk(String(e.path ?? e)) ?? files[String(e.path ?? e)] ?? '' }
+  })
   on('fs.write', (_, e) => {
     files[String(e.path)] = String(e.text)
     return { value: undefined }
@@ -137,7 +183,28 @@ test('manifest only, no central edit: boss spawns the lead, the lead its worker,
 
 test('a broken manifest never stops the boss: the catalog names it and its agents get nothing', async ($, on) => {
   engine(on, '{ nope')
-  expect(JSON.stringify(await $.agent.spawn({ subagentType: 'toy:lead', prompt: 'goal: x', description: 'l' }))).toContain('may not spawn')
+  expect(JSON.stringify(await $.agent.spawn({ subagentType: 'toy:lead', prompt: 'goal: x', description: 'l' }))).toContain('toy:lead is not started: plugin toy: factory.json does not parse')
   expect(await $.agent.spawn({ subagentType: 'boss:planner', prompt: 'goal: x', description: 'p' })).toMatchObject({ agentId: 'a1' })
   expect(JSON.stringify(await $.tool.call({ tool: 'mcp__boss__catalog' }))).toContain('PROBLEM: plugin toy: factory.json does not parse')
+})
+
+test('a failed policy read keeps the last good policy', async ($, on) => {
+  const fail = { read: false }
+  engine(on, JSON.stringify(TOY), fail)
+  on('session.id', () => ({ value: 's1' }))
+  for (const ev of ['tool.register', 'command.register', 'clock.every', 'ui.toast']) on(ev as any, () => ({ value: undefined }))
+  on('session.start', (_, e) => e)
+  const start = () => $.session.start({ source: 'startup', cwd: '/repo' } as any)
+  await start()
+  fail.read = true
+  await start()
+  expect(JSON.stringify(await $.agent.spawn({ subagentType: 'toy:maker', prompt: 'goal: x', description: 'm' }))).toContain('may not spawn')
+})
+
+test('a first read that fails is read again on the next call', async ($, on) => {
+  const fail = { read: true }
+  engine(on, JSON.stringify(TOY), fail)
+  await $.agent.spawn({ subagentType: 'toy:maker', prompt: 'goal: x', description: 'm' })
+  fail.read = false
+  expect(JSON.stringify(await $.agent.spawn({ subagentType: 'toy:maker', prompt: 'goal: x', description: 'm' }))).toContain('may not spawn')
 })
