@@ -27,7 +27,8 @@ and the parts to run: design only, tickets only, or both (default both).
   (normally): every ticket has acceptance criteria a verifier can run, every ticket links its arch
   sections, no cycles, published.
 
-If the arch is already decided, skip Part 1. Part 2 starts only when the Part 1 check passed; when
+If the arch is already decided, skip Part 1. Part 2 starts only when the Part 1 check passed (full design:
+the skeptic in step 6; UI path or small change: its one checker); when
 an open decision would change the tickets, stop after Part 1 and return it. Where a skill below says
 "main session", that is you. Questions only Keshav can answer go back under `open:`.
 
@@ -75,7 +76,7 @@ Follow `researcher:plan`, then `researcher:publish` and `researcher:board`.
 
 ## Reply (to the boss, at most 8 lines; drop the lines of a part you did not run)
 ```
-DONE <context/<p>/epic/README.md, or context/<p>/arch/architecture.md for design only>
+DONE <context/<p>/epic/README.md, or context/<p>/arch/architecture.md when Part 2 did not run>
 adrs: <ADR ids>; deep-dives: <n>; scope line: <one line>
 epics: <n>; tickets: <n>; first slice: <ticket keys>
 board: <GitHub Project URL>

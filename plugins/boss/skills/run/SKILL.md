@@ -22,6 +22,7 @@ Decide the steps and their owners from the routing table:
 | Ask | Step owner | Output |
 |---|---|---|
 | research X | `boss:researcher` | `context/<p>/library/research/<round>/synthesis.md` |
+| design, then epics and tickets | `boss:planner` (brief: both, one step; the default) | `context/<p>/arch/`, `context/<p>/epic/` + GitHub Project |
 | design / architecture | `boss:planner` (brief: design only) | `context/<p>/arch/` |
 | UI look and feel, design system | `boss:planner` (brief: design only) with `/design-md:pick` | `context/<p>/arch/design-system.md` |
 | epics and tickets | `boss:planner` (brief: tickets only) | `context/<p>/epic/` + GitHub Project |
