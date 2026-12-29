@@ -13,11 +13,11 @@ Rules: `factory:software-factory`. Tiers and caps: `context/policy.json`.
 ## 1. Orient (no agents yet)
 - Read the context blocks: the active workflow (resume it), unfinished workflows (offer to
   resume), the last failures (do not repeat them).
-- `mcp__boss__catalog`: what is installed, which lead owns what.
+- `mcp__boss__catalog`: what is installed. It is the source for each plugin's capabilities and leads.
 - The project card (`mcp__boss__where`) and `context/<p>/state.md` when a project is named.
 
 ## 2. Frame the workflow
-Decide the steps and their owners from the routing table:
+Decide the steps and their owners. The catalog's routing rows win; this table gives the usual shape:
 
 | Ask | Step owner | Output |
 |---|---|---|
@@ -29,7 +29,7 @@ Decide the steps and their owners from the routing table:
 | build epic or tickets | `boss:executor` | PRs, landed green |
 | review | `boss:reviewer` | verdict file |
 | jobs, resume | `gimme-job:scout-lead`, `analyst-lead`, `writer-lead` (follow `gimme-job:run`) | `memory/resume/` |
-| anything else | the lead the catalog names; none fits → say so and propose a plugin | |
+| anything else | the lead the catalog names (each plugin declares it in `factory.json`); none fits → say so and propose a plugin | |
 
 Coding steps run in ponytail mode: its hooks load the simplest-code rules into the main loop and
 every subagent. The arch, the acceptance criteria and `builder:engineering` (tests, config,

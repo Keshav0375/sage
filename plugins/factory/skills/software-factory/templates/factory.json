@@ -1,0 +1,15 @@
+{
+  "leads": ["myplugin:lead"],
+  "capabilities": {
+    "mything": {
+      "lead": "myplugin:lead",
+      "skills": ["myplugin:run"],
+      "when": "one line: the asks that go here"
+    }
+  },
+  "agents": {
+    "myplugin:lead": { "role": "coordinator" },
+    "myplugin:worker": { "role": "worker", "model": "haiku", "write": ["context/.runtime/myplugin/**"] },
+    "myplugin:checker": { "role": "checker" }
+  }
+}

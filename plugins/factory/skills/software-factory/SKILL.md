@@ -112,8 +112,9 @@ the policy table. At the cap, spawns stop and the boss asks the user. Cards show
 *Check:* `budget.exceeded` fires before the cap is passed by more than one request.
 
 ### 13. Capabilities are plugins, found by a catalog
-A new capability (a job-hunt loop, an assessment helper) is a plugin with a lead agent and
-workers, registered in the catalog and the policy. The boss routes to it; no other file changes.
+A new capability (a job-hunt loop, an assessment helper) is a plugin with a lead agent, workers
+and one manifest (`references/manifest.md`). Enable it and the boss routes to it from the catalog;
+no central file changes, and a manifest cannot raise its own rights.
 *Check:* add a plugin, run the catalog, and the boss can route to it.
 
 ### 14. Runs are reproducible

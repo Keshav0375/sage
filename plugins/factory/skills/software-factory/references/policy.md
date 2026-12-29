@@ -1,6 +1,8 @@
 # The policy file
 
-One file, versioned, read on every decision. Example: `../templates/policy.example.json`.
+One central file, versioned, read on every decision. Example: `../templates/policy.example.json`.
+Each plugin adds its agents, leads and capabilities with a manifest (`manifest.md`); the loader
+merges them into one policy. Order: central agent entry, then manifest, then role default.
 
 ## Sections
 
@@ -15,7 +17,8 @@ One file, versioned, read on every decision. Example: `../templates/policy.examp
 | `budgets` | workflow_usd, worker_usd, max_workers_per_workflow, max_depth |
 | `retry` | max_attempts, escalate (model ladder) |
 | `prices` | usd per million tokens per model family: input, output, cache_write, cache_read |
-| `capabilities.<plugin>` | lead agent, skills, and when to route there |
+| `capabilities.<name>` | lead agent, skills, and when to route there (most come from manifests) |
+| `plugin_grants.<plugin>` | boss scopes that plugin's capabilities may name as lead |
 
 ## Decision order at a spawn
 

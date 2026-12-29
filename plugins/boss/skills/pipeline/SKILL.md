@@ -7,7 +7,7 @@ description: How work runs in sage — the boss (main loop) routes to scopes (bo
 
 The rules behind this file are portable: `factory:software-factory`. The loop is `boss:run`.
 
-## Roles and tiers (enforced from `context/policy.json`)
+## Roles and tiers (enforced from `context/policy.json` and the plugin manifests)
 | Depth | Role | Who | Model / effort | Does |
 |---|---|---|---|---|
 | 0 | boss | the main loop | Opus / medium | routes, briefs coordinators, verifies, records steps, asks Keshav |
