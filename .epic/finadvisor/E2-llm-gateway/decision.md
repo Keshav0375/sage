@@ -62,3 +62,7 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T6 plan: refusal.reason and error.code are plain str in the frozen types; anything after [DONE] is ignored (ASSUMPTION, E2-T6/plan.md)
 - E2-T6 review: LLMGateway.stream stays typed AsyncIterator as ticket and arch 12.1 say; E2-T11 may narrow it to AsyncGenerator, which breaks no caller, if it needs aclosing() (E2-T6/review.md)
 - E2-T6 review: a drop after finish_reason but before any content still retries once, because the ticket allows a retry until the first content token (E2-T6/review.md)
+- E2-T7 research: the transport taps aiter_bytes and starts one ledger write task when a stream ends; the caller waits at most 0.1 s and the write goes on up to 5 s (ASSUMPTION; E2-T7/research.md)
+- E2-T7 research: a complete 2xx post_json without usable usage writes one estimated row; a timeout or cancel before the full body writes none (ASSUMPTION; E2-T7/research.md)
+- E2-T7 research: for E2-T13: drain the pending ledger writes of the transport before settle sums the ledger, and add an estimate for calls that got no status or no full body (E2-T7/research.md)
+- E2-T7 research: 0007 backfills month with NO FORCE, UPDATE, FORCE, because the RLS policy hides the rows from fa_owner (probed; E2-T7/research.md)
