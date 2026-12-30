@@ -1,50 +1,66 @@
-verdict: FAIL good-run-reads-fail
-sha: b9d8964474381cb2d19e691c58bf1533e2387a87
+verdict: PASS
+sha: dff2f5fa0185bd3c07969ba49cd2cfd789e6b750
 
-Findings 4 and 5 of the first review are both FIXED. The fix for 5 brought one new fix-level defect.
-Paths are under `backend/scripts/spikes/` in the worktree. Mock = `httpx.MockTransport` calling `main()` of the scripts, run through `worktree.py run E2-T2`. Probe: `/private/tmp/claude-501/s/498598513722/scratchpad/r2/probe.py`.
+The standing finding of b9d8964 (good-run-reads-fail) is FIXED. Paths are under `backend/scripts/spikes/` in the worktree.
 
 | severity | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| fix | s_l1.py:470, used at :495 and :516 (:502) | New in b9d8964: one first-sentence sample per call is required for the first content delta row and the full answer row too. plan.md rows 188 and 191 say `ok == calls`. The test at tests/spikes/test_s_l1_script.py:384 locks this in | Mock `--live`, 44 calls, one of the 20 terra replies is `{"sufficient":false,"sentences":[]}`: `terra first content delta`, `first sentence` and `terra full answer` print `p50`/`p95` inside the limits, `ok=20/20, sentences=19/20`, `Verdict: FAIL`. The first delta row has 20 of 20 first-delta samples. The live note would start "shorter quotes, or Keshav sets a new target" with the latency met. One refusal does the same and also fails output rate (`speed samples=19/20`). The 20 calls cycle 6 answerable questions, so one question that terra judges insufficient means 3 or 4 misses. Arch 12.4 itself cites 2-10% sufficient-context failures (one source); how often terra does it here is UNVERIFIED | Gate each row on its own sample with a floor, not on every call: first delta on a new `ttft_samples`, sentence and full answer on `sentence_samples`, rate on `speed_samples`; `ok == calls` stays, floor `> calls / 2` (ASSUMPTION), counts stay printed. 19 of 20 insufficient still fails. Change the test to match and add the one-insufficient case as PASS |
+| note | s_l1.py:495-496 | A row that fails only for too few samples still names a latency or speed fallback | 15 of 20 sentences with every limit met: "first sentence" FAIL "shorter quotes, or Keshav sets a new target", "full answer" FAIL "cut output tokens". The `sentences=15/20` in Result shows the cause; the Fallback does not | optional: fallback "run again" when the samples are under the floor |
+| note | s_l1.py:625 (rule at :477, :292) | The floor note gives "a `sufficient=false` reply holds no sentence" as the reason for the output rate row too, but such a reply carries `completion_tokens` and is a speed sample | 1 of 20 sentences: output rate PASS with `speed samples=20/20`, 19 of them `sufficient=false` replies of about 10 tokens in a real run, against a threshold set "for 800 tokens". The run still reads FAIL on two rows. Older than this diff (b9d8964 did the same) | optional: rate samples from replies with a sentence only |
+| note | s_l1.py:397, :473 | The floor is a share of `--n` with no absolute minimum | `--live --n 1`, one good reply: all six rows PASS. The note records n, and the ticket's default 20 is itself ASSUMPTION with no minimum. Older than this diff | none needed for the documented `--n 20` command |
 
-## Finding 4: FIXED
-`main()` without `--live`, mock answering as OpenAI would. Every case sends exactly one request, writes no note, and logs `check, send, charge`.
+## Own runs
+`s_l1.main(["--live","--n",N,"--out",tmp], httpx.MockTransport)`, reply id `chatcmpl-real`, two-part SSE, token limit 600,000, run through `worktree.py run E2-T2`. Probe: `/private/tmp/claude-501/s/498598513722/scratchpad/r3/probe.py`. Expected strings were written in the probe before the first run, from the ticket, arch 12.4 and the decision line. 14 of 14 runs matched.
 
-| input | s_l1 (`/llm/answer`) exit | s_e1 (`/llm/aux`) exit |
-|---|---|---|
-| 200, id `chatcmpl-abc` | "no --live, but the reply is not from the stub" | same |
-| 200, no id | same | same |
-| 200, cut stream or cut body | warm-up failed: status 0 | warm-up failed: status 0 |
-| 200, not JSON (HTML; bad `data:` line) | warm-up failed: status 0 | warm-up failed: status 0 |
-| 200, JSON list | n/a | "not from the stub" |
-| 429 | warm-up failed: status 429 | warm-up failed: status 429 |
-| 500 | warm-up failed: status 500 | warm-up failed: status 500 |
-| timeout | warm-up failed: status 0 | warm-up failed: status 0 |
+Columns: D = terra first content delta, S = first sentence after first delta, R = terra output rate, A = terra full answer, T = rate tier, V = strict-schema streaming. Each cell is Verdict; the printed count is that of the Result.
 
-All exits are `SystemExit` with a message (non-zero). A true stub reply (built with `stub_openai.py`) completes without `--live`: s_l1 44 requests, s_e1 32 with `--rerank-n 5`, exit 0, no `Verdict: PASS`. `--live` against the stub stops after 1 request in both, no note.
-
-## Finding 5: FIXED
-The 19-of-20 case can no longer pass a latency row, and a missing `completion_tokens` can no longer pass the rate row. Live reply shapes, mock `--live --n 20` (mock times are about 0, so every limit is met):
-
-| shape (terra) | first delta | first sentence | output rate | full answer | strict-schema | honest, and reason printed? |
+### Sentence samples (the other replies are `{"sufficient":false,"sentences":[]}`), N=20
+| with sentence | D | S | R | A | T | V |
 |---|---|---|---|---|---|---|
-| 20 good | PASS | PASS | PASS | PASS | PASS 21/21 | yes |
-| one refusal | FAIL 19/20 | FAIL 19/20 | FAIL speed 19/20 | FAIL 19/20 | FAIL 20/21 | latency and rate: no, see the finding. Schema: yes under "every output valid"; the row does not say refusal |
-| one `sufficient:false`, no sentences | FAIL 19/20 | FAIL 19/20 | PASS | FAIL 19/20 | PASS | first delta and full answer: no. Sentence row: stricter than the ticket. Count printed, cause not |
-| one `length` after a first sentence | PASS | PASS | PASS | PASS | FAIL 20/21 | yes under the thresholds; the row does not say `length` |
-| whole content in one delta | PASS (p50 0 ms sentence) | PASS | PASS | PASS | PASS | yes: the sample is 0 s, not missing |
-| one reply without `completion_tokens` | PASS | PASS | FAIL speed 19/20 | PASS | PASS | strict but printed; OpenAI is not known to omit it when `include_usage` is set (note) |
-| 19 of 20 insufficient | FAIL 1/20 | FAIL 1/20 | PASS | FAIL 1/20 | PASS | sentence and full: yes, printed. First delta: no (20 first-delta samples) |
+| 20 | PASS 20/20 | PASS 20/20 | PASS 20/20 | PASS 20/20 | PASS | PASS 21/21 |
+| 19 | PASS 20/20 | PASS 19/20 | PASS 20/20 | PASS 19/20 | PASS | PASS 21/21 |
+| 16 | PASS 20/20 | PASS 16/20 | PASS 20/20 | PASS 16/20 | PASS | PASS 21/21 |
+| 15 | PASS 20/20 | FAIL 15/20 | PASS 20/20 | FAIL 15/20 | PASS | PASS 21/21 |
+| 1 | PASS 20/20 | FAIL 1/20 | PASS 20/20 | FAIL 1/20 | PASS | PASS 21/21 |
+
+Printed Result in all five: D `p50 0 ms, p95 0 ms, ok=20/20, first delta samples=20/20`; S `p50 0 ms, p95 0 ms, ok=20/20, sentences=k/20`; R `p50 about 4e7 tok/s, ok=20/20, speed samples=20/20`; A `0.50 s (0.5 s + full call p95), ok=20/20, sentences=k/20`; T `terra 600,000 tokens/min, luna 600,000 tokens/min, n=40`; V `terra 21/21 valid, luna 21/21 valid`.
+
+### Speed samples (replies with `completion_tokens`), all with a sentence
+| with tokens | D | S | R | A | T | V |
+|---|---|---|---|---|---|---|
+| 20 | PASS | PASS | PASS 20/20 | PASS | PASS | PASS |
+| 16 | PASS | PASS | PASS 16/20 | PASS | PASS | PASS |
+| 15 | PASS | PASS | FAIL 15/20 | PASS | PASS | PASS |
+
+### Failed or empty calls
+| run | D | S | R | A | T | V | right? |
+|---|---|---|---|---|---|---|---|
+| one 500 among 20 | FAIL ok=19/20 | FAIL | FAIL | FAIL | PASS | FAIL 20/21 | yes. T reads only the limit header of the other calls, not a latency |
+| one 200 with no content delta | FAIL 19/20 | PASS 19/20 | PASS 19/20 | PASS 19/20 | PASS | FAIL 20/21 | yes under the rule: D needs every delta, S/R/A have 19 >= 16, V catches the empty output, so the run cannot read as all PASS |
+| five such replies | FAIL 15/20 | FAIL 15/20 | FAIL 15/20 | FAIL 15/20 | PASS | FAIL 16/21 | yes |
+| 16 sentences and one 500 | FAIL | FAIL 15/20 | FAIL | FAIL 15/20 | PASS | FAIL | yes |
+| n=1 | PASS | PASS | PASS | PASS | PASS | PASS | by the code; third note |
+| n=0 | FAIL | FAIL | FAIL | FAIL | FAIL | PASS 1/1 | yes: no row passes on no sample, V rests on the unanswerable call |
+
+## Text against the code
+- Result text: agrees. Each row prints the count it gates on (D first delta samples, S and A sentences, R speed samples) and `ok=`.
+- Sample floor note: the rule agrees (all calls succeed; 80% for S, A, R; every call for D). Its reason clause does not fit R (second note). `0.8 * n` equals the exact 4n/5 boundary for every n up to 5000.
+- Addendum: agrees. Its PASS and FAIL lists matched the row verdicts in the printed runs.
+- Fallback: matches the ticket's fallback per row; `none needed` on PASS. Wrong advice on a sample shortfall (first note).
+- Threshold lines: unchanged ticket limits; the floor is stated in Notes only.
+- Committed `docs/spikes/S-L1.md`: equals a mock-stub render at HEAD (diff empty, dates and command line ignored).
 
 ## Checked and fine
-- Spend bound on the new exits -> `charge` runs before the non-stub raise (s_l1.py `call`), `_post` charges before S-E1 raises; log order `check, send, charge` in all 16 cases above. `_out_path` and the port check send nothing.
-- Sentence sample on `sufficient:false` is absent, not 0 -> shown by the 19/20 counts.
-- `trust_env=False` -> no effect on bodies or metrics; `tests/spikes`: 77 passed.
-- Stub id through Kong -> chat routes are plain services that change headers only (D11), so the body id should arrive unchanged. Read from D11, not run.
-- Worktree clean after the run (`git status --short` empty). No OpenAI call, no docker, no port 8100.
+- Standing finding -> 19/20 sentences reads PASS on D, S and A.
+- Too few samples (share) and failed call cannot read PASS -> 15/20, 1/20, 500 rows above.
+- Tests and lint -> `pytest tests/spikes`: 85 passed; ruff check and format clean.
+- One way out, model ids, prompt version, cache key, money ledger, verifier bypass -> the diff against origin/master touches no file under `backend/src`; `api.openai.com` is only the spike's `up.sh live` upstream, which the ticket asks for.
+- Eval honesty -> no ticket threshold moved; the floor is recorded as ASSUMPTION in the code, the note and decision.md.
+- Worktree -> `git status --short` empty. No docker, no network, no `--live` outside the mock.
 
 ## Not checked
-- Real reply shapes, latency, how often terra refuses or says insufficient, whether OpenAI takes the request fields: UNVERIFIED, only a live run shows them.
-- A stub run through the real Kong after the fix, `up.sh`, `kong-live.yml`: need docker and 8100, owned by another reviewer.
-- ruff and mypy: not this lens, not run.
+- Real terra behaviour (how often it says insufficient, latency, reply shapes): UNVERIFIED, needs the live run.
+- A stub run through the real Kong, `up.sh`, `kong-live.yml`: need docker, out of this task.
+- mypy and `make test-unit`: not run. execution.md not read.
+
+Findings: 0 blocker, 0 fix, 3 note.
