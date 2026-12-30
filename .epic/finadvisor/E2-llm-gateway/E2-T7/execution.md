@@ -38,3 +38,43 @@ ten arguments as keywords, `None` included.
 
 Left to the editor: `src/`, migration 0007, `check_compose.sh` and `check_image.sh` pins, the hardcoded-models
 exemption for `prices.py`, docs.
+
+## Attempt 1
+
+sha: f364af575964e6480a1cd5a08f2f843267bd0208 (on top of the tests, 3320d26)
+
+### Edits
+
+- `backend/src/llm_gateway/prices.py`, `meter.py` (new): the price table, `cost_usd`, `Ledger.append`.
+- `backend/migrations/versions/0007_llm_ledger_columns.py` (new): four columns, `month` backfill with NO FORCE, UPDATE, FORCE.
+- `backend/src/llm_gateway/transport.py`: required `ledger`, the usage tap, one write task per 2xx, bounded wait (0.1 s, write limit 5 s).
+- `backend/src/llm_gateway/gateway.py`: passes `request_id`, `tenant_id`, `turn_id`.
+- Head pins 0006 -> 0007 in `tests/compose/check_compose.sh` and `backend/tests/docker/check_image.sh`; `prices.py` exempted in
+  `backend/tests/test_no_hardcoded_models.py`; `docs/testing.md`, `docs/repo-layout.md`.
+- Both plan-check notes done: `isinstance(data, dict)` in the tap, `tokens_in`/`tokens_out` bound before the `try`.
+- No test from 3320d26 was changed.
+
+### Commands (`worktree.py run E2-T7`)
+
+| Command | Result |
+|---|---|
+| `REPLAY_STRICT=1 pytest tests/llm_gateway/test_cassettes.py` | 7 passed; `grep -ril 'authorization\|api-key'` on the cassettes prints nothing |
+| `pytest tests/llm_gateway tests/test_service_gate.py tests/test_no_hardcoded_models.py tests/test_import_boundary.py tests/unit/test_import_rules.py` | 220 passed |
+| `pytest tests/llm_gateway`, 5 times in a row | 183 passed each time |
+| `make test-unit` | 863 passed, 129 deselected |
+| `--slot integration make test-integration` | 129 passed |
+| `ruff check .`, `ruff format --check .`, `mypy src/` | pass, 41 source files |
+| model_lifecycle, `fit_gate.py --check`, `check_gate_committed.py` | pass |
+| `scripts/check_no_litellm.sh`; `unittest discover -s tests/ci` | pass; 71 tests OK |
+| `--slot compose tests/compose/check_compose.sh` | rc 0, `ok: alembic 0007, /healthz and /readyz 200` |
+| coverage unit + integration, `coverage_gate.sh origin/master` | total 99.15%, changed lines 100% (145 lines) |
+
+Not run: the baseline `make test-unit` before the edits (the committed tests failed by design), and `check_image.sh`
+(not a gate, `decision.md` E2-T10 build).
+
+### Decisions
+
+- `_counts` reads `completion_tokens` in one expression (mypy); same rule as plan.md 4.1.
+- Still open, as planned: no row for a call with no status or an incomplete body (E2-T13); bytes/3 is an assumption, not a true
+  bound (marked `shortcut:` in `transport.py`, E9-T1); a bad id or month bound in contextvars loses that row and logs
+  `ledger_append_failed` (E2-T13 binds them).
