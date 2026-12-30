@@ -77,3 +77,61 @@ streamed; the Langfuse stub records and counts; 150 filler headers reach the Ope
 - In the 150-header calls `apikey` is sent first: Kong's `key-auth` reads only the first 100 headers (from Kong's
   behaviour as known, not tried the other way).
 - `check_langfuse_tracer.sh` uses `"${WORK:?}"` in its clean-up; `check_kong.sh` still has the unguarded `rm "$WORK"/*.log`.
+
+## Attempt 1
+
+sha: b4b1bbc (on the test commit 1c3528a; 13 files; tree clean)
+
+### Edits (part B of plan.md)
+
+- B1 `backend/src/config.py`: `_langfuse_host_safe` and the `ValidationInfo` import, between `_url_safe` and `_kong_url_safe`.
+- B2, B3 `transport.py`, `gateway.py`: `_trace_headers`, `prompt_version` on `stream` and `post_json`, `headers` on `_send`, the `max_completion_tokens: null` fix.
+- B4, B5 `kong/plugins/langfuse-tracer/{schema,handler}.lua`: schema copied unchanged; handler from the checked probe plus items 1 to 8.
+- B6 to B8 `kong/Dockerfile`, `kong.yml.tmpl`, `entrypoint.sh` (five `check_model`, Langfuse block, D17 refusal). `require_key` now uses `unfilled()`.
+- B9 to B12 `docker-compose.yml` (`kong` only), `.env.example` (comment), `ci-kong.yml` job `kong-plugin`, `docs/ci.md`, `docs/repo-layout.md`.
+- No test file changed. `config.py`, `docker-compose.yml` and `.env.example` edits are in the places the plan names; `test_settings.py` not touched.
+
+### Commands (each through `worktree.py run E2-T15`)
+
+| # | Command | Summary line |
+|---|---|---|
+| 1 | `poetry install --with dev` | `No dependencies to install or update` |
+| 2 | `unittest discover -s tests/kong` | `Ran 16 tests ... OK` |
+| 3 | `unittest discover -s tests/ci` | `Ran 72 tests ... OK` |
+| 4 | pytest, the five files of the plan | `173 passed, 2 warnings` |
+| 5 | ruff check, format check, mypy src/ | `All checks passed!`, `139 files already formatted`, `Success: no issues found in 41 source files` |
+| 6 | `make test-unit` | `889 passed, 131 deselected, 4 warnings` |
+| 7 | model lifecycle and gate checks | `gate-committed: thresholds match RERANK_MODEL=rerank-3-lite` |
+| 8 | `scripts/check_no_litellm.sh` | exit 0 |
+| 9 | `git grep -nE "as_type=.generation" -- backend/src` | no output, exit 1 (pass) |
+| 10 | `tests/kong/check_kong.sh` | `ok: check_kong.sh::config_parse`, `ok: check_kong.sh all` |
+| 11 | `tests/kong/check_langfuse_tracer.sh` | exit 0; `ok:` for generation_fields, cost_unknown, headers_stripped, sample_flag, no_text_exported, langfuse_failure, bad_host |
+| 12 | `tests/compose/check_compose.sh` | exit 0; `ok: check_compose.sh::kong_healthy_with_plugin` |
+| 13 | `make test-integration` | `131 passed, 889 deselected` |
+
+The warnings in 4 and 6 are unawaited `AsyncMock` coroutines in `src/db/rls.py:76`, code this ticket does not touch.
+
+### handler.lua safety list: how it was checked
+
+- Read, and `grep -nE "kong\.log|ngx\.log|print\(|ngx\.arg|pcall|ngx\.sleep|error\("`: six log calls, all of the allowed forms
+  (`status_<code>`, `queue_full`, `enqueue_failed`, `internal`, `body_filter failed`), none with a value of the call, config or reply;
+  `ngx.arg[1]` is only read; `body_filter`, `log` and `post` run in `pcall`.
+- `access`: header strip first, pattern checks and `traceparent` only; no random bytes, JSON or network.
+- Queue entry: span ids, name, times, status code, model and route from the config, three token numbers, cost, status, and
+  request id, prompt version and tenant hash that passed the header pattern.
+- Fault injection on a scratch image (not committed): `keep` and `post` raise on every call, `record` raises on route `aux`, two of the
+  messages holding the secret key. Plain and streamed calls on `answer` and `aux`: all 200 with the complete reply. Log: only
+  `langfuse_tracer body_filter failed`, `export failed: internal error`, `langfuse_drop reason=internal count=1`;
+  0 lines with the raise text or the secret.
+
+### Decisions
+
+- The first chunk time is stored as an absolute `ngx.now()`, not as an offset from the request start: same value, less code.
+- `record` returns for "keys or host unset" before it reads the reply.
+
+### Not proven here
+
+- Full queue (`reason=queue_full`) and the 8 MiB gzip limit: no test; the research probe ran the full-queue count.
+- Real Langfuse and real OpenAI: stub only (E9-T3). amd64: first run by CI.
+- Nginx adds the request line to a plugin log line written during a request, so a caller's query string would show in the
+  failure lines. The gateway sends no query string.
