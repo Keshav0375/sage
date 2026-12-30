@@ -42,3 +42,6 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T2 research: rerank sends max_completion_tokens 1000 (ASSUMPTION, ticket names no cap); a point for E2-T9, whose body has none (E2-T2/research.md Decision 8)
 - E2-T2 research: Kong does not verify upstream certificates by default; up.sh live turns it on with three KONG_NGINX_PROXY_PROXY_SSL_* env values, a point for E2-T5 (E2-T2/research.md Library facts)
 - E2-T10 review: E2-T11 passes Principal.tenant_id and JSON-safe citations to the cache and gives XREAD its own client with BLOCK shorter than the socket timeout; E2-T14 logs only the class of a Valkey error (follow-ups/E2-T10-notes-for-T11-and-T14.md)
+- E2-T4 research: fail_under is 80; combined line coverage measured 99.11% on 38894fe before the limit was set; no changes job, because backend-gate is not a required check today (E2-T4/research.md, D2)
+- E2-T4 research: the gate also fails when a data file is missing or a changed src file is not in coverage.xml, because plain combine and diff-cover pass in silence (E2-T4/research.md Decision 3)
+- E2-T4 research: PR and commit text never say Refs or Closes #525; the measured value goes into docs/ci.md and the commit message, because the PR body of ship.py is fixed (E2-T4/research.md Decisions 6, 10)
