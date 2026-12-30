@@ -12,7 +12,7 @@ No blocker or fix finding. No hostile reply gave a score on the wrong passage or
 |---|---|
 | One way out | `git grep -nE 'api\.openai\.com\|anthropic\|voyage\|OPENAI_API_KEY' -- src`: no hit. The call is `post_json("aux", ...)` (rerank.py:139). |
 | Verifier bypass | Does not apply: the diff yields no text to a client, cache or stream. |
-| Adversarial output | 58 replies below. |
+| Adversarial output | 54 replies below. |
 | Refusal paths | Bad or no score: RRF order, `degraded=True`, every score None. gate.py:78 still answers `DEGRADED` for that; passages-only is E2-T11 (ticket), and nothing in `src` calls `rerank_passages` yet (grep). |
 | Retry and degrade | One call in every case (0 when the request cannot be built); 500 and 429 in `FAILURES`. `post_json` has no retry, redirects are not followed, Kong `llm-aux` has `retries: 0` (kong/kong.yml.tmpl:29). |
 | Money | 2xx: one row (usage, else estimated with 1000 output tokens). Non-2xx and timeout: no row; reservation and settle are E2-T13 (ticket; 09 9.5 settle step 2). No production caller yet. |
@@ -29,7 +29,7 @@ No blocker or fix finding. No hostile reply gave a score on the wrong passage or
 |---|---|---|
 | route | `aux` | 12.2 stage 7: "in one call (`/llm/aux`)" |
 | model | `rerank_model` | 12.10: "`RERANK_MODEL=gpt-6-luna` (must equal `AUX_MODEL`, boot check...)" (config.py:324) |
-| reasoning_effort | `llm_reasoning_effort` = `none` | 12.2: "effort `none` per candidate"; 12.10: "`LLM_REASONING_EFFORT=none` (answer, degrade, aux)" |
+| reasoning_effort | `llm_reasoning_effort` = `none` | 12.2: "`{id, score 0-100}` per candidate, effort `none`"; 12.10: "`LLM_REASONING_EFFORT=none` (answer, degrade, aux)" |
 | max_completion_tokens | 1000 | No arch sentence for rerank; research Decision 3 (D15, ASSUMPTION). 15 items fit; a `length` stop gives RRF order. |
 | store | false | 12.4: "`store: false` is sent where the endpoint supports it" (through Kong UNCONFIRMED) |
 | prompt_cache_options | `{"mode": "explicit"}`, no breakpoint | 12.4: "rerank and aux calls send explicit mode with no breakpoint" |

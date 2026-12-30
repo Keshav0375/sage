@@ -76,3 +76,4 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - **D17 (T15), Kong debug log.** T15 already edits `kong/entrypoint.sh`, so it takes items 1 and 2 of `follow-ups/E2-T8-kong-debug-log-variables.md`: refuse `KONG_LOG_LEVEL_FILE` and every `KONG_NGINX_*ERROR_LOG`, with a test for each. Item 3 (`OPENAI_UPSTREAM_URL` in AWS) stays with E7-T8.
 - E2-T9 research: the client is typed KongPost and also catches InvalidURL, ValueError and RecursionError; the two exceptions of the ticket let a non-JSON body escape (E2-T9/research.md Decisions 1, 2)
 - E2-T9 research: only finish_reason stop with no refusal and no repeated JSON key passes (ASSUMPTION); no reply size cap in the client, it would belong in the transport (E2-T9/research.md Decisions 5, 8)
+- E2-T9 review: PASS at 40e8ed3 with 2 notes, both in follow-ups/E2-T9-notes-for-later-tickets.md (RERANK_CANDIDATES lower bound; accept test for the JWKS URL) (E2-T9/review.md)
