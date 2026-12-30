@@ -1,51 +1,40 @@
-verdict: FAIL paid-run-data-and-pass-rules
-sha: a487aa9c8e536f23fb0f5fdaf00ce9a6f0c7c3af
+verdict: PASS
+sha: b9d8964474381cb2d19e691c58bf1533e2387a87
 
+Findings 4, 5, 6 and 7 are fixed. The fix commit brought in no blocker and no fix in the code lens.
+
+`W` = context/.runtime/sde/worktrees/E2-T2. `S` = session scratchpad `/private/tmp/claude-501/s/498598513722/scratchpad/rc`. Own inputs: `$W/backend/.venv/bin/python -B $S/scripts/own.py $S/copy/backend` (httpx.MockTransport only). Mutations: `python3 -I $S/scripts/mut.py $S/copy <venv python>` (and mut2.py on copy2), each mutant followed by `pytest -q -x tests/spikes`.
+
+| finding | state | command and output |
+|---|---|---|
+| 4 stub check without `--live` | fixed | own.py `[F4]`: real reply id and no id, s_l1 and s_e1: 1 request sent (`/llm/answer`, `/llm/aux`), no file, exit "no --live, but the reply is not from the stub (live Kong?); nothing was written". mut2.py: guard off in s_l1 and in s_e1: both killed |
+| 5 a PASS needs a sample from every call | fixed | own.py `[F5]` through `measure_answer` and `_rows`: 20 good PASS all 4 terra rows (one delta, sentence object cut across deltas, empty first delta; usage only in the last chunk with `choices: []`). 19 good + 1 `sufficient=false`: ttft, sentence, full answer FAIL, `sentences=19/20`. 19 + 1 `delta.refusal`: all 4 FAIL. 19 + 1 without `completion_tokens`, or without the usage chunk: output rate FAIL, `speed samples=19/20`, other 3 PASS |
+| 6 `--out` checked before the calls | fixed | own.py `[F6]`, both scripts: `nodir/x.md`, a folder, `''`, `afile/x.md`, `../docs/nodir/x.md`: `SystemExit 2`, sent=0. `bare.md`, `f6dir/rel.md`, `../backend/f6dir/rel2.md`: accepted and written. mut2.py: `is_dir` or parent check removed: killed. Residual in the table below |
+| 7 row verdicts and limits are tested | fixed | mut.py, baseline `77 passed`. See the mutant list |
+
+## Finding 7 mutants
+- `passed = True` and `passed = False`: all 6 S-L1 rows killed (12 of 12). S-E1 embedding and latency killed (4 of 4), failures `True` killed, failures `False` SURVIVES.
+- One step on each limit, all killed: ttft 699/701 and 1799/1801, sentence 349/351 and 699/701, rate 123/125 and `>`, full 7/9/7.99/8.01 and `<=`, tier 409,999/410,001 and 549,999/550,001, tier `and`->`or`, `_within` `<`, embedding 349/351/350.1 and `<`, latency 699/701 and `<=`, calls 999/1001, failures 2 or 4 per 1,000 and `<`.
+- Survivors: (a) S-E1 failures `passed=False`; (b) S-L1 `complete` without `ok == calls` and (c) `all_speeds` without `ok == calls`: both equivalent, samples come only from ok calls; (d) strict-schema without the unanswerable call (older line); (e) `embed_ok` without `bool(run.embed_ms)` (differs only with `--n 0`).
+
+## Findings
 | severity (blocker, fix, note) | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| fix | backend/scripts/spikes/s_l1.py:393 (s_l1.py:641, s_e1.py:423) | The folder of `--out` is checked only when the note is written, after every paid call; the note is not printed either. | `--live --out <missing folder>/x.md` (for example the documented `../docs/spikes/...` run from the repo root): FileNotFoundError after all requests (s_l1 6 with `--n 1`, s_e1 5 with `--n 1 --rerank-n 1`); a full run loses about $3 and about 2,000 calls of data. | In `arg_parser`/`main`, fail before the first request when `out.parent` is not a directory (or mkdir it). Add one test. |
-| fix | backend/scripts/spikes/s_l1.py:453, 481-500 | Latency rows require `ok == calls` (HTTP 200), not one sample per call. Calls with no first sentence are dropped from the sample, and short `sufficient=false` answers enter the full-call p95. The row still prints `ok=20/20`. | 19 of 20 measured terra answers `{"sufficient":false,"sentences":[]}`, one fast real answer: "first sentence after first delta" PASS (one sample), "terra full answer" PASS 1.36 s, "strict-schema streaming" PASS 21/21. The reader sees n=20. Refusals do the same to "first content delta" (that case is caught by the schema row). | For the sentence row require `len(sentence) == calls` (or count only `sufficient=true` answers and require all), judge full answer on `sufficient=true` answers, and print the sample count `n=` in each row. |
-| fix | backend/tests/spikes/test_s_l1_script.py:266 | No test asserts any S-L1 verdict or threshold (700/1800, 350/700, 124, 8 s, 410,000/550,000, all-valid). `_check_note` only checks that Fallback agrees with the Verdict. S-E1 asserts only PASS for latency, no FAIL above 350 or 700 ms. | Replacing any `passed=` expression in `_rows` with `True` leaves the suite green, so a later edit can write a wrong PASS on the paid run. (Today's rules are right: see boundary results below.) | One parametrized test on `_rows` with canned `AnswerResult`: at the limit PASS, just over FAIL; same for the S-E1 latency rows. |
-| note | backend/scripts/spikes/s_l1.py:142-146, 280-282 | A `null` usage field is not treated as missing. | `prompt_tokens`, `completion_tokens` or `cache_write_tokens` = null in one reply: TypeError, run dies, nothing written (both scripts). `usage: null` and `prompt_tokens_details: null` are safe. OpenAI is not known to send these nulls. | `usage.get(k) if not None else bound`; append cached/written only when not None. |
-| note | backend/scripts/spikes/s_l1.py:157, s_e1.py:185 | Budget abort writes nothing. | A run that passes the limit late (hedge with the default $4) loses the finished measurements. Estimate with OpenAI reporting no `cache_write_tokens`: about $3.9 of $4. Ticket asks for abort non-zero, so only raise the default or print partial stats. | Run live with `--budget-usd 8`. |
-| note | backend/scripts/spikes/s_l1.py:433, 512 | `--n 0` gives "strict-schema streaming: PASS" (and the addendum lists PASS) from the two unanswerable calls only. `--n 1` can PASS every S-L1 row and the S-E1 embedding and rerank-latency rows from one sample. `--rerank-n 0` correctly FAILs. | Wrong PASS only on an odd command line; `n=` / `ok=` shows it. | Require `--n >= 1` (argparse). |
-| note | backend/scripts/spikes/s_e1.py:337 | Rerank latency can PASS while most calls fail fast (500/429 are not latency samples). | The failures row then FAILs and the result prints the count, so it is visible. | none needed |
-| note | backend/scripts/spikes/s_l1.py:92 | All passages end in the same padding sentence (most of each 2,400 chars). | A quote of the padding counts as a hit in any cited passage, so quote accuracy can read high; the rerank input is mostly filler. | Vary the padding if quote accuracy matters. |
-
-## Acceptance criteria
-| criterion | code | test |
-|---|---|---|
-| 1 bodies, metrics, over-budget | s_l1.py:106, 134, 157, 223, 266; s_e1.py:56-105 | test_s_l1_script.py::test_request_body, ::test_metrics, ::test_over_budget_aborts; test_s_e1_script.py::test_request_body, ::test_parse_scores (met) |
-| 2 rerank failure rate, 3/4/999, hedge | s_e1.py:105, 141-215 | test_s_e1_script.py::test_rerank_failure_rate, ::test_rerank_hedge, ::test_rerank_hard_timeout (met) |
-| 3 stub notes UNVERIFIED, no PASS | s_l1.py:326; docs/spikes/S-L1.md, S-E1.md | test_spike_result_files.py::test_s_l1_s_e1_notes (met) |
-| optional live | s_l1.py:451, s_e1.py:318 | unmet by design (no key, D5); offline ::test_live_note |
-| 5 one rate-limit line | s_l1.py:583; S-L1.md "## Rate limit" | ::test_s_l1_s_e1_notes (met) |
-| 6 up.sh stub/live/down | s_k1/up.sh:54-67, 98 | no pytest (by hand, PR output); not run here, infra reviewer |
-
-## Own-input results (input -> expected -> actual)
-- role-only, "", null content deltas, then content at 0.5 s -> ttft 0.5 -> 0.5
-- content cut inside `\"q` and after a `}` inside a string; first delta t=1, object closes in the 4th piece at t=4 -> sentence 3 s -> 3 s (not earlier)
-- `"sentences":[]` -> no sentence time, valid -> None, valid
-- tokens 300, first delta 2 s, end 5 s -> 100 tok/s -> 100.0
-- percentile of 1..20 -> p50 10.5, p95 19.05 (inclusive) -> same
-- quote: other case -> hit, hit; across line break -> hit, hit; wrong passage -> miss, miss; "" and blank -> miss, miss; S6 with 2 sources -> miss, miss
-- cut stream -> status 0, excluded -> status 0; error event, non-dict chunk -> status 0
-- refusal -> invalid, no ttft -> same; finish_reason length -> invalid -> same (its total time stays in the latency sample)
-- boundaries: ttft 0.700 / sentence 0.350 / total 7.4999 -> PASS -> PASS; 0.701, 0.351, 7.5, 123 tok/s -> FAIL -> FAIL; tier 410,000/550,000 -> PASS
-- rerank: httpx timeout, hard timeout, 500, transport error, non-JSON 200, missing id, repeated id, score 101 -> 1 failure each -> 1 each; unknown id -> 0 failures, unknown 1 -> same
-- 3 of 1,000 -> PASS; 4 of 1,000 -> FAIL; 0 of 999 -> FAIL -> same
-- hedge: first bad second good -> 0; first slow second good -> 0; both bad -> 1 -> same
+| note | backend/scripts/spikes/s_l1.py:386 | `--out` checks that the folder exists, not that it can be written. | `--live --out <folder mode 0500>/x.md`: sent=6 (s_l1) and 5 (s_e1) at `--n 1`, then PermissionError, note lost. Same for a read-only target file (by reading). Narrow: the documented path is writable. | in `emit`, on OSError write the note to stdout |
+| note | backend/tests/spikes/test_s_e1_script.py:327 | `test_row_limits` has no rerank failures row, and no test asserts PASS for it through `_rows`. | `rerank_passes(...)` replaced by `False` at s_e1.py:353: 77 passed. It errs to FAIL, so no unearned PASS; `rerank_passes` itself is tested. | one case with `calls=1000, failures=3` -> True |
+| note | backend/scripts/spikes/s_l1.py:470 | One legitimate `sufficient=false` on an answerable question now fails "terra first content delta" too, although all 20 calls have a ttft. | 19 good + 1: ttft row FAIL with p50 2 ms, and the note names the fallback "shorter quotes". The result shows `sentences=19/20`. This is what the first review asked for. | none needed; read the count before the fallback |
 
 ## Checked and fine
-- pytest tests/spikes (worktree.py) -> "47 passed in 1.38s"
-- ruff check . -> "All checks passed!"
-- ruff format --check . -> "114 files already formatted"
-- request bodies vs arch 12.4 and D11/D12: model in every body, explicit cache mode, breakpoint only in S-L1
-- live stub guard: chat id `chatcmpl-stub` stops both scripts before a note is written (existing tests, read)
-- scope: 11 changed files all serve the ticket or plan; stub change keeps run.sh events count
-- worktree clean after review
+- `poetry run pytest tests/spikes` (worktree.py run) -> "77 passed in 1.34s"
+- `poetry run ruff check .` -> "All checks passed!"
+- `poetry run ruff format --check .` -> "114 files already formatted"
+- docs/spikes/S-L1.md and S-E1.md against a render at HEAD (`main(["--out", "../docs/spikes/<n>.md"])`, mock stub, in the copy) -> `diff` empty for both
+- callers of `arg_parser`, `_rows`, `summarize` (grep): only s_e1.py and the tests
+- `trust_env=False`, live line with `up.sh down`, note text about `apikey`: read, no defect in the code lens
+- worktree: `git status --short` empty, HEAD unchanged
 
 ## Not checked
-- up.sh, kong-live.yml, docker, port 8100 -> infra reviewer owns them
-- mypy, make test-unit, run.sh regression -> not in my brief
-- --live against OpenAI -> forbidden; real tier headers, strict-schema acceptance and real usage shape are UNVERIFIED
+- up.sh port check and kong-live.yml `apikey` removal at run time -> another reviewer owns docker and port 8100
+- stub_openai.py with these scripts end to end -> needs the spike Kong; the render used an equivalent mock
+- anything against OpenAI -> forbidden, UNVERIFIED until the live run
+- mypy, make test-unit -> not in the brief

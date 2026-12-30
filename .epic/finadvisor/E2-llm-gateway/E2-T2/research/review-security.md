@@ -1,52 +1,36 @@
-verdict: FAIL consumer-key-and-proxy-exposure
-sha: a487aa9c8e536f23fb0f5fdaf00ce9a6f0c7c3af
+verdict: PASS
+sha: b9d8964474381cb2d19e691c58bf1533e2387a87
 
-Paths are in the worktree. `K1/` = `backend/scripts/spikes/s_k1/`. No path was found by which OPENAI_API_KEY reaches git, a note, a host log, an argv on the host or a server other than api.openai.com (see the trace; docker itself not run).
+Security lens, attempt 2. Scope: `a487aa9..b9d8964`. Paths are in the worktree; `K1/` = `backend/scripts/spikes/s_k1/`.
+
+## First-review findings
+| # | state | evidence (produced in this review) |
+|---|---|---|
+| 2 apikey on `/llm/embeddings` | fixed (by config reading; docker proof is the infra reviewer's) | Parsed K1/kong-live.yml route by route: answer, degrade, aux remove `Authorization`, `apikey`; embeddings removes `apikey` only. No global or service plugins. `Authorization` on embeddings still comes from `ai-proxy` `auth.header_name` (K1/kong-live.yml:72-78), and request-transformer (priority 801) runs before ai-proxy (770) (priorities from knowledge). |
+| 3 proxy gets apikey and prompts | fixed | Local proxy listener in HTTP_PROXY, HTTPS_PROXY, ALL_PROXY (both cases), no NO_PROXY; `stub_openai.py` handler on a second free port; dummy key. HEAD `s_l1.py`: exit 0, proxy 0 connections, stub 8 requests. HEAD `s_e1.py`: exit 0, proxy 0, stub 8. Control with the a487aa9 scripts: each sent its first POST to the proxy (1 connection, stub 0). |
+| 8 recipe never says `up.sh down` | fixed | `down` is the last live step in s_l1.py:5-6, s_e1.py:5-6, the render code (s_l1.py `_note`, s_e1.py `_note`), docs/spikes/S-L1.md:173 and docs/spikes/S-E1.md:104, with the same wording in code and notes. Path `scripts/spikes/s_k1/up.sh` is right from `backend/`, the folder both the notes and docstrings name. `down` needs no env (K1/up.sh `down)` branch). |
+
+## What `trust_env=False` drops (httpx 0.28.1)
+Proxy env variables and the system proxy (`_client.py:685,1399`), and `SSL_CERT_FILE` / `SSL_CERT_DIR` (`_config.py:34-37`). netrc is not applied automatically in this version (only through `NetRCAuth`). The scripts call plain http on 127.0.0.1, so they need none of it. Only a `KONG_LLM_BASE_URL` set to an https host with a private CA, or reachable only through a proxy, would now fail; neither is in the ticket.
+
+## New findings from the fix commit
+No leak or new exposure found.
 
 | severity (blocker, fix, note) | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| fix | K1/kong-live.yml:57-80 | `/llm/embeddings` has `ai-proxy` `preserve` only, nothing removes `apikey` (the three chat routes do, lines 20, 37, 54). No key-auth here, so no `hide_credentials` either. | A user with KONG_LLM_API_KEY exported follows the docstring (`s_l1.py:5`, `s_e1.py:5`: "up.sh live, then add --live", no `env -u`) and `s_e1.py --live` sends the FinAdvisor consumer key to api.openai.com on every embedding call. | Add `request-transformer` with `remove.headers: ["apikey"]` to the embeddings route (it runs before ai-proxy) and assert in a test that every route removes it; then drop or shorten the `env -u` note. The note is not enough: it is prose that a person must remember, it is missing from both docstrings, and arch 08 line 48 requires that the consumer key is not sent to OpenAI. The pass-through is by reading plus the diff's own note; not run here. |
-| fix | backend/scripts/spikes/s_l1.py:98-103 | `httpx.AsyncClient` keeps `trust_env=True`, so proxy variables apply to the `http://127.0.0.1:8100` base URL too. | A user whose shell has HTTP_PROXY or ALL_PROXY set and no NO_PROXY for 127.0.0.1 runs either script: the proxy receives the `apikey` header and every prompt in clear text. Proven: httpx 0.28.1 picks `proxy.invalid:3128` for `http://127.0.0.1:8100/llm/answer`. (It would also distort the latency numbers.) | `trust_env=False` in `make_client`, one argument; both scripts use it. |
-| note | backend/scripts/spikes/s_l1.py:99 | `KONG_LLM_BASE_URL` is used as given (any host, plain http). | A shell that still exports the URL of another Kong sends the key and the synthetic prompts there. It is the documented knob, so the user asked by setting it. | Add `-u KONG_LLM_BASE_URL` to the live command in the notes. |
-| note | backend/scripts/spikes/s_l1.py:605-607, s_e1.py:394-396 | The live recipe never says `up.sh down`. | Kong stays on 127.0.0.1:8100 with the real key and no apikey: any local process or user can spend it until someone runs `down`. | Add `down` as the last step of the live command. |
-| note | K1/up.sh:95-96 | `sed` gets the expanded key in its argv inside the container. | Visible for milliseconds in `docker top`; on a Linux host, to any local user through `/proc/<pid>/cmdline`. Not visible to host users on Docker Desktop for macOS. | Accept for a spike, or render with a shell builtin; consider in E2-T5. |
-| note | K1/up.sh:12 | `kong:3.9.5` is a mutable tag (the python image is pinned by digest); `S_K1_KONG_IMAGE` may replace it. | The image receives the real key in its environment. | Pin the digest. |
-| note | K1/up.sh:67-71 | `down` hides every `docker rm` error and exits 0. | If `down` runs against another docker context than `up` did, or `rm` fails, the container that holds the key stays and nothing says so. | After removal, fail if `docker ps -aq --filter label=fa.spike=s-k1-live` is not empty. |
-| note | K1/up.sh:44 | The mask covers `Bearer <chars without space or quote>` only. | A key pasted with a space or `"` would be partly unmasked if Kong echoed the config value. Real OpenAI keys hold neither. | None needed. |
-
-## OPENAI_API_KEY through `up.sh live`
-- 54-58: blank or whitespace-only key exits 2 before any docker call. Only the variable name is printed.
-- 60: exported as `S_K1_AUTH_HEADER`; upstream is the constant `https://api.openai.com` (61) and overrides any inherited value. `stub` overwrites the header with `demo-stub` (50-51) and passes no key to a container.
-- 98-102: `-e S_K1_AUTH_HEADER` by name only, so no key in the host argv. `docker inspect` shows it (accepted, D11, stated at up.sh:5-6).
-- 95-97: single-quoted, expands in the container. `umask 077` before `/tmp/kong.yml`. `sh -c` argv holds the variable name, not the value; `sed` argv holds the value (note above).
-- Odd characters (`|`, `&`, `\`, newline, `"`) would break or corrupt the render. OpenAI keys use letters, digits, `-`, `_`. GNU sed errors report a position, not the expression (from knowledge, not run here).
-- Failure: `set -e` or `wait_ready` -> EXIT trap (30) removes containers; `docker run` errors do not print environment values; container logs go through the mask (44). HUP/INT/TERM are trapped (83). `kill -9` leaves the container.
-- Success: the container keeps running with the key until `down`.
-- TLS: proxy certificate verification is switched on for live (63-65).
-
-## KONG_LLM_API_KEY: who receives `apikey`
-| route | first receiver | OpenAI gets it |
-|---|---|---|
-| answer, degrade, aux | spike Kong (or the KONG_LLM_BASE_URL host, or a proxy) | no, removed (kong-live.yml:20, 37, 54) |
-| embeddings | same | yes (row 1) |
-In `stub` mode the stub records the header in memory; it has no published port.
-
-## Ports and reach
-- Kong: `-p 127.0.0.1:8100:8000` only, no apikey. Every local process and user can call `/llm/*`. 8443 and the admin port are not published.
-- Status listener: 127.0.0.1:8100 inside the container. Stub: no published port, reachable from the Kong container on `fa-s-k1-live-net` only; it is removed before a live start (80).
-- Other containers on other docker networks have no route by name or network; a container can reach host loopback publishes only if the docker setup allows it (not tested).
+| note | K1/kong-live.yml:68-71 | No test holds the four `apikey` removals (no test under backend/tests/spikes reads kong-live.yml or up.sh, so the port check is untested too). | A later editor drops the block, and `s_e1.py --live` run with KONG_LLM_API_KEY exported and without `env -u` sends the consumer key to OpenAI with a green suite. | Assert it in E2-T5's Kong checks (arch 08 line 48). |
 
 ## Checked and fine
-- Secrets in git -> `gitleaks git --log-opts=origin/master..HEAD --config .gitleaks.toml --redact`: 2 commits, no leaks. `.env` and `backend/.env` are ignored.
-- Redirects -> `follow_redirects` is False; a canned 307 to another host was not followed.
-- Error output -> scripts print status codes only, request exceptions are caught without their text; both test files assert a 401 body is not echoed (read, not run by me).
-- Notes and `--out` -> hold argv (no key option exists) and numbers; no header, URL or environment value. Committed notes hold no key.
-- Passages file -> 30 generic invented policy texts and 7 questions; no firm name, person, address, account number, URL or key.
-- Outbound hosts in live mode -> api.openai.com only, both for the plain services and `ai-proxy` (kong-live.yml placeholders).
-- Worktree -> clean after the probe (probe script in the scratchpad).
+- gitleaks: `gitleaks git --log-opts=origin/master..HEAD --config .gitleaks.toml --redact` -> "3 commits scanned", "no leaks found".
+- Error messages: `NOT_THE_STUB` is a fixed string (s_l1.py), no key, prompt or reply body. The `--out` message holds only the path the user typed. The port-check message in K1/up.sh is fixed text.
+- Notes: the changed lines hold no key, header, URL or reply text.
+- Without `--live` against a non-stub: by reading, the run stops after the first 200 chat reply in both scripts (S-E1 before any embedding call).
+- `--out`: checked while parsing, before any request.
+- Port check (K1/up.sh:81-85): runs after `remove_all` and before the trap, network and containers, so on refusal the key has not reached a container. It probes 127.0.0.1, the address the scripts use.
+- `pytest tests/spikes`: 77 passed. Worktree `git status` clean afterwards.
+- Lock files and Dockerfiles: not changed.
 
 ## Not checked
-- Anything in a running Kong: embeddings header pass-through, whether the `KONG_NGINX_PROXY_PROXY_SSL_*` values take effect (including host name check on the ai-proxy route), Kong log content with a bad key -> no docker (infra reviewer owns it).
-- `up.sh live` and `--live` -> not allowed.
-- GNU sed and Kong YAML error text with odd key characters -> no docker, no gsed.
-- Kong anonymous usage reports (on by default) -> not looked at; they are not known to carry config values.
+- Anything in a running Kong (header removal, ai-proxy Authorization) and the port check against a real listener: no docker and no port 8100, the infra reviewer owns both.
+- `up.sh live` and `--live` against a real host: not allowed.
+- The notes from the first review (KONG_LLM_BASE_URL in the live line, `sed` argv, mutable Kong tag, `down` hiding errors): untouched by the fixes, not looked at again.

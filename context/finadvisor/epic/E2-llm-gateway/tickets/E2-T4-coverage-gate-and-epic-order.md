@@ -5,12 +5,12 @@ type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: ["E2-T3"]
 arch_refs: ["deep-dive/14-delivery-workflows.md#143-pr-ci-d17", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/14-delivery-workflows.md#145a-per-workflow-contract"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":514,"id":7324009507,"node_id":"I_kwDOSfd6OM8AAAABtIuEIw","url":"https://github.com/Keshav0375/FinAdvisor/issues/514"}
-branch: null
-pr: null
+branch: "feat/E2-T4-coverage-gate-and-epic-order"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/537"
 updated: "2026-12-27"
 ---
 ## Summary
