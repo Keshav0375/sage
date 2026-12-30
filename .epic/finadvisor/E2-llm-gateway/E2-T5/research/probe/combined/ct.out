@@ -1,0 +1,167 @@
+sha256:bc39097ec68e4698856d23314613089db8f981a51f9c4730e202cc9cc2f3abf8
+curl 8.24.0 (aarch64-unknown-linux-musl) libcurl/8.24.0 OpenSSL/3.5.10 zlib/1.4 brotli/1.2.1 zstd/1.6.0 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 nghttp2/1.71.0 mit-krb5/1.22.3
+
+=== template change ===
+52c52
+<          {"name": "request-transformer", "config": {"remove": {"headers": ["Accept-Encoding"]}, "add": {"headers": ["Accept-Encoding:gzip"]}}},
+---
+>          {"name": "request-transformer", "config": {"remove": {"headers": ["Accept-Encoding", "Content-Type"]}, "add": {"headers": ["Accept-Encoding:gzip", "Content-Type:application/json"]}}},
+
+=== decided template ===
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -e OPENAI_UPSTREAM_URL=http://openai-stub:8080 e2t5-all-ct-img
+
+--- before: other model, application/json
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary {"model":"text-embedding-3-large","input":"hi"} http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 47
+< HTTP/1.1 400 Bad Request
+status=400 uploaded=47
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+--- before: other model, text/plain
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: text/plain --data-binary {"model":"text-embedding-3-large","input":"hi"} http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 47
+status=200 uploaded=47
+< HTTP/1.1 200 OK
+stub_requests=1 body_bytes=[47]
+new kong log lines (uncut):
+(end)
+
+--- before: other model, no Content-Type
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: --data-binary {"model":"text-embedding-3-large","input":"hi"} http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 47
+< HTTP/1.1 400 Bad Request
+status=400 uploaded=47
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+--- before: right model, text/plain
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: text/plain --data-binary {"model":"text-embedding-3-small","input":"hi"} http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 47
+< HTTP/1.1 200 OK
+status=200 uploaded=47
+stub_requests=1 body_bytes=[47]
+new kong log lines (uncut):
+(end)
+
+--- before: right model, application/json
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary {"model":"text-embedding-3-small","input":"hi"} http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 47
+< HTTP/1.1 200 OK
+status=200 uploaded=47
+stub_requests=1 body_bytes=[47]
+new kong log lines (uncut):
+(end)
+
+--- before: not JSON, text/plain
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: text/plain --data-binary not json http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 8
+status=400 uploaded=8
+< HTTP/1.1 400 Bad Request
+stub_requests=1 body_bytes=[8]
+new kong log lines (uncut):
+(end)
+
+--- before: right model, exactly cap, chunked
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Transfer-Encoding: chunked --data-binary @/w/emb_cap.json http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Transfer-Encoding: chunked
+< HTTP/1.1 200 OK
+status=200 uploaded=1048716
+stub_requests=1 body_bytes=[1048576]
+new kong log lines (uncut):
+(end)
+
+=== with the Content-Type rewrite ===
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -e OPENAI_UPSTREAM_URL=http://openai-stub:8080 -v /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/work-ct/ct.tmpl:/opt/kong/kong.yml.tmpl:ro e2t5-all-ct-img
+
+--- after: other model, application/json
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary {"model":"text-embedding-3-large","input":"hi"} http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 47
+< HTTP/1.1 400 Bad Request
+status=400 uploaded=47
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+--- after: other model, text/plain
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: text/plain --data-binary {"model":"text-embedding-3-large","input":"hi"} http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 47
+< HTTP/1.1 400 Bad Request
+status=400 uploaded=47
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+--- after: other model, no Content-Type
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: --data-binary {"model":"text-embedding-3-large","input":"hi"} http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 47
+< HTTP/1.1 400 Bad Request
+status=400 uploaded=47
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+--- after: right model, text/plain
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: text/plain --data-binary {"model":"text-embedding-3-small","input":"hi"} http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 47
+< HTTP/1.1 200 OK
+status=200 uploaded=47
+stub_requests=1 body_bytes=[47]
+new kong log lines (uncut):
+(end)
+
+--- after: right model, application/json
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary {"model":"text-embedding-3-small","input":"hi"} http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 47
+< HTTP/1.1 200 OK
+status=200 uploaded=47
+stub_requests=1 body_bytes=[47]
+new kong log lines (uncut):
+(end)
+
+--- after: not JSON, text/plain
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: text/plain --data-binary not json http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Content-Length: 8
+< HTTP/1.1 400 Bad Request
+status=400 uploaded=8
+stub_requests=1 body_bytes=[8]
+new kong log lines (uncut):
+(end)
+
+--- after: right model, exactly cap, chunked
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Transfer-Encoding: chunked --data-binary @/w/emb_cap.json http://kong:8000/llm/embeddings
+> POST /llm/embeddings HTTP/1.1
+> Transfer-Encoding: chunked
+< HTTP/1.1 200 OK
+stub_requests=1 body_bytes=[1048576]
+new kong log lines (uncut):
+(end)
+caller Accept-Encoding=None status=200 Content-Encoding='gzip' Content-Length=None got_bytes=160 -> PASS
+caller Accept-Encoding='identity' status=200 Content-Encoding='gzip' Content-Length=None got_bytes=160 -> PASS
+caller Accept-Encoding='gzip' status=200 Content-Encoding='gzip' Content-Length=None got_bytes=160 -> PASS
+
+=== counts of lines over the saved kong logs of this script (ct) ===
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/ct-after.log
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/ct-before.log
+secret123: 0
+demo-openai-api-key: 0
+demo-kong-llm-key: 0
+demo-kong-next-key: 0
+
+=== cleanup ===
+done
