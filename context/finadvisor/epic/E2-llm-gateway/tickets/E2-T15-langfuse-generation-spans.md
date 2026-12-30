@@ -5,12 +5,12 @@ type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E2-T5", "E2-T7"]
 arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/09-observability.md#91-tracing", "deep-dive/09-observability.md#93-langfuse-hobby-and-unit-budget", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":378,"id":7043458344,"node_id":"I_kwDOSfd6OM8AAAABo9KlKA","url":"https://github.com/Keshav0375/FinAdvisor/issues/378"}
-branch: null
-pr: null
+branch: "feat/E2-T15-langfuse-generation-spans"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/545"
 updated: "2026-12-27"
 ---
 ## Summary
