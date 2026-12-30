@@ -110,3 +110,46 @@ sha: 4087419
 - `branch_rules.py` was never run against the live repo (tests use a stub `gh`). The owner command is in `docs/ci.md`, section "Gates and branch rules".
 - Not run here: the `compose`, `pip-audit`, `gitleaks`, `trivy` jobs and the workflows on GitHub. The PR's first CI run must show `backend-gate`, `security-gate`, `compose-gate` green before the owner runs the script.
 - For the executor (plan "Also touched"): add the owner command and the protection JSON to the PR body, and write `follow-ups/E2-T3-branch-rules-and-path-skip.md`. Not done in this stage.
+
+## Attempt 2 (review fix: gate-guard-misses-job)
+
+sha: 21e2ffb (21e2ffbaae4a4d30b5d691beb22f292bedbd8d21)
+
+### Root cause
+
+`jobs()` only took `^  <id>:` followed by nothing, so a job key with a trailing comment or in quotes joined the job above it. `test_branch_rules.py` had a second copy of the same regex.
+
+### Edits (tests only; no workflow or script changed, no test weakened)
+
+- `tests/ci/test_workflow_rules.py`: `jobs()` now takes every non-comment line at indent 2 as a job key (comment, quotes, anchor, one-line flow mapping) and strips the quotes. This is wider than the review's smallest fix, and a line that is not a job now fails the gate test instead of being skipped.
+- Same file, `gate_problems`: rejects `continue-on-error` anywhere in a gated file (comments too), `||` in the gate job (covers `|| true`, `|| :`, `|| exit 0`), and any `if:` in the gate job besides `if: always()`.
+- Same file, `test_gate_needs_all_jobs`: bad samples for a commented, double-quoted, single-quoted and flow-style job key missing from `needs`, and for `continue-on-error`, `|| true` and a step `if:`.
+- `tests/ci/test_branch_rules.py`: uses the shared `jobs()`; its own regex and `import re` removed. The sibling import works under `unittest discover -s tests/ci`, which CI uses.
+
+### Proof that the new samples fail with the old code
+
+Scratch script (not committed): ran the new `test_gate_needs_all_jobs` with `jobs()` and `gate_problems()` swapped for those of `4087419:tests/ci/test_workflow_rules.py`.
+
+- old `jobs` + old `gate_problems`: 7 subtests failed (4 job keys, `continue-on-error`, `|| true`, step `if`)
+- old `jobs` + new `gate_problems`: 4 subtests failed (the 4 job keys)
+- new code: 0 failed
+
+### Commands
+
+| Command (through `worktree.py run E2-T3`) | Result |
+|---|---|
+| `python3 -m unittest discover -s tests/ci -p "test_*.py"` | Ran 66 tests, OK |
+| `pytest tests/unit/test_import_rules.py tests/test_check_no_litellm.py -q` | 7 passed |
+| `ruff check .`, `ruff format --check .`, `mypy src/` (backend) | All checks passed; 109 files already formatted; no issues in 32 source files |
+| `compare_jobs.py` | exit 0: unchanged: 7 jobs, 8 env values |
+| `actionlint` | exit 0 |
+| `git status --porcelain` | empty |
+
+Not run again: `make test-unit`, `make test-integration` and the other plan commands of attempt 1; only two files under `tests/ci` changed since.
+
+`ruff` with the backend config still reports three E501 lines in the two `tests/ci` files that this fix did not touch (no job lints `tests/ci`).
+
+### Open points (unchanged from attempt 1)
+
+- Nothing ran on GitHub yet; `branch_rules.py` never ran against the live repo.
+- For the executor: owner command and protection JSON in the PR body, `follow-ups/E2-T3-branch-rules-and-path-skip.md`, and after the owner's run check that the three gates have `app_id` 15368 (review note on `branch_rules.py:54`, not changed here).
