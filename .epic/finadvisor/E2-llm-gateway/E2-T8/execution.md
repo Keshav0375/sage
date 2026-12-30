@@ -65,3 +65,44 @@ No live call; the only keys are the test stand-ins. The `fa-e2t8-*` stacks are d
 
 - A vector value above 65504 must give `EmbedUnavailable("embeddings failed: ...")` (N1).
 - A non-JSON or too-deep reply must match "embeddings failed" (the class name after it is fine).
+
+## Attempt 1
+
+sha: eab32b2a6bdab4dda9cdc6309edb748912d62055 (on top of d7b6d44; worktree clean; no test file changed)
+
+### Edits (plan B1 to B11)
+
+- B1 `backend/migrations/versions/0008_openai_embed_generation.py` (new).
+- B2 `config.py`: default `text-embedding-3-small`, `EMBED_MAX_ATTEMPTS`, `EMBED_BACKOFF_MS`, `embed_model` in `_not_blank`, the two `VOYAGE_*` retry keys removed.
+- B3, B4 `retrieval/interfaces.py`, `retrieval/embeddings.py`: `EmbedClient` over `KongPost`; `VoyageClient` is rerank only; `voyage_post` is one try.
+- B5 `retrieval/retriever.py`: model guard, OR words without a vector. B6 `generations.py` docstring.
+- B7, B8 `.env.example`, `docker-compose.yml`. B9 `kong/entrypoint.sh` (D16). B10 `s_v1_voyage.py` deleted. B11 `README.md`, `docs/testing.md`.
+
+### Commands (all through `worktree.py run E2-T8`)
+
+| command | exit | summary |
+|---|---|---|
+| `poetry install --with dev` | 0 | |
+| pytest, targeted selection (plan command 2) | 0 | 482 passed, 1 skipped |
+| `ruff check .`, `ruff format --check .`, `mypy src/` | 0 | All checks passed; 138 files formatted; no issues in 41 source files (first run: 2 lint and 2 format findings in interfaces.py and retriever.py, fixed) |
+| `make test-unit` | 0 | 871 passed, 131 deselected |
+| `make test-integration` (`--slot integration`) | 0 | 131 passed, 871 deselected |
+| `src.model_lifecycle`, `fit_gate.py --check`, `check_gate_committed.py` | 0 | gate-committed: thresholds match RERANK_MODEL=rerank-3-lite |
+| `python3 -m unittest discover -s tests/ci` | 0 | 71 OK |
+| `python3 -m unittest discover -s tests/kong` | 0 | 10 OK |
+| `bash scripts/check_no_litellm.sh` | 0 | |
+| `bash tests/compose/check_compose.sh` (`--slot compose`) | 0 | `ok: api and kong share EMBED_MODEL`; `ok: alembic 0008, /healthz and /readyz 200` |
+| `bash tests/kong/check_kong.sh` (`--slot compose`, config and http) | 0 | `ok: check_kong.sh all`, case_gzip and case_batch ok |
+| `git grep` of the last criterion (plan command 13) | 1 | prints nothing (pass) |
+| `git grep -n KongTransport -- backend/src/retrieval` | 1 | prints nothing |
+| coverage unit, integration, `coverage_gate.sh origin/master` | 0 | total 99.12%; changed lines 90, missing 0 |
+
+### Decisions
+
+- The halfvec limit (plan-check N1) also applies to cache entries: an entry above 65504 is embedded again.
+- Not run: `check_image.sh` (not a gate, red on master), no live OpenAI call (UNVERIFIED: real reply shape and gzip).
+
+### For the PR text
+
+- A local `.env` with `EMBED_MODEL=voyage-4` gives full text only until it is updated.
+- An api image rollback across 0008 needs `alembic downgrade 0007` first.
