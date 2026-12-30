@@ -1,0 +1,370 @@
+2026/12/30 19:43:59 [warn] 1#0: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+nginx: [warn] the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+2026/12/30 19:43:59 [notice] 1#0: [lua] init.lua:794: init(): [request-debug] token for request debugging: a1d1c178-85f4-4bea-b774-26c315e9b084
+2026/12/30 19:43:59 [notice] 1#0: using the "epoll" event method
+2026/12/30 19:43:59 [notice] 1#0: openresty/1.25.3.2
+2026/12/30 19:43:59 [notice] 1#0: OS: Linux 7.0.14-orbstack-00380-ga7e0a2dc9535
+2026/12/30 19:43:59 [notice] 1#0: getrlimit(RLIMIT_NOFILE): 20480:1048576
+2026/12/30 19:43:59 [notice] 1#0: start worker processes
+2026/12/30 19:43:59 [notice] 1#0: start worker process 1404
+2026/12/30 19:43:59 [notice] 1404#0: *1 [lua] broker.lua:215: init(): event broker is ready to accept connections on worker #0, context: init_worker_by_lua*
+2026/12/30 19:43:59 [notice] 1404#0: *1 [lua] init.lua:266: purge(): [DB cache] purging (local) cache, context: init_worker_by_lua*
+2026/12/30 19:43:59 [notice] 1404#0: *1 [lua] init.lua:266: purge(): [DB cache] purging (local) cache, context: init_worker_by_lua*
+2026/12/30 19:43:59 [notice] 1404#0: *1 [kong] init.lua:590 declarative config loaded from /probe/kong.yml, context: init_worker_by_lua*
+2026/12/30 19:43:59 [notice] 1404#0: *3 [lua] worker.lua:304: communicate(): worker #0 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 19:43:59 [notice] 1404#0: *644 [lua] broker.lua:263: run(): worker #0 connected to events broker (worker pid: 1404), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 19:43:59 [notice] 1404#0: *649 [kong] handler.lua:50 [t15q] T15Q-LOGPHASE-NOTICE q=logsunbuf while logging request, client: 192.168.117.1
+2026/12/30 19:43:59 [warn] 1404#0: *649 [kong] handler.lua:51 [t15q] T15Q-LOGPHASE-WARN q=logsunbuf while logging request, client: 192.168.117.1
+2026/12/30 19:43:59 [error] 1404#0: *649 [kong] handler.lua:52 [t15q] T15Q-LOGPHASE-ERR q=logsunbuf while logging request, client: 192.168.117.1
+2026/12/30 19:43:59 [crit] 1404#0: *649 [kong] handler.lua:74 [t15q] T15Q-ENQ q=logsunbuf seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:43:59 [warn] 1404#0: *6 [kong] handler.lua:54 T15Q-NGXTIMER-WARN q=logsunbuf, context: ngx.timer
+2026/12/30 19:43:59 [error] 1404#0: *6 [kong] handler.lua:55 T15Q-NGXTIMER-ERR q=logsunbuf, context: ngx.timer
+2026/12/30 19:43:59 [warn] 1404#0: *6 [kong] handler.lua:13 T15Q-HANDLER-WARN, context: ngx.timer
+2026/12/30 19:43:59 [error] 1404#0: *6 [kong] handler.lua:14 T15Q-HANDLER-ERR, context: ngx.timer
+2026/12/30 19:43:59 [notice] 1404#0: *6 [kong] handler.lua:42 T15Q-SENT q=logsunbuf count=1 status=200, context: ngx.timer
+2026/12/30 19:43:59 [crit] 1404#0: *651 [kong] handler.lua:74 [t15q] T15Q-ENQ q=logsbuf seq=1 mode=http full=false can=true ok=true err=nil while logging request, client: 192.168.117.1, server: kong, request: "POST /logsbuf HTTP/1.1", upstream: "http://192.168.117.2:8080/v1/chat/completions", host: "127.0.0.1:18615", request_id: "b0b23846f8302e4754e26d370264b553"
+2026/12/30 19:43:59 [warn] 1404#0: *11 [kong] handler.lua:54 T15Q-NGXTIMER-WARN q=logsbuf, context: ngx.timer
+2026/12/30 19:43:59 [error] 1404#0: *11 [kong] handler.lua:55 T15Q-NGXTIMER-ERR q=logsbuf, context: ngx.timer
+2026/12/30 19:43:59 [warn] 1404#0: *11 [kong] handler.lua:13 T15Q-HANDLER-WARN, context: ngx.timer
+2026/12/30 19:43:59 [error] 1404#0: *11 [kong] handler.lua:14 T15Q-HANDLER-ERR, context: ngx.timer
+2026/12/30 19:43:59 [notice] 1404#0: *11 [kong] handler.lua:42 T15Q-SENT q=logsbuf count=1 status=200, context: ngx.timer
+2026/12/30 19:44:05 [crit] 1404#0: *663 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:05 [notice] 1404#0: *41 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:05 [crit] 1404#0: *664 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=2 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:05 [notice] 1404#0: *48 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:05 [crit] 1404#0: *665 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=3 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:05 [notice] 1404#0: *51 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:05 [crit] 1404#0: *666 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=4 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:05 [notice] 1404#0: *54 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:05 [crit] 1404#0: *667 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=5 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:05 [notice] 1404#0: *57 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:05 [crit] 1404#0: *668 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=6 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:05 [notice] 1404#0: *60 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:06 [crit] 1404#0: *669 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=7 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:06 [notice] 1404#0: *63 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:06 [crit] 1404#0: *670 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=8 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:06 [notice] 1404#0: *66 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:06 [crit] 1404#0: *671 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=9 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:06 [notice] 1404#0: *71 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:06 [crit] 1404#0: *672 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=10 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:06 [notice] 1404#0: *74 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:06 [crit] 1404#0: *673 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:06 [notice] 1404#0: *77 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:06 [crit] 1404#0: *673 [kong] handler.lua:74 [t15q] T15Q-ENQ q=ok seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:06 [notice] 1404#0: *80 [kong] handler.lua:42 T15Q-SENT q=ok count=1 status=200, context: ngx.timer
+2026/12/30 19:44:06 [crit] 1404#0: *674 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:06 [crit] 1404#0: *675 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=2 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:07 [crit] 1404#0: *676 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=3 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:07 [crit] 1404#0: *677 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=4 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:07 [crit] 1404#0: *678 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=5 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:07 [crit] 1404#0: *679 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=6 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:07 [crit] 1404#0: *680 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=7 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:07 [crit] 1404#0: *681 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=8 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:07 [crit] 1404#0: *682 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=9 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:08 [crit] 1404#0: *683 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=10 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:08 [crit] 1404#0: *684 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:08 [crit] 1404#0: *684 [kong] handler.lua:74 [t15q] T15Q-ENQ q=hang seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:08 [crit] 1404#0: *685 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:08 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:08 [crit] 1404#0: *687 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=2 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:08 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:08 [crit] 1404#0: *688 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=3 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:08 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:08 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:08 [crit] 1404#0: *689 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=4 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:08 [crit] 1404#0: *690 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=5 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:08 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:08 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:08 [crit] 1404#0: *691 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=6 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:08 [crit] 1404#0: *692 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=7 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:09 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:09 [crit] 1404#0: *693 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=8 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:09 [crit] 1404#0: *694 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=9 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:09 [crit] 1404#0: *695 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=10 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:09 [crit] 1404#0: *696 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:09 [crit] 1404#0: *696 [kong] handler.lua:74 [t15q] T15Q-ENQ q=e500 seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:09 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:09 [crit] 1404#0: *697 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:09 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-miss/querying/dns server error: 3 name error","nohost.invalid:1 - cache-miss/querying/dns server error: 3 name error","nohost.invalid:5 - cache-miss/querying/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:09 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-miss/querying/dns server error: 3 name error","nohost.invalid:1 - cache-miss/querying/dns server error: 3 name error","nohost.invalid:5 - cache-miss/querying/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:09 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:09 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:09 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:09 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:09 [crit] 1404#0: *701 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=2 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:09 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:09 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:09 [crit] 1404#0: *702 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=3 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:09 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:09 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:09 [crit] 1404#0: *703 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=4 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:10 [crit] 1404#0: *704 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=5 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:10 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:10 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:10 [crit] 1404#0: *705 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=6 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:10 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:10 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:10 [crit] 1404#0: *706 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=7 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:10 [crit] 1404#0: *707 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=8 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:10 [crit] 1404#0: *708 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=9 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:10 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:11 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:11 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:11 [crit] 1404#0: *709 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=10 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:11 [crit] 1404#0: *710 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:11 [crit] 1404#0: *710 [kong] handler.lua:74 [t15q] T15Q-ENQ q=dns seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:11 [crit] 1404#0: *711 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:11 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:11 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:11 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:11 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:11 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:11 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:11 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:11 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:11 [crit] 1404#0: *715 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=2 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:11 [crit] 1404#0: *717 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=3 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:11 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:11 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:11 [crit] 1404#0: *719 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=4 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:11 [crit] 1404#0: *720 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=5 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:11 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:11 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:11 [crit] 1404#0: *721 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=6 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:11 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:44:11 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:11 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:11 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:11 [crit] 1404#0: *723 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=7 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:12 [crit] 1404#0: *725 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=8 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:12 [crit] 1404#0: *726 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=9 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:12 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:12 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:12 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:12 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:12 [crit] 1404#0: *727 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=10 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:12 [crit] 1404#0: *729 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:12 [crit] 1404#0: *729 [kong] handler.lua:74 [t15q] T15Q-ENQ q=refused seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:12 [crit] 1404#0: *730 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:12 [crit] 1404#0: *732 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=2 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:12 [crit] 1404#0: *733 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=3 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:12 [crit] 1404#0: *734 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=4 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:12 [crit] 1404#0: *735 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=5 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:13 [crit] 1404#0: *736 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=6 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:13 [crit] 1404#0: *737 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=7 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:13 [crit] 1404#0: *738 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=8 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:13 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:13 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:13 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:13 [crit] 1404#0: *739 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=9 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:13 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:13 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:13 [crit] 1404#0: *742 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=10 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:13 [crit] 1404#0: *744 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:13 [crit] 1404#0: *744 [kong] handler.lua:74 [t15q] T15Q-ENQ q=blackhole seq=0 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *745 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *746 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=2 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *747 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=3 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *748 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=4 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [warn] 1404#0: *749 [kong] queue.lua:279 [t15q] [t15q] queue full: queue at 80% capacity while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *749 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *749 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=5 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *750 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *750 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=6 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *751 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *751 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=7 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *752 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *752 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=8 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *753 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *753 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=9 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *754 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *754 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=10 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:14 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:14 [error] 1404#0: *116 [kong] handler.lua:17 T15Q-DROPCOUNT-FROM-HANDLER count=6, context: ngx.timer
+2026/12/30 19:44:14 [crit] 1404#0: *755 [kong] handler.lua:74 [t15q] T15Q-ENQ q=throw seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [warn] 1404#0: *127 [kong] queue.lua:279 [t15q] queue throw: handler could not process entries: /probe/plugin/kong/plugins/t15q/handler.lua:21: boom {"seq":1,"secret":"T15Q-RECORD-SECRET"}, context: ngx.timer
+2026/12/30 19:44:14 [error] 1404#0: *127 [kong] queue.lua:280 [t15q] queue throw: could not send entries due to max_retry_time exceeded. 1 queue entries were lost, context: ngx.timer
+2026/12/30 19:44:14 [crit] 1404#0: *757 [kong] handler.lua:74 [t15q] T15Q-ENQ q=tls1 seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [notice] 1404#0: *129 [kong] handler.lua:35 T15Q-SENDFAIL q=tls1 err=20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:44:14 [warn] 1404#0: *129 [kong] queue.lua:279 [t15q] queue tls1: handler could not process entries: request failed: 20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:44:14 [error] 1404#0: *129 [kong] queue.lua:280 [t15q] queue tls1: could not send entries due to max_retry_time exceeded. 1 queue entries were lost, context: ngx.timer
+2026/12/30 19:44:14 [crit] 1404#0: *759 [kong] handler.lua:74 [t15q] T15Q-ENQ q=pubeu seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:14 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:14 [crit] 1404#0: *762 [kong] handler.lua:74 [t15q] T15Q-ENQ q=pubus seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:15 [notice] 1404#0: *135 [kong] handler.lua:42 T15Q-SENT q=pubus count=1 status=200, context: ngx.timer
+2026/12/30 19:44:15 [notice] 1404#0: *132 [kong] handler.lua:42 T15Q-SENT q=pubeu count=1 status=200, context: ngx.timer
+2026/12/30 19:44:15 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:15 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:16 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:16 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:16 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:16 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:16 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:44:16 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:17 [notice] 1404#0: *121 [kong] handler.lua:42 T15Q-SENT q=full count=1 status=200, context: ngx.timer
+2026/12/30 19:44:17 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:17 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:18 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:19 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:19 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:20 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:20 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:20 [notice] 1404#0: *121 [kong] handler.lua:42 T15Q-SENT q=full count=1 status=200, context: ngx.timer
+2026/12/30 19:44:20 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:20 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:21 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:21 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:21 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:44:21 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:22 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:22 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:23 [notice] 1404#0: *121 [kong] handler.lua:42 T15Q-SENT q=full count=1 status=200, context: ngx.timer
+2026/12/30 19:44:24 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:24 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:26 [notice] 1404#0: *121 [kong] handler.lua:42 T15Q-SENT q=full count=1 status=200, context: ngx.timer
+2026/12/30 19:44:26 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:44:26 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:27 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:27 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:28 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:30 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:30 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/dns server error: 3 name error","nohost.invalid:1 - cache-hit/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:31 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:31 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:32 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:44:32 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:34 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:34 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:37 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:44:37 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:42 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:44:42 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:45 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:44:45 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:48 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:44:48 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:44:49 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:44:50 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/scheduled/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/scheduled/dns server error: 3 name error","nohost.invalid:5 - cache-hit/stale/scheduled/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:50 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/scheduled/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/scheduled/dns server error: 3 name error","nohost.invalid:5 - cache-hit/stale/scheduled/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:44:52 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:44:52 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:44:54 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:44:54 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:02 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:45:02 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:06 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:45:06 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:12 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:45:12 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:12 [error] 1404#0: *83 [kong] queue.lua:280 [t15q] queue hang: could not send entries due to max_retry_time exceeded. 1 queue entries were lost, context: ngx.timer
+2026/12/30 19:45:17 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:45:17 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:22 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:45:22 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:27 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:45:27 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:30 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:30 [error] 1404#0: *88 [kong] queue.lua:280 [t15q] queue e500: could not send entries due to max_retry_time exceeded. 1 queue entries were lost, context: ngx.timer
+2026/12/30 19:45:30 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:30 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:30 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:30 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:30 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:30 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:31 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:31 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/scheduled/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/scheduled/dns server error: 3 name error","nohost.invalid:5 - cache-hit/stale/scheduled/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:31 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/scheduled/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/scheduled/dns server error: 3 name error","nohost.invalid:5 - cache-hit/stale/scheduled/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:31 [error] 1404#0: *102 [kong] queue.lua:280 [t15q] queue dns: could not send entries due to max_retry_time exceeded. 1 queue entries were lost, context: ngx.timer
+2026/12/30 19:45:31 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/stale/in progress (async)/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:31 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/stale/in progress (async)/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:31 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:31 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:31 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:31 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:31 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:31 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:31 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:31 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:31 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:32 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:32 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:32 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:45:32 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:32 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:32 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:32 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:32 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:33 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:33 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:33 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:33 [error] 1404#0: *107 [kong] queue.lua:280 [t15q] queue refused: could not send entries due to max_retry_time exceeded. 1 queue entries were lost, context: ngx.timer
+2026/12/30 19:45:33 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:33 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:33 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:33 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:33 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:33 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:33 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:33 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:33 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:33 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:33 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:33 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:33 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:33 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:34 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:34 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:1 - cache-hit/stale/in progress (async)/dns server error: 3 name error","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:34 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:34 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:35 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:35 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:35 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:36 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:1 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:36 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:1 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:37 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:45:37 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:38 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:38 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:40 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:41 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:1 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:41 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:1 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:42 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:45:42 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:43 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:43 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:47 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:45:47 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:48 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:45:48 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:48 [error] 1404#0: *116 [kong] queue.lua:280 [t15q] queue blackhole: could not send entries due to max_retry_time exceeded. 1 queue entries were lost, context: ngx.timer
+2026/12/30 19:45:49 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:45:49 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:50 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:45:50 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:51 [warn] 1404#0: *88 [kong] queue.lua:279 [t15q] queue e500: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:45:51 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:45:51 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:52 [notice] 1404#0: *102 [kong] handler.lua:35 T15Q-SENDFAIL q=dns err=[cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:1 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:52 [warn] 1404#0: *102 [kong] queue.lua:279 [t15q] queue dns: handler could not process entries: request failed: [cosocket] DNS resolution failed: dns server error: 3 name error. Tried: ["(short)nohost.invalid:(na) - cache-miss","nohost.invalid:33 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:1 - cache-hit/stale/scheduled/dns server error: 2 server failure","nohost.invalid:5 - cache-hit/dns server error: 3 name error"], context: ngx.timer
+2026/12/30 19:45:52 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:45:52 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:53 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:45:53 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:53 [notice] 1404#0: *107 [kong] handler.lua:35 T15Q-SENDFAIL q=refused err=connection refused, context: ngx.timer
+2026/12/30 19:45:53 [warn] 1404#0: *107 [kong] queue.lua:279 [t15q] queue refused: handler could not process entries: request failed: connection refused, context: ngx.timer
+2026/12/30 19:45:53 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:45:53 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:55 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:45:55 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:56 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:45:56 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:58 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:45:58 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:45:59 [notice] 1404#0: *83 [kong] handler.lua:35 T15Q-SENDFAIL q=hang err=timeout, context: ngx.timer
+2026/12/30 19:45:59 [warn] 1404#0: *83 [kong] queue.lua:279 [t15q] queue hang: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:46:00 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:46:00 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:46:03 [notice] 1404#0: *116 [kong] handler.lua:35 T15Q-SENDFAIL q=blackhole err=timeout, context: ngx.timer
+2026/12/30 19:46:03 [warn] 1404#0: *116 [kong] queue.lua:279 [t15q] queue blackhole: handler could not process entries: request failed: timeout, context: ngx.timer

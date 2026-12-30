@@ -1,0 +1,103 @@
+       1 ./image-env.json
+     667 ./kong/conf_loader/constants.lua
+    1128 ./kong/conf_loader/init.lua
+     178 ./kong/conf_loader/listeners.lua
+     975 ./kong/conf_loader/parse.lua
+      19 ./kong/conf_loader/sys.lua
+     920 ./kong/db/schema/typedefs.lua
+     641 ./kong/globalpatches.lua
+    1050 ./kong/pdk/log.lua
+     204 ./kong/plugins/http-log/handler.lua
+      48 ./kong/plugins/http-log/migrations/001_280_to_300.lua
+       3 ./kong/plugins/http-log/migrations/init.lua
+      78 ./kong/plugins/http-log/schema.lua
+      57 ./kong/plugins/opentelemetry/handler.lua
+      85 ./kong/plugins/opentelemetry/logs.lua
+      27 ./kong/plugins/opentelemetry/migrations/001_331_to_332.lua
+       3 ./kong/plugins/opentelemetry/migrations/init.lua
+     117 ./kong/plugins/opentelemetry/schema.lua
+     181 ./kong/plugins/opentelemetry/traces.lua
+      55 ./kong/plugins/opentelemetry/utils.lua
+     229 ./kong/templates/kong_defaults.lua
+     107 ./kong/templates/nginx.lua
+     606 ./kong/templates/nginx_kong.lua
+     662 ./kong/tools/queue.lua
+      60 ./kong/tools/queue_schema.lua
+    1185 ./resty/http.lua
+     341 ./resty/http_connect.lua
+     131 ./resty/timerng/array.lua
+     110 ./resty/timerng/constants.lua
+     599 ./resty/timerng/init.lua
+     317 ./resty/timerng/job.lua
+      79 ./resty/timerng/thread/group.lua
+     245 ./resty/timerng/thread/loop.lua
+     301 ./resty/timerng/thread/super.lua
+     390 ./resty/timerng/thread/worker.lua
+      86 ./resty/timerng/utils.lua
+     182 ./resty/timerng/wheel/group.lua
+     213 ./resty/timerng/wheel/init.lua
+   12280 total
+--- lua_ssl / tlsverify grep
+kong/templates/kong_defaults.lua:192:lua_ssl_trusted_certificate = system
+kong/templates/kong_defaults.lua:193:lua_ssl_verify_depth = 1
+kong/templates/kong_defaults.lua:194:lua_ssl_protocols = TLSv1.2 TLSv1.3
+kong/templates/nginx.lua:94:> if lua_ssl_trusted_certificate_combined then
+kong/templates/nginx_kong_inject.lua:2:lua_ssl_verify_depth   ${{LUA_SSL_VERIFY_DEPTH}};
+kong/templates/nginx_kong_inject.lua:3:> if lua_ssl_trusted_certificate_combined then
+kong/templates/nginx_kong_inject.lua:4:lua_ssl_trusted_certificate '${{LUA_SSL_TRUSTED_CERTIFICATE_COMBINED}}';
+kong/templates/nginx_kong_inject.lua:6:lua_ssl_protocols ${{NGINX_HTTP_LUA_SSL_PROTOCOLS}};
+kong/templates/nginx_kong_stream_inject.lua:2:lua_ssl_verify_depth   ${{LUA_SSL_VERIFY_DEPTH}};
+kong/templates/nginx_kong_stream_inject.lua:3:> if lua_ssl_trusted_certificate_combined then
+kong/templates/nginx_kong_stream_inject.lua:4:lua_ssl_trusted_certificate '${{LUA_SSL_TRUSTED_CERTIFICATE_COMBINED}}';
+kong/templates/nginx_kong_stream_inject.lua:6:lua_ssl_protocols ${{NGINX_STREAM_LUA_SSL_PROTOCOLS}};
+kong/conf_loader/constants.lua:132:      lua_ssl_protocols           = true,
+kong/conf_loader/constants.lua:165:      lua_ssl_protocols = true,
+kong/conf_loader/constants.lua:492:  lua_ssl_trusted_certificate = { typ = "array" },
+kong/conf_loader/constants.lua:493:  lua_ssl_verify_depth = { typ = "number" },
+kong/conf_loader/constants.lua:494:  lua_ssl_protocols = {
+kong/conf_loader/constants.lua:497:      "nginx_http_lua_ssl_protocols",
+kong/conf_loader/constants.lua:498:      "nginx_stream_lua_ssl_protocols",
+kong/conf_loader/constants.lua:605:  lua_ssl_trusted_certificate = true,
+kong/conf_loader/constants.lua:606:  lua_ssl_verify_depth = true,
+kong/conf_loader/constants.lua:607:  lua_ssl_protocols = true,
+kong/conf_loader/constants.lua:608:  nginx_http_lua_ssl_protocols = true,
+kong/conf_loader/constants.lua:609:  nginx_stream_lua_ssl_protocols = true,
+kong/conf_loader/init.lua:526:      -- is also needed by vault, for example the `lua_ssl_trusted_certificate`
+kong/conf_loader/init.lua:569:  if conf.lua_ssl_trusted_certificate
+kong/conf_loader/init.lua:570:     and #conf.lua_ssl_trusted_certificate > 0 then
+kong/conf_loader/init.lua:572:    conf.lua_ssl_trusted_certificate = tablex.map(
+kong/conf_loader/init.lua:579:      conf.lua_ssl_trusted_certificate
+kong/conf_loader/init.lua:582:    conf.lua_ssl_trusted_certificate_combined =
+kong/conf_loader/init.lua:736:    if conf.lua_ssl_trusted_certificate and #conf.lua_ssl_trusted_certificate >= 1 then
+kong/conf_loader/init.lua:737:      add_wasm_directive("tls_trusted_certificate", conf.lua_ssl_trusted_certificate[1], wasm_main_prefix)
+kong/conf_loader/init.lua:740:    if conf.lua_ssl_verify_depth and conf.lua_ssl_verify_depth > 0 then
+kong/conf_loader/parse.lua:247:  if conf.lua_ssl_trusted_certificate then
+kong/conf_loader/parse.lua:250:    for _, trusted_cert in ipairs(conf.lua_ssl_trusted_certificate) do
+kong/conf_loader/parse.lua:257:          log.info("lua_ssl_trusted_certificate: unable to locate system bundle: " .. err ..
+kong/conf_loader/parse.lua:259:                   "\"lua_ssl_trusted_certificate\" manually")
+kong/conf_loader/parse.lua:268:            errors[#errors + 1] = "lua_ssl_trusted_certificate: " ..
+kong/conf_loader/parse.lua:278:    conf.lua_ssl_trusted_certificate = new_paths
+kong/conf_loader/parse.lua:771:    if not conf.lua_ssl_trusted_certificate then
+kong/conf_loader/parse.lua:772:      conf.lua_ssl_trusted_certificate = {}
+kong/conf_loader/parse.lua:776:      insert(conf.lua_ssl_trusted_certificate, conf.cluster_cert)
+kong/conf_loader/parse.lua:779:      insert(conf.lua_ssl_trusted_certificate, conf.cluster_ca_cert)
+--- resty.http verify
+resty/http.lua:1077:    return sock:sslhandshake(...)
+resty/http_connect.lua:44:    -- ssl options as per: https://github.com/openresty/lua-nginx-module#tcpsocksslhandshake
+resty/http_connect.lua:48:    ssl_verify = true,      -- NOTE: defaults to true
+resty/http_connect.lua:83:    local ssl_verify, ssl_send_status_req, ssl_client_cert, ssl_client_priv_key
+resty/http_connect.lua:89:        ssl_verify = true -- default
+resty/http_connect.lua:90:        if options.ssl_verify == false then
+resty/http_connect.lua:91:            ssl_verify = false
+resty/http_connect.lua:243:                   .. ":" .. tostring(ssl_verify)
+resty/http_connect.lua:323:        ssl_session, err = sock:sslhandshake(ssl_reused_session, ssl_server_name, ssl_verify, ssl_send_status_req)
+--- kong tools using queue
+kong/db/schema/typedefs.lua
+kong/plugins/datadog/handler.lua
+kong/plugins/http-log/handler.lua
+kong/plugins/opentelemetry/logs.lua
+kong/plugins/opentelemetry/traces.lua
+kong/plugins/statsd/log.lua
+kong/plugins/zipkin/reporter.lua
+kong/tools/queue.lua
+-rw-r--r-- 1 root root 168207 Dec 30 19:40 /etc/ssl/certs/ca-certificates.crt

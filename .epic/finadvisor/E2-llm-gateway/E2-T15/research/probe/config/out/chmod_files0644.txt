@@ -1,0 +1,11 @@
+== files0644: COPY --chmod=0644 plugins/langfuse-tracer/handler.lua plugins/langfuse-tracer/schema.lua /usr/local/share/lua/5.1/kong/plugins/langfuse-tracer/
+sha256:fbca1a7e4fdef482c78c40102d4b7f56778605283564bb9e4940cade08594e5d
+drw-r--r-- 1 root root 42 Dec 30 19:44 /usr/local/share/lua/5.1/kong/plugins/langfuse-tracer
+ls: cannot access '/usr/local/share/lua/5.1/kong/plugins/langfuse-tracer/handler.lua': Permission denied
+ls: cannot access '/usr/local/share/lua/5.1/kong/plugins/langfuse-tracer/schema.lua': Permission denied
+total 0
+-????????? ? ? ? ?            ? handler.lua
+-????????? ? ? ? ?            ? schema.lua
+Error: attempt to index upvalue 'kong' (a nil value)
+
+  Run with --v (verbose) or --vv (debug) for more details

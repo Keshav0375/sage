@@ -1,0 +1,11 @@
+kong:
+total 40
+-rw-r--r--@ 1 keshav  staff  1324 Dec 30 14:44 Dockerfile
+-rw-r--r--@ 1 keshav  staff  5293 Dec 30 14:44 entrypoint.sh
+-rw-r--r--@ 1 keshav  staff  5292 Dec 30 14:44 kong.yml.tmpl
+drwxr-xr-x@ 3 keshav  staff    96 Dec 30 14:44 plugins
+
+kong/plugins/langfuse-tracer:
+total 16
+-rw-r--r--@ 1 keshav  staff  520 Dec 30 14:44 handler.lua
+-rw-r--r--@ 1 keshav  staff  864 Dec 30 14:44 schema.lua

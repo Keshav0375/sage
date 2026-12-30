@@ -1,0 +1,10 @@
+uid=1001(kong) gid=1001(kong) groups=1001(kong)
+drwxr-xr-x 1 root root 42 Dec 30 19:44 /usr/local/share/lua/5.1/kong/plugins/langfuse-tracer
+total 8
+-rwxr-xr-x 1 root root 520 Dec 30 19:44 handler.lua
+-rwxr-xr-x 1 root root 864 Dec 30 19:44 schema.lua
+readable
+/usr/bin/awk
+lrwxrwxrwx 1 root root 21 Apr  8  2024 /usr/bin/awk -> /etc/alternatives/awk
+/usr/bin/mawk
+/usr/bin/dash

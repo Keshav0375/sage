@@ -1,0 +1,16 @@
+24c24
+<   KONG_LOG_LEVEL
+---
+>   KONG_LOG_LEVEL LANGFUSE_HOST LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY
+28c28
+< IMAGE=fa-kong-check:local
+---
+> IMAGE=fa-t15c-check:local
+30c30
+< TLS="fa-kong-tls-$$"
+---
+> TLS="fa-t15c-tls"
+74c74
+<       -e KONG_LLM_API_KEY_NEXT="$NEXT_KEY" -e KONG_OFFLINE_ROUTE_ENABLED="$offline" "$IMAGE" \
+---
+>       -e KONG_LLM_API_KEY_NEXT="$NEXT_KEY" -e KONG_OFFLINE_ROUTE_ENABLED="$offline" -e LANGFUSE_HOST=https://langfuse.example -e LANGFUSE_PUBLIC_KEY=demo-lf-public -e LANGFUSE_SECRET_KEY=demo-lf-secret "$IMAGE" \

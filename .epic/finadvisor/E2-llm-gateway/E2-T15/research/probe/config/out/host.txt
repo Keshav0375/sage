@@ -1,0 +1,76 @@
+/bin/sh up=none unset rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none empty rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none blank rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none replace_me rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none not_url rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none scheme_only rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none slash_only rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none good rc=0 lines_naming_host=0 json=ok tracers=4 host=['https://cloud.langfuse.com'] keys=['{vault://env/langfuse-public-key}'] |  
+/bin/sh up=none good_slash rc=0 lines_naming_host=0 json=ok tracers=4 host=['https://cloud.langfuse.com'] keys=['{vault://env/langfuse-public-key}'] |  
+/bin/sh up=none good_us rc=0 lines_naming_host=0 json=ok tracers=4 host=['https://us.cloud.langfuse.com'] keys=['{vault://env/langfuse-public-key}'] |  
+/bin/sh up=none good_port rc=0 lines_naming_host=0 json=ok tracers=4 host=['https://langfuse.example:8443'] keys=['{vault://env/langfuse-public-key}'] |  
+/bin/sh up=none two_slashes rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none upper_scheme rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none userinfo rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none userinfo_nopass rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none http rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none ftp rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none path rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none query rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none fragment rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none quote rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none backslash rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none pipe rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none ampersand rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none newline rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none trailing_newline rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none trailing_cr rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none leading_space rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none dunder rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none underscore rc=0 lines_naming_host=0 json=ok tracers=4 host=['https://my_host'] keys=['{vault://env/langfuse-public-key}'] |  
+/bin/sh up=none brace rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none port_alpha rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none port_empty rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none two_ports rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none no_host_port rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=none ipv6 rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=http://openai-stub:8080 userinfo rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=http://openai-stub:8080 http rc=0 lines_naming_host=0 json=ok tracers=4 host=['http://langfuse-stub:4318'] keys=['{vault://env/langfuse-public-key}'] |  
+/bin/sh up=http://openai-stub:8080 path rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/sh up=http://openai-stub:8080 dunder rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none unset rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none empty rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none blank rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none replace_me rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none not_url rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none scheme_only rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none slash_only rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none good rc=0 lines_naming_host=0 json=ok tracers=4 host=['https://cloud.langfuse.com'] keys=['{vault://env/langfuse-public-key}'] |  
+/bin/dash up=none good_slash rc=0 lines_naming_host=0 json=ok tracers=4 host=['https://cloud.langfuse.com'] keys=['{vault://env/langfuse-public-key}'] |  
+/bin/dash up=none good_us rc=0 lines_naming_host=0 json=ok tracers=4 host=['https://us.cloud.langfuse.com'] keys=['{vault://env/langfuse-public-key}'] |  
+/bin/dash up=none good_port rc=0 lines_naming_host=0 json=ok tracers=4 host=['https://langfuse.example:8443'] keys=['{vault://env/langfuse-public-key}'] |  
+/bin/dash up=none two_slashes rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none upper_scheme rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none userinfo rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none userinfo_nopass rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none http rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none ftp rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none path rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none query rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none fragment rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none quote rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none backslash rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none pipe rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none ampersand rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none newline rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none trailing_newline rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none trailing_cr rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none leading_space rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none dunder rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none underscore rc=0 lines_naming_host=0 json=ok tracers=4 host=['https://my_host'] keys=['{vault://env/langfuse-public-key}'] |  
+/bin/dash up=none brace rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none port_alpha rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none port_empty rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none two_ports rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none no_host_port rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 
+/bin/dash up=none ipv6 rc=0 lines_naming_host=1 json=ok tracers=4 host=['None'] keys=['None'] | entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off 

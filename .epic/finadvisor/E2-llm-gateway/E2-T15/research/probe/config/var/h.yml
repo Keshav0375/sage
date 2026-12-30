@@ -1,0 +1,51 @@
+{
+  "_format_version": "3.0",
+  "consumers": [
+    {"username": "fa-llm", "keyauth_credentials": [
+      {"key": "demo-kong-llm-key"}
+    ]}
+  ],
+  "services": [
+    {"name": "llm-answer", "url": "https://api.openai.com/v1/chat/completions",
+     "retries": 0, "read_timeout": 65000, "write_timeout": 65000,
+     "routes": [{"name": "llm-answer", "paths": ["~/llm/answer$"], "methods": ["POST"], "response_buffering": false,
+       "plugins": [
+         {"name": "key-auth", "config": {"key_names": ["apikey"], "key_in_query": false, "hide_credentials": true}},
+         {"name": "rate-limiting", "config": {"minute": 600, "policy": "local", "limit_by": "consumer"}},
+         {"name": "request-transformer", "config": {"remove": {"headers": ["Authorization", "Accept-Encoding"]}, "add": {"headers": ["Authorization:Bearer demo-openai-api-key", "Accept-Encoding:identity"]}}},
+         {"name": "langfuse-tracer", "config": {"route": "answer", "model": "gpt-6.1-terra", "price_in": 1.00, "price_cached_in": 0.05, "price_out": 5.00}}
+       ]}]},
+    {"name": "llm-degrade", "url": "https://api.openai.com/v1/chat/completions",
+     "retries": 0, "read_timeout": 65000, "write_timeout": 65000,
+     "routes": [{"name": "llm-degrade", "paths": ["~/llm/degrade$"], "methods": ["POST"], "response_buffering": false,
+       "plugins": [
+         {"name": "key-auth", "config": {"key_names": ["apikey"], "key_in_query": false, "hide_credentials": true}},
+         {"name": "rate-limiting", "config": {"minute": 600, "policy": "local", "limit_by": "consumer"}},
+         {"name": "request-transformer", "config": {"remove": {"headers": ["Authorization", "Accept-Encoding"]}, "add": {"headers": ["Authorization:Bearer demo-openai-api-key", "Accept-Encoding:identity"]}}},
+         {"name": "langfuse-tracer", "config": {"route": "degrade", "model": "gpt-6-luna", "price_in": 0.10, "price_cached_in": 0.01, "price_out": 0.50}}
+       ]}]},
+    {"name": "llm-aux", "url": "https://api.openai.com/v1/chat/completions",
+     "retries": 0, "read_timeout": 65000, "write_timeout": 65000,
+     "routes": [{"name": "llm-aux", "paths": ["~/llm/aux$"], "methods": ["POST"], "response_buffering": false,
+       "plugins": [
+         {"name": "key-auth", "config": {"key_names": ["apikey"], "key_in_query": false, "hide_credentials": true}},
+         {"name": "rate-limiting", "config": {"minute": 600, "policy": "local", "limit_by": "consumer"}},
+         {"name": "request-transformer", "config": {"remove": {"headers": ["Authorization", "Accept-Encoding"]}, "add": {"headers": ["Authorization:Bearer demo-openai-api-key", "Accept-Encoding:identity"]}}},
+         {"name": "langfuse-tracer", "config": {"route": "aux", "model": "gpt-6-luna", "price_in": 0.10, "price_cached_in": 0.01, "price_out": 0.50}}
+       ]}]},
+    {"name": "llm-embeddings", "url": "http://localhost:32000",
+     "retries": 0, "read_timeout": 65000, "write_timeout": 65000,
+     "routes": [{"name": "llm-embeddings", "paths": ["~/llm/embeddings$"], "methods": ["POST"], "response_buffering": false,
+       "plugins": [
+         {"name": "key-auth", "config": {"key_names": ["apikey"], "key_in_query": false, "hide_credentials": true}},
+         {"name": "rate-limiting", "config": {"minute": 600, "policy": "local", "limit_by": "consumer"}},
+         {"name": "request-transformer", "config": {"remove": {"headers": ["Accept-Encoding"]}, "add": {"headers": ["Accept-Encoding:gzip"]}}},
+         {"name": "ai-proxy", "config": {"route_type": "preserve", "max_request_body_size": 1048576,
+           "logging": {"log_payloads": false, "log_statistics": false},
+           "auth": {"header_name": "Authorization", "header_value": "{vault://env/fa-openai-auth}"},
+           "model": {"provider": "openai", "name": "text-embedding-3-small", "options": {
+             "upstream_path": "/v1/embeddings"}}}},
+         {"name": "langfuse-tracer", "config": {"route": "embeddings", "model": "text-embedding-3-small", "price_in": 0.02, "price_cached_in": 0.02, "price_out": 0}}
+       ]}]}
+  ]
+}

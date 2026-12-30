@@ -1,0 +1,43 @@
+== offline=false langfuse=off
+entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off
+parse successful
+rc=0
+4
+         {"name": "langfuse-tracer", "config": {"route": "answer", "model": "gpt-6.1-terra", "price_in": 1.00, "price_cached_in": 0.05, "price_out": 5.00}}
+         {"name": "langfuse-tracer", "config": {"route": "degrade", "model": "gpt-6-luna", "price_in": 0.10, "price_cached_in": 0.01, "price_out": 0.50}}
+         {"name": "langfuse-tracer", "config": {"route": "aux", "model": "gpt-6-luna", "price_in": 0.10, "price_cached_in": 0.01, "price_out": 0.50}}
+         {"name": "langfuse-tracer", "config": {"route": "embeddings", "model": "text-embedding-3-small", "price_in": 0.02, "price_cached_in": 0.02, "price_out": 0}}
+== offline=false langfuse=on
+parse successful
+rc=0
+4
+         {"name": "langfuse-tracer", "config": {"langfuse_host": "https://langfuse.example", "public_key": "{vault://env/langfuse-public-key}", "secret_key": "{vault://env/langfuse-secret-key}", "route": "answer", "model": "gpt-6.1-terra", "price_in": 1.00, "price_cached_in": 0.05, "price_out": 5.00}}
+         {"name": "langfuse-tracer", "config": {"langfuse_host": "https://langfuse.example", "public_key": "{vault://env/langfuse-public-key}", "secret_key": "{vault://env/langfuse-secret-key}", "route": "degrade", "model": "gpt-6-luna", "price_in": 0.10, "price_cached_in": 0.01, "price_out": 0.50}}
+         {"name": "langfuse-tracer", "config": {"langfuse_host": "https://langfuse.example", "public_key": "{vault://env/langfuse-public-key}", "secret_key": "{vault://env/langfuse-secret-key}", "route": "aux", "model": "gpt-6-luna", "price_in": 0.10, "price_cached_in": 0.01, "price_out": 0.50}}
+         {"name": "langfuse-tracer", "config": {"langfuse_host": "https://langfuse.example", "public_key": "{vault://env/langfuse-public-key}", "secret_key": "{vault://env/langfuse-secret-key}", "route": "embeddings", "model": "text-embedding-3-small", "price_in": 0.02, "price_cached_in": 0.02, "price_out": 0}}
+== offline=true langfuse=off
+entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off
+parse successful
+rc=0
+5
+         {"name": "langfuse-tracer", "config": {"route": "answer", "model": "gpt-6.1-terra", "price_in": 1.00, "price_cached_in": 0.05, "price_out": 5.00}}
+         {"name": "langfuse-tracer", "config": {"route": "degrade", "model": "gpt-6-luna", "price_in": 0.10, "price_cached_in": 0.01, "price_out": 0.50}}
+         {"name": "langfuse-tracer", "config": {"route": "aux", "model": "gpt-6-luna", "price_in": 0.10, "price_cached_in": 0.01, "price_out": 0.50}}
+         {"name": "langfuse-tracer", "config": {"route": "offline", "model": "gpt-6.2-sol", "price_in": 2.00, "price_cached_in": 0.10, "price_out": 10.00}}
+         {"name": "langfuse-tracer", "config": {"route": "embeddings", "model": "text-embedding-3-small", "price_in": 0.02, "price_cached_in": 0.02, "price_out": 0}}
+== offline=true langfuse=on
+parse successful
+rc=0
+5
+         {"name": "langfuse-tracer", "config": {"langfuse_host": "https://langfuse.example", "public_key": "{vault://env/langfuse-public-key}", "secret_key": "{vault://env/langfuse-secret-key}", "route": "answer", "model": "gpt-6.1-terra", "price_in": 1.00, "price_cached_in": 0.05, "price_out": 5.00}}
+         {"name": "langfuse-tracer", "config": {"langfuse_host": "https://langfuse.example", "public_key": "{vault://env/langfuse-public-key}", "secret_key": "{vault://env/langfuse-secret-key}", "route": "degrade", "model": "gpt-6-luna", "price_in": 0.10, "price_cached_in": 0.01, "price_out": 0.50}}
+         {"name": "langfuse-tracer", "config": {"langfuse_host": "https://langfuse.example", "public_key": "{vault://env/langfuse-public-key}", "secret_key": "{vault://env/langfuse-secret-key}", "route": "aux", "model": "gpt-6-luna", "price_in": 0.10, "price_cached_in": 0.01, "price_out": 0.50}}
+         {"name": "langfuse-tracer", "config": {"langfuse_host": "https://langfuse.example", "public_key": "{vault://env/langfuse-public-key}", "secret_key": "{vault://env/langfuse-secret-key}", "route": "offline", "model": "gpt-6.2-sol", "price_in": 2.00, "price_cached_in": 0.10, "price_out": 10.00}}
+         {"name": "langfuse-tracer", "config": {"langfuse_host": "https://langfuse.example", "public_key": "{vault://env/langfuse-public-key}", "secret_key": "{vault://env/langfuse-secret-key}", "route": "embeddings", "model": "text-embedding-3-small", "price_in": 0.02, "price_cached_in": 0.02, "price_out": 0}}
+== control: KONG_PLUGINS=bundled
+      - in entry 1 of 'routes':
+        in 'plugins':
+          - in entry 5 of 'plugins':
+            in 'name': plugin 'langfuse-tracer' not enabled; add it to the 'plugins' configuration property
+
+  Run with --v (verbose) or --vv (debug) for more details

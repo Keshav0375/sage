@@ -1,0 +1,10 @@
+CASE 429-first: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE 429-second: status=429 CE=None CL=92 got=92 sha=401e780601 upstream_calls=0
+  body_head=b'{\n  "message":"API rate limit exceeded",\n  "request_id":"de10e52728ea2f53b15be46'
+CASE 429-emb-1: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=91a8f33797 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE 429-emb-2: status=429 CE=None CL=92 got=92 sha=07106edc7a upstream_calls=0
+  body_head=b'{\n  "message":"API rate limit exceeded",\n  "request_id":"5f3b70673bb1e5607e1d4a1'

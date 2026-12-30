@@ -1,0 +1,4 @@
+2026/12/30 19:49:17 [notice] 1404#0: *6 [kong] handler.lua:42 T15Q-SENT q=tls1 count=1 status=200, context: ngx.timer
+2026/12/30 19:49:17 [notice] 1404#0: *9 [kong] handler.lua:42 T15Q-SENT q=tls2 count=1 status=200, context: ngx.timer
+2026/12/30 19:49:17 [notice] 1404#0: *12 [kong] handler.lua:35 T15Q-SENDFAIL q=tlswrong err=certificate host mismatch, context: ngx.timer
+2026/12/30 19:49:17 [warn] 1404#0: *12 [kong] queue.lua:279 [t15q] queue tlswrong: handler could not process entries: request failed: certificate host mismatch, context: ngx.timer

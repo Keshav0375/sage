@@ -1,0 +1,4 @@
+basicConstraints=CA:FALSE
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:other.invalid
+authorityKeyIdentifier=keyid

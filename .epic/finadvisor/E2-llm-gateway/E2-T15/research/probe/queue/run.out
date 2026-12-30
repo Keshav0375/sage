@@ -1,0 +1,208 @@
+leaf1.pem: OK
+leaf2.pem: OK
+1798659835.568 stub ready
+=== A: default TLS settings ===
+logsunbuf seq=1 status=200 time=0.002399 size=53 sha=809c01b42631550a
+logsbuf seq=1 status=200 time=0.003088 size=53 sha=809c01b42631550a
+--- client time and bytes (nop = no plugin)
+nop seq=1 status=200 time=0.004329 size=53 sha=809c01b42631550a
+nop seq=2 status=200 time=0.005468 size=53 sha=809c01b42631550a
+nop seq=3 status=200 time=0.047477 size=53 sha=809c01b42631550a
+nop seq=4 status=200 time=0.045330 size=53 sha=809c01b42631550a
+nop seq=5 status=200 time=0.045565 size=53 sha=809c01b42631550a
+nop seq=6 status=200 time=0.163848 size=117 sha=20a0b81d7fc9790c
+nop seq=7 status=200 time=0.160838 size=117 sha=20a0b81d7fc9790c
+nop seq=8 status=200 time=0.166900 size=117 sha=20a0b81d7fc9790c
+nop seq=9 status=200 time=0.169880 size=117 sha=20a0b81d7fc9790c
+nop seq=10 status=200 time=0.179888 size=117 sha=20a0b81d7fc9790c
+nop two requests on one connection: [200 0.004562 newconn=1] {"t":"T15Q-REPLY-MARKER","usage":{"prompt_tokens":1}}[200 0.042198 newconn=0] 
+ok seq=1 status=200 time=0.044981 size=53 sha=809c01b42631550a
+ok seq=2 status=200 time=0.044723 size=53 sha=809c01b42631550a
+ok seq=3 status=200 time=0.044513 size=53 sha=809c01b42631550a
+ok seq=4 status=200 time=0.046078 size=53 sha=809c01b42631550a
+ok seq=5 status=200 time=0.045612 size=53 sha=809c01b42631550a
+ok seq=6 status=200 time=0.162284 size=117 sha=20a0b81d7fc9790c
+ok seq=7 status=200 time=0.155130 size=117 sha=20a0b81d7fc9790c
+ok seq=8 status=200 time=0.153513 size=117 sha=20a0b81d7fc9790c
+ok seq=9 status=200 time=0.153905 size=117 sha=20a0b81d7fc9790c
+ok seq=10 status=200 time=0.151475 size=117 sha=20a0b81d7fc9790c
+ok two requests on one connection: [200 0.044988 newconn=1] {"t":"T15Q-REPLY-MARKER","usage":{"prompt_tokens":1}}[200 0.044761 newconn=0] 
+hang seq=1 status=200 time=0.042225 size=53 sha=809c01b42631550a
+hang seq=2 status=200 time=0.041974 size=53 sha=809c01b42631550a
+hang seq=3 status=200 time=0.042631 size=53 sha=809c01b42631550a
+hang seq=4 status=200 time=0.042565 size=53 sha=809c01b42631550a
+hang seq=5 status=200 time=0.041111 size=53 sha=809c01b42631550a
+hang seq=6 status=200 time=0.158819 size=117 sha=20a0b81d7fc9790c
+hang seq=7 status=200 time=0.166919 size=117 sha=20a0b81d7fc9790c
+hang seq=8 status=200 time=0.158180 size=117 sha=20a0b81d7fc9790c
+hang seq=9 status=200 time=0.163634 size=117 sha=20a0b81d7fc9790c
+hang seq=10 status=200 time=0.175874 size=117 sha=20a0b81d7fc9790c
+hang two requests on one connection: [200 0.003335 newconn=1] {"t":"T15Q-REPLY-MARKER","usage":{"prompt_tokens":1}}[200 0.044016 newconn=0] 
+e500 seq=1 status=200 time=0.045972 size=53 sha=809c01b42631550a
+e500 seq=2 status=200 time=0.004086 size=53 sha=809c01b42631550a
+e500 seq=3 status=200 time=0.043707 size=53 sha=809c01b42631550a
+e500 seq=4 status=200 time=0.045743 size=53 sha=809c01b42631550a
+e500 seq=5 status=200 time=0.048122 size=53 sha=809c01b42631550a
+e500 seq=6 status=200 time=0.165093 size=117 sha=20a0b81d7fc9790c
+e500 seq=7 status=200 time=0.156609 size=117 sha=20a0b81d7fc9790c
+e500 seq=8 status=200 time=0.176865 size=117 sha=20a0b81d7fc9790c
+e500 seq=9 status=200 time=0.161352 size=117 sha=20a0b81d7fc9790c
+e500 seq=10 status=200 time=0.157348 size=117 sha=20a0b81d7fc9790c
+e500 two requests on one connection: [200 0.002998 newconn=1] {"t":"T15Q-REPLY-MARKER","usage":{"prompt_tokens":1}}[200 0.043436 newconn=0] 
+dns seq=1 status=200 time=0.044839 size=53 sha=809c01b42631550a
+dns seq=2 status=200 time=0.045699 size=53 sha=809c01b42631550a
+dns seq=3 status=200 time=0.045614 size=53 sha=809c01b42631550a
+dns seq=4 status=200 time=0.044598 size=53 sha=809c01b42631550a
+dns seq=5 status=200 time=0.045925 size=53 sha=809c01b42631550a
+dns seq=6 status=200 time=0.165125 size=117 sha=20a0b81d7fc9790c
+dns seq=7 status=200 time=0.175516 size=117 sha=20a0b81d7fc9790c
+dns seq=8 status=200 time=0.159797 size=117 sha=20a0b81d7fc9790c
+dns seq=9 status=200 time=0.158346 size=117 sha=20a0b81d7fc9790c
+dns seq=10 status=200 time=0.164040 size=117 sha=20a0b81d7fc9790c
+dns two requests on one connection: [200 0.045319 newconn=1] {"t":"T15Q-REPLY-MARKER","usage":{"prompt_tokens":1}}[200 0.044235 newconn=0] 
+refused seq=1 status=200 time=0.042495 size=53 sha=809c01b42631550a
+refused seq=2 status=200 time=0.044982 size=53 sha=809c01b42631550a
+refused seq=3 status=200 time=0.043221 size=53 sha=809c01b42631550a
+refused seq=4 status=200 time=0.042864 size=53 sha=809c01b42631550a
+refused seq=5 status=200 time=0.045511 size=53 sha=809c01b42631550a
+refused seq=6 status=200 time=0.163409 size=117 sha=20a0b81d7fc9790c
+refused seq=7 status=200 time=0.162394 size=117 sha=20a0b81d7fc9790c
+refused seq=8 status=200 time=0.158964 size=117 sha=20a0b81d7fc9790c
+refused seq=9 status=200 time=0.173388 size=117 sha=20a0b81d7fc9790c
+refused seq=10 status=200 time=0.165487 size=117 sha=20a0b81d7fc9790c
+refused two requests on one connection: [200 0.003317 newconn=1] {"t":"T15Q-REPLY-MARKER","usage":{"prompt_tokens":1}}[200 0.041782 newconn=0] 
+blackhole seq=1 status=200 time=0.043795 size=53 sha=809c01b42631550a
+blackhole seq=2 status=200 time=0.043858 size=53 sha=809c01b42631550a
+blackhole seq=3 status=200 time=0.047156 size=53 sha=809c01b42631550a
+blackhole seq=4 status=200 time=0.042340 size=53 sha=809c01b42631550a
+blackhole seq=5 status=200 time=0.042500 size=53 sha=809c01b42631550a
+blackhole seq=6 status=200 time=0.154848 size=117 sha=20a0b81d7fc9790c
+blackhole seq=7 status=200 time=0.153458 size=117 sha=20a0b81d7fc9790c
+blackhole seq=8 status=200 time=0.154006 size=117 sha=20a0b81d7fc9790c
+blackhole seq=9 status=200 time=0.158585 size=117 sha=20a0b81d7fc9790c
+blackhole seq=10 status=200 time=0.152306 size=117 sha=20a0b81d7fc9790c
+blackhole two requests on one connection: [200 0.001202 newconn=1] {"t":"T15Q-REPLY-MARKER","usage":{"prompt_tokens":1}}[200 0.042657 newconn=0] 
+--- full queue (max_entries=3, batch 1, stub answers after 3 s)
+full seq=1 status=200 time=0.043158 size=53 sha=809c01b42631550a
+full seq=2 status=200 time=0.045125 size=53 sha=809c01b42631550a
+full seq=3 status=200 time=0.045521 size=53 sha=809c01b42631550a
+full seq=4 status=200 time=0.043264 size=53 sha=809c01b42631550a
+full seq=5 status=200 time=0.044998 size=53 sha=809c01b42631550a
+full seq=6 status=200 time=0.046542 size=53 sha=809c01b42631550a
+full seq=7 status=200 time=0.046276 size=53 sha=809c01b42631550a
+full seq=8 status=200 time=0.044249 size=53 sha=809c01b42631550a
+full seq=9 status=200 time=0.045481 size=53 sha=809c01b42631550a
+full seq=10 status=200 time=0.046420 size=53 sha=809c01b42631550a
+--- throw and TLS
+throw seq=1 status=200 time=0.045068 size=53 sha=809c01b42631550a
+tls1 seq=1 status=200 time=0.049027 size=53 sha=809c01b42631550a
+pubeu seq=1 status=200 time=0.047789 size=53 sha=809c01b42631550a
+pubus seq=1 status=200 time=0.043630 size=53 sha=809c01b42631550a
+--- waiting 110 s for retries to finish
+=== B1: docker stop -t 30 while entries wait in a 30 s coalescing window ===
+coal seq=101 status=200 time=0.042702 size=53 sha=809c01b42631550a
+coal seq=102 status=200 time=0.001884 size=53 sha=809c01b42631550a
+coal seq=103 status=200 time=0.042634 size=53 sha=809c01b42631550a
+stop took 1 s exit=0
+1798659968.809 HIT 8080 /lf/ok seqs=101,102,103
+=== B2: kong reload while a batch is retrying (max_retry_time=20) ===
+reload seq=201 status=200 time=0.045540 size=53 sha=809c01b42631550a
+reload seq=202 status=200 time=0.042511 size=53 sha=809c01b42631550a
+reload seq=203 status=200 time=0.042793 size=53 sha=809c01b42631550a
+reload at 1798659972
+Kong reloaded
+--- processes 5 s after reload
+Error response from daemon: ps: ps: bad -o argument 'cmd', supported arguments: user,group,comm,args,pid,ppid,pgid,etime,nice,rgroup,ruser,time,tty,vsz,sid,stat,rss
+reload seq=204 status=200 time=0.008215 size=53 sha=809c01b42631550a
+--- processes 155 s after reload
+Error response from daemon: ps: ps: bad -o argument 'cmd', supported arguments: user,group,comm,args,pid,ppid,pgid,etime,nice,rgroup,ruser,time,tty,vsz,sid,stat,rss
+=== B3: docker stop (10 s grace) while Langfuse hangs ===
+stop seq=301 status=200 time=0.043855 size=53 sha=809c01b42631550a
+stop seq=302 status=200 time=0.001595 size=53 sha=809c01b42631550a
+stop seq=303 status=200 time=0.042001 size=53 sha=809c01b42631550a
+stop took 10 s exit=137
+1798660129.385 HIT 8080 /lf/hang seqs=301
+1798660134.403 HIT 8080 /lf/hang seqs=301
+1798660139.427 HIT 8080 /lf/hang seqs=301
+=== C1-default ===
+tls1 seq=1 status=200 time=0.044634 size=53 sha=809c01b42631550a
+tls2 seq=1 status=200 time=0.047023 size=53 sha=809c01b42631550a
+tlswrong seq=1 status=200 time=0.044157 size=53 sha=809c01b42631550a
+2026/12/30 19:49:02 [notice] 1404#0: *6 [kong] handler.lua:35 T15Q-SENDFAIL q=tls1 err=20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:02 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue tls1: handler could not process entries: request failed: 20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:02 [notice] 1404#0: *9 [kong] handler.lua:35 T15Q-SENDFAIL q=tls2 err=20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:02 [warn] 1404#0: *9 [kong] queue.lua:279 [t15q] queue tls2: handler could not process entries: request failed: 20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:02 [notice] 1404#0: *12 [kong] handler.lua:35 T15Q-SENDFAIL q=tlswrong err=20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:02 [warn] 1404#0: *12 [kong] queue.lua:279 [t15q] queue tlswrong: handler could not process entries: request failed: 20: unable to get local issuer certificate, context: ngx.timer
+=== C2-trusted-depth1 ===
+tls1 seq=1 status=200 time=0.046389 size=53 sha=809c01b42631550a
+tls2 seq=1 status=200 time=0.043833 size=53 sha=809c01b42631550a
+tlswrong seq=1 status=200 time=0.045280 size=53 sha=809c01b42631550a
+2026/12/30 19:49:09 [notice] 1404#0: *6 [kong] handler.lua:42 T15Q-SENT q=tls1 count=1 status=200, context: ngx.timer
+2026/12/30 19:49:09 [notice] 1404#0: *9 [kong] handler.lua:35 T15Q-SENDFAIL q=tls2 err=20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:09 [warn] 1404#0: *9 [kong] queue.lua:279 [t15q] queue tls2: handler could not process entries: request failed: 20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:09 [notice] 1404#0: *12 [kong] handler.lua:35 T15Q-SENDFAIL q=tlswrong err=certificate host mismatch, context: ngx.timer
+2026/12/30 19:49:09 [warn] 1404#0: *12 [kong] queue.lua:279 [t15q] queue tlswrong: handler could not process entries: request failed: certificate host mismatch, context: ngx.timer
+=== C3-trusted-depth3 ===
+tls1 seq=1 status=200 time=0.043395 size=53 sha=809c01b42631550a
+tls2 seq=1 status=200 time=0.002850 size=53 sha=809c01b42631550a
+tlswrong seq=1 status=200 time=0.044765 size=53 sha=809c01b42631550a
+2026/12/30 19:49:17 [notice] 1404#0: *6 [kong] handler.lua:42 T15Q-SENT q=tls1 count=1 status=200, context: ngx.timer
+2026/12/30 19:49:17 [notice] 1404#0: *9 [kong] handler.lua:42 T15Q-SENT q=tls2 count=1 status=200, context: ngx.timer
+2026/12/30 19:49:17 [notice] 1404#0: *12 [kong] handler.lua:35 T15Q-SENDFAIL q=tlswrong err=certificate host mismatch, context: ngx.timer
+2026/12/30 19:49:17 [warn] 1404#0: *12 [kong] queue.lua:279 [t15q] queue tlswrong: handler could not process entries: request failed: certificate host mismatch, context: ngx.timer
+=== summary of A ===
+T15Q-PROMPT-MARKER: 0 lines in Kong logs
+T15Q-REPLY-MARKER: 0 lines in Kong logs
+T15Q-RECORD-SECRET: 1 lines in Kong logs
+T15Q-STUB-ERROR-BODY: 0 lines in Kong logs
+T15Q-SK-MARKER: 0 lines in Kong logs
+--- lines with a marker (first 300 chars)
+2026/12/30 19:44:14 [warn] 1404#0: *127 [kong] queue.lua:279 [t15q] queue throw: handler could not process entries: /probe/plugin/kong/plugins/t15q/handler.lua:21: boom {"seq":1,"secret":"T15Q-RECORD-SECRET"}, context: ngx.timer
+--- log level probe
+2026/12/30 19:43:59 [notice] 1404#0: *649 [kong] handler.lua:50 [t15q] T15Q-LOGPHASE-NOTICE q=logsunbuf while logging request, client: 192.168.117.1
+2026/12/30 19:43:59 [warn] 1404#0: *649 [kong] handler.lua:51 [t15q] T15Q-LOGPHASE-WARN q=logsunbuf while logging request, client: 192.168.117.1
+2026/12/30 19:43:59 [error] 1404#0: *649 [kong] handler.lua:52 [t15q] T15Q-LOGPHASE-ERR q=logsunbuf while logging request, client: 192.168.117.1
+2026/12/30 19:43:59 [crit] 1404#0: *649 [kong] handler.lua:74 [t15q] T15Q-ENQ q=logsunbuf seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:43:59 [warn] 1404#0: *6 [kong] handler.lua:54 T15Q-NGXTIMER-WARN q=logsunbuf, context: ngx.timer
+2026/12/30 19:43:59 [error] 1404#0: *6 [kong] handler.lua:55 T15Q-NGXTIMER-ERR q=logsunbuf, context: ngx.timer
+2026/12/30 19:43:59 [warn] 1404#0: *6 [kong] handler.lua:13 T15Q-HANDLER-WARN, context: ngx.timer
+2026/12/30 19:43:59 [error] 1404#0: *6 [kong] handler.lua:14 T15Q-HANDLER-ERR, context: ngx.timer
+2026/12/30 19:43:59 [crit] 1404#0: *651 [kong] handler.lua:74 [t15q] T15Q-ENQ q=logsbuf seq=1 mode=http full=false can=true ok=true err=nil while logging request, client: 192.168.117.1, server: kong, request: "POST /logs
+2026/12/30 19:43:59 [warn] 1404#0: *11 [kong] handler.lua:54 T15Q-NGXTIMER-WARN q=logsbuf, context: ngx.timer
+2026/12/30 19:43:59 [error] 1404#0: *11 [kong] handler.lua:55 T15Q-NGXTIMER-ERR q=logsbuf, context: ngx.timer
+2026/12/30 19:43:59 [warn] 1404#0: *11 [kong] handler.lua:13 T15Q-HANDLER-WARN, context: ngx.timer
+2026/12/30 19:43:59 [error] 1404#0: *11 [kong] handler.lua:14 T15Q-HANDLER-ERR, context: ngx.timer
+--- full queue
+2026/12/30 19:44:14 [crit] 1404#0: *745 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *746 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=2 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *747 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=3 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *748 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=4 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [warn] 1404#0: *749 [kong] queue.lua:279 [t15q] [t15q] queue full: queue at 80% capacity while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *749 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *749 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=5 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *750 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *750 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=6 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *751 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *751 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=7 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *752 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *752 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=8 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *753 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *753 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=9 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *754 [kong] queue.lua:280 [t15q] [t15q] queue full: queue full, dropping old entries until processing is successful again while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *754 [kong] handler.lua:74 [t15q] T15Q-ENQ q=full seq=10 mode=unbuffered full=true can=false ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [error] 1404#0: *116 [kong] handler.lua:17 T15Q-DROPCOUNT-FROM-HANDLER count=6, context: ngx.timer
+2026/12/30 19:44:17 [notice] 1404#0: *121 [kong] handler.lua:42 T15Q-SENT q=full count=1 status=200, context: ngx.timer
+2026/12/30 19:44:20 [notice] 1404#0: *121 [kong] handler.lua:42 T15Q-SENT q=full count=1 status=200, context: ngx.timer
+2026/12/30 19:44:23 [notice] 1404#0: *121 [kong] handler.lua:42 T15Q-SENT q=full count=1 status=200, context: ngx.timer
+2026/12/30 19:44:26 [notice] 1404#0: *121 [kong] handler.lua:42 T15Q-SENT q=full count=1 status=200, context: ngx.timer
+1798659854.009 HIT 8080 /lf/slow seqs=1
+1798659857.018 HIT 8080 /lf/slow seqs=8
+1798659860.067 HIT 8080 /lf/slow seqs=9
+1798659863.111 HIT 8080 /lf/slow seqs=10
+--- public TLS
+2026/12/30 19:44:14 [crit] 1404#0: *759 [kong] handler.lua:74 [t15q] T15Q-ENQ q=pubeu seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:14 [crit] 1404#0: *762 [kong] handler.lua:74 [t15q] T15Q-ENQ q=pubus seq=1 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:44:15 [notice] 1404#0: *135 [kong] handler.lua:42 T15Q-SENT q=pubus count=1 status=200, context: ngx.timer
+2026/12/30 19:44:15 [notice] 1404#0: *132 [kong] handler.lua:42 T15Q-SENT q=pubeu count=1 status=200, context: ngx.timer
+PROBE-DONE

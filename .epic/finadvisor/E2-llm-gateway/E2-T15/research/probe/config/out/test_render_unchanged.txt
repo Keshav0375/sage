@@ -1,0 +1,55 @@
+......FFFFF...
+======================================================================
+FAIL: test_routes_and_plugins (tests.kong.test_render.RenderTest.test_routes_and_plugins) (route='answer')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/config/root/tests/kong/test_render.py", line 104, in test_routes_and_plugins
+    self.assertEqual(set(plugins), want)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the first set but not the second:
+'langfuse-tracer'
+
+======================================================================
+FAIL: test_routes_and_plugins (tests.kong.test_render.RenderTest.test_routes_and_plugins) (route='degrade')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/config/root/tests/kong/test_render.py", line 104, in test_routes_and_plugins
+    self.assertEqual(set(plugins), want)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the first set but not the second:
+'langfuse-tracer'
+
+======================================================================
+FAIL: test_routes_and_plugins (tests.kong.test_render.RenderTest.test_routes_and_plugins) (route='aux')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/config/root/tests/kong/test_render.py", line 104, in test_routes_and_plugins
+    self.assertEqual(set(plugins), want)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the first set but not the second:
+'langfuse-tracer'
+
+======================================================================
+FAIL: test_routes_and_plugins (tests.kong.test_render.RenderTest.test_routes_and_plugins) (route='offline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/config/root/tests/kong/test_render.py", line 104, in test_routes_and_plugins
+    self.assertEqual(set(plugins), want)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the first set but not the second:
+'langfuse-tracer'
+
+======================================================================
+FAIL: test_routes_and_plugins (tests.kong.test_render.RenderTest.test_routes_and_plugins) (route='embeddings')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/config/root/tests/kong/test_render.py", line 104, in test_routes_and_plugins
+    self.assertEqual(set(plugins), want)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the first set but not the second:
+'langfuse-tracer'
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.323s
+
+FAILED (failures=5)

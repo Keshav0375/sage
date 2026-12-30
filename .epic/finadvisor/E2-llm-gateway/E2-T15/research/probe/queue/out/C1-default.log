@@ -1,0 +1,6 @@
+2026/12/30 19:49:02 [notice] 1404#0: *6 [kong] handler.lua:35 T15Q-SENDFAIL q=tls1 err=20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:02 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue tls1: handler could not process entries: request failed: 20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:02 [notice] 1404#0: *9 [kong] handler.lua:35 T15Q-SENDFAIL q=tls2 err=20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:02 [warn] 1404#0: *9 [kong] queue.lua:279 [t15q] queue tls2: handler could not process entries: request failed: 20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:02 [notice] 1404#0: *12 [kong] handler.lua:35 T15Q-SENDFAIL q=tlswrong err=20: unable to get local issuer certificate, context: ngx.timer
+2026/12/30 19:49:02 [warn] 1404#0: *12 [kong] queue.lua:279 [t15q] queue tlswrong: handler could not process entries: request failed: 20: unable to get local issuer certificate, context: ngx.timer

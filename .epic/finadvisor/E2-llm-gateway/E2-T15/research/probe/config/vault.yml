@@ -1,0 +1,3 @@
+{"_format_version": "3.0", "services": [{"name": "s", "url": "http://127.0.0.1:1", "retries": 0, "routes": [{"name": "r", "paths": ["/x"], "plugins": [
+ {"name": "langfuse-tracer", "config": {"route": "answer", "model": "m", "price_in": 1, "price_cached_in": 1, "price_out": 1, "langfuse_host": "https://h", "public_key": "{vault://env/langfuse-public-key}", "secret_key": "{vault://env/langfuse-secret-key}"}}
+]}]}]}

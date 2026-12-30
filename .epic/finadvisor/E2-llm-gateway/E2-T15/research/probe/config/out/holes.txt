@@ -1,0 +1,51 @@
+control | running=true status=502 debug_lines_stderr=0 debug_lines_errorlog=0
+KONG_LOG_LEVEL=debug (positive control) | running=true status=502 debug_lines_stderr=302 debug_lines_errorlog=0
+    nginx:    2 error_log  logs/error.log debug;
+   1 error_log  logs/status_error.log debug;
+   2 error_log logs/error.log debug;
+KONG_LOG_LEVEL_FILE | running=true status=502 debug_lines_stderr=302 debug_lines_errorlog=0
+    nginx:    2 error_log  logs/error.log debug;
+   1 error_log  logs/status_error.log debug;
+   2 error_log logs/error.log debug;
+KONG_LOG_LEVEL + _FILE | running=false status=000 debug_lines_stderr=0 debug_lines_errorlog=?
+    log: error: both KONG_LOG_LEVEL and KONG_LOG_LEVEL_FILE are set (but are exclusive)
+KONG_log_level=debug | running=true status=502 debug_lines_stderr=0 debug_lines_errorlog=0
+kong_log_level=debug | running=true status=502 debug_lines_stderr=0 debug_lines_errorlog=0
+KONG_NGINX_PROXY_ERROR_LOG | running=true status=502 debug_lines_stderr=1 debug_lines_errorlog=0
+    nginx:    1 error_log /dev/stderr debug;
+KONG_nginx_proxy_error_log | running=false status=000 debug_lines_stderr=0 debug_lines_errorlog=?
+    log: Error: nginx_proxy_error_log is not a string: 'true'
+    log: 
+    log:   Run with --v (verbose) or --vv (debug) for more details
+KONG_Nginx_Proxy_Error_Log | running=false status=000 debug_lines_stderr=0 debug_lines_errorlog=?
+    log: Error: nginx_proxy_error_log is not a string: 'true'
+    log: 
+    log:   Run with --v (verbose) or --vv (debug) for more details
+KONG_NGINX_HTTP_ERROR_LOG | running=true status=502 debug_lines_stderr=194 debug_lines_errorlog=0
+    nginx:    1 error_log /dev/stderr debug;
+KONG_NGINX_MAIN_ERROR_LOG | running=true status=502 debug_lines_stderr=107 debug_lines_errorlog=0
+    nginx:    1 error_log /dev/stderr debug;
+KONG_NGINX_STATUS_ERROR_LOG | running=true status=502 debug_lines_stderr=0 debug_lines_errorlog=0
+    nginx:    1 error_log /dev/stderr debug;
+KONG_NGINX_LOCATION_ERROR_LOG=stderr debug | running=true status=502 debug_lines_stderr=2 debug_lines_errorlog=0
+    nginx:    1 error_log /dev/stderr debug;
+KONG_PROXY_ERROR_LOG=stderr debug | running=false status=000 debug_lines_stderr=0 debug_lines_errorlog=?
+    log: 
+    log: 
+    log:   Run with --v (verbose) or --vv (debug) for more details
+KONG_PROXY_ERROR_LOG=stderr debug;# | running=true status=502 debug_lines_stderr=302 debug_lines_errorlog=0
+    nginx:    1 error_log  /dev/stderr debug;# notice;
+   2 error_log /dev/stderr debug;# notice;
+KONG_proxy_error_log=stderr debug;# | running=true status=502 debug_lines_stderr=0 debug_lines_errorlog=0
+KONG_STATUS_ERROR_LOG=stderr debug;# | running=true status=502 debug_lines_stderr=0 debug_lines_errorlog=0
+    nginx:    1 error_log  /dev/stderr debug;# notice;
+KONG_NGINX_PROXY_ERROR_LOG_FILE | running=false status=000 debug_lines_stderr=0 debug_lines_errorlog=?
+    log: 
+    log: 
+    log:   Run with --v (verbose) or --vv (debug) for more details
+KONG_PROXY_ERROR_LOG_FILE | running=false status=000 debug_lines_stderr=0 debug_lines_errorlog=?
+    log: 
+    log: 
+    log:   Run with --v (verbose) or --vv (debug) for more details
+injection by another directive | running=true status=502 debug_lines_stderr=194 debug_lines_errorlog=0
+    nginx:    1 client_max_body_size 1m; error_log /dev/stderr debug;

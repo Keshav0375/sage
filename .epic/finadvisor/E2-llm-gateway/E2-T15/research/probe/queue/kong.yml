@@ -1,0 +1,321 @@
+{
+ "_format_version": "3.0",
+ "services": [
+  {
+   "name": "up",
+   "url": "http://fa-t15q-stub:8080/v1/chat/completions",
+   "retries": 0,
+   "routes": [
+    {
+     "name": "nop",
+     "paths": [
+      "/nop"
+     ],
+     "response_buffering": false,
+     "plugins": []
+    },
+    {
+     "name": "ok",
+     "paths": [
+      "/ok"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "ok",
+        "endpoint": "http://fa-t15q-stub:8080/lf/ok"
+       }
+      }
+     ]
+    },
+    {
+     "name": "hang",
+     "paths": [
+      "/hang"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "hang",
+        "endpoint": "http://fa-t15q-stub:8080/lf/hang"
+       }
+      }
+     ]
+    },
+    {
+     "name": "e500",
+     "paths": [
+      "/e500"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "e500",
+        "endpoint": "http://fa-t15q-stub:8080/lf/500"
+       }
+      }
+     ]
+    },
+    {
+     "name": "dns",
+     "paths": [
+      "/dns"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "dns",
+        "endpoint": "http://nohost.invalid/lf"
+       }
+      }
+     ]
+    },
+    {
+     "name": "refused",
+     "paths": [
+      "/refused"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "refused",
+        "endpoint": "http://fa-t15q-stub:9/lf"
+       }
+      }
+     ]
+    },
+    {
+     "name": "blackhole",
+     "paths": [
+      "/blackhole"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "blackhole",
+        "endpoint": "http://10.255.255.1/lf"
+       }
+      }
+     ]
+    },
+    {
+     "name": "throw",
+     "paths": [
+      "/throw"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "throw",
+        "endpoint": "http://fa-t15q-stub:8080/lf/ok",
+        "mode": "throw",
+        "max_retry_time": -1
+       }
+      }
+     ]
+    },
+    {
+     "name": "full",
+     "paths": [
+      "/full"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "full",
+        "endpoint": "http://fa-t15q-stub:8080/lf/slow",
+        "max_entries": 3
+       }
+      }
+     ]
+    },
+    {
+     "name": "logsunbuf",
+     "paths": [
+      "/logsunbuf"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "logsunbuf",
+        "endpoint": "http://fa-t15q-stub:8080/lf/ok",
+        "log_probe": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "logsbuf",
+     "paths": [
+      "/logsbuf"
+     ],
+     "response_buffering": true,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "logsbuf",
+        "endpoint": "http://fa-t15q-stub:8080/lf/ok",
+        "log_probe": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "coal",
+     "paths": [
+      "/coal"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "coal",
+        "endpoint": "http://fa-t15q-stub:8080/lf/ok",
+        "max_batch_size": 100,
+        "max_coalescing_delay": 30
+       }
+      }
+     ]
+    },
+    {
+     "name": "reload",
+     "paths": [
+      "/reload"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "reload",
+        "endpoint": "http://fa-t15q-stub:8080/lf/500",
+        "max_retry_time": 20
+       }
+      }
+     ]
+    },
+    {
+     "name": "stop",
+     "paths": [
+      "/stop"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "stop",
+        "endpoint": "http://fa-t15q-stub:8080/lf/hang"
+       }
+      }
+     ]
+    },
+    {
+     "name": "tls1",
+     "paths": [
+      "/tls1"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "tls1",
+        "endpoint": "https://fa-t15q-stub:8443/lf/ok",
+        "max_retry_time": -1
+       }
+      }
+     ]
+    },
+    {
+     "name": "tls2",
+     "paths": [
+      "/tls2"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "tls2",
+        "endpoint": "https://fa-t15q-stub:8444/lf/ok",
+        "max_retry_time": -1
+       }
+      }
+     ]
+    },
+    {
+     "name": "tlswrong",
+     "paths": [
+      "/tlswrong"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "tlswrong",
+        "endpoint": "https://fa-t15q-stub:8445/lf/ok",
+        "max_retry_time": -1
+       }
+      }
+     ]
+    },
+    {
+     "name": "pubeu",
+     "paths": [
+      "/pubeu"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "pubeu",
+        "endpoint": "https://cloud.langfuse.com/api/public/health",
+        "mode": "get"
+       }
+      }
+     ]
+    },
+    {
+     "name": "pubus",
+     "paths": [
+      "/pubus"
+     ],
+     "response_buffering": false,
+     "plugins": [
+      {
+       "name": "t15q",
+       "config": {
+        "name": "pubus",
+        "endpoint": "https://us.cloud.langfuse.com/api/public/health",
+        "mode": "get"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
