@@ -1,115 +1,45 @@
 # E2-T1 execution
 
-## Tests written
+Attempts 1 and 2: `history/attempt-4/execution.md`.
 
-sha: dffb6d7
+## Attempt 3
 
-| Test | Criterion | Failure seen |
-|---|---|---|
-| `backend/tests/spikes/test_spike_result_files.py::test_s_k1_has_every_row` | 2 (14 rows, results, fallbacks, addendum), 3 (a FAIL has its fallback and the addendum names it), 4 (rows 9, 10, 11 required by name) | `FileNotFoundError: .../E2-T1/docs/spikes/S-K1.md` (1 failed, 16 passed in `tests/spikes`) |
+sha: 4bf860d41a2120b97b4583ead51e6a457c9156e2
 
-- Checker `_check_s_k1` tried from a scratch file (not committed) on made-up notes: all PASS, rows 1 and 9 FAIL, all FAIL, and `recorded:` on rows 7 and 14 pass. The four bad copies (row removed, `x-ratelimit-*` renamed, fallback changed, PASS turned into FAIL with no addendum line) each raise `AssertionError`.
-- `ruff check .` and `ruff format --check .` pass.
-- For the note writer: the table header must be `| question | command or check | result | fallback |`; each row starts with `| <question> |`; no bare `|` in a cell; `## ADR-054 addendum` is the last H2; a FAIL needs one line holding both the exact question and its exact fallback.
-- The test builds its four bad copies from the real note, so it passes for any mix of PASS and FAIL.
+Fix loop for review finding `preserve-unbuffered-condition-missing`.
 
-## Attempt 1
-
-sha: 0146b09
-
-### Edits (plan 2 to 9)
-
-- `backend/scripts/spikes/s_k1/plugins/kong/plugins/s-k1-hello/{handler.lua,schema.lua}`: the plugin (row 8).
-- `backend/scripts/spikes/s_k1/stub_openai.py`: stdlib stub, shape of plan step 3.
-- `backend/scripts/spikes/s_k1/kong.yml`: the yaml block of research.md, unchanged.
-- `backend/scripts/spikes/s_k1/run.sh` (mode 755): two Kong starts, one `checks.py` heredoc, 14 rows, completion flag.
-- `docs/spikes/S-K1.md`: written from the final run below.
-- `kong.yml` and the plugin were not changed after the first run; no check was loosened and no row ever printed FAIL in a real run.
-
-### Commands
-
-| Command | Summary |
-|---|---|
-| `env -u OPENAI_API_KEY bash backend/scripts/spikes/s_k1/run.sh` | exit 0, 14 lines, 14 PASS; no container or network left |
-| mutation copy (plan step 7) | exit 0; FAIL on rows 9, 10, 11 only; the other 11 verdicts equal the real run |
-| mutation copy with the unbound variable | exit 2, `S_K1_UNBOUND: unbound variable`, nothing left |
-| `S_K1_KONG_IMAGE=kong:does-not-exist` | exit 2, `could not run: cannot pull`, nothing left |
-| `ruff check .` / `ruff format --check .` | `All checks passed!` / `109 files already formatted` |
-| `pytest tests/spikes` | `17 passed` |
-| `mypy src/` | `Success: no issues found in 32 source files` |
-| `make test-unit` | `590 passed, 127 deselected, 5 warnings` |
-| `scripts/check_no_litellm.sh` | exit 0 |
-| `gitleaks dir` on `s_k1` and `docs/spikes` | `no leaks found` |
-
-Not run here, left to CI as the plan says: `make test-integration`, the model lifecycle and gate checks.
-
-### Findings fixed
-
-- shellcheck SC2155 in `run.sh` (a failing `od` was masked by `export`), and a Kong container dying between two calls of the ready loop would have exited without its log. Both fixed; the real run, the mutation run and both exit 2 paths were then repeated. The output below is from after the fix. The remaining SC2015 note is intended.
-
-### Decisions
-
-- Row 2 also needs the whole sent body equal at the stub and the `top_k` control removed (research.md: the guard of that row).
-- Row 8 needs exactly one new log line for its one stream, and row 1 PASS on the same route.
-- `TMP` is made after the EXIT trap is set, so a failing `mktemp` also exits 2.
-- The mutation copies were left in `mktemp -d` folders under the scratchpad (recursive delete is refused here).
-- The note's addendum has four changed items and no "model egress confirmed": body limit on chat, no body limit on `preserve`, another `model` refused, no blank line after `[DONE]`.
-
-### For later tickets (measured here)
-
-- E2-T5: `response_buffering: false` is required (default setting: 0.00 s spread, the stream is held back). `max_request_body_size` 1048576 is not an exact cap (1048577 passes).
-- E2-T8: `preserve` sent a 1500000 byte body upstream; the caller must enforce the size itself or Kong needs another cap.
-- E2-T6: another `model` gets 400; the SSE reader must accept `data: [DONE]` with no blank line.
-- Executor: paste the addendum of `docs/spikes/S-K1.md` into ADR-054. research.md's follow-ups that no check shows stay "from source": `upstream_path` ignored when `upstream_url` is set, `model` not checked on `preserve` over the limit, `client_max_body_size` for an exact cap, `model.name` needed on embeddings, vault fails open.
-
-The full output of attempt 1 is replaced by the attempt 2 output below.
-
-## Attempt 2
-
-sha: f532186022d24fe5104ce1415d6ed6242d384391
+Root cause: `fallback_lines` measured the stream only with a small body, so the note stated "unbuffered" for (b) with no condition. An unreadable body is an empty table in Kong 3.9.5 (`llm/plugin/ctx.lua:166-170`), so it sees no `stream` and buffers the reply (`shared-filters/normalize-request.lua:133-149`).
 
 ### Edits
 
-- `backend/scripts/spikes/s_k1/run.sh`: row 2 sends 8 equal requests and compares the key order of `response_format` (`object_pairs_hook=list`); row 7 gets the edge probe (one write against headers first, 5 tries each) and the 1310000 / 1330000 sizes; row 8 also sends the split usage line; row 14 gets the 1500000 byte `preserve` body with another model; third Kong start and its detail lines; HUP trapped. The single "observed edge" line is gone, since the edge is not one number.
-- `backend/scripts/spikes/s_k1/kong-fallback.yml` (new): (a) `/llm/d4`, plain service + `request-transformer`; (b) `/llm/preserve-chat`, `ai-proxy` `preserve` with the vault key; `s-k1-hello` on both.
-- `docs/spikes/S-K1.md`: rows 2, 7, 8, 14, a section "Chat route fallbacks (measured, no row)" and the addendum, from the output below.
-- `kong.yml`, the stub and the plugin are unchanged.
+- `backend/scripts/spikes/s_k1/run.sh`, `fallback_lines` (+6 lines): one streamed answer call of 1500000 bytes on each route; prints status, `data:` lines, first-to-last time and whether the bytes at the stub are equal. Detail only.
+- `docs/spikes/S-K1.md`: table lines for the two body settings and the large-body SSE; "Chat fallbacks" bullet states the condition and that neither route enforces a size; one sentence each for the chunked cap and the gzip usage lines (both marked as seen in review); row 2 and the addendum take "4 of 8" and the SSE times from this run.
+- No row verdict, check or `kong-fallback.yml` changed.
 
 ### Commands
 
 | Command | Summary |
 |---|---|
 | `env -u OPENAI_API_KEY bash backend/scripts/spikes/s_k1/run.sh` | exit 0, 14 lines: 13 PASS, 1 FAIL (row 2); no container or network left |
-| mutation copy | exit 0; rows 9, 10, 11 change to FAIL, no other verdict changes |
-| mutation copy with the unbound variable | exit 2 after the 14 lines, nothing left |
+| mutation copy (plan step 7) | exit 0; rows 9, 10, 11 change to FAIL, no other verdict changes |
+| mutation copy with the unbound variable | exit 2, nothing left |
 | `S_K1_KONG_IMAGE=kong:does-not-exist` | exit 2, nothing left |
 | `ruff check .` / `ruff format --check .` | `All checks passed!` / `109 files already formatted` |
-| `pytest tests/spikes` (has `test_s_k1_has_every_row`) | `17 passed` |
+| `pytest tests/spikes` | `17 passed` |
+| `pytest ...::test_s_k1_has_every_row` | `1 passed` |
 | `mypy src/` | `Success: no issues found in 32 source files` |
-| `make test-unit` | `590 passed, 127 deselected, 5 warnings` |
-| `scripts/check_no_litellm.sh` | exit 0 |
 | `gitleaks dir` on `s_k1` and `docs/spikes` | `no leaks found` |
-| `shellcheck run.sh` | one SC2015 info, intended (there since attempt 1) |
 
-Not run: `make test-integration`, the model lifecycle and gate checks (left to CI); the HUP trap was not exercised.
+Not run this time: `make test-unit`, `make test-integration` (no `src/` or test file changed; CI runs them).
 
 ### Findings fixed
 
-- `schema-key-order-lost` (blocker): row 2 is FAIL; 0 of 8 requests kept the order. Nothing in the Kong config was tuned.
-- Large `preserve` body with another model: measured (200, passed on); the "refused" sentence is limited to bodies Kong can read.
-- Body limit: the edge is shown as timing dependent, the cap with both settings is between 1310000 and 1330000.
-- Note 12 (row 8 split line) and note 15 (HUP): done. Notes 13 and 14 are unchanged.
+- `preserve-unbuffered-condition-missing`: (a) 1500000 bytes, status 200, 1.51 s; (b) status 200, 0.00 s. The note says so and names the condition.
+- Review notes 1 to 3 (chunked cap, no size limit on either route, gzip and usage lines): in the note.
 
 ### Decisions
 
-- Row 14 keeps its PASS rule (the four small cases); the large body is a detail line. The question is "record only".
-- The D4 key is written into the config by the container start command, so the file in git holds only a placeholder.
-- The note says why the limit does not act on a buffered body from the 3.9.5 source, and marks it as read, not run.
-- On the chat route row 8 cannot show that the plugin saw two pieces; the note says so.
-
-### For later tickets
-
-- Re-plan of the chat routes: `follow-ups/E2-T1-chat-routes.md`.
+- The 1310000 / 1330000 and 12000 byte edges of `preserve` are quoted as seen in review; `run.sh` measures 1500000 only, the smallest change the finding asks for.
 
 ### Final run, full output (exit 0)
 
@@ -121,7 +51,7 @@ PASS `ai-proxy` chat SSE is not buffered
 FAIL `response_format` passes through
   detail: status=200 on 8 of 8 equal requests; response_format values equal: yes; whole body values equal: yes; keys that differ: none
   detail: response_format key order at the stub as sent: 0 of 8 requests
-  detail: schema properties at the stub with sufficient first: 5 of 8 requests
+  detail: schema properties at the stub with sufficient first: 4 of 8 requests
   detail: control: top_k sent to the chat route was removed before the stub: yes
 PASS `reasoning_effort` passes through
   detail: sent none, stub got "none", status=200
@@ -184,7 +114,8 @@ chat route fallbacks, third Kong start (detail only, they decide no row):
   detail: (a) is D4, a plain service with request-transformer on /llm/d4; (b) is ai-proxy with route_type preserve and the vault key on /llm/preserve-chat
   detail: (a) status: streamed 200, non-streamed 200
   detail: (a) raw body bytes equal at the stub: streamed yes, non-streamed yes
-  detail: (a) SSE first_to_last=1.52s needed>=1.20s unbuffered: yes
+  detail: (a) SSE first_to_last=1.50s needed>=1.20s unbuffered: yes
+  detail: (a) streamed 1500000 byte body: status=200 data_lines=6 SSE first_to_last=1.51s unbuffered: yes; raw body bytes equal at the stub: yes
   detail: (a) data payloads equal the stub's: yes (6 of 6); usage chunk back once: yes
   detail: (a) s-k1-hello usage log lines per stream: 1 with the whole usage line, 1 with it cut in two by the stub
   detail: (a) x-ratelimit headers as sent: streamed 6 of 6, non-streamed 6 of 6
@@ -195,7 +126,8 @@ chat route fallbacks, third Kong start (detail only, they decide no row):
   detail: (a) model gpt-6-luna, 1500000 bytes: status=200 stub model="gpt-6-luna"
   detail: (b) status: streamed 200, non-streamed 200
   detail: (b) raw body bytes equal at the stub: streamed yes, non-streamed yes
-  detail: (b) SSE first_to_last=1.52s needed>=1.20s unbuffered: yes
+  detail: (b) SSE first_to_last=1.53s needed>=1.20s unbuffered: yes
+  detail: (b) streamed 1500000 byte body: status=200 data_lines=6 SSE first_to_last=0.00s unbuffered: no; raw body bytes equal at the stub: yes
   detail: (b) data payloads equal the stub's: yes (6 of 6); usage chunk back once: yes
   detail: (b) s-k1-hello usage log lines per stream: 1 with the whole usage line, 1 with it cut in two by the stub
   detail: (b) x-ratelimit headers as sent: streamed 6 of 6, non-streamed 6 of 6
@@ -206,47 +138,15 @@ chat route fallbacks, third Kong start (detail only, they decide no row):
   detail: (b) model gpt-6-luna, 1500000 bytes: status=200 stub model="gpt-6-luna"
 ```
 
-### Mutation run
+### Mutation run, verdict lines that differ from the final run
 
 ```
-diff -r /Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T1/backend/scripts/spikes/s_k1/run.sh /Users/keshav/Projects/sage/context/.runtime/sde/tmp-E2-T1/mut/run.sh
-289d288
-<     body["messages"][0]["content"][-1]["prompt_cache_breakpoint"] = {"mode": "explicit"}  # row10-breakpoint
-diff -r /Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T1/backend/scripts/spikes/s_k1/stub_openai.py /Users/keshav/Projects/sage/context/.runtime/sde/tmp-E2-T1/mut/stub_openai.py
-27d26
-<     "x-ratelimit-reset-tokens": "7s",
-70d68
-<     details["cache_write_tokens"] = CACHE_WRITE_JSON
-```
-
-Failing rows (exit 0; the other 11 verdicts equal the run above):
-
-```
-FAIL `response_format` passes through
-  detail: status=200 on 8 of 8 equal requests; response_format values equal: yes; whole body values equal: yes; keys that differ: none
-  detail: response_format key order at the stub as sent: 0 of 8 requests
-  detail: schema properties at the stub with sufficient first: 2 of 8 requests
-  detail: control: top_k sent to the chat route was removed before the stub: yes
-FAIL `x-ratelimit-*` response headers (requests and tokens) come back to the caller
-  detail: streamed: status=200 5 of 6 headers as sent; x-ratelimit-reset-tokens=missing
-  detail: non-streamed: status=200 5 of 6 headers as sent; x-ratelimit-reset-tokens=missing
-FAIL `prompt_cache_options` and `prompt_cache_breakpoint` pass through
-  detail: status=200 prompt_cache_options={"mode": "explicit"}
-  detail: prompt_cache_breakpoint on the last of 2 system content parts=missing
-FAIL `cache_write_tokens` comes back in `usage`
-  detail: streamed: status=200 cache_write_tokens=5813 (stub 5813)
-  detail: non-streamed: status=200 cache_write_tokens=missing (stub 6199); X-Kong-LLM-Model=openai/gpt-6.1-terra
-```
-
-Unbound variable (exit 2):
-
-```
-/Users/keshav/Projects/sage/context/.runtime/sde/tmp-E2-T1/mut/run.sh: line 802: S_K1_UNBOUND: unbound variable
-```
-
-Missing image (exit 2):
-
-```
-Error response from daemon: failed to resolve reference "docker.io/library/kong:does-not-exist": docker.io/library/kong:does-not-exist: not found
-could not run: cannot pull kong:does-not-exist
+9,11c9,11
+< PASS `x-ratelimit-*` response headers (requests and tokens) come back to the caller
+< PASS `prompt_cache_options` and `prompt_cache_breakpoint` pass through
+< PASS `cache_write_tokens` comes back in `usage`
+---
+> FAIL `x-ratelimit-*` response headers (requests and tokens) come back to the caller
+> FAIL `prompt_cache_options` and `prompt_cache_breakpoint` pass through
+> FAIL `cache_write_tokens` comes back in `usage`
 ```

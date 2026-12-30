@@ -1,14 +1,14 @@
 ---
 status: "running"
-stage: "review"
-attempt: {"research": 1, "plan": 2, "build": 1, "review": 2}
-visits: {"research": 1, "plan": 2, "build": 2, "review": 2}
-last_failures: [{"stage": "plan", "slug": "plan-missing-criterion", "reason": "run.sh as planned can exit 0 when it could not run its checks (criterion 1)"}, {"stage": "review", "slug": "schema-key-order-lost", "reason": "row 2 prints PASS, but Kong's chat route reorders the response_format schema keys, and the order changes per call"}]
+stage: "accept"
+attempt: {"research": 1, "plan": 2, "build": 1, "review": 3, "test": 1, "accept": 1}
+visits: {"research": 1, "plan": 2, "build": 3, "review": 3, "test": 1, "accept": 1}
+last_failures: [{"stage": "plan", "slug": "plan-missing-criterion", "reason": "run.sh as planned can exit 0 when it could not run its checks (criterion 1)"}, {"stage": "review", "slug": "schema-key-order-lost", "reason": "row 2 prints PASS, but Kong's chat route reorders the response_format schema keys, and the order changes per call"}, {"stage": "review", "slug": "preserve-unbuffered-condition-missing", "reason": "the fallback table says the (b) preserve chat route streams unbuffered, but that holds only while Kong can read the request body"}]
 area: ["infra", "ai"]
 branch: "spike/E2-T1-spike-s-k1-kong-model-egress"
-sha: "f532186022d24fe5104ce1415d6ed6242d384391"
-results: {"build": {"result": "pass", "sha": "f532186022d24fe5104ce1415d6ed6242d384391", "agent": "a303eccb72e571e90"}}
+sha: "4bf860d41a2120b97b4583ead51e6a457c9156e2"
+results: {"build": {"result": "pass", "sha": "4bf860d41a2120b97b4583ead51e6a457c9156e2", "agent": "aa67695a5c1238546"}, "review": {"result": "pass", "sha": "4bf860d41a2120b97b4583ead51e6a457c9156e2", "agent": "a2b2e77f869315c15"}, "test": {"result": "pass", "sha": "4bf860d41a2120b97b4583ead51e6a457c9156e2", "agent": "a4b79ad36d63e1dd4"}}
 pr: null
-mark: 1306406
+mark: 1626997
 ---
-E2-T1 is running at stage review. Last failure in review: schema-key-order-lost: row 2 prints PASS, but Kong's chat route reorders the response_format schema keys, and the order changes per call
+E2-T1 is running at stage accept. Last failure in review: preserve-unbuffered-condition-missing: the fallback table says the (b) preserve chat route streams unbuffered, but that holds only while Kong can read the request body
