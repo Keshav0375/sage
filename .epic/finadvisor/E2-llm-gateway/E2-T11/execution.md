@@ -59,3 +59,41 @@ Nothing wrong. Notes for the code writer:
 - `FakeValkey.blocks` also records `None` (a read without block); the test expects `running=False` to call `client.xread` with no block.
 - `FakeValkey.xadd` refuses an id that does not grow, as the server does.
 - An extra assert in `test_entries_gap_and_replay`: `replay` raising gives `error UNAVAILABLE` (plan item 23).
+
+## Build, slices 1 to 3
+
+sha: bfe6f24 (worktree clean; base of this build 6672087). No file under `tests/` or `backend/tests/` was changed.
+
+| Slice | Commit | Message |
+|---|---|---|
+| 1 | 2ab0151 | `[Fin-E2T11] Pin fastapi 0.168.1 for fastapi.sse and drop sse-starlette` |
+| 2 | 67f375f | `[Fin-E2T11] Add chat settings, retrieval similarity and source metadata, and the no-score gate branch` |
+| 3 | bfe6f24 | `[Fin-E2T11] Add the budget protocol, top up before a retry and keep a caller's cancel` |
+
+### Edits
+- 1: `backend/pyproject.toml`, both lock files (Poetry 2.1.2, no `--regenerate`). In both locks only fastapi 0.136.1 -> 0.168.1, sse-starlette removed and, in `backend/poetry.lock`, the content hash. No other package moved. `backend/.venv` is synced to the new lock.
+- 2: `config.py` (`similarity_floor`, `sse_ping_s`, `turn_deadline_s`, `rerank_candidates ge=6`), `.env.example`, `docker-compose.yml` (three keys, `stop_grace_period: 75s`), `retrieval/interfaces.py`, `retriever.py` (`top_similarity`, `embed_gen`, `source_meta`, `SourceMeta`, `error=` on embed_unavailable), `gate.py`.
+- 3: new `llm_gateway/budget.py`; `gateway.py` (required `budget`, `AsyncGenerator` return, cancel guard, `_top_up` before the retry).
+
+### Commands (all through `worktree.py run E2-T11`)
+| Slice | Command | Result |
+|---|---|---|
+| 1 | `poetry check --lock`, `ruff check .`, `mypy src/` | ok, "no issues found in 41 source files" |
+| 1 | `pytest -m "not integration"` on a scratch export of c6484e5 (base tests) with the new venv | 911 passed, 1 failed: `test_check_no_litellm::test_real_repo_is_clean` (the export is no git repo; that file passes 5/5 in the worktree) |
+| 1 | `make test-integration` with `--continue-on-collection-errors` | 129 passed; 2 failed (slice 2 tests), 10 collection errors (slices 3 to 5) |
+| 2 | `pytest tests/test_settings.py tests/unit` | 350 passed; ruff, format, mypy pass |
+| 2 | integration `test_retrieval_sql.py` | 18 passed |
+| 3 | `pytest tests/llm_gateway` | 205 passed; ruff check, format check (150 files), `mypy src/` (42 files) pass |
+| 3 | integration `test_llm_gateway_stub_kong.py` | 1 passed |
+| all | `make test-unit` with `--continue-on-collection-errors` | 917 passed, 4 failed, 4 errors |
+| all | `make test-integration` with `--continue-on-collection-errors` | 132 passed, 4 errors |
+| all | `tests/ci` 72 OK, `tests/kong` 16 OK, `check_no_litellm.sh`, `docker compose config -q`, model_lifecycle, `fit_gate.py --check`, `check_gate_committed.py` | pass |
+
+### What is still red
+- 4 errors: `tests/chat_pipeline/test_{quote_offsets,sse_frames,sse_schema,turn_stream}.py` (modules of slices 4 and 5).
+- 4 failures in `tests/test_service_gate.py`: they collect the whole suite, so they see those import errors. On a scratch export of HEAD without `tests/chat_pipeline/` they pass (920 passed, the one failure is the litellm test above).
+- Not run: coverage limits and `check_compose.sh` (the plan's full run after slice 7).
+
+### Decisions
+- Commit messages follow the plan's `[Fin-E2T11]` form, as the task asked.
+- The root lock step made an empty root `.venv` in the worktree; it was moved to the scratchpad.
