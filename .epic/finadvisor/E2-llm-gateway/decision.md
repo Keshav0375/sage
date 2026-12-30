@@ -68,3 +68,5 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T7 research: 0007 backfills month with NO FORCE, UPDATE, FORCE, because the RLS policy hides the rows from fa_owner (probed; E2-T7/research.md)
 - E2-T7 review: corrects the research entry above: on a frozen database the 5 s write limit does not free the connection (held past 90 s), and 40 blocked writes took all 15 pool connections; callers still waited about 0.1 s; for E2-T13 (E2-T7/review.md notes 4, 5)
 - E2-T7 review: PASS with 10 notes; an id or budget_month that does not parse drops the whole ledger row (logged); no code triggers it today (E2-T7/review.md note 1, follow-ups/E2-T7-notes-for-later-tickets.md)
+- E2-T8 research: the retriever compares EMBED_MODEL with the active generation model_id and falls back to full text on a mismatch, because nothing else stops old and new vectors mixing (E2-T8/research.md Decision 1)
+- E2-T8 research: an old api image on a 0008 database is not covered by that check; run `alembic downgrade 0007` before an image rollback (E2-T8/research-check.md N1)
