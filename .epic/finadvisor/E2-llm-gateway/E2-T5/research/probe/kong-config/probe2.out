@@ -1,0 +1,42 @@
+
+=== build native, then linux/amd64 on an arm64 host (no RUN step, so no emulation is used) ===
+sha256:712e197712b0c5bd7d1fa03fbe5b7363cde9a3b2d3fba09833dbdcecbb05e746
+[exit 0]
+sha256:d98caaed1d45c6cf3a83444360b687fd97cdc21f174c16eb42a1924165c3147d
+[exit 0]
+
+=== upstream refuses the connection, query string, KONG_LOG_LEVEL=notice ===
+/llm/answer?probe=secret456chat 502 retry-after=None b'{\n  "message":"An invalid response was received from the upstream server",\n  "re'
+/llm/embeddings?probe=secret456emb 502 retry-after=None b'{\n  "message":"An invalid response was received from the upstream server",\n  "re'
+lines with secret456: 0
+lines with a key: 0
+
+=== upstream refuses the connection, query string, KONG_LOG_LEVEL=crit ===
+/llm/answer?probe=secret456chat 502 retry-after=None b'{\n  "message":"An invalid response was received from the upstream server",\n  "re'
+/llm/embeddings?probe=secret456emb 502 retry-after=None b'{\n  "message":"An invalid response was received from the upstream server",\n  "re'
+lines with secret456: 0
+lines with a key: 0
+
+=== file modes of the two files that hold the keys ===
+-rw------- 1 1001 1001  3485 Dec 30 13:33 /tmp/kong.yml
+drwxrwxr-x 1 1001    0   538 Dec 30 13:33 /usr/local/kong
+drwx------ 1 1001 1001    32 Dec 30 13:33 /usr/local/kong/dbless.lmdb
+-rw------- 1 1001 1001 81920 Dec 30 13:33 /usr/local/kong/dbless.lmdb/data.mdb
+198
+0
+restart of the same container (the old /tmp/kong.yml is there):
+running=true
+/llm/answer 200 retry-after=None b''
+
+=== rate limit 2 per minute ===
+/llm/answer 200 retry-after=None b''
+/llm/answer 200 retry-after=None b''
+/llm/answer 429 retry-after=20 b'{\n  "message":"API rate limit exceeded",\n  "request_id":"295c367dbab7803ff3c1ca7'
+/llm/degrade 200 retry-after=None b''
+
+=== debug guard ===
+entrypoint.sh: KONG_LOG_LEVEL=debug would log the OpenAI key
+[exit 1]
+
+=== cleanup ===
+done

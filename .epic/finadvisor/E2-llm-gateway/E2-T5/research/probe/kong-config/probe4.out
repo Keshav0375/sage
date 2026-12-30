@@ -1,0 +1,8 @@
+sha256:768fb1a245b8459ae288ed5568f737c1507941b714f286019e3f870fb20b3323
+/llm/answer?probe=secret789chat 200
+/llm/embeddings?probe=secret789emb 200
+--- warn and error lines that name a request or a temporary file
+2026/12/30 13:34:51 [warn] 1406#0: *6441 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000001, client: 192.168.117.2
+2026/12/30 13:34:51 [warn] 1406#0: *6445 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000002, client: 192.168.117.2
+lines with secret789: 0
+done

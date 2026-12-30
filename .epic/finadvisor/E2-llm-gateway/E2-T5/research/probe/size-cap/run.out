@@ -1,0 +1,230 @@
+kong@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683
+=== N: KONG_NGINX_HTTP_CLIENT_MAX_BODY_SIZE=1m
+N | small CL (200 B) | answer=200/1/200 degrade=200/1/200 aux=200/1/200 offline=200/1/200 embeddings=200/1/200
+N | small chunked (200 B) | answer=200/1/200 degrade=200/1/200 aux=200/1/200 offline=200/1/200 embeddings=200/1/200
+N | cap CL (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+N | cap+1 CL reply body: b'{\n  "message":"Payload too large",\n  "request_id":"b41d4351d860075e91b7cf5bf0936a10"\n}'
+N | cap+1 CL (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+N | cap+1 CL Expect:100 reply body: b'{\n  "message":"Payload too large",\n  "request_id":"d3c156383429410fcf9e6a3c8a50b664"\n}'
+N | cap+1 CL Expect:100 (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+N | cap chunked 64k (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+N | cap+1 chunked 64k reply body: b'{\n  "message":"Payload too large",\n  "request_id":"5e348f73996da14f4204323b948a3a63"\n}'
+N | cap+1 chunked 64k (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+N | cap chunked 64B-chunks (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+N | cap+1 chunked 64B-chunks reply body: b'{\n  "message":"Payload too large",\n  "request_id":"08023a64c3eb8734305d66562d9c3055"\n}'
+N | cap+1 chunked 64B-chunks (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+N | 5MB CL reply body: b'{\n  "message":"Payload too large",\n  "request_id":"2fe4566b7a40b53d3a51b54e4250f573"\n}'
+N | 5MB CL (5000000 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+N | 5MB chunked reply body: b'{\n  "message":"Payload too large",\n  "request_id":"2185a7307cdbcd098c15b8721f83015e"\n}'
+N | 5MB chunked (5000000 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+N | cap+1 CL no apikey reply body: b'{\n  "message":"Payload too large",\n  "request_id":"181d547d60b1e86c581be37fe8bfce39"\n}'
+N | cap+1 CL no apikey (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+N | cap CL other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+N | cap CL other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+N | cap chunked 64B other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+N | cap chunked 64B other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+N | cap chunked 16B other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+N | cap chunked 16B other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+N | cap CL stream (1048576 B) | answer=200/1/1048576/spread=1.52s degrade=200/1/1048576/spread=1.51s aux=200/1/1048576/spread=1.50s offline=200/1/1048576/spread=1.51s
+N | cap chunked stream (1048576 B) | answer=200/1/1048576/spread=1.51s degrade=200/1/1048576/spread=1.51s aux=200/1/1048576/spread=1.50s offline=200/1/1048576/spread=1.50s
+--- N rendered nginx lines
+31:client_body_buffer_size 1m;
+32:client_max_body_size 1m;
+117:    location / {
+220:    location @unbuffered_response {
+339:    location / {
+361:    location / {
+--- N kong error log (distinct, first 12)
+  20 [error] client intended to send too large body: N bytes
+  10 [error] client intended to send too large chunked body: N+1 bytes
+   5 [error] client intended to send too large chunked body: N+N bytes
+  21 [warn] a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/N
+=== P: request-size-limiting 1048576 bytes, no nginx cap
+P | small CL (200 B) | answer=200/1/200 degrade=200/1/200 aux=200/1/200 offline=200/1/200 embeddings=200/1/200
+P | small chunked (200 B) | answer=200/1/200 degrade=200/1/200 aux=200/1/200 offline=200/1/200 embeddings=200/1/200
+P | cap CL (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+P | cap+1 CL reply body: b'{\n  "message":"Request size limit exceeded",\n  "request_id":"434c606a79474c310c791309d3fb514f"\n}'
+P | cap+1 CL (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+P | cap+1 CL Expect:100 reply body: b'{\n  "message":"Request size limit exceeded",\n  "request_id":"13138e5aa7d6136d9d86285d08425940"\n}'
+P | cap+1 CL Expect:100 (1048577 B) | answer=417/0 degrade=417/0 aux=417/0 offline=417/0 embeddings=417/0
+P | cap chunked 64k (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+P | cap+1 chunked 64k reply body: b'{\n  "message":"Request size limit exceeded",\n  "request_id":"6a4e914b9ccec719eca7957183155377"\n}'
+P | cap+1 chunked 64k (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+P | cap chunked 64B-chunks (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+P | cap+1 chunked 64B-chunks reply body: b'{\n  "message":"Request size limit exceeded",\n  "request_id":"fa456c459134b203d414af2524ae2c34"\n}'
+P | cap+1 chunked 64B-chunks (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+P | 5MB CL reply body: b'{\n  "message":"Request size limit exceeded",\n  "request_id":"3218fb54d15c03293bd21219ab525c30"\n}'
+P | 5MB CL (5000000 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+P | 5MB chunked reply body: b'{\n  "message":"Request size limit exceeded",\n  "request_id":"629d1d1a23c76a0f93d38006f8e4e654"\n}'
+P | 5MB chunked (5000000 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+P | cap+1 CL no apikey (1048577 B) | answer=401/0 degrade=401/0 aux=401/0 offline=401/0 embeddings=401/0
+P | cap CL other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+P | cap CL other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+P | cap chunked 64B other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+P | cap chunked 64B other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+P | cap chunked 16B other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+P | cap chunked 16B other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+P | cap CL stream (1048576 B) | answer=200/1/1048576/spread=1.52s degrade=200/1/1048576/spread=1.51s aux=200/1/1048576/spread=1.52s offline=200/1/1048576/spread=1.51s
+P | cap chunked stream (1048576 B) | answer=200/1/1048576/spread=1.51s degrade=200/1/1048576/spread=1.50s aux=200/1/1048576/spread=1.51s offline=200/1/1048576/spread=1.52s
+--- P rendered nginx lines
+31:client_body_buffer_size 1m;
+32:client_max_body_size 0;
+117:    location / {
+220:    location @unbuffered_response {
+339:    location / {
+361:    location / {
+--- P kong error log (distinct, first 12)
+  29 [warn] a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/N
+=== L: KONG_NGINX_LOCATION_CLIENT_MAX_BODY_SIZE=1m (location / only)
+L | small CL (200 B) | answer=200/1/200 degrade=200/1/200 aux=200/1/200 offline=200/1/200 embeddings=200/1/200
+L | small chunked (200 B) | answer=200/1/200 degrade=200/1/200 aux=200/1/200 offline=200/1/200 embeddings=200/1/200
+L | cap CL (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+L | cap+1 CL reply body: b'{\n  "message":"Payload too large",\n  "request_id":"80d7ad5aaea0eb5ded44f87b21633524"\n}'
+L | cap+1 CL (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+L | cap+1 CL Expect:100 reply body: b'{\n  "message":"Payload too large",\n  "request_id":"8ac90d5f7fe26d27076395199aafb539"\n}'
+L | cap+1 CL Expect:100 (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+L | cap chunked 64k (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+L | cap+1 chunked 64k (1048577 B) | answer=200/1/1048577 degrade=200/1/1048577 aux=200/1/1048577 offline=200/1/1048577 embeddings=200/1/1048577
+L | cap chunked 64B-chunks (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+L | cap+1 chunked 64B-chunks (1048577 B) | answer=200/1/1048577 degrade=200/1/1048577 aux=200/1/1048577 offline=200/1/1048577 embeddings=200/1/1048577
+L | 5MB CL reply body: b'{\n  "message":"Payload too large",\n  "request_id":"d8849352a0a3e44ec17a914873600403"\n}'
+L | 5MB CL (5000000 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+L | 5MB chunked (5000000 B) | answer=200/1/5000000 degrade=200/1/5000000 aux=200/1/5000000 offline=200/1/5000000 embeddings=200/1/5000000
+L | cap+1 CL no apikey reply body: b'{\n  "message":"Payload too large",\n  "request_id":"ee1fc91a0c60cc3d2601570a5fbc9a18"\n}'
+L | cap+1 CL no apikey (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+L | cap CL other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+L | cap CL other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+L | cap chunked 64B other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+L | cap chunked 64B other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+L | cap chunked 16B other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+L | cap chunked 16B other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+L | cap CL stream (1048576 B) | answer=200/1/1048576/spread=1.51s degrade=200/1/1048576/spread=1.51s aux=200/1/1048576/spread=1.51s offline=200/1/1048576/spread=1.50s
+L | cap chunked stream (1048576 B) | answer=200/1/1048576/spread=1.51s degrade=200/1/1048576/spread=1.50s aux=200/1/1048576/spread=1.51s offline=200/1/1048576/spread=1.51s
+--- L rendered nginx lines
+31:client_body_buffer_size 1m;
+32:client_max_body_size 0;
+117:    location / {
+141:        client_max_body_size 1m;
+221:    location @unbuffered_response {
+340:    location / {
+362:    location / {
+--- L kong error log (distinct, first 12)
+  20 [error] client intended to send too large body: N bytes
+  25 [warn] a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/N
+=== PX: KONG_NGINX_PROXY_CLIENT_MAX_BODY_SIZE=1m (proxy server block)
+PX | small CL (200 B) | answer=200/1/200 degrade=200/1/200 aux=200/1/200 offline=200/1/200 embeddings=200/1/200
+PX | small chunked (200 B) | answer=200/1/200 degrade=200/1/200 aux=200/1/200 offline=200/1/200 embeddings=200/1/200
+PX | cap CL (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+PX | cap+1 CL reply body: b'{\n  "message":"Payload too large",\n  "request_id":"b7a50713645b61217b62b950c990e43b"\n}'
+PX | cap+1 CL (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+PX | cap+1 CL Expect:100 reply body: b'{\n  "message":"Payload too large",\n  "request_id":"31e6d81305505237ba0bc0072e0bb060"\n}'
+PX | cap+1 CL Expect:100 (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+PX | cap chunked 64k (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+PX | cap+1 chunked 64k reply body: b'{\n  "message":"Payload too large",\n  "request_id":"843d0708581bc05a374226217cbb323a"\n}'
+PX | cap+1 chunked 64k (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+PX | cap chunked 64B-chunks (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=200/1/1048576
+PX | cap+1 chunked 64B-chunks reply body: b'{\n  "message":"Payload too large",\n  "request_id":"8fd7e14d84b6921c702d5878f5f3682c"\n}'
+PX | cap+1 chunked 64B-chunks (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+PX | 5MB CL reply body: b'{\n  "message":"Payload too large",\n  "request_id":"e59df86ba649ab2b20848c56ec4c3b4c"\n}'
+PX | 5MB CL (5000000 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+PX | 5MB chunked reply body: b'{\n  "message":"Payload too large",\n  "request_id":"dde568313ae0e55be6b48a675da1fb48"\n}'
+PX | 5MB chunked (5000000 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+PX | cap+1 CL no apikey reply body: b'{\n  "message":"Payload too large",\n  "request_id":"cefc9248ceb69f2b0f47747589fad813"\n}'
+PX | cap+1 CL no apikey (1048577 B) | answer=413/0 degrade=413/0 aux=413/0 offline=413/0 embeddings=413/0
+PX | cap CL other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+PX | cap CL other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+PX | cap chunked 64B other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+PX | cap chunked 64B other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+PX | cap chunked 16B other model reply body: b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+PX | cap chunked 16B other model (1048576 B) | answer=200/1/1048576 degrade=200/1/1048576 aux=200/1/1048576 offline=200/1/1048576 embeddings=400/0
+PX | cap CL stream (1048576 B) | answer=200/1/1048576/spread=1.50s degrade=200/1/1048576/spread=1.50s aux=200/1/1048576/spread=1.50s offline=200/1/1048576/spread=1.51s
+PX | cap chunked stream (1048576 B) | answer=200/1/1048576/spread=1.51s degrade=200/1/1048576/spread=1.51s aux=200/1/1048576/spread=1.52s offline=200/1/1048576/spread=1.51s
+--- PX rendered nginx lines
+31:client_body_buffer_size 1m;
+32:client_max_body_size 0;
+94:    client_max_body_size 1m;
+118:    location / {
+221:    location @unbuffered_response {
+340:    location / {
+362:    location / {
+--- PX kong error log (distinct, first 12)
+  20 [error] client intended to send too large body: N bytes
+  10 [error] client intended to send too large chunked body: N+1 bytes
+   5 [error] client intended to send too large chunked body: N+N bytes
+  22 [warn] a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/N
+=== N2: nginx cap, listener with http2
+Unable to find image 'curlimages/curl:8.11.1' locally
+8.11.1: Pulling from curlimages/curl
+4ca545ee6d5d: Pulling fs layer
+cb8611c9fe51: Pulling fs layer
+c1a172bb1214: Pulling fs layer
+4ca545ee6d5d: Download complete
+cb8611c9fe51: Download complete
+c1a172bb1214: Download complete
+cb8611c9fe51: Pull complete
+4ca545ee6d5d: Pull complete
+c1a172bb1214: Pull complete
+Digest: sha256:c1fe1679c34d9784c1b0d1e5f62ac0a79fca01fb6377cdd33e90473c6f9f9a69
+Status: Downloaded newer image for curlimages/curl:8.11.1
+N2 | h2 CL 200 | answer=2:200:up=200/up_calls=1 degrade=2:200:up=200/up_calls=1 aux=2:200:up=200/up_calls=1 offline=2:200:up=200/up_calls=1 embeddings=2:200:up=200/up_calls=1 reply={"object": "list", "model": "text-embedding-3-small", "data": [{"object": "embedding", "index": 0, "
+N2 | h2 noCL 200 | answer=2:200:up=200/up_calls=1 degrade=2:200:up=200/up_calls=1 aux=2:200:up=200/up_calls=1 offline=2:200:up=200/up_calls=1 embeddings=2:200:up=200/up_calls=1 reply={"object": "list", "model": "text-embedding-3-small", "data": [{"object": "embedding", "index": 0, "
+N2 | h2 CL 1048576 | answer=2:200:up=1048576/up_calls=1 degrade=2:200:up=1048576/up_calls=1 aux=2:200:up=1048576/up_calls=1 offline=2:200:up=1048576/up_calls=1 embeddings=2:200:up=1048576/up_calls=1 reply={"object": "list", "model": "text-embedding-3-small", "data": [{"object": "embedding", "index": 0, "
+N2 | h2 noCL 1048576 | answer=2:200:up=1048576/up_calls=1 degrade=2:200:up=1048576/up_calls=1 aux=2:200:up=1048576/up_calls=1 offline=2:200:up=1048576/up_calls=1 embeddings=2:200:up=1048576/up_calls=1 reply={"object": "list", "model": "text-embedding-3-small", "data": [{"object": "embedding", "index": 0, "
+N2 | h2 CL 1048577 | answer=2:413:up=130896/up_calls=0 degrade=2:413:up=65359/up_calls=0 aux=2:413:up=130899/up_calls=0 offline=2:413:up=130895/up_calls=0 embeddings=2:413:up=130892/up_calls=0 reply=<html>
+<head><title>413 Request Entity Too Large</title></head>
+<body>
+<center><h1>413 Request En
+N2 | h2 noCL 1048577 | answer=2:413:up=1048577/up_calls=0 degrade=2:413:up=1048577/up_calls=0 aux=2:413:up=1048577/up_calls=0 offline=2:413:up=1048577/up_calls=0 embeddings=2:413:up=1048577/up_calls=0 reply={
+  "message":"Payload too large",
+  "request_id":"d718027869b74f04ca83fd7d22545d59"
+}
+request headers of a noCL h2 send:
+> POST /llm/answer HTTP/2
+> Host: e2t5-size-kong:8000
+> User-Agent: curl/8.11.1
+> Accept: */*
+> apikey: demo-kong-llm-key
+> Content-Type: application/json
+> 
+--- N2 rendered nginx lines
+31:client_body_buffer_size 1m;
+32:client_max_body_size 1m;
+79:    http2 on;
+118:    location / {
+221:    location @unbuffered_response {
+340:    location / {
+362:    location / {
+--- N2 kong error log (distinct, first 8)
+  10 [error] client intended to send too large body: N bytes
+   5 [error] client intended to send too large chunked body: N bytes
+=== P2: plugin cap, listener with http2
+P2 | h2 CL 200 | answer=2:200:up=200/up_calls=1 degrade=2:200:up=200/up_calls=1 aux=2:200:up=200/up_calls=1 offline=2:200:up=200/up_calls=1 embeddings=2:200:up=200/up_calls=1 reply={"object": "list", "model": "text-embedding-3-small", "data": [{"object": "embedding", "index": 0, "
+P2 | h2 noCL 200 | answer=2:200:up=200/up_calls=1 degrade=2:200:up=200/up_calls=1 aux=2:200:up=200/up_calls=1 offline=2:200:up=200/up_calls=1 embeddings=2:200:up=200/up_calls=1 reply={"object": "list", "model": "text-embedding-3-small", "data": [{"object": "embedding", "index": 0, "
+P2 | h2 CL 1048576 | answer=2:200:up=1048576/up_calls=1 degrade=2:200:up=1048576/up_calls=1 aux=2:200:up=1048576/up_calls=1 offline=2:200:up=1048576/up_calls=1 embeddings=2:200:up=1048576/up_calls=1 reply={"object": "list", "model": "text-embedding-3-small", "data": [{"object": "embedding", "index": 0, "
+P2 | h2 noCL 1048576 | answer=2:200:up=1048576/up_calls=1 degrade=2:200:up=1048576/up_calls=1 aux=2:200:up=1048576/up_calls=1 offline=2:200:up=1048576/up_calls=1 embeddings=2:200:up=1048576/up_calls=1 reply={"object": "list", "model": "text-embedding-3-small", "data": [{"object": "embedding", "index": 0, "
+P2 | h2 CL 1048577 | answer=2:413:up=130896/up_calls=0 degrade=2:413:up=130895/up_calls=0 aux=2:413:up=65363/up_calls=0 offline=2:413:up=130895/up_calls=0 embeddings=2:413:up=130892/up_calls=0 reply={
+  "message":"Request size limit exceeded",
+  "request_id":"3cc18c63bbba7a6e4c43573bdffdb45d"
+}
+P2 | h2 noCL 1048577 | answer=2:413:up=1048577/up_calls=0 degrade=2:413:up=1048577/up_calls=0 aux=2:413:up=1048577/up_calls=0 offline=2:413:up=1048577/up_calls=0 embeddings=2:413:up=1048577/up_calls=0 reply={
+  "message":"Request size limit exceeded",
+  "request_id":"e4bb19758c1c256fbf9b9d1677b2a542"
+}
+request headers of a noCL h2 send:
+> POST /llm/answer HTTP/2
+> Host: e2t5-size-kong:8000
+> User-Agent: curl/8.11.1
+> Accept: */*
+> apikey: demo-kong-llm-key
+> Content-Type: application/json
+> 
+--- P2 rendered nginx lines
+31:client_body_buffer_size 1m;
+32:client_max_body_size 0;
+79:    http2 on;
+118:    location / {
+221:    location @unbuffered_response {
+340:    location / {
+362:    location / {
+--- P2 kong error log (distinct, first 8)
+=== done

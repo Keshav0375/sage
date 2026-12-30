@@ -1,0 +1,33 @@
+$ docker image inspect kong:3.9.5 --format {{.Id}} {{json .RepoDigests}} user={{.Config.User}} arch={{.Architecture}}
+sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683 ["kong@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683"] user=kong arch=arm64
+exit=0
+
+$ docker create --name e2t5-tls-src kong:3.9.5
+25520ed72eea402c8662ceebf1b0e55ca9520b15476d6f0af56277e1e071c322
+exit=0
+
+$ docker cp e2t5-tls-src:/usr/local/share/lua/5.1/kong /private/tmp/claude-501/s/498598513722/scratchpad/kong-src/kong
+exit=0
+
+$ docker rm e2t5-tls-src
+e2t5-tls-src
+exit=0
+
+$ docker run --rm --name e2t5-tls-src kong:3.9.5 sh -c id; ls -lL /etc/ssl/certs/ca-certificates.crt; ls -l /etc/ssl/certs/ca-certificates.crt; grep -c "BEGIN CERTIFICATE" /etc/ssl/certs/ca-certificates.crt; which openssl; ls /usr/local/openresty/nginx/sbin; /usr/local/openresty/nginx/sbin/nginx -V 2>&1; which python3
+uid=1001(kong) gid=1001(kong) groups=1001(kong)
+-rw-r--r-- 1 root root 168207 Dec 30 13:26 /etc/ssl/certs/ca-certificates.crt
+-rw-r--r-- 1 root root 168207 Dec 30 13:26 /etc/ssl/certs/ca-certificates.crt
+113
+/usr/bin/openssl
+nginx
+nginx version: openresty/1.25.3.2
+built with OpenSSL 3.2.3 3 Sep 2024
+TLS SNI support enabled
+configure arguments: --prefix=/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.build_tmpdir/openresty/nginx --with-cc-opt='-O2 -I/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.ext_build_deps/pcre/include -I/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.ext_build_deps/openssl/include -I/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.ext_build_deps/luajit/include -I/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.ext_build_deps/zlib/include -I/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.ext_build_deps/libxcrypt/include -DNGX_WASM_HOST_PROPERTY_NAMESPACE=kong' --add-module=../ngx_devel_kit-0.3.3 --add-module=../echo-nginx-module-0.63 --add-module=../ngx_lua-0.10.26 --add-module=../headers-more-nginx-module-0.37 --add-module=../ngx_stream_lua-0.0.14 --with-ld-opt='-Wl,-rpath,/usr/local/openresty/luajit/lib -L/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.ext_build_deps/pcre/lib -L/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.ext_build_deps/openssl/lib -L/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.ext_build_deps/luajit/lib -L/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.ext_build_deps/lib -Wl,-rpath,/usr/local/kong/lib -Wl,-rpath,/usr/local/openresty/lualib -L/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.ext_build_deps/zlib/lib -L/github/home/.bazel/execroot/_main/bazel-out/k8-opt/bin/external/openresty/openresty.ext_build_deps/libxcrypt/lib' --with-pcre-jit --with-http_ssl_module --with-http_sub_module --with-http_realip_module --with-http_stub_status_module --with-http_v2_module --with-stream_realip_module --with-stream_ssl_preread_module --add-module=/github/home/.bazel/execroot/_main/external/lua-kong-nginx-module --add-module=/github/home/.bazel/execroot/_main/external/lua-kong-nginx-module/stream --add-module=/github/home/.bazel/execroot/_main/external/lua-resty-lmdb --add-module=/github/home/.bazel/execroot/_main/external/lua-resty-events --crossbuild=Linux:aarch64 --with-endian=little --with-int=4 --with-long=8 --with-long-long=8 --with-ptr-size=8 --with-sig-atomic-t=4 --with-size-t=8 --with-off-t=8 --with-time-t=8 --with-sys-nerr=132 --add-module=/github/home/.bazel/execroot/_main/external/ngx_brotli --with-compat --add-dynamic-module=/github/home/.bazel/execroot/_main/external/ngx_wasmx_module --with-stream --with-stream_ssl_module
+exit=1
+
+$ docker run --rm --name e2t5-tls-src python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 sh -c which openssl; openssl version
+/usr/bin/openssl
+OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+exit=0
+

@@ -1,0 +1,143 @@
+== certificates (openssl in python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14)
+OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+stub.crt: OK
+leaf2.crt: OK
+X509v3 Basic Constraints: critical
+    CA:FALSE
+X509v3 Subject Alternative Name: 
+    DNS:openai-stub, DNS:api.openai.com
+
+== c01: Kong defaults, private-CA upstream (nothing verifies?)
+   kong env: (none)
+  /llm/answer      status=200 stub_requests=1
+  /llm/answer-buf  status=200 stub_requests=1
+  /llm/embeddings  status=200 stub_requests=1
+
+== c02: nginx-wide verify, system bundle, private-CA upstream: expect 502/0
+   kong env: -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY=on -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/etc/ssl/certs/ca-certificates.crt -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH=5
+  /llm/answer      status=502 stub_requests=0
+  /llm/answer-buf  status=502 stub_requests=0
+  /llm/embeddings  status=502 stub_requests=0
+   3 upstream SSL certificate verify error: (21:unable to verify the first certificate) wh
+94:    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+95:    proxy_ssl_verify on;
+96:    proxy_ssl_verify_depth 5;
+160:        proxy_ssl_name        $upstream_host;
+161:        proxy_ssl_server_name on;
+189:        proxy_ssl_name        $upstream_host;
+190:        proxy_ssl_server_name on;
+218:        proxy_ssl_name        $upstream_host;
+219:        proxy_ssl_server_name on;
+247:        proxy_ssl_name        $upstream_host;
+248:        proxy_ssl_server_name on;
+310:        proxy_ssl_name        $upstream_host;
+311:        proxy_ssl_server_name on;
+
+== c03: nginx-wide verify, test CA trusted, right name: expect 200/1
+   kong env: -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY=on -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/tls/ca.crt -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH=5
+  /llm/answer      status=200 stub_requests=1
+  /llm/answer-buf  status=200 stub_requests=1
+  /llm/embeddings  status=200 stub_requests=1
+
+== c04: nginx-wide verify, test CA trusted, wrong host name: expect 502/0
+   kong env: -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY=on -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/tls/ca.crt -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH=5
+  /llm/answer      status=502 stub_requests=0
+  /llm/answer-buf  status=502 stub_requests=0
+  /llm/embeddings  status=502 stub_requests=0
+   3 upstream SSL certificate does not match "openai-wrong"
+
+== c05: impostor at api.openai.com, ai-proxy default target, system bundle: expect 502/0
+   kong env: -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY=on -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/etc/ssl/certs/ca-certificates.crt -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH=5
+  /llm/answer      status=502 stub_requests=0
+  /llm/answer-buf  status=502 stub_requests=0
+  /llm/embeddings  status=502 stub_requests=0
+   3 upstream SSL certificate verify error: (21:unable to verify the first certificate) wh
+
+== c06: api.openai.com alias, ai-proxy default target, test CA: expect 200/1
+   kong env: -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY=on -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/tls/ca.crt -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH=5
+  /llm/answer      status=200 stub_requests=1
+  /llm/answer-buf  status=200 stub_requests=1
+  /llm/embeddings  status=200 stub_requests=1
+
+== c07: nginx-wide verify, plain http upstream: expect 200/1
+   kong env: -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY=on -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/etc/ssl/certs/ca-certificates.crt -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH=5
+  /llm/answer      status=200 stub_requests=1
+  /llm/answer-buf  status=200 stub_requests=1
+  /llm/embeddings  status=200 stub_requests=1
+
+== c08: PROXY_SSL_VERIFY=on without a trusted certificate
+   kong env: -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY=on
+  KONG DID NOT START
+Error: could not prepare Kong prefix at /usr/local/kong: nginx configuration is invalid (exit code 1):
+nginx: [emerg] no proxy_ssl_trusted_certificate for proxy_ssl_verify
+
+== c09: two intermediates, default verify depth
+   kong env: -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY=on -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/tls/ca.crt
+  /llm/answer      status=502 stub_requests=0
+  /llm/answer-buf  status=502 stub_requests=0
+  /llm/embeddings  status=502 stub_requests=0
+   3 upstream SSL certificate verify error: (20:unable to get local issuer certificate) wh
+
+== c10: two intermediates, verify depth 5
+   kong env: -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY=on -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/tls/ca.crt -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH=5
+  /llm/answer      status=200 stub_requests=1
+  /llm/answer-buf  status=200 stub_requests=1
+  /llm/embeddings  status=200 stub_requests=1
+
+== c11: per-service tls_verify + test CA, right name: expect 200/1
+   kong env: (none)
+  /llm/answer      status=200 stub_requests=1
+  /llm/answer-buf  status=200 stub_requests=1
+  /llm/embeddings  status=200 stub_requests=1
+
+== c12: per-service tls_verify + OTHER CA (untrusted upstream): expect 502/0
+   kong env: (none)
+  /llm/answer      status=502 stub_requests=0
+  /llm/answer-buf  status=502 stub_requests=0
+  /llm/embeddings  status=502 stub_requests=0
+   3 upstream SSL certificate verify error: (20:unable to get local issuer certificate) wh
+
+== c13: per-service tls_verify + test CA, wrong host name: expect 502/0
+   kong env: (none)
+  /llm/answer      status=502 stub_requests=0
+  /llm/answer-buf  status=502 stub_requests=0
+  /llm/embeddings  status=502 stub_requests=0
+   3 upstream SSL certificate does not match "openai-wrong"
+
+== c14: per-service tls_verify only, no CA anywhere, private-CA upstream
+   kong env: (none)
+  /llm/answer      status=502 stub_requests=0
+  /llm/answer-buf  status=502 stub_requests=0
+  /llm/embeddings  status=502 stub_requests=0
+   3 upstream SSL certificate verify error: (20:unable to get local issuer certificate) wh
+
+== c15: nginx-wide verify + service tls_verify false, private-CA upstream
+   kong env: -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY=on -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/etc/ssl/certs/ca-certificates.crt -e KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH=5
+  /llm/answer      status=200 stub_requests=1
+  /llm/answer-buf  status=200 stub_requests=1
+  /llm/embeddings  status=200 stub_requests=1
+
+== c16: tls_verify on an http service url
+Error: Failed parsing:
+in 'services':
+  - in entry 1 of 'services':
+    in 'tls_verify': value must be null
+    in '@entity':
+      - in entry 1 of '@entity': failed conditional validation given value of field 'protocol'
+  - in entry 2 of 'services':
+    in 'tls_verify': value must be null
+    in '@entity':
+      - in entry 1 of '@entity': failed conditional validation given value of field 'protocol'
+  - in entry 3 of 'services':
+    in 'tls_verify': value must be null
+    in '@entity':
+      - in entry 1 of '@entity': failed conditional validation given value of field 'protocol'
+
+  Run with --v (verbose) or --vv (debug) for more details
+
+
+== SNI seen by the stub (all cases)
+   4 sni port=443 name=api.openai.com
+  13 sni port=443 name=openai-stub
+   6 sni port=443 name=openai-wrong
+   5 sni port=8444 name=openai-stub
