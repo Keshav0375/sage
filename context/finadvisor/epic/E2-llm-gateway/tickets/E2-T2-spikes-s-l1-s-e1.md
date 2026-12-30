@@ -5,12 +5,12 @@ type: "spike"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E2-T1"]
 arch_refs: ["deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-adr-044", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "deep-dive/10-open-questions.md#101-phase-0-spikes", "decision-logs.md#adr-056-embeddings-text-embedding-3-small-rerank-by-gpt-6-luna", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers", "deep-dive/12-ai-system.md#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060", "decision-logs.md#adr-061-no-rerank-score-means-passages-only", "decision-logs.md#adr-060-control-openai-tokens-not-slots"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":374,"id":7043454572,"node_id":"I_kwDOSfd6OM8AAAABo9KWbA","url":"https://github.com/Keshav0375/FinAdvisor/issues/374"}
-branch: null
-pr: null
+branch: "spike/E2-T2-spikes-s-l1-s-e1"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/538"
 updated: "2026-12-27"
 ---
 ## Summary

@@ -1,34 +1,29 @@
-PASS
 verdict: PASS
-sha: b9d8964474381cb2d19e691c58bf1533e2387a87
+sha: dff2f5fa0185bd3c07969ba49cd2cfd789e6b750
 
 | severity (blocker, fix, note) | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| (none) | | No new defect found in up.sh or kong-live.yml from the fix commit. | | |
+| (none) | | The diff b9d8964..dff2f5f touches no infrastructure. | | |
 
-## Findings of the first review (infra)
-
-All runs: `python3 factory/sde/scripts/worktree.py run E2-T2 --slot compose -- bash <scratch>/probe.sh` (OrbStack, bash 3.2.57), wrapper exit 0.
-
-**1 (port 8100): FIXED** (`backend/scripts/spikes/s_k1/up.sh:81-85`)
-- Own python listener on 127.0.0.1:8100, then `up.sh stub`: `up.sh: another process listens on 127.0.0.1:8100; stop it first; nothing was started`, `exit 1`, `containers=[] networks=[]`, `listener alive`, `listener log: []`. No "ready" line.
-- Port free: `run 0 exit 0`, "Kong is ready". Then 8 more `up.sh stub` over its own running stack: `run 1 exit 0` to `run 8 exit 0`. No false "port busy".
-
-**2 (apikey on embeddings): FIXED** (`backend/scripts/spikes/s_k1/kong-live.yml:68-71`)
-- POSTs with `apikey: dummy-leak` and `Authorization: Bearer client-leak`: `answer 200`, `degrade 200`, `aux 200`, `embeddings 200` (header spelled `ApiKey`), `embeddings-noauth 200` (no client Authorization), `subpath 404`.
-- `/__requests` inside the stub: 3 x `/v1/chat/completions apikey= None authorization= Bearer demo-stub`, 2 x `/v1/embeddings apikey= None authorization= Bearer demo-stub`.
+## Diff (`git diff --stat b9d8964..dff2f5f`)
+```
+ backend/scripts/spikes/s_l1.py           | 27 ++++++++++++-----
+ backend/tests/spikes/test_s_e1_script.py |  7 +++++
+ backend/tests/spikes/test_s_l1_script.py | 52 +++++++++++++++++++++++---------
+ docs/spikes/S-L1.md                      |  1 +
+ 4 files changed, 65 insertions(+), 22 deletions(-)
+```
 
 ## Checked and fine
-- Both scripts without `--live`: `s_l1 exit 0` (spend estimate $0.5116 of $1.00, stub usage), `s_e1 --rerank-n 20 exit 0`. S-L1.md UNVERIFIED=25, `Verdict: PASS`=0, 6 x `FAIL (not measured)`. S-E1.md UNVERIFIED=11, PASS=0, 5 x `FAIL (not measured)`. The new stub-id check does not stop a real stub run.
-- New refusals: `s_l1.py --live` against the stub -> `--live reached the stub; nothing was written`, exit 1; `--out <missing folder>/x.md` -> `not a file in an existing folder`, exit 2; neither wrote a note.
-- Live recipe in both rendered notes ends with `bash scripts/spikes/s_k1/up.sh down`, and the apikey sentence matches what the stub recorded.
-- `up.sh down`: exit 0, `containers=[] networks=[]` for label fa.spike=s-k1-live.
-- `up.sh live` with no key, `'   '`, `''`: `OPENAI_API_KEY is blank; nothing was started`, exit 2 each, nothing left.
-- `docker ps -a` and `docker network ls` before vs after: identical (rc-e2t2-12153 objects untouched). Own listener stopped; nothing on 8100; worktree clean.
-- `shellcheck up.sh` exit 0; `bash -n up.sh` exit 0.
+- No infra file changed -> `git diff --quiet b9d8964..dff2f5f -- backend/scripts/spikes/s_k1 .github terraform docker-compose.yml` exit 0 (no `terraform/` folder exists here). `git diff --name-only` filtered for kong, .sh, stub, compose, docker, .github, .tf, .yml/.yaml: no match.
+- `s_l1.py` hunks are the row sample gates, the `ttft_samples` count and one note line; no URL, port, env key, request or CLI option changed.
+- Live command, docs/spikes/S-L1.md:174 (read only, not run) -> `up.sh` has `live)` (line 54) and `down)` (line 67); `scripts/spikes/s_k1/up.sh` and `scripts/spikes/s_l1.py` exist from backend/; `--live` and `--out` exist (s_l1.py:396, :399); `../docs/spikes/S-L1.md` resolves from backend/.
+- `docker ps -a --filter label=fa.spike=rc-e2t2-12153` (read only) -> all 8 containers still there, all Exited: k1kong, k1stub, tls-c, tls-b, tls-a, tlsstub, kong, stub (each prefixed `rc-e2t2-12153-`). Networks with the label: `-k1`, `-net`, `-tls`.
+- Proof for up.sh and kong-live.yml at b9d8964 (history/attempt-5/review.md) still applies: both files are unchanged.
 
 ## Not checked
-- `up.sh live` with a non-blank key, `--live` against OpenAI: forbidden by the brief. UNVERIFIED until E9.
-- The not-from-the-stub refusal against a live-mode Kong: needs a non-stub upstream; not run here (read only: `s_l1.py:441-442`, `s_e1.py:277-280`).
-- Port check on Docker Desktop or Linux: only OrbStack here.
-- pytest, ruff, mypy: other lenses.
+- Docker, shellcheck and stub runs -> no infra file changed; not repeated.
+- `up.sh live`, `--live` -> forbidden by the brief; UNVERIFIED until E9.
+- pytest, ruff, the wording and logic of the sample gates -> other lenses.
+
+Findings: blocker 0, fix 0, note 0.

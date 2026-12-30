@@ -1,36 +1,36 @@
 verdict: PASS
-sha: b9d8964474381cb2d19e691c58bf1533e2387a87
+sha: dff2f5fa0185bd3c07969ba49cd2cfd789e6b750
 
-Security lens, attempt 2. Scope: `a487aa9..b9d8964`. Paths are in the worktree; `K1/` = `backend/scripts/spikes/s_k1/`.
-
-## First-review findings
-| # | state | evidence (produced in this review) |
-|---|---|---|
-| 2 apikey on `/llm/embeddings` | fixed (by config reading; docker proof is the infra reviewer's) | Parsed K1/kong-live.yml route by route: answer, degrade, aux remove `Authorization`, `apikey`; embeddings removes `apikey` only. No global or service plugins. `Authorization` on embeddings still comes from `ai-proxy` `auth.header_name` (K1/kong-live.yml:72-78), and request-transformer (priority 801) runs before ai-proxy (770) (priorities from knowledge). |
-| 3 proxy gets apikey and prompts | fixed | Local proxy listener in HTTP_PROXY, HTTPS_PROXY, ALL_PROXY (both cases), no NO_PROXY; `stub_openai.py` handler on a second free port; dummy key. HEAD `s_l1.py`: exit 0, proxy 0 connections, stub 8 requests. HEAD `s_e1.py`: exit 0, proxy 0, stub 8. Control with the a487aa9 scripts: each sent its first POST to the proxy (1 connection, stub 0). |
-| 8 recipe never says `up.sh down` | fixed | `down` is the last live step in s_l1.py:5-6, s_e1.py:5-6, the render code (s_l1.py `_note`, s_e1.py `_note`), docs/spikes/S-L1.md:173 and docs/spikes/S-E1.md:104, with the same wording in code and notes. Path `scripts/spikes/s_k1/up.sh` is right from `backend/`, the folder both the notes and docstrings name. `down` needs no env (K1/up.sh `down)` branch). |
-
-## What `trust_env=False` drops (httpx 0.28.1)
-Proxy env variables and the system proxy (`_client.py:685,1399`), and `SSL_CERT_FILE` / `SSL_CERT_DIR` (`_config.py:34-37`). netrc is not applied automatically in this version (only through `NetRCAuth`). The scripts call plain http on 127.0.0.1, so they need none of it. Only a `KONG_LLM_BASE_URL` set to an https host with a private CA, or reachable only through a proxy, would now fail; neither is in the ticket.
-
-## New findings from the fix commit
-No leak or new exposure found.
+Security lens, attempt 3. Scope: `git diff b9d8964..dff2f5f` (4 files, +65 -22). The full ticket passed this lens at b9d8964.
 
 | severity (blocker, fix, note) | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| note | K1/kong-live.yml:68-71 | No test holds the four `apikey` removals (no test under backend/tests/spikes reads kong-live.yml or up.sh, so the port check is untested too). | A later editor drops the block, and `s_e1.py --live` run with KONG_LLM_API_KEY exported and without `env -u` sends the consumer key to OpenAI with a green suite. | Assert it in E2-T5's Kong checks (arch 08 line 48). |
+| none | - | - | - | - |
+
+## Changed files
+"None" means the change touches no key, header, URL, outbound call, budget, or stub/--live check.
+
+| file | what changed | security surface |
+|---|---|---|
+| backend/scripts/spikes/s_l1.py | `SAMPLE_FLOOR = 0.8` (:37-38), a `ttft_samples` count (:305), per-row sample gates in `_rows` (:472-524), one static note bullet (:625-628) | Logged/written text only: the note gains a fixed sentence with the constant, and the row results gain an integer count. No reply, prompt, key, header or URL text. Rest: none. |
+| backend/tests/spikes/test_s_e1_script.py | one test of the rerank failures row at its limit | None. It builds `RerankStats` in memory and calls `_rows`; no request. |
+| backend/tests/spikes/test_s_l1_script.py | sample-floor, speed-floor, first-delta and failed-call tests replace the old every-call test | None. Synthetic `AnswerResult` objects through `_rows`; no request, no secret. |
+| docs/spikes/S-L1.md | one "Sample floor (ASSUMPTION)" bullet (:170) | Written text only: fixed prose, no key, header, URL or reply text. |
+
+## Request, budget and stub-check path: not touched (no mock run needed)
+The `s_l1.py` hunks are `@@ -34,6 +34,8` (the constant), `@@ -300,6 +302,7` (`summarize`), `@@ -466,9 +469,13` and `@@ -491,29 +498,29` (`_rows`), and `@@ -615,6 +622,10` (`_note`).
+`_run_model` (:422-452: `budget.check`, `measure_answer`, `budget.charge`, the `--live reached the stub` and `NOT_THE_STUB` exits), `make_client`, `_out_path`, `emit` and `main` are in no hunk.
+`Row.passed` is read only by `render_note`, after all calls (grep: s_l1.py:354, 355, 371, 375), so the looser gate cannot start, repeat or unblock a paid call. It changes only the PASS/FAIL text and the listed fallback.
 
 ## Checked and fine
-- gitleaks: `gitleaks git --log-opts=origin/master..HEAD --config .gitleaks.toml --redact` -> "3 commits scanned", "no leaks found".
-- Error messages: `NOT_THE_STUB` is a fixed string (s_l1.py), no key, prompt or reply body. The `--out` message holds only the path the user typed. The port-check message in K1/up.sh is fixed text.
-- Notes: the changed lines hold no key, header, URL or reply text.
-- Without `--live` against a non-stub: by reading, the run stops after the first 200 chat reply in both scripts (S-E1 before any embedding call).
-- `--out`: checked while parsing, before any request.
-- Port check (K1/up.sh:81-85): runs after `remove_all` and before the trap, network and containers, so on refusal the key has not reached a container. It probes 127.0.0.1, the address the scripts use.
-- `pytest tests/spikes`: 77 passed. Worktree `git status` clean afterwards.
-- Lock files and Dockerfiles: not changed.
+- gitleaks `git --log-opts=origin/master..HEAD --config .gitleaks.toml --redact` -> "4 commits scanned", "no leaks found", exit 0.
+- Callers of the new `ttft_samples` key: only `_rows` (s_l1.py:475, 478). `_records` reads `summarize` by named keys, so the key does not reach the note another way.
+- `pytest tests/spikes`: 85 passed. `git status --short` in the worktree: empty afterwards.
+- Lock files, Dockerfiles, compose, Kong config, `.env*`: not in the diff.
 
 ## Not checked
-- Anything in a running Kong (header removal, ai-proxy Authorization) and the port check against a real listener: no docker and no port 8100, the infra reviewer owns both.
-- `up.sh live` and `--live` against a real host: not allowed.
-- The notes from the first review (KONG_LLM_BASE_URL in the live line, `sed` argv, mutable Kong tag, `down` hiding errors): untouched by the fixes, not looked at again.
+- Whether the 80% floor is the right measurement rule: not a security matter, left to the ai and code lenses.
+- Mock `--live` run, running Kong, docker: not needed or not in this lens for these lines. Nothing was sent to OpenAI and no docker object was touched.
+- The attempt-2 note (no test holds the `apikey` removal in s_k1/kong-live.yml; E2-T5 follow-up): outside this delta, not looked at again and not counted below.
+
+Findings: 0 blocker, 0 fix, 0 note.
