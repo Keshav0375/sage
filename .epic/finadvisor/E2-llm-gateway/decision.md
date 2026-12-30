@@ -77,3 +77,8 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T9 research: the client is typed KongPost and also catches InvalidURL, ValueError and RecursionError; the two exceptions of the ticket let a non-JSON body escape (E2-T9/research.md Decisions 1, 2)
 - E2-T9 research: only finish_reason stop with no refusal and no repeated JSON key passes (ASSUMPTION); no reply size cap in the client, it would belong in the transport (E2-T9/research.md Decisions 5, 8)
 - E2-T9 review: PASS at 40e8ed3 with 2 notes, both in follow-ups/E2-T9-notes-for-later-tickets.md (RERANK_CANDIDATES lower bound; accept test for the JWKS URL) (E2-T9/review.md)
+- E2-T15 research: embeddings keep gzip and the plugin inflates a copy in the log phase; this replaces the ticket line Accept-Encoding identity, which can cut a reply with status 200 (measured; E2-T15/research.md Decision 2)
+- E2-T15 research: plugin priority 760; a call that Kong itself refuses (401, 413, 429) gives no generation (E2-T15/research.md Decision 1)
+- E2-T15 research: embeddings has five plugins, the chat routes four, because D11 and D13 put request-transformer beside ai-proxy (E2-T15/research.md)
+- E2-T15 research: D17 is widened to every KONG_*ERROR_LOG, with one exception: the exact value our own image sets (measured; E2-T15/research.md Decision 9)
+- E2-T15 plan: cached tokens above prompt tokens count as unknown: no input_cached_tokens, no cost (executor, from research-check.md notes)

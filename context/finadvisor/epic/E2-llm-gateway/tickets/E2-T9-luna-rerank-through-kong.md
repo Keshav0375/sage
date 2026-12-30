@@ -5,12 +5,12 @@ type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E2-T8"]
 arch_refs: ["deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#1210-config-keys-v31-target", "deep-dive/12-ai-system.md#1211-confidence-gate-d7", "decision-logs.md#adr-056-embeddings-text-embedding-3-small-rerank-by-gpt-6-luna", "deep-dive/13-evaluation-and-llmops.md#1312-rerank-and-gate-checks-d43-d44", "decision-logs.md#adr-060-control-openai-tokens-not-slots", "decision-logs.md#adr-061-no-rerank-score-means-passages-only"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":476,"id":7280080742,"node_id":"I_kwDOSfd6OM8AAAABse03Zg","url":"https://github.com/Keshav0375/FinAdvisor/issues/476"}
-branch: null
-pr: null
+branch: "feat/E2-T9-luna-rerank-through-kong"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/544"
 updated: "2026-12-27"
 ---
 ## Summary
