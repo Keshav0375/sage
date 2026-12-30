@@ -1,14 +1,14 @@
 ---
 status: "running"
-stage: "plan"
-attempt: {"research": 1, "plan": 1}
-visits: {"research": 1, "plan": 1}
+stage: "review"
+attempt: {"research": 1, "plan": 1, "build": 1, "review": 1}
+visits: {"research": 1, "plan": 1, "build": 1, "review": 1}
 last_failures: []
 area: ["infra", "backend"]
 branch: "feat/E2-T3-split-ci-workflows-and-gates"
-sha: null
-results: {"research": {"result": "pass", "sha": "dbd52461f27f30e34845a77a9848889a71ddc35f", "agent": "ac610da3d290bca2c"}}
+sha: "4087419f2964fef1f33062b70c066f7762814f86"
+results: {"build": {"result": "pass", "sha": "4087419f2964fef1f33062b70c066f7762814f86", "agent": "a7df8690af3d565c8"}}
 pr: null
-mark: 619724
+mark: 767002
 ---
-E2-T3 is running at stage plan.
+E2-T3 is running at stage review.

@@ -17,3 +17,6 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T3 research: branch_rules.py uses classic branch protection by PUT until E7-T4, not rulesets (E2-T3/research.md Decision 1; arch 16.4 step 15)
 - E2-T3 research: for E2-T8 and E2-T9, retrieval may not import KongTransport from llm_gateway.transport; use a Protocol in llm_gateway/types.py and let main.py pass the real object (E2-T3/research.md Decision 9; arch 17.2)
 - E2-T3 research: the weekly security scan stays inactive until ci-security.yml is on main, the default branch (E2-T3/research.md)
+- E2-T1 research: fallback if the custom Kong plugin does not load or cannot read usage: the api reads usage itself and llm_ledger stays the spend truth; re-plan E2-T15 (arch 6.5:124)
+- E2-T1 research: fallback if the env vault reference fails: D4 route, with the key rendered into the config inside the Kong container at start (request-transformer has no referenceable field, 3.9.5 source)
+- E2-T1 research: upstream_path and upstream_url cannot be proven in one config, so run.sh starts Kong twice, defaults and main (llm/drivers/openai.lua:201-209)
