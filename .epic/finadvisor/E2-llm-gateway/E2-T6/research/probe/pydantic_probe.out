@@ -1,0 +1,46 @@
+pydantic 2.13.4 core 2.46.4
+== strict sentence model
+dict with nested dicts: OK Sentence(text='t', citations=[Citation(source='S1', quote='q')])
+extra key top: ValidationError [('extra_forbidden', ('x',))]
+extra key citation: ValidationError [('extra_forbidden', ('citations', 0, 'x'))]
+missing key: ValidationError [('missing', ('citations',))]
+text int: ValidationError [('string_type', ('text',))]
+text bytes: ValidationError [('string_type', ('text',))]
+text null: ValidationError [('string_type', ('text',))]
+citations null: ValidationError [('list_type', ('citations',))]
+citations tuple: ValidationError [('list_type', ('citations',))]
+source 'S7': ValidationError [('literal_error', ('citations', 0, 'source'))]
+source 's1': ValidationError [('literal_error', ('citations', 0, 'source'))]
+source 'S1 ': ValidationError [('literal_error', ('citations', 0, 'source'))]
+source 1: ValidationError [('literal_error', ('citations', 0, 'source'))]
+reversed key order accepted?: OK Sentence(text='t', citations=[])
+lone surrogate validates?: OK Sentence(text='\ud83d', citations=[])
+lone surrogate dump_json: PydanticSerializationError "Error serializing to JSON: UnicodeEncodeError: 'utf-8' codec can't encode character '\\ud83d' in position 0: surrogates not allowed"
+lone surrogate in quote: OK Citation(source='S1', quote='a\udc00')
+== strict bool/int
+bool from True: OK B(ok=True, n=0, f=0.0)
+bool from 1: ValidationError [('bool_type', ('ok',))]
+bool from 0: ValidationError [('bool_type', ('ok',))]
+bool from 'true': ValidationError [('bool_type', ('ok',))]
+bool from 'false': ValidationError [('bool_type', ('ok',))]
+bool from None: ValidationError [('bool_type', ('ok',))]
+int from True: ValidationError [('int_type', ('n',))]
+== model_validate_json
+duplicate key: OK Sentence(text='b', citations=[])
+NaN float: OK B(ok=True, n=0, f=nan)
+== strict python mode on tuple/uuid/date
+list for tuple: ValidationError [('tuple_type', ('items',))]
+str for uuid and date: ValidationError [('is_instance_of', ('turn_id',)), ('date_type', ('as_of',))]
+== frozen
+assign: ValidationError [('frozen_instance', ('items',))]
+mutate list in frozen model: OK [1, 2]
+== discriminated union
+delta: OK Delta(type='delta', text='a', sentence=0, citation_count=0)
+unknown tag: ValidationError [('union_tag_invalid', ())]
+no tag: ValidationError [('union_tag_not_found', ())]
+extra: ValidationError [('extra_forbidden', ('done', 'x'))]
+instance passthrough: OK Done(type='done', stop_reason='stop')
+assign type: ValidationError [('frozen_instance', ('type',))]
+field order by tag: OK {'delta': ['type', 'text', 'sentence', 'citation_count'], 'done': ['type', 'stop_reason']}
+inherited order: OK ['type', 'text', 'sentence', 'citation_count', 'extra_one']
+dump order: OK ['type', 'text', 'sentence', 'citation_count']

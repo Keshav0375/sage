@@ -1,0 +1,136 @@
+versions: httpx=0.28.1 httpcore=1.0.9 h11=0.16.0 anyio=4.16.0 python=3.12.16 platform=darwin 25.6.0
+httpcore at /Users/keshav/Library/Caches/pypoetry/virtualenvs/finadvisor-backend-lCjtSTVp-py3.12/lib/python3.12/site-packages/httpcore
+uvloop 0.22.1
+--- facts
+default timeout connect=5.0 read=5.0 write=5.0 pool=5.0
+follow_redirects=False trust_env=True
+default client _transport._pool._retries=0
+AsyncHTTPTransport() _pool._retries=0
+mro ConnectError: NetworkError < TransportError < RequestError < HTTPError < Exception
+mro ConnectTimeout: TimeoutException < TransportError < RequestError < HTTPError < Exception
+mro ReadError: NetworkError < TransportError < RequestError < HTTPError < Exception
+mro ReadTimeout: TimeoutException < TransportError < RequestError < HTTPError < Exception
+mro WriteError: NetworkError < TransportError < RequestError < HTTPError < Exception
+mro WriteTimeout: TimeoutException < TransportError < RequestError < HTTPError < Exception
+mro PoolTimeout: TimeoutException < TransportError < RequestError < HTTPError < Exception
+mro RemoteProtocolError: ProtocolError < TransportError < RequestError < HTTPError < Exception
+mro LocalProtocolError: ProtocolError < TransportError < RequestError < HTTPError < Exception
+mro ProxyError: TransportError < RequestError < HTTPError < Exception
+mro UnsupportedProtocol: TransportError < RequestError < HTTPError < Exception
+mro DecodingError: RequestError < HTTPError < Exception
+mro TooManyRedirects: RequestError < HTTPError < Exception
+mro HTTPStatusError: HTTPError < Exception
+mro StreamClosed: StreamError < RuntimeError < Exception
+mro StreamConsumed: StreamError < RuntimeError < Exception
+mro ResponseNotRead: StreamError < RuntimeError < Exception
+mro InvalidURL: Exception
+pool exhausted: PoolTimeout TransportError=True RequestError=True HTTPError=True
+early exit from client.stream: is_closed=True server read EOF; pooled connections=0
+aread after partial read and exit: StreamConsumed TransportError=False RequestError=False HTTPError=False
+aread after exit, nothing read: StreamClosed TransportError=False RequestError=False HTTPError=False
+aiter_lines: ['\'data: {"t":"\\xe9\'', "'b'", "'c'", '\'d"}\'', "''"]
+aiter_bytes: 29 pieces; split on \n: ['\'data: {"t":"\\xe9\\u2028b\\x85c\\u2029d"}\'', "''", "''"]
+307 reply: status=307 history=0 server accepts=1
+bad gzip body: DecodingError TransportError=False RequestError=True HTTPError=True
+header 'demo-secret\n': LocalProtocolError TransportError=True RequestError=True HTTPError=True str="Illegal header value b'demo-secret\\n'"
+header 'demo-secret ': LocalProtocolError TransportError=True RequestError=True HTTPError=True str="Illegal header value b'demo-secret '"
+proxy, default client: proxy got b'POST http://kong.invalid:8000/llm/answer HTTP/1.1', apikey in it: True
+proxy, trust_env=False: ConnectError; proxy got 0 requests
+proxy, default client, NO_PROXY=kong.invalid: ConnectError; proxy got 0 requests
+asyncio a_413_close                    2kB     20/20  status=413 aread=ok(41B)
+asyncio a_413_close                    1.5MB   10/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError]
+asyncio a_413_close                    1.5MB   10/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio a_413_close                    5MB     10/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError]
+asyncio a_413_close                    5MB     10/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio b_413_open                     2kB     20/20  status=413 aread=ok(41B)
+asyncio b_413_open                     1.5MB   20/20  no response: WriteTimeout(WriteTimeout<TimeoutError<CancelledError) [trace send_request_body:WriteTimeout]
+asyncio b_413_open                     5MB     20/20  no response: WriteTimeout(WriteTimeout<TimeoutError<CancelledError) [trace send_request_body:WriteTimeout]
+asyncio b2_413_linger                  2kB     20/20  status=413 aread=ok(41B)
+asyncio b2_413_linger                  1.5MB   20/20  status=413 aread=ok(41B)
+asyncio b2_413_linger                  5MB     20/20  status=413 aread=ok(41B)
+asyncio c_413_rst                      2kB     19/20  status=413 aread=ok(41B)
+asyncio c_413_rst                      2kB      1/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError)
+asyncio c_413_rst                      1.5MB   15/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError]
+asyncio c_413_rst                      1.5MB    4/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio c_413_rst                      1.5MB    1/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError)
+asyncio c_413_rst                      5MB     19/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError]
+asyncio c_413_rst                      5MB      1/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio d_413_after_body               2kB     20/20  status=413 aread=ok(41B)
+asyncio d_413_after_body               1.5MB   20/20  status=413 aread=ok(41B)
+asyncio d_413_after_body               5MB     20/20  status=413 aread=ok(41B)
+asyncio e1_close_on_accept             2kB     17/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError)
+asyncio e1_close_on_accept             2kB      3/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio e1_close_on_accept             1.5MB   19/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError)
+asyncio e1_close_on_accept             1.5MB    1/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio e1_close_on_accept             5MB     20/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError)
+asyncio e2_close_after_request         2kB     20/20  no response: RemoteProtocolError(RemoteProtocolError)
+asyncio e2_close_after_request         1.5MB   20/20  no response: RemoteProtocolError(RemoteProtocolError)
+asyncio e2_close_after_request         5MB     20/20  no response: RemoteProtocolError(RemoteProtocolError)
+asyncio g_headers_then_fin             2kB     20/20  status=200 got=0B then RemoteProtocolError(RemoteProtocolError)
+asyncio g_headers_then_fin             1.5MB   20/20  status=200 got=0B then RemoteProtocolError(RemoteProtocolError)
+asyncio g_headers_then_fin             5MB     20/20  status=200 got=0B then RemoteProtocolError(RemoteProtocolError)
+asyncio g_headers_then_rst             2kB     20/20  status=200 got=0B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio g_headers_then_rst             1.5MB   20/20  status=200 got=0B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio g_headers_then_rst             5MB     20/20  status=200 got=0B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio h_mid_stream_fin               2kB     20/20  status=200 got=47B then RemoteProtocolError(RemoteProtocolError)
+asyncio h_mid_stream_fin               1.5MB   20/20  status=200 got=47B then RemoteProtocolError(RemoteProtocolError)
+asyncio h_mid_stream_fin               5MB     20/20  status=200 got=47B then RemoteProtocolError(RemoteProtocolError)
+asyncio h_mid_stream_rst               2kB     20/20  status=200 got=47B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio h_mid_stream_rst               1.5MB   20/20  status=200 got=47B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio h_mid_stream_rst               5MB     20/20  status=200 got=47B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+asyncio i_clean_end_no_finish          2kB     20/20  status=200 clean end (94B)
+asyncio i_clean_end_no_finish          1.5MB   20/20  status=200 clean end (94B)
+asyncio i_clean_end_no_finish          5MB     20/20  status=200 clean end (94B)
+asyncio f_refused                      2kB     20/20  no response: ConnectError(ConnectError<OSError<ConnectionRefusedError)
+asyncio f_refused                      1.5MB   20/20  no response: ConnectError(ConnectError<OSError<ConnectionRefusedError)
+asyncio f_refused                      5MB     20/20  no response: ConnectError(ConnectError<OSError<ConnectionRefusedError)
+asyncio j1_idle_closed(wait=0.3)       2kB     20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+asyncio j1_idle_closed(wait=0.3)       1.5MB   20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+asyncio j1_idle_closed(wait=0.3)       5MB     20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+asyncio j2_closed_no_wait(wait=0)      2kB     20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+asyncio j2_closed_no_wait(wait=0)      1.5MB   20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+asyncio j2_closed_no_wait(wait=0)      5MB     20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+asyncio j3_closes_on_reuse_unread(wait=0) 2kB     19/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) | server accepts=1
+asyncio j3_closes_on_reuse_unread(wait=0) 2kB      1/20  1st ok | 2nd no response: RemoteProtocolError(RemoteProtocolError) | server accepts=1
+asyncio j3_closes_on_reuse_unread(wait=0) 1.5MB   13/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError] | server accepts=1
+asyncio j3_closes_on_reuse_unread(wait=0) 1.5MB    5/20  1st ok | 2nd no response: RemoteProtocolError(RemoteProtocolError) | server accepts=1
+asyncio j3_closes_on_reuse_unread(wait=0) 1.5MB    2/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) | server accepts=1
+asyncio j3_closes_on_reuse_unread(wait=0) 5MB     11/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) | server accepts=1
+asyncio j3_closes_on_reuse_unread(wait=0) 5MB      9/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError] | server accepts=1
+asyncio j4_closes_on_reuse_after_body(wait=0) 2kB     20/20  1st ok | 2nd no response: RemoteProtocolError(RemoteProtocolError) | server accepts=1
+asyncio j4_closes_on_reuse_after_body(wait=0) 1.5MB   20/20  1st ok | 2nd no response: RemoteProtocolError(RemoteProtocolError) | server accepts=1
+asyncio j4_closes_on_reuse_after_body(wait=0) 5MB     20/20  1st ok | 2nd no response: RemoteProtocolError(RemoteProtocolError) | server accepts=1
+uvloop  a_413_close                    2kB     20/20  status=413 aread=ok(41B)
+uvloop  a_413_close                    1.5MB   14/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError]
+uvloop  a_413_close                    1.5MB    6/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) [trace send_request_body:WriteError]
+uvloop  a_413_close                    5MB     14/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError]
+uvloop  a_413_close                    5MB      5/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) [trace send_request_body:WriteError]
+uvloop  a_413_close                    5MB      1/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+uvloop  b_413_open                     2kB     20/20  status=413 aread=ok(41B)
+uvloop  b_413_open                     1.5MB   20/20  no response: WriteTimeout(WriteTimeout<TimeoutError<CancelledError) [trace send_request_body:WriteTimeout]
+uvloop  b_413_open                     5MB     20/20  no response: WriteTimeout(WriteTimeout<TimeoutError<CancelledError) [trace send_request_body:WriteTimeout]
+uvloop  b2_413_linger                  2kB     20/20  status=413 aread=ok(41B)
+uvloop  b2_413_linger                  1.5MB   20/20  status=413 aread=ok(41B)
+uvloop  b2_413_linger                  5MB     20/20  status=413 aread=ok(41B)
+uvloop  c_413_rst                      2kB     19/20  status=413 aread=ok(41B)
+uvloop  c_413_rst                      2kB      1/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError)
+uvloop  c_413_rst                      1.5MB   14/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError]
+uvloop  c_413_rst                      1.5MB    3/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError)
+uvloop  c_413_rst                      1.5MB    3/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) [trace send_request_body:WriteError]
+uvloop  c_413_rst                      5MB     13/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError]
+uvloop  c_413_rst                      5MB      7/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) [trace send_request_body:WriteError]
+uvloop  d_413_after_body               2kB     20/20  status=413 aread=ok(41B)
+uvloop  d_413_after_body               1.5MB   20/20  status=413 aread=ok(41B)
+uvloop  d_413_after_body               5MB     20/20  status=413 aread=ok(41B)
+uvloop  e1_close_on_accept             2kB     19/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError)
+uvloop  e1_close_on_accept             2kB      1/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+uvloop  e1_close_on_accept             1.5MB   18/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError)
+uvloop  e1_close_on_accept             1.5MB    1/20  no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+uvloop  e1_close_on_accept             1.5MB    1/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError]
+uvloop  e1_close_on_accept             5MB     20/20  no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError)
+uvloop  e2_close_after_request         2kB     20/20  no response: RemoteProtocolError(RemoteProtocolError)
+uvloop  e2_close_after_request         1.5MB   20/20  no response: RemoteProtocolError(RemoteProtocolError)
+uvloop  e2_close_after_request         5MB     20/20  no response: RemoteProtocolError(RemoteProtocolError)
+uvloop  g_headers_then_fin             2kB     20/20  status=200 got=0B then RemoteProtocolError(RemoteProtocolError)
+uvloop  g_headers_then_fin             1.5MB   20/20  status=200 got=0B then RemoteProtocolError(RemoteProtocolError)
+uvloop  g_headers_then_fin             5MB     20/20  status=200 got=0B then RemoteProtocolError(RemoteProtocolError)

@@ -1,0 +1,53 @@
+docker 29.4.0 linux/arm64
+sha256:ebe39a00c71de7885080d449dc90ff00100e67cb80a09dace3f1aca205bd9203
+93c25d58d8985b15bb99be9fdc704dcdaf9b10e29a7190831b240c2be12493c7
+=== from the macOS host through the published port 33320
+Traceback (most recent call last):
+  File "/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T6/research/probe/probe.py", line 22, in <module>
+    import httpcore
+ModuleNotFoundError: No module named 'httpcore'
+=== from a Linux container on the same docker network
+versions: httpx=0.28.1 httpcore=1.0.9 h11=0.16.0 anyio=4.16.0 python=3.12.16 platform=linux 7.0.14-orbstack-00380-ga7e0a2dc9535
+httpcore at /usr/local/lib/python3.12/site-packages/httpcore
+uvloop 0.22.1
+asyncio kong content-length            2048    20/20  status=502 aread=ok(126B)
+asyncio kong chunked                   2048    20/20  status=502 aread=ok(126B)
+asyncio kong content-length            1048576  20/20  status=502 aread=ok(126B)
+asyncio kong chunked                   1048576  20/20  status=502 aread=ok(126B)
+asyncio kong content-length            1048577  20/20  status=413 aread=ok(86B)
+asyncio kong chunked                   1048577  20/20  status=413 aread=ok(86B)
+asyncio kong content-length            1500000  20/20  status=413 aread=ok(86B)
+asyncio kong chunked                   1500000  20/20  status=413 aread=ok(86B)
+asyncio kong content-length            5000000  20/20  status=413 aread=ok(86B)
+asyncio kong chunked                   5000000  20/20  status=413 aread=ok(86B)
+413 reply headers: {'date': 'Wed, 30 Dec 2026 15:17:26 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'close', 'content-length': '86', 'x-kong-response-latency': '5', 'server': 'kong/3.9.5', 'x-kong-request-id': 'b505df57b8dd23664dce572b3aa8112f'} body: b'{\n  "message":"Payload too large",\n  "request_id":"b505df57b8dd23664dce572b3aa8112f"\n}'
+uvloop  kong content-length            2048    20/20  status=502 aread=ok(126B)
+uvloop  kong chunked                   2048    20/20  status=502 aread=ok(126B)
+uvloop  kong content-length            1048576  20/20  status=502 aread=ok(126B)
+uvloop  kong chunked                   1048576  20/20  status=502 aread=ok(126B)
+uvloop  kong content-length            1048577  20/20  status=413 aread=ok(86B)
+uvloop  kong chunked                   1048577  20/20  status=413 aread=ok(86B)
+uvloop  kong content-length            1500000  20/20  status=413 aread=ok(86B)
+uvloop  kong chunked                   1500000  20/20  status=413 aread=ok(86B)
+uvloop  kong content-length            5000000  20/20  status=413 aread=ok(86B)
+uvloop  kong chunked                   5000000  20/20  status=413 aread=ok(86B)
+413 reply headers: {'date': 'Wed, 30 Dec 2026 15:17:28 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'close', 'content-length': '86', 'x-kong-response-latency': '4', 'server': 'kong/3.9.5', 'x-kong-request-id': '6438a1211d48d161f9fb0901fb1a6a7e'} body: b'{\n  "message":"Payload too large",\n  "request_id":"6438a1211d48d161f9fb0901fb1a6a7e"\n}'
+done {"N": 20, "mode": "kong"}
+=== kong log tail
+2026/12/30 15:17:28 [warn] 1407#0: *6994 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000132, client: 192.168.117.3
+2026/12/30 15:17:28 [error] 1407#0: *6994 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:17:28 [error] 1407#0: *6995 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:17:28 [warn] 1407#0: *6996 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000133, client: 192.168.117.3
+2026/12/30 15:17:28 [error] 1407#0: *6996 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:17:28 [warn] 1407#0: *6997 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000134, client: 192.168.117.3
+2026/12/30 15:17:28 [error] 1407#0: *6997 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:17:28 [warn] 1407#0: *6998 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000135, client: 192.168.117.3
+2026/12/30 15:17:28 [error] 1407#0: *6998 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:17:28 [warn] 1407#0: *6999 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000136, client: 192.168.117.3
+2026/12/30 15:17:28 [error] 1407#0: *6999 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:17:28 [error] 1407#0: *7000 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:17:28 [error] 1407#0: *7001 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:17:28 [warn] 1407#0: *7002 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000137, client: 192.168.117.3
+2026/12/30 15:17:28 [error] 1407#0: *7002 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+fa-probe-kong
+fa-probe-net

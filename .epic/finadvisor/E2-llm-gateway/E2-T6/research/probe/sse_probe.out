@@ -1,0 +1,22 @@
+httpx 0.28.1
+aiter_lines literal U+2028 in JSON string: ['data: {"c": "a', 'b"}', '']
+  split_bytes same input: ['data: {"c": "a\u2028b"}']
+aiter_lines literal U+2029 in JSON string: ['data: {"c": "a', 'b"}', '']
+  split_bytes same input: ['data: {"c": "a\u2029b"}']
+aiter_lines literal U+0085 in JSON string: ['data: {"c": "a', 'b"}', '']
+  split_bytes same input: ['data: {"c": "a\x85b"}']
+aiter_lines CRLF cut between CR and LF: ['data: a', 'data: b', '']
+aiter_lines utf-8 cut in char: ['data: é😀']
+aiter_lines last line no newline: ['data: x', '', 'data: [DONE]']
+aiter_lines invalid utf-8: ['data: a�b']
+aiter_lines truncated utf-8 at EOF: ['data: a�']
+aiter_bytes keeps chunks: [b'ab', b'c', b'de']
+bytes.splitlines: [b'a\x0bb\x0cc\x1cd\x1de\x1ef\xc2\x85g\xe2\x80\xa8h', b'i', b'j', b'k']
+str.splitlines  : ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k']
+== split_bytes at every byte offset, and byte by byte
+want: [': ping', 'data: {"a":"é\u2028😀"}', 'data: {"b":1}', 'data: {"c":2}', 'data: [DONE]']
+offsets that differ: [] of 80
+byte by byte equal: True
+split_bytes invalid utf-8: UnicodeDecodeError is ValueError: True
+httpx json body order: b'{"b":1,"a":2}'
+default Accept-Encoding: gzip, deflate
