@@ -1,36 +1,64 @@
-## Tests written
-sha: 0a31291 (worktree E2-T10; plan.md edits 2 to 14; git status clean; no product code touched)
+# E2-T10 execution
 
-Run on 2026-12-30. `valkey` is not yet a dependency and `VALKEY_URL` is not yet exported by Make, so the
-integration run used a throwaway container of the plan's image (removed afterwards) with `VALKEY_URL` set by hand:
-`make test-integration PYTEST='poetry run pytest --continue-on-collection-errors'` -> 8 failed, 112 passed, 7 errors
-(the errors: 6 cache tests plus the collection error of the unit file).
+## Commits
+Worktree `context/.runtime/sde/worktrees/E2-T10`, branch `feat/E2-T10-valkey-and-answer-cache-move`, base 122d042.
 
-| test (paths under backend/) | criterion | failure seen |
-|---|---|---|
-| tests/unit/test_answer_cache_valkey.py::test_down_is_a_miss | 3 (also: non-ValkeyError quoting key, answer, password) | collection: `ModuleNotFoundError: No module named 'src.cache.valkey'` |
-| same file ::test_silent_server_is_a_miss | 3, arch 04 4.13 timeout | same collection error |
-| same file ::test_build_valkey_options | ticket "Client" | same collection error |
-| tests/integration/test_answer_cache.py::test_put_sets_tenant_key_and_ttl | 1 | setup: `No module named 'valkey'` |
-| ::test_cross_tenant_miss (also: B's put does not replace A's) | 1 | same |
-| ::test_incomplete_turns_not_cached | 1 | same |
-| ::test_miss_after_new_version, ::test_put_replaces_the_entry, ::test_put_refuses_citations_without_a_chunk_id (ported) | 1 | same |
-| tests/test_migrations.py::test_answer_cache_dropped_and_roundtrip | 4 (owner and grants compared after downgrade) | `assert [False] == [True]`: table still there at head |
-| tests/test_settings.py::test_valkey_url | 5 | `'Settings' object has no attribute 'valkey_url'` |
-| tests/test_lifespan.py::test_lifespan_puts_one_valkey_client_on_state_and_closes_it | ticket "Lifespan" | `src.main` has no attribute `build_valkey` |
-| tests/ci/test_ci_workflow.py::test_valkey_image_is_digest_pinned_and_matches_compose (repo root) | 7 | `0 != 1`: no valkey image in compose |
+| sha | what |
+|---|---|
+| 0a31291 | test: Valkey answer cache, 0006 drop and roundtrip, VALKEY_URL (plan edits 2 to 14, no product code) |
+| 6ec3af4 | feat: move the answer cache to Valkey and drop answer_cache (plan edits 1 and 15 to 28) |
 
-Updated guards, red until the product edits land:
-- HEAD 0006 (test_migrations, test_rls_roles, test_v3_schema): `['0005'] == ['0006']`, `Can't locate revision '0006'`.
-- test_rls_roles::test_grants_are_exact: extra `answer_cache` grants.
-- test_service_gate::test_make_deps_up_starts_postgres_kafka_and_migrate: no `valkey` in `up`.
-- test_service_gate, three selection tests: their child pytest hits the unit file's collection error. Collected
-  counts with that file ignored already match (cache 13, rls_roles 22, migrations 7).
+Edits in 6ec3af4: `valkey = "6.2.0"` (relocked with Poetry 2.1.2), new `backend/src/cache/valkey.py` and
+`backend/migrations/versions/0006_drop_answer_cache.py`, `cache/answer_cache.py` moved to Valkey, `config.py`
+`VALKEY_URL`, `main.py` lifespan client, `db/rls.py`, compose, Makefile, `ci-backend.yml`, `.env.example`,
+`.env.integration`, `check_compose.sh`, `check_image.sh` (head 0006), README, `docs/ci.md`, `docs/repo-layout.md`.
+No test body of 0a31291 was changed to pass. History: `history/attempt-2/execution.md`.
 
-Criterion 2 tests are unchanged.
+## Attempt 2
+sha: 6ec3af4 (no code change, no new commit; `git status` clean)
 
-Not run or not proven:
-- The bodies of the Valkey unit and cache integration tests have never executed (imports fail first).
-- `tests/compose/check_compose.sh` (criterion 6, edit 25, not in this stage); the GitHub CI job (criterion 7).
-- ruff check and format --check pass on all changed files under backend/. `tests/ci/test_ci_workflow.py`, linted with
-  the backend config, has 4 E501 and a format diff, all on lines already at HEAD; the added lines are clean.
+All commands run on 2026-12-30 from `/Users/keshav/Projects/sage` through `worktree.py run E2-T10`.
+
+| command | result |
+|---|---|
+| `ruff check .` | All checks passed |
+| `ruff format --check .` | 112 files already formatted |
+| `mypy src/` | Success: no issues found in 33 source files |
+| `poetry check --lock` | rc 0 (deprecation warnings only) |
+| `make test-unit` | 596 passed, 126 deselected |
+| `--slot integration -- make test-integration` | rc 0: 126 passed, 596 deselected, 0 skipped |
+| `python3 -m unittest discover -s tests/ci -p 'test_*.py'` | Ran 67 tests, OK |
+| `src.model_lifecycle`, `fit_gate.py --check`, `check_gate_committed.py` | rc 0 |
+| `bash scripts/check_no_litellm.sh` | rc 0 |
+| `--slot compose -- check_compose.sh` | rc 0: valkey healthy, ports on 127.0.0.1, alembic 0006, second project side by side |
+| `bash backend/tests/docker/check_image.sh` | rc 1 at the pytest step: 10 failed, 548 passed, 102 skipped, 31 errors |
+| same script from `git archive 122d042` | rc 1 at the pytest step: 10 failed, 543 passed, 103 skipped, 31 errors |
+| copy of `check_image.sh` with only the pytest step removed (and `BACKEND_DIR` set to the worktree) | rc 0: all 8 other checks ok, incl. `jobs migrate` twice at revision 0006 |
+
+### check_image.sh: branch against base
+The sorted FAILED/ERROR names are identical (41 each, `diff` empty), and so are the counted `E ` error and
+assert lines. No name fails only on the branch.
+
+- FAILED (10): `tests/integration/test_generations.py::test_downgrade_of_0005` and, in `tests/test_service_gate.py`,
+  `test_make_deps_up_starts_postgres_kafka_and_migrate`, `test_make_wait_timeout_is_a_variable`,
+  `test_make_deps_down_removes_containers_and_volumes`, `test_make_test_unit_deselects_integration`,
+  `test_make_test_integration_requires_services_and_always_tears_down`,
+  `test_make_test_integration_defaults_to_the_demo_env_file`,
+  `test_make_test_integration_env_file_is_overridable_and_absolute`, `test_make_other_targets_default_to_dot_env`,
+  `test_demo_env_file_boots_settings_without_real_secrets`.
+- ERROR (31): 15 in `tests/integration/test_generations.py`, 16 in `tests/integration/test_retrieval_sql.py`.
+- Cause (old, not from this ticket): the dev image has no `make` or `.env.integration`, and no database for the
+  `new_database` fixture. Follow-up: `follow-ups/E2-T10-check-image-red-on-master.md`. CI does not run the script.
+
+### Findings fixed
+None: no check failed because of this ticket.
+
+### Decisions
+None new (see `decision.md` and plan.md "Decisions").
+
+## Unverified
+- The GitHub job `backend-integration` with the `valkey` service (`tag@sha256`): only the PR run proves it.
+- `rediss://` against a real ElastiCache.
+- The branch merged with current `origin/master` (71110ce, E2-T1 spike, 1 commit past the base): `git merge-tree`
+  is clean, it adds no migration (head stays 0005, so 0006 keeps its number) and shares no file with this branch,
+  but no test ran on the merged tree.
