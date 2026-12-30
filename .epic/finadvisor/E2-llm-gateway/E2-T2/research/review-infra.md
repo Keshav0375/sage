@@ -1,52 +1,34 @@
-verdict: FAIL port-8100-false-ready
-sha: a487aa9c8e536f23fb0f5fdaf00ce9a6f0c7c3af
+PASS
+verdict: PASS
+sha: b9d8964474381cb2d19e691c58bf1533e2387a87
+
 | severity (blocker, fix, note) | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| fix | backend/scripts/spikes/s_k1/up.sh:101-106 | Readiness is checked only inside the container. On OrbStack, `docker run -p 127.0.0.1:8100` also succeeds while another process already listens on 127.0.0.1:8100. | Reproduced: it prints `Kong is ready on http://127.0.0.1:8100/llm (stub)`, exits 0, and the other process answers. In `live`, the scripts would send the passages and, if set, `KONG_LLM_API_KEY` to it; they refuse only the stub's reply id (s_l1.py:426, s_e1.py:272). | After `remove_all` (line 87), before `trap cleanup EXIT`, add the 4 lines below. Tested on a copy. |
-| fix | backend/scripts/spikes/s_k1/kong-live.yml:64-75 | `/llm/embeddings` has no plugin that removes `apikey`; the three chat routes do. | Stub received `/v1/embeddings` with `apikey= dummy-client-key`. In a live run with `KONG_LLM_API_KEY` exported, that key goes to api.openai.com. The only guard is the `env -u` instruction in the notes. | Add to the `llm-embeddings` route plugins: `- name: request-transformer` / `config: {remove: {headers: ["apikey"]}}`. Tested on a copy: 200, stub gets `authorization=Bearer demo-stub`, `apikey=None`. Then update the warning text at s_l1.py:603-604 and s_e1.py:392-393, the two notes under docs/spikes/, and any test that pins it. |
+| (none) | | No new defect found in up.sh or kong-live.yml from the fix commit. | | |
 
-Fix for row 1:
-```bash
-if (exec 3<>/dev/tcp/127.0.0.1/8100) 2>/dev/null; then
-  echo "up.sh: 127.0.0.1:8100 is already in use; nothing was started" >&2
-  exit 1
-fi
-```
+## Findings of the first review (infra)
 
-## Port conflict evidence (OrbStack, Engine 29.4.0, macOS arm64)
-Listener on **127.0.0.1:8100** (my own, `server: BaseHTTP Python/3.14`):
-```
-up.sh: Kong is ready on http://127.0.0.1:8100/llm (stub)
-up.sh exit 0
-lsof: Python 15748 ... TCP 127.0.0.1:8100 (LISTEN)        <- the only listener on the host
-docker: fa-s-k1-live-kong | Up ... 127.0.0.1:8100->8000/tcp   <- docker claims the port
-POST http://127.0.0.1:8100/llm/answer -> HTTP/1.0 200 {"id": "SQUATTER", "who": "other host process", "choices": []}
-listener log: SQUATTER got POST /llm/answer apikey= dummy-client-key
-```
-`http://localhost:8100` gave the same answer. No error or warning at any point.
+All runs: `python3 factory/sde/scripts/worktree.py run E2-T2 --slot compose -- bash <scratch>/probe.sh` (OrbStack, bash 3.2.57), wrapper exit 0.
 
-Listener on **0.0.0.0:8100**: refuted. up.sh exit 0, both `*:8100` (Python) and `127.0.0.1:8100` (OrbStack) listen, and the POST gets `chatcmpl-stub` with `Via: 1.1 kong/3.9.5`. The listener log stayed empty. The more specific bind wins.
+**1 (port 8100): FIXED** (`backend/scripts/spikes/s_k1/up.sh:81-85`)
+- Own python listener on 127.0.0.1:8100, then `up.sh stub`: `up.sh: another process listens on 127.0.0.1:8100; stop it first; nothing was started`, `exit 1`, `containers=[] networks=[]`, `listener alive`, `listener log: []`. No "ready" line.
+- Port free: `run 0 exit 0`, "Kong is ready". Then 8 more `up.sh stub` over its own running stack: `run 1 exit 0` to `run 8 exit 0`. No false "port busy".
 
-With the fix: first `up.sh stub` exit 0; a second one over the running stack exit 0 (no false positive); with the 127.0.0.1 listener it prints `already in use; nothing was started`, exit 1, nothing left.
+**2 (apikey on embeddings): FIXED** (`backend/scripts/spikes/s_k1/kong-live.yml:68-71`)
+- POSTs with `apikey: dummy-leak` and `Authorization: Bearer client-leak`: `answer 200`, `degrade 200`, `aux 200`, `embeddings 200` (header spelled `ApiKey`), `embeddings-noauth 200` (no client Authorization), `subpath 404`.
+- `/__requests` inside the stub: 3 x `/v1/chat/completions apikey= None authorization= Bearer demo-stub`, 2 x `/v1/embeddings apikey= None authorization= Bearer demo-stub`.
 
 ## Checked and fine
-- Four routes, stub mode -> answer, degrade, aux, embeddings 200; `answer/x`, `degrade/x`, `aux/x`, `embeddings/x` 404.
-- Bind -> `docker ps` shows `127.0.0.1:8100->8000/tcp`; lsof shows one listener on 127.0.0.1; the LAN address is refused (curl exit 7); the stub publishes no port.
-- Headers at the stub, caller sends `apikey` -> chat routes: `authorization=Bearer demo-stub`, `apikey=None`. Embeddings: forwards `apikey` (row 2).
-- Caller's own `Authorization: Bearer dummy-caller-token` -> replaced by `Bearer demo-stub` on answer and embeddings.
-- Blank key -> unset, empty, spaces, tab+newline: each exit 2 with `OPENAI_API_KEY is blank; nothing was started`; a logging `docker` on PATH recorded 0 calls.
-- TLS (own kong:3.9.5, `--network none`, dummy key) -> CA file exists (113 certs); rendered nginx-kong.conf:108-110 has `proxy_ssl_trusted_certificate`, `proxy_ssl_verify on`, `proxy_ssl_verify_depth 5`; `proxy_ssl_server_name on`; `Kong is healthy`; `/tmp/kong.yml` is mode 0600.
-- TLS is enforced -> a self-signed upstream inside that container gives 502 on answer and embeddings, log `upstream SSL certificate verify error: (18:self-signed certificate)`.
-- `down` and failed starts -> no container or network with `fa.spike=s-k1-live` after `down`, after a Kong that exits (exit 1), a missing image (exit 1) and TERM during start (exit 1).
-- `bash -n up.sh` 0; `shellcheck up.sh` 0.
-- run.sh with the changed stub -> exit 0; all rows PASS except `response_format` FAIL, the known S-K1 row 2 (D11).
-- kong-live.yml against D11/D12 -> chat routes are plain services with request-transformer, exact paths, `retries: 0`; no key literal. The ticket bullet that says `ai-proxy` for chat is superseded by D11.
+- Both scripts without `--live`: `s_l1 exit 0` (spend estimate $0.5116 of $1.00, stub usage), `s_e1 --rerank-n 20 exit 0`. S-L1.md UNVERIFIED=25, `Verdict: PASS`=0, 6 x `FAIL (not measured)`. S-E1.md UNVERIFIED=11, PASS=0, 5 x `FAIL (not measured)`. The new stub-id check does not stop a real stub run.
+- New refusals: `s_l1.py --live` against the stub -> `--live reached the stub; nothing was written`, exit 1; `--out <missing folder>/x.md` -> `not a file in an existing folder`, exit 2; neither wrote a note.
+- Live recipe in both rendered notes ends with `bash scripts/spikes/s_k1/up.sh down`, and the apikey sentence matches what the stub recorded.
+- `up.sh down`: exit 0, `containers=[] networks=[]` for label fa.spike=s-k1-live.
+- `up.sh live` with no key, `'   '`, `''`: `OPENAI_API_KEY is blank; nothing was started`, exit 2 each, nothing left.
+- `docker ps -a` and `docker network ls` before vs after: identical (rc-e2t2-12153 objects untouched). Own listener stopped; nothing on 8100; worktree clean.
+- `shellcheck up.sh` exit 0; `bash -n up.sh` exit 0.
 
 ## Not checked
-- `up.sh live` with a non-blank key -> forbidden; its three env values were proven in my own container, not through up.sh.
-- A real call to api.openai.com, and verification of its real certificate chain -> no network or key.
-- Port conflict on Docker Desktop or Linux -> only OrbStack is here. There `docker run` would likely fail with "port is already allocated" instead.
-- s_l1.py and s_e1.py against this stack -> they are outside the Kong and docker scope of this review.
-
-## End state
-No `fa.spike=s-k1-live` container or network, `fa-rv-infra-tls` removed, nothing listens on 8100, my listeners are stopped, worktree clean at a487aa9. The `rc-e2t2-12153-*` containers (8, all exited) and networks (3) were there before I started; I did not touch them.
+- `up.sh live` with a non-blank key, `--live` against OpenAI: forbidden by the brief. UNVERIFIED until E9.
+- The not-from-the-stub refusal against a live-mode Kong: needs a non-stub upstream; not run here (read only: `s_l1.py:441-442`, `s_e1.py:277-280`).
+- Port check on Docker Desktop or Linux: only OrbStack here.
+- pytest, ruff, mypy: other lenses.

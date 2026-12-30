@@ -1,14 +1,14 @@
 ---
 status: "running"
-stage: "build"
-attempt: {"research": 1, "plan": 2, "build": 1, "review": 2}
-visits: {"research": 1, "plan": 2, "build": 2, "review": 1}
-last_failures: [{"stage": "plan", "slug": "plan-missing-criterion", "reason": "three metrics the ticket asks to be recorded have no plan step"}, {"stage": "review", "slug": "live-run-not-safe", "reason": "0 blockers, 8 fixes at a487aa9"}]
+stage: "review"
+attempt: {"research": 1, "plan": 2, "build": 1, "review": 3}
+visits: {"research": 1, "plan": 2, "build": 3, "review": 3}
+last_failures: [{"stage": "plan", "slug": "plan-missing-criterion", "reason": "three metrics the ticket asks to be recorded have no plan step"}, {"stage": "review", "slug": "live-run-not-safe", "reason": "0 blockers, 8 fixes at a487aa9"}, {"stage": "review", "slug": "good-run-reads-fail", "reason": "0 blockers, 1 fix at b9d8964"}]
 area: ["ai", "infra"]
 branch: "spike/E2-T2-spikes-s-l1-s-e1"
-sha: "a487aa9c8e536f23fb0f5fdaf00ce9a6f0c7c3af"
-results: {}
+sha: "dff2f5fa0185bd3c07969ba49cd2cfd789e6b750"
+results: {"build": {"result": "pass", "sha": "dff2f5fa0185bd3c07969ba49cd2cfd789e6b750", "agent": "a70007a82203d0002"}}
 pr: null
-mark: 2349231
+mark: 2649350
 ---
-E2-T2 is running at stage build. Last failure in review: live-run-not-safe: 0 blockers, 8 fixes at a487aa9
+E2-T2 is running at stage review. Last failure in review: good-run-reads-fail: 0 blockers, 1 fix at b9d8964
