@@ -5,12 +5,12 @@ type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E2-T2", "E2-T5"]
 arch_refs: ["deep-dive/12-ai-system.md#121-components-and-interfaces", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "deep-dive/12-ai-system.md#1210-config-keys-v31-target", "deep-dive/12-ai-system.md#1213-done-checks", "deep-dive/06-interfaces-and-contracts.md#63-model-facing-contract-d1-d3-d37", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "decision-logs.md#adr-057-json-citation-contract-with-own-verifiers", "deep-dive/12-ai-system.md#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060", "decision-logs.md#adr-060-control-openai-tokens-not-slots"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":375,"id":7043455513,"node_id":"I_kwDOSfd6OM8AAAABo9KaGQ","url":"https://github.com/Keshav0375/FinAdvisor/issues/375"}
-branch: null
-pr: null
+branch: "feat/E2-T6-llm-gateway-v0-interface-freeze"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/541"
 updated: "2026-12-27"
 ---
 ## Summary
