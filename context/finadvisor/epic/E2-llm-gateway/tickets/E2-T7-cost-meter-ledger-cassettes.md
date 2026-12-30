@@ -5,12 +5,12 @@ type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: ["E2-T6"]
 arch_refs: ["deep-dive/09-observability.md#95-spend-control", "deep-dive/09-observability.md#99-failure-modes", "deep-dive/12-ai-system.md#123-model-routing-d2-d31-adr-043-adr-055", "deep-dive/12-ai-system.md#129-cost-and-latency-per-request-estimate-d31-d36", "deep-dive/12-ai-system.md#121-components-and-interfaces", "decision-logs.md#adr-055-models-openai-with-ollama-for-local-use", "deep-dive/05-data-model-and-storage.md#53-tables", "deep-dive/12-ai-system.md#124-answer-call-citations-and-structured-output-d3-d37-adr-044-adr-057", "decision-logs.md#adr-062-budget-per-tenant-with-reservations"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":382,"id":7043462203,"node_id":"I_kwDOSfd6OM8AAAABo9K0Ow","url":"https://github.com/Keshav0375/FinAdvisor/issues/382"}
-branch: null
-pr: null
+branch: "feat/E2-T7-cost-meter-ledger-cassettes"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/542"
 updated: "2026-12-27"
 ---
 ## Summary
