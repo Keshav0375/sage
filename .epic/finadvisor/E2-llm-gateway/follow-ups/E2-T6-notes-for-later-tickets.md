@@ -9,3 +9,4 @@
 - E2-T12: Kong's own 429 looks like a provider 429; only its body ("API rate limit exceeded") tells them apart.
 - E9-T1: the httpx default read timeout of 5 s can send a slow answer call twice (before the first token). Check it against real
   time to first token; also check that OpenAI accepts the exact body, and the order of the finish and usage chunks. All UNVERIFIED.
+- E9-T1: the static policy is shorter than the ~1.8k tokens of arch 12.4; check that it reaches the minimum length for prompt caching (`tokens_cached_in` above 0 on a second call).

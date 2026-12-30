@@ -58,3 +58,5 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T6 research: KongTransport checks the 1 MiB cap before sending and gives a local 413, because a server that closes early can lose its 413 as ReadError; real transport errors still retry once (E2-T6/research.md)
 - E2-T6 research: no usage chunk means no usage event; the httpx client uses trust_env=False so the apikey never goes to a proxy; types.py gets the post_json Protocol now (E2-T6/research.md)
 - E2-T6 research: the five "Missing" answers in E2-T6/research-check.md are accepted; for E2-T11: the caller fills request.max_completion_tokens from ANSWER_MAX_COMPLETION_TOKENS, model from its role's setting, and turn_id, which the T11 ticket omits
+- E2-T6 plan: the static policy holds the rules it needs and is not padded to the ~1.8k tokens arch 12.4 estimates; whether it is long enough for prompt caching is measured in E9 (E2-T6/plan-check.md note 2)
+- E2-T6 plan: refusal.reason and error.code are plain str in the frozen types; anything after [DONE] is ignored (ASSUMPTION, E2-T6/plan.md)
