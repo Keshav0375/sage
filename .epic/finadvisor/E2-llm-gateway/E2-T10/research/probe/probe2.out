@@ -1,0 +1,17 @@
+loop <class 'uvloop.Loop'>
+stress with server-side kills and cancels {'TimeoutError': 3197, 'ConnectionError': 3996, 'ok': 807} wrong 0
+[kill then get, no sleep] OK b'v'
+[killed while waiting for reply] RAISE valkey.exceptions.ConnectionError: 'Connection closed by server.'
+shutdown reply: ConnectionError
+[pooled conn, server gone] RAISE valkey.exceptions.ConnectionError: 'Error 61 connecting to 127.0.0.1:33041. Connection refused.'
+[again, server gone] RAISE valkey.exceptions.ConnectionError: 'Error 61 connecting to 127.0.0.1:33041. Connection refused.'
+[aclose, server gone] OK None
+--- second event loop, uvloop
+1 RAISE ConnectionError Error 61 connecting to 127.0.0.1:1. Connection refused.
+2 RAISE ConnectionError Error 61 connecting to 127.0.0.1:1. Connection refused.
+--- URL with an unencoded special char in the password
+redis://user:SECRETpart/rest@host:6379/0 -> RAISE ValueError Port could not be cast to integer value as 'SECRETpart'
+redis://user:SECRETpart#rest@host:6379/0 -> RAISE ValueError Port could not be cast to integer value as 'SECRETpart'
+redis://user:SECRETpart?rest@host:6379/0 -> RAISE ValueError Port could not be cast to integer value as 'SECRETpart'
+redis://user:SECRETpart@rest@host:6379/0 -> OK host host user set True pw set True
+http://user:SECRET@host -> RAISE ValueError Valkey URL must specify one of the following schemes ['valkey', 'valkeys', 'redis', 'rediss', 'unix']

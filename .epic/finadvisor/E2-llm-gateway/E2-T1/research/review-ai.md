@@ -1,53 +1,63 @@
-verdict: FAIL schema-key-order-lost
-sha: 0146b0906d671eca65e95e4cc17ed55f041143db
+verdict: FAIL preserve-stream-held-back-unstated
+sha: f532186022d24fe5104ce1415d6ed6242d384391
 
-| severity | file:line | defect | how it fails | fix |
+Lens: AI behaviour. `S` = `/private/tmp/claude-501/s/498598513722/scratchpad/rev2-ai`. All runs are against a stub; nothing here shows what OpenAI does.
+
+| severity (blocker, fix, note) | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| blocker | backend/scripts/spikes/s_k1/run.sh:150-155 (`canon`/`same`, used by row_02 at :303); docs/spikes/S-K1.md row 2 and addendum | Rows compare the body with `sort_keys=True`, so they cannot see that Kong's `ai-proxy` chat route re-encodes it (`normalize-request.lua:189-190`, `set_body`) and reorders the keys of `response_format.json_schema.schema.properties`. The order also changes between requests of one run. | Input: the arch 12.4 body. At the stub, `properties` arrived as `"sentences"` before `"sufficient"`, while the note says "`response_format` and the whole body equal". With the sent order reversed, three calls in one run got `sufficient_first` = False, True, True. Arch 12.4: "`sufficient` is first in the schema, so it is known before any sentence". Strict mode writes keys in schema order (OpenAI's documented behaviour; a stub cannot show it: UNVERIFIED here), so `sentences` can be written before `sufficient`, and the gateway would release sentences before a `sufficient=false` refusal. A schema that changes bytes per call can also miss the prompt cache (UNVERIFIED). | Row 2 must also compare key order (`json.loads(raw, object_pairs_hook=list)`, or raw schema bytes) and print FAIL. Record it in the note and addendum, then apply D4 (plain service + request-transformer) and re-plan. The `preserve` route does not call `set_body` (`normalize-request.lua:189`), and row 6 shows its bytes arrive unchanged. Neither alternative was run for chat. |
+| fix | docs/spikes/S-K1.md:39, :55; backend/scripts/spikes/s_k1/run.sh:800, :716-717 | On (b) the stream is unbuffered only while Kong can read the request body. The note states it with no condition. It was measured with a body of about 1 kB. | (b), 1 MB buffer, `stream: true`: 1,310,000 bytes 1.51 s; 1,330,000 and 1,500,000 bytes 0.00 s (status 200, all 6 lines at once). Default buffer: 1,048,576 bytes 1.51 s; 1,310,000 bytes 0.00 s. Without `max_request_body_size` and with the default buffer: 7,000 bytes 1.51 s; 12,000, 20,000 and 60,000 bytes 0.00 s (`S/size-1m.log`, `size-def.log`, `nolimit.log`). (a) stayed at about 1.5 s at every size. Cause: Kong cannot parse the body, so it does not see `stream` and buffers the response. A (b) plan that drops either setting holds back every real answer, with no error. | Say in the SSE row and the addendum: (b) streams only for a body Kong can read; it needs `max_request_body_size` 1048576 (or the 1 MB buffer) and a size cap in front of the route. |
+| note (limit of the table) | docs/spikes/S-K1.md:40-43; run.sh:705-727; stub_openai.py (never compresses) | The `usage` rows hold only for an uncompressed upstream. (b) sends `Accept-Encoding: gzip, identity` upstream whatever the caller sends (`llm/drivers/openai.lua:186`), so the api cannot turn it off. (a) passes the caller's header on. | Stub that gzips (`S/gz.log`). (b), caller sends none, `identity` or `gzip`: stream 200, caller gets gzip bytes with `Content-Encoding: gzip` even when it did not ask, 1.51 s, 6 lines after decoding, `s-k1-hello` usage lines **0**. (a), caller sends none or `identity`: the stub gets the same, 1 usage line. (a), caller sends `gzip` (httpx does by default): gzip to the caller, content intact, usage lines **0**. Whether OpenAI compresses SSE is UNVERIFIED. | The re-plan should say how the plugin gets plain bytes: (a) request-transformer removes `Accept-Encoding` or sets `identity`; (b) has no such setting that was tested. |
+| note (outside the table, matters for the re-plan and for `/llm/embeddings`) | docs/spikes/S-K1.md:54-55 (`preserve` is offered); kong.yml llm-embeddings route | A `preserve` route cuts a non-streamed reply when the upstream gzips it and the caller did not ask for gzip. | `/llm/embeddings` and (b): 200, plain JSON cut at the compressed length. Embeddings `Content-Length: 143`, the body ends inside `"usage": {"p`; chat (b) 224 of 348 bytes (`S/gz3.log`, `gz2.log`; with a non-compressing stub 348 of 348, `gz2-plain.log`). A caller that sends `gzip` gets a whole gzip reply. Cause: in preserve mode `normalize-json-response.lua` returns before it sets `Content-Length`. | E2-T5: the client on `preserve` routes must send `Accept-Encoding: gzip`, and test it. Add a follow-up. |
+| note (current chat route) | docs/spikes/S-K1.md row 4; `llm/v1/chat` | With a gzipped stream the `llm/v1/chat` route returns one error event and no usage. | Status 200, `data: {"error": true, "message": "empty or unsupported transformer response"}`, with every `Accept-Encoding` value (`S/gz2.log`). The stub flushes per event. OpenAI's behaviour is UNVERIFIED. | Matters only if the re-plan keeps this route. |
+| note (for a plan on (a)) | kong-fallback.yml:12-18 | Not a defect of the diff, which adds only a header. If (a) ever sets a body field with request-transformer, a body larger than the buffer is replaced. | Scratch config with `add.body: model:injected` and a 1,500,000 byte body that named `gpt-6-luna`: the stub got model `injected` (`S/mut-wrong_key.log`). | Keep request-transformer on headers only. |
 
-Command that shows it (on a copy of `s_k1`): in `row_02` add `print(reply.got_raw.decode(), file=sys.stderr)`, then `env -u OPENAI_API_KEY bash <copy>/run.sh`. Output (excerpt): `"schema":{"type":"object","properties":{"sentences":{...},"sufficient":{"type":"boolean"}},...,"required":["sufficient","sentences"]}`. Copies used: `/private/tmp/claude-501/s/498598513722/scratchpad/rev-ai/m4` and `m6` (logs `m4.log`, `m6.log`).
+## The fallback table, 11 lines
 
-| severity | file:line | defect | how it fails | fix |
+Fresh values: `S/run-full.log` (full run without `OPENAI_API_KEY`, exit 0) and the runs named above.
+
+| # | line | note (a) / (b) | fresh (a) / (b) | verdict |
 |---|---|---|---|---|
-| note | run.sh:421 (`row_08`) | Row 8 never sends `X-Stub-Split`, so it does not exercise the handler's `tail` carry-over. | Stub always splitting the usage event, plus the handler with `tail` removed: row 8 still PASS, one log line (`m4.log`). Either Kong hands the plugin whole events or the path is untested. No false answer to row 8's question, but do not take it as proof of split handling for E2-T15. | Optional: send the split header in row 8, or say so in the note. |
-| note | run.sh, rows 6, 12, 14 (embeddings) | No row checks the embeddings reply at the caller (`data`, `usage.prompt_tokens`), only status and what the stub got. | The embeddings and ledger tickets rely on it. A changed or missing `usage` on `preserve` would still PASS. The row 14 output shows `data` and `usage` returned today. | One assert in row 6 or 12. |
+| 1 | raw body bytes, streamed and non-streamed | equal / equal | equal / equal; 8 of 8 odd bodies each; equal up to 1,500,000 bytes | true |
+| 2 | SSE first to last | 1.52 s / 1.52 s | 1.52 s / 1.52 s | (a) true. **(b) true only under a condition the note does not state** (body readable by Kong) |
+| 3 | `data:` payloads and `usage` chunk | 6 of 6, once / same | same / same | true; with gzip the content is intact but arrives encoded |
+| 4 | usage lines per stream, whole / cut | 1/1 / 1/1 | 1/1 / 1/1 (3 streams each) | true only for an uncompressed upstream (0 with gzip, second finding). The split does reach the plugin in two pieces |
+| 5 | six `x-ratelimit-*` | 6 of 6 / 6 of 6 | 6 of 6 / 6 of 6 | true |
+| 6 | `cache_write_tokens` | 5813 / 6199 both | same both | true for an uncompressed upstream; (b) non-streamed loses it when the reply is cut (third finding) |
+| 7 | key | added, caller's replaced / same | same / same | true |
+| 8 | how the key is stored | clear text in rendered config, not in git / vault reference | same / same | true |
+| 9 | no `model` | 200, none / 200, none | same / same | true |
+| 10 | `model` `gpt-6-luna` | 200 passed on / 400 | same / same, same message | true |
+| 11 | `gpt-6-luna`, 1,500,000 bytes | 200 passed on / 200 passed on | same / same | true |
 
-## Rows 8-12 and 14: false-PASS proof
+Addendum line "Chat fallbacks: ... both kept the body bytes, the unbuffered stream, ...": bytes, `usage` chunk, headers and `cache_write_tokens` true (with the gzip limit). "Unbuffered stream" is true for (b) only under the condition of the first finding. The D4 and `preserve` sentences on `model` and key storage are true.
 
-Unmodified run: all 14 PASS, exit 0 (`base.log`). Mutated copies are in `/private/tmp/claude-501/s/498598513722/scratchpad/rev-ai/`. No false PASS found on these rows.
-
-| row | what the check asserts | mutation | line printed |
-|---|---|---|---|
-| 8 | status 200, stub reached, exactly 1 new usage log line with 7351/2467/5813, row 1 PASS with plugin on | (a) plugin removed from kong.yml; (b) logs twice; (c) body_filter holds the stream | (a) FAIL, "Kong log lines for this one stream: 0 (none)"; (b) FAIL, "...: 2 (...)"; (c) FAIL, "...: 1 (...)", "row 1 on the same route with the plugin on: FAIL" |
-| 9 | six headers equal the constants, streamed and non-streamed | one header changed and one dropped at the stub | FAIL, "streamed: status=200 4 of 6 headers as sent; x-ratelimit-limit-requests=missing, x-ratelimit-reset-tokens=8s" (same non-streamed) |
-| 10 | `prompt_cache_options` and the last system part's breakpoint are explicit, at least 2 parts | (a) breakpoint on the first part; (b) `prompt_cache_options` removed before the stub records | (a) FAIL, "prompt_cache_breakpoint on the last of 2 system content parts=missing"; (b) FAIL, "status=200 prompt_cache_options=missing" |
-| 11 | streamed 5813, non-streamed 6199, `X-Kong-LLM-Model` present | field dropped from only the streamed, then only the plain reply | FAIL, "streamed: status=200 cache_write_tokens=missing (stub 5813)"; FAIL, "non-streamed: status=200 cache_write_tokens=missing (stub 6199)" |
-| 12 | 200 and the right path at the stub, both routes | `upstream_url` removed from one route in the main start (embeddings, then chat) | FAIL, "/llm/embeddings: status=502 stub got nothing"; FAIL, "/llm/answer: status=502 stub got nothing" |
-| 14 | absent: 200 and expected model; different: 400, stub not called, message | `preserve` route configured with another model name, so the "different" request is accepted | FAIL, "preserve, model different: status=200 stub model=\"text-embedding-3-large\"" |
-
-## Sent answer body against arch 12.4
-
-| field | arch | sent (run.sh `answer_body`) | can change a result |
-|---|---|---|---|
-| model, reasoning_effort, max_completion_tokens, stream, stream_options, store | terra, none, 1200, true, include_usage, false | same | no |
-| prompt_cache_options | explicit (bullet) | same | no |
-| system content | string placeholder; bullet puts the breakpoint on its last content part | 2 short text parts, breakpoint on the last | no (the parts form is what the bullet needs) |
-| history turns | up to 4 | none | no |
-| user content | passages + question string | short string | size only; row 7 covers size |
-| response_format | name, strict, schema, `sufficient` first | same as sent; reordered at the upstream | YES, see blocker |
-
-## OpenAI claims in the note
-
-The note says the upstream is a stub and each result shows what Kong does. No result claims OpenAI behaviour. The one missing point is the key order above.
+**Row 2 (`response_format`, FAIL) is right.** Fresh: 0 of 8 requests in the sent order, `sufficient` first in 2 of 8 (note: 5 of 8; the order is random per call, so this number does not repeat). Values equal, `top_k` removed. The same order check can pass: (a) and (b) kept the bytes 8 of 8, `llm/v1/chat` 0 of 8. The chat route also rewrites numbers and drops a duplicate key (`123456789012345678901234567890` to `1.234567890123457e+29`, `1.00000000000000001` to `1`; `S/bytes.log`).
 
 ## Checked and fine
-- Upstream errors reach the caller: a stub 429, 500 and 503 kept status, body, `retry-after` and `x-ratelimit-reset-tokens` through `/llm/answer` (`m7.log`). Not one of the 14 rows.
-- One way out: the diff adds no file under `backend/src`; the only `api.openai.com` use is the stub's network alias.
-- Containers: `docker ps -a --filter label=fa.spike=s-k1` was empty after the runs.
+
+- Each check can fail. Scratch configs and stub, run through the real `fallback_lines` of run.sh (`S/mut-*.log`, `buf.py` output):
+  - changed body byte (pre-function): "bytes equal: streamed no, non-streamed no" on (a) and (b)
+  - held-back stream (`enable_buffering`): 0.00 s on chat, (a), (b)
+  - lost usage chunk: payloads 5 of 6, chunk once "no", usage lines 0 / 0, streamed `cache_write_tokens` missing
+  - dropped header: 5 of 6, streamed and non-streamed
+  - wrong key: "key in place of the caller's header: no"; literal `header_value` shows `Bearer wrong` instead of the reference; a template that holds the value is detected (the git-file expression, checked against a scratch file)
+  - `model` lines: an injected body field shows up as `stub model="injected"`
+- `response_buffering: true` or no setting does **not** hold the stream back on (a) or (b) (1.50 to 1.52 s); only `llm/v1/chat` goes to 0.00 s. So the mutation used above is `enable_buffering`.
+- "1 / 1" on the cut line: with the `tail` join removed, chat still logs 1 / 1 (Kong re-frames, the plugin gets whole events); (a) 1 / **0** and (b) 1 / **0**, 3 streams each (`S/tail.log`). So only (a) and (b) give the plugin two pieces, and the `tail` join is needed there.
+- Byte equality: 8 requests each on (a) and (b) with odd spacing, tabs, CRLF, raw and `\u` non-ASCII, escaped slashes, empty array and object, large integers, duplicate key: 8 of 8 (`S/bytes.log`).
+- Sizes, `stream: true`, 1 MB buffer (usage log lines in brackets):
+
+| size | chat | (a) | (b) |
+|---|---|---|---|
+| 60,000 | 1.51 s (1) | 1.51 s (1) | 1.51 s (1) |
+| 1,000,000 | 1.51 s (1) | 1.51 s (1) | 1.51 s (1) |
+| 1,500,000 | 400, no stream (0) | 1.51 s (1) | **0.00 s** (1) |
+
+- `git status --short` in the worktree is empty. No `rev2ai` container or network is left.
 
 ## Not checked
-- OpenAI behaviour (key order in output, cache hit rate, gzip replies) -> no key; stub only.
-- Chat through `preserve` or a plain service as a fix -> not run.
-- Retries, ledger, verifiers, cache -> no such code in this diff.
-- Rows 1-7 and 13 for false PASS -> owned by other reviewers.
-- ruff, mypy, pytest -> not run in this lens.
+
+- Real OpenAI: whether it compresses JSON or SSE, and whether it follows schema key order. No key; UNVERIFIED.
+- Brotli, and error replies (429, 500) on (a) and (b): the table claims nothing about them.
+- Client disconnect mid-stream on (a) and (b): not in scope.
+- The other rows of the main table, except row 2: not this run's task (they printed the same PASS values as the note).
