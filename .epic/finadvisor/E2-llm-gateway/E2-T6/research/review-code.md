@@ -1,80 +1,64 @@
-verdict: FAIL readme-env-setup-missing-kong-key
-sha: 22ef7edae6b25eacda476b88410e7bdd590b06e7
+verdict: PASS
+sha: 940ce3cc90b5716af4840d1a8cd2d2a1313e2861
 
-The merge itself is clean: only README.md and docs/architecture.svg changed since 621d918. One README instruction, taken from master, is false on the merged code.
-
-| severity (blocker, fix, note) | file:line | defect | how it fails | fix |
+| severity | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| fix | README.md:135 | "Copy `.env.example` to `backend/.env` and fill `DB_*` and `FA_*_PASSWORD` first." This branch makes `KONG_LLM_API_KEY` a required Settings key (backend/src/config.py `kong_llm_api_key: SecretStr = _env("KONG_LLM_API_KEY")`, no default), and `_secret_not_blank` rejects `REPLACE_ME` (.env.example ships it). | Following the README, `jobs migrate` (README.md:141) exits 1 with `{"field": "KONG_LLM_API_KEY", "type": "value_error"}`, `config_invalid` (reproduced). `api` (:143) takes the same Settings() path in entrypoint.py, and `alembic stamp 0001` (:165) builds Settings() in migrations/env.py (both by reading). On origin/master the same .env loads, so the merge created this. | "fill `DB_*`, `FA_*_PASSWORD` and `KONG_LLM_API_KEY` first." With that key filled, Settings() loads (reproduced). |
-
-## Required outputs
-`git rev-parse HEAD`
-```
-22ef7edae6b25eacda476b88410e7bdd590b06e7
-```
-`git status --short`: empty, before and after the runs.
-
-`git log --oneline --graph 621d918^..22ef7ed`
-```
-*   22ef7ed fix: E2-T6 merge origin/master into the gateway branch
-|\  
-| * 105f27f docs: describe the current v3.4 design in the README (#540)
-* 621d918 fix: E2-T6 hide input in gateway validation errors, keep the status decision on a failed close, test retry guards
-```
-`git merge-base --is-ancestor origin/master 22ef7ed`: exit 0 (origin/master = 105f27f).
-
-`git diff --stat 621d918 22ef7ed`
-```
- README.md             | 137 +++++++++++++++++++++++------
- docs/architecture.svg | 237 ++++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 349 insertions(+), 25 deletions(-)
-```
-`git diff --stat origin/master 22ef7ed -- docs/architecture.svg`: empty.
-
-- 621d918..22ef7ed holds only README.md and docs/architecture.svg.
-- The svg equals origin/master's: blob 809d322ea8ada3df894eb172cb7bb0c3ed47038b on both.
-
-## README: lines lost from each parent
-From master (`git diff origin/master 22ef7ed -- README.md`, one hunk, 2 lines):
-- "The api does not call Kong yet, and its settings still have Anthropic model ids. E2-T6 adds the / gateway code." Both halves are false after this ticket. Replaced by README.md:92-93. `--cc` shows this as the only hand-written text.
-
-From 621d918 (`git diff 621d918 22ef7ed -- README.md`). Merge base is 0ffb640. The branch changed one README line since then (the "LLM access" row); every other lost line is old text that master rewrote.
-| lost from 621d918 | reason |
-|---|---|
-| "LLM access, OpenAI through Kong, `backend/src/llm_gateway/`" row (the branch's own line) | kept in substance: README.md:101 (Kong egress) and :92-93 (package path) |
-| E0-only intro, "E1 and later epics build" and its repo-layout link | stale; replaced by :5-74; link kept at :186 |
-| "readiness: database reachable"; "200 once the database answers" | stale, /readyz also checks model ids (:82, :113) |
-| "Events, Kafka" row | replaced by :79 and :94 |
-| "Cache, Valkey 8 (answer cache)" | shortened (:100); purpose at :47, :87 |
-| CI row without "coverage" | :103 adds it |
-| ports paragraph and "`up --wait` waits `COMPOSE_WAIT_TIMEOUT_S`" | rewrapped and corrected (:120-124) |
-| `python -m src.entrypoint ...` block, `python -m alembic`, `python -m unittest` | now `poetry run` / `python3` (:138-143, :165, :180) |
-| "set `DB_USER=fa_app`. Any other command exits 2 ... `backend/migrations/`" | rewrapped and extended (:154-156) |
-| "# Quality gate (run after every change)" | extended with "in backend/" (:174) |
-| "Private." | now GPL v3 (:193), matching LICENSE |
+| - | - | no finding | readme-env-setup-missing-kong-key is closed (README.md:135-136) | - |
 
 ## Checked and fine
-- Conflict markers: `git grep -nE '^(<<<<<<<|=======|>>>>>>>)'` over the tree, exit 1 (no match).
-- /readyz "database and model ids, cached, bounded" (:82, :113) -> backend/src/api/probes.py `readyz`, `_check_db`, `_check_models`, `ReadinessCache`; model_lifecycle.py `check_models`.
-- "no api route calls them" (:85-87, :92) -> backend/src/main.py `create_app` includes only the probes router; `llm_gateway` has no importer in backend/src outside itself.
-- "E2-T11 builds it at runtime" (:93) -> E2-T6 ticket line 20, E2-T11 ticket line 24.
-- "Embeddings and rerank still call Voyage" (:91) -> config.py `voyage_base_url`, `rerank_model` default `rerank-3-lite`; retrieval/embeddings.py:61; retrieval/rerank.py `rerank_passages` uses `VoyageClient`.
-- Kong is the only OpenAI key holder, needs `apikey` (:80) -> docker-compose.yml `kong` environment, x-backend-env has no OpenAI key; kong/kong.yml.tmpl `key-auth` on each route.
-- kong exits on `REPLACE_ME`, key character set (:117-118) -> kong/entrypoint.sh `require_key`, `check_chars`.
-- Services and ports 5432, 9092, 6379, 8000, 8100 (:79, :120-122) -> docker-compose.yml, .env.example.
-- `make` targets and check_compose.sh use `COMPOSE_WAIT_TIMEOUT_S`, default 300 (:123-124) -> Makefile `DEPS_UP`, `kafka-start`; tests/compose/check_compose.sh:17.
-- Kong 3.9.5, no database (:101) -> kong/Dockerfile FROM, kong.yml.tmpl. CI list (:103) -> ci-backend, ci-compose, ci-kong, ci-security workflows.
-- Quick start step (:110) names `KONG_LLM_API_KEY`, so compose is correct.
-- Contradictions inside README: none found. The design section (:14-57, "every call goes through Kong") is labelled as the target, and :91 lists the Voyage difference. :135 conflicts with :110 only by omission (the finding above).
 
-## Tests that read README.md or docs/
-No test reads README.md. tests/ci/test_workflow_rules.py:289-293 uses the name only as a path string. These read docs/ or were in the grep:
-- `python3 -m unittest discover -s tests/ci -p 'test_*.py'`: 71 tests OK.
-- `pytest tests/kong/test_render.py` (reads docs/spikes/S-L1.md): 9 passed, 43 subtests.
-- `pytest tests/spikes/test_spike_result_files.py` (in backend/, reads docs/spikes/): 4 passed.
+### Nothing else changed
+- `git rev-parse HEAD` -> `940ce3cc90b5716af4840d1a8cd2d2a1313e2861`
+- `git status --short` -> empty, before and after the runs
+- `git diff --stat 621d918 940ce3c` -> `README.md | 138 ++++--`, `docs/architecture.svg | 237 ++++`, `2 files changed, 350 insertions(+), 25 deletions(-)`
+- `git merge-base --is-ancestor origin/master HEAD` -> exit 0: origin/master (105f27fce156444ccd17afeba064731fa9925254, local ref) is an ancestor of HEAD
+- `git diff 22ef7ed 940ce3c`, in full:
+
+```diff
+diff --git a/README.md b/README.md
+index 777e060..11378ab 100644
+--- a/README.md
++++ b/README.md
+@@ -132,8 +132,9 @@ or first dump the data with the old `pgvector/pgvector:0.8.5-pg16` image.
+ ## Entrypoints and migrations
+ 
+ Outside compose, the settings come from the environment or from `backend/.env`, not from the `.env` in
+-the repo root. Copy `.env.example` to `backend/.env` and fill `DB_*` and `FA_*_PASSWORD` first. `migrate`
+-uses the admin login of that file. The api refuses that login, so give it `fa_app`.
++the repo root. Copy `.env.example` to `backend/.env` and fill `DB_*`, `FA_*_PASSWORD` and
++`KONG_LLM_API_KEY` first. `migrate` uses the admin login of that file. The api refuses that login, so
++give it `fa_app`.
+ 
+ ```bash
+ cd backend && poetry install --with dev
+```
+
+### Setup run
+New temp folder outside the worktree (`<scratchpad>/envrun.DqdJjL`), `.env` = `.env.example` with `sed` replacing only `DB_USER`, `DB_PASSWORD`, the four `FA_*_PASSWORD` (and, in run 1, `KONG_LLM_API_KEY`) with demo values. The other `DB_*` keys already have values. Process environment cleared with `env -i`; the loader asserts that no `DB_`, `FA_` or `KONG_` key is in it except the ones passed on purpose.
+
+Command, from that folder: `env -i PATH=/usr/bin:/bin PYTHONPATH=<worktree>/backend PYTHONDONTWRITEBYTECODE=1 [DB_USER=fa_app DB_PASSWORD=demo-APP-pw] <worktree>/backend/.venv/bin/python load_settings.py` (builds `src.config.Settings()`, prints fields and error types only).
+
+| run | result |
+|---|---|
+| KONG_LLM_API_KEY filled | rc=0, `LOADED db_user=demoadmin` |
+| api step: DB_USER=fa_app, DB_PASSWORD = FA_APP_PASSWORD from the environment | rc=0, `LOADED db_user=fa_app`, password equals `fa_app_password` |
+| control: KONG_LLM_API_KEY left REPLACE_ME | rc=1, `[{'field': 'KONG_LLM_API_KEY', 'type': 'value_error'}]` |
+| control through the CLI: `python -m src.entrypoint jobs migrate` | rc=1, `config_invalid`, field `KONG_LLM_API_KEY`, `value_error` |
+
+### Each statement of the paragraph (README.md:134-137)
+| statement | evidence |
+|---|---|
+| settings come from the environment or `backend/.env`, not the root `.env` | backend/src/config.py:79-81 `env_file=".env"` is relative to the current folder, and the README runs from `backend/` (README.md:140); the environment wins over the file (run 2) |
+| fill `DB_*`, `FA_*_PASSWORD`, `KONG_LLM_API_KEY` | enough to load (run 1); the key is required (backend/src/config.py:122) and placeholders are rejected (config.py, `_secret_not_blank`) |
+| `migrate` uses the admin login of that file | backend/src/entrypoint.py `run_migrate` -> backend/migrations/env.py `Settings().database_dsn`, built from DB_USER and DB_PASSWORD (config.py `database_dsn_for`); README.md:142 sets no override |
+| the api refuses that login | backend/src/db/rls.py:75-103 refuses superuser, CREATEROLE, table owner and more; backend/src/main.py:95-99 re-raises at startup. The migrating admin is a superuser or an owner with CREATEROLE, so it is refused |
+| so give it `fa_app` | README.md:144 overrides DB_USER and DB_PASSWORD (run 2); compose does the same (docker-compose.yml:184-185) |
+
+### README tests
+The only test that names a README is `tests/ci/test_workflow_rules.py:289-293` (path classification, not content). `python3 -B -m unittest discover -s tests/ci -p 'test_workflow_rules.py'` -> 8 tests, OK.
 
 ## Not checked
-- Unchanged code since 621d918: not re-reviewed, as asked.
-- Unit suite as a whole, integration tests, ruff, mypy, compose stack, Kong container: not run.
-- README design claims about future behaviour (:14-74) and the external sage links: not checked; identical to master.
-- README commands other than the settings load and `jobs migrate`: checked by reading only.
+- `jobs migrate` and `api` against a real Postgres: the goal is that the settings load; the refusal of the admin login was read in code, not run.
+- origin/master was not fetched; the ancestor check is against the local ref.
+- Unchanged code, full suites, lint, compose: covered by the 621d918 review (history/attempt-4/review.md), not rerun.
+- The three notes of attempt 6 are on unchanged text and were not reviewed again.

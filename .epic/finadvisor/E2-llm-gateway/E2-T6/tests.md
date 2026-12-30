@@ -1,38 +1,28 @@
 verdict: PASS
-sha: 621d918b2b16334653e3a2f8fba7e3e2391d879d
+sha: 940ce3cc90b5716af4840d1a8cd2d2a1313e2861
 
 | command | exit | passed/failed/skipped |
 |---|---|---|
-| `sh -c 'cd backend && poetry install --with dev'` (step 1) | 0 | n/a (install) |
-| lock check: venv with poetry==2.1.2, `poetry check --lock` in `backend/` and at the root (step 2, check parts only; `poetry lock` not run) | 0 | n/a (last line: no error) |
-| `sh -c 'cd backend && poetry install --with dev --sync'` (step 2) | 0 | n/a (install; "No dependencies to install or update") |
-| `pytest tests/llm_gateway tests/test_import_boundary.py tests/test_settings.py tests/test_service_gate.py tests/test_model_lifecycle.py tests/test_probes.py tests/test_entrypoint.py tests/test_lifespan.py tests/test_no_hardcoded_models.py tests/unit/test_import_rules.py tests/integration/test_llm_gateway_stub_kong.py -q` (cmd 3) | 0 | 316 passed, 0 failed, 0 skipped (last line: `316 passed, 1 warning in 13.51s`) |
-| `pytest tests/llm_gateway --cov=src.llm_gateway --cov-report=term-missing -q` (cmd 4) | 0 | 135 passed, 0 failed, 0 skipped (last line: `135 passed in 7.12s`); coverage TOTAL 98.78%, gateway.py 100%, types.py 100%, transport.py 100%, openai_adapter.py 95.08% (missing 79, 91, 94), parser.py 98.53% (missing 38, 126) |
-| `ruff check . && ruff format --check . && mypy src/` (cmd 5) | 0 | n/a (last line: `Success: no issues found in 39 source files`) |
-| `set -a; . ./.env.integration; ... python -m src.model_lifecycle && fit_gate.py --check && check_gate_committed.py` (cmd 6) | 0 | n/a (last line: `gate-committed: thresholds match RERANK_MODEL=rerank-3-lite`) |
-| `make test-unit` (cmd 7) | 0 | 815 passed, 0 failed, 0 skipped (last line: `815 passed, 127 deselected, 4 warnings in 25.58s`) |
-| `make test-integration` with `--slot integration` (cmd 8) | 0 | 127 passed, 0 failed, 0 skipped, 815 deselected (last line: `127 passed, 815 deselected in 104.18s (0:01:44)`) |
-| `python3 -m unittest discover -s tests/ci && ... tests/kong && check_no_litellm.sh && bash -n backend/tests/docker/check_image.sh` (cmd 9) | 0 | tests/ci: 71 ran, OK; tests/kong: 9 ran, OK |
-| `tests/compose/check_compose.sh` with `--slot compose` (cmd 10) | 0 | all checks `ok:`; last line: `ok: down -v left no containers or volumes` (stray listeners in the script's own check were terminated by the script, as expected) |
-| `git grep -niE 'anthropic|claude-' -- <cmd 11 paths>` (cmd 11) | 1 | prints nothing (expected) |
+| `sh -c 'cd backend && poetry install --with dev'` (system step 1) | 0 | n/a (install; "No dependencies to install or update") |
+| `sh -c 'python3.12 -m venv $TMPDIR/p212 && pip install poetry==2.1.2 && cd backend && poetry check --lock'` (command 2, check part only) | 0 | n/a (last line: Poetry warnings only, no lock error) |
+| `poetry check --lock` in the root (command 2, second check part) | 0 | n/a (last line: Poetry warnings only, no lock error) |
+| `sh -c 'cd backend && poetry install --with dev --sync'` (command 2, after the check) | 0 | n/a (last line: "Installing the current project: finadvisor-backend (0.1.0)") |
+| `sh -c 'cd backend && poetry run pytest tests/llm_gateway tests/test_import_boundary.py tests/test_settings.py tests/test_service_gate.py tests/test_model_lifecycle.py tests/test_probes.py tests/test_entrypoint.py tests/test_lifespan.py tests/test_no_hardcoded_models.py tests/unit/test_import_rules.py tests/integration/test_llm_gateway_stub_kong.py -q'` (command 3) | 0 | 316 / 0 / 0 (last line: "316 passed, 1 warning in 12.82s") |
+| `sh -c 'cd backend && poetry run pytest tests/llm_gateway --cov=src.llm_gateway --cov-report=term-missing -q'` (command 4) | 0 | 135 / 0 / 0 (last line: "135 passed in 7.05s"; total coverage 98.78%, gate 80% reached) |
+| `sh -c 'cd backend && poetry run ruff check . && poetry run ruff format --check . && poetry run mypy src/'` (command 5) | 0 | n/a (last line: "Success: no issues found in 39 source files") |
+| `sh -c 'set -a; . ./.env.integration; set +a; cd backend && poetry run python -m src.model_lifecycle && poetry run python scripts/fit_gate.py --check && poetry run python scripts/check_gate_committed.py'` (command 6) | 0 | n/a (last line: "gate-committed: thresholds match RERANK_MODEL=rerank-3-lite") |
+| `make test-unit` (command 7) | 0 | 815 / 0 / 0 (last line: "815 passed, 127 deselected, 4 warnings in 24.38s") |
+| `make test-integration` with `--slot integration` (command 8) | 0 | 127 / 0 / 0 (last line: "127 passed, 815 deselected in 100.49s") |
+| `sh -c 'python3 -m unittest discover -s tests/ci && python3 -m unittest discover -s tests/kong && bash scripts/check_no_litellm.sh && bash -n backend/tests/docker/check_image.sh'` (command 9) | 0 | tests/ci: 71 / 0 / 0; tests/kong: 9 / 0 / 0 (last lines: "OK" twice) |
+| `tests/compose/check_compose.sh` with `--slot compose` (command 10) | 0 | n/a (script, not pytest; last line: "ok: down -v left no containers or volumes") |
+| `git grep -niE 'anthropic|claude-' -- <paths>` (command 11) | 1 | n/a (prints nothing; GREP_EXIT=1, no match) |
 
-Also run (CI-only backend checks, step 6): `set -a && . ./.env.integration && set +a && cd backend && poetry run python -m src.model_lifecycle && poetry run python scripts/fit_gate.py --check && poetry run python scripts/check_gate_committed.py` exit 0; `bash scripts/check_no_litellm.sh` exit 0.
-Step 2 also: `cd backend && poetry run ruff ...` ran as part of cmd 5 (no separate run).
-
-Notes (not failures):
-- pytest prints a RuntimeWarning in `src/db/rls.py:76` ("coroutine 'AsyncMockMixin._execute_mock_call' was never awaited") in the lifespan and cell-directory tests. It is a warning, not a failure; the tests pass.
-- Gate output: `synthetic DEMO set, not a quality measurement` (the committed set is a demo until E5-T3).
-- `check_compose.sh` printed `Terminated: 15` lines from its own `python3 -m http.server` helpers on exit; the script exited 0.
+Checks on the worktree after the runs: `git status --short` prints nothing; `git rev-parse HEAD` is 940ce3c; `docker compose ls` lists no stack.
 
 ## Failures
 None.
 
 ## Not run
-- Frontend commands (step 7): `git diff --name-only origin/master...HEAD -- frontend` printed nothing, so no frontend job applies.
-- Command 12 (`check_image.sh` blocks by hand, docker build and Postgres migrate): deliberately not run, per the instruction.
-- `git add` before command 11: not run. The worktree had no untracked or modified files, so there was nothing to add; `git grep` searched the committed tree of 621d918.
-- `tests/kong/check_kong.sh` and `bash backend/tests/docker/check_image.sh` as standalone scripts: not in the plan's command list for this ticket (check_image.sh only as `bash -n`, in cmd 9).
-- The `poetry lock` step of command 2: not run, per the instruction.
-
-## Worktree end state
-`git status --short` in `/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T6` prints nothing. HEAD is 621d918b2b16334653e3a2f8fba7e3e2391d879d.
+- Command 12 (`check_image.sh` blocks by hand, docker build and migrate): not run; the header says do not run it.
+- `poetry lock` (both parts of command 2): not run; the header says run only the `poetry check --lock` parts, and `poetry lock` would rewrite the lock files in the worktree.
+- Command 1 of plan.md (`poetry install --with dev`): run as system step 1 instead, with exit 0.
