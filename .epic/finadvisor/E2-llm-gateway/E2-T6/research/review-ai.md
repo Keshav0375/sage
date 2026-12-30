@@ -1,47 +1,61 @@
-verdict: PASS
-sha: 621d918b2b16334653e3a2f8fba7e3e2391d879d
+verdict: FAIL readme-outside-compose-misses-kong-key
+sha: 22ef7edae6b25eacda476b88410e7bdd590b06e7
 
-| severity (blocker, fix, note) | file:line | defect | how it fails | fix |
+| severity | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| note | backend/src/llm_gateway/gateway.py:74-79 (same outcome at 8d4aadf) | If the caller cancels while a 200 is being read and the close then raises `httpx.RequestError`, the close error replaces `CancelledError`. With nothing emitted yet, the call is sent again and the cancel is lost. | Stub: 200 with chunk `{content: HEAD}`, then hang; `aclose` raises `ReadError`; `asyncio.timeout(0.1)` around the stream. 2 calls, events delta0 cit0 delta1 cit1 usage done(stop), no `TimeoutError`. After a refusal delta: 1 call, `refusal POLICY`, no `TimeoutError`. With a close that works: 1 call, `TimeoutError`. Not reached with the real client: httpcore closes the body inside the read under a cancel shield and the later close does nothing; 80 real-socket cancel runs (hang and reset) gave 1 call and `TimeoutError` each. | Optional, for E2-T11 which adds the turn deadline: at the top of the `except`, `if (t := asyncio.current_task()) and t.cancelling(): raise asyncio.CancelledError`. |
+| fix | README.md:135 (commands 139-143) | "Copy `.env.example` to `backend/.env` and fill `DB_*` and `FA_*_PASSWORD` first" omits `KONG_LLM_API_KEY`. E2-T6 makes it required and rejects `REPLACE_ME` (backend/src/config.py:122, :233-250); .env.example:63 ships `REPLACE_ME`. The text came from origin/master (105f27f) and became false in the merge. | Followed exactly, `jobs migrate` exits 1: `{"errors": [{"field": "KONG_LLM_API_KEY", "type": "value_error"}], "event": "config_invalid"}`. The api cannot start either. With the key set to a demo value, `Settings()` loads. | Line 135: "fill `DB_*`, `FA_*_PASSWORD` and `KONG_LLM_API_KEY` first." |
+| note | README.md:82 | "readiness: database and model ids" covers only the four chat ids (backend/src/model_lifecycle.py, `check_models`), not `EMBED_MODEL` or `RERANK_MODEL`. | A reader could think the Voyage ids are checked too. | Optional: "chat model ids". |
 
-## Retry runs
-Real `LLMGateway.stream` over `httpx.MockTransport`; script /private/tmp/claude-501/s/498598513722/scratchpad/e2t6r2/probe.py. "close fails" = the body stream's `aclose` raises `httpx.ReadError`. `ans` = `delta0 cit0 delta1 cit1 usage done(stop)`. Second reply, where the first is a failure with a retry to check, is a good answer.
+## Merge check
+`git rev-parse HEAD`: `22ef7edae6b25eacda476b88410e7bdd590b06e7`
 
-| case | role | expected (ticket Retry paragraph) | calls | gap s | events | ok |
-|---|---|---|---|---|---|---|
-| 400 close fails | answer | 1, UNAVAILABLE | 1 | - | error UNAVAILABLE | yes |
-| 429 retry-after 1, close fails | answer | 2, >=1 s, answer | 2 | 1.003 | ans | yes |
-| 429 retry-after 5, close fails | answer | 1, UNAVAILABLE | 1 | - | error UNAVAILABLE | yes |
-| 500 close fails | answer | 2, >=0.3 s, answer | 2 | 0.303 | ans | yes |
-| 500 close fails | degrade | 2, >=0.3 s, answer | 2 | 0.302 | ans | yes |
-| 500 close fails | aux, offline | 1, UNAVAILABLE | 1 | - | error UNAVAILABLE | yes |
-| 500 close fails twice | answer, degrade | 2, UNAVAILABLE | 2 | 0.30 | error UNAVAILABLE | yes |
-| 500 close fails twice | aux, offline | 1, UNAVAILABLE | 1 | - | error UNAVAILABLE | yes |
-| transport error on first try only | answer, degrade | 2, >=0.3 s, answer | 2 | 0.302 | ans | yes |
-| transport error on first try only | aux, offline | 1, UNAVAILABLE | 1 | - | error UNAVAILABLE | yes |
-| 500 then transport error | answer | 2, UNAVAILABLE | 2 | 0.302 | error UNAVAILABLE | yes |
-| 429 ra 1 then transport error | answer | 2, UNAVAILABLE | 2 | 1.003 | error UNAVAILABLE | yes |
-| transport error on both | answer | 2, UNAVAILABLE | 2 | 0.303 | error UNAVAILABLE | yes |
-| transport error then 400 close fails | answer | 2, UNAVAILABLE | 2 | 0.301 | error UNAVAILABLE (log reason 400) | yes |
-| transport error then 429 ra 5 close fails | answer | 2, UNAVAILABLE | 2 | 0.302 | error UNAVAILABLE (log reason 429) | yes |
-| full answer, close error (body not read to EOF) | answer | 1, answer once | 1 | - | ans | yes |
-| full answer, close error (read to EOF) | answer | 1, answer once | 1 | - | ans | yes |
-| refusal, close error | answer | 1, refusal | 1 | - | refusal POLICY, done(refusal) | yes |
-| refusal then drop, close error | answer | 1, INTERRUPTED | 1 | - | refusal POLICY, error UPSTREAM_INTERRUPTED | yes |
-| content token then drop, close error | answer | 1, INTERRUPTED | 1 | - | error UPSTREAM_INTERRUPTED | yes |
-| `aclose()` after first event, close raises | answer | 1, no exception | 1 | - | delta0 | yes |
-| 200 drops before first token, close raises | answer | 2, >=0.3 s, answer | 2 | 0.303 | ans | yes |
-| same, both tries | answer | 2, UNAVAILABLE | 2 | 0.303 | error UNAVAILABLE | yes |
+`git diff --stat 621d918 22ef7ed`:
+```
+ README.md             | 137 +++++++++++++++++++++++------
+ docs/architecture.svg | 237 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 349 insertions(+), 25 deletions(-)
+```
+`git diff --stat 621d918 22ef7ed -- backend/src/llm_gateway backend/src/config.py backend/tests/llm_gateway kong`: empty. Gateway, prompt, config, tests and Kong are identical to 621d918.
+
+## Vendor wording
+`git grep -niE 'anthropic|claude|voyage|haiku|sonnet|opus' -- README.md docs/architecture.svg`: one hit.
+- README.md:91 "Embeddings and rerank still call Voyage directly. E2-T8 and E2-T9 move them..." : not old wording. True of the code today (backend/src/retrieval/embeddings.py:61, rerank.py:12, config.py:165-170), and the two ticket titles replace Voyage.
+- docs/architecture.svg: no hit. Its visible text was read: OpenAI models and Kong only.
+
+## README sentences about model behaviour
+"Planned" = under "Design", which README.md:9 calls the target.
+
+| line | claim | judgement and proof |
+|---|---|---|
+| 5-7 | cited answers, both checked, refusal on weak evidence | planned: banner at :9-11 follows at once; main.py:114-116 mounts only the probes router |
+| 9-11 | design is the target; E0 and E1 merged, E2 in progress, no chat endpoint | true: backend/src/api/probes.py:25, :105 are the only routes |
+| 16, 22 | target picture; one fixed sequence, no agent loop | planned |
+| 24-26 | user, limits, PII, injection, as-of | planned |
+| 27-28 | budget, cache, embed; a hit is re-verified | planned: no caller of the cache outside backend/src/cache |
+| 29-30 | hybrid search 30, rerank 15, keep 6 | planned (arch 12 stages 6-7) |
+| 31-34 | evidence gate, JSON answer with quotes, verify, SSE | planned: no SSE or verifier code in backend/src |
+| 36-37 | passages only when rerank or OpenAI is down | planned |
+| 43 | OpenAI only provider; all calls through Kong; Kong holds the key | planned for "only" and "every call" (embed and rerank code is Voyage, stated at :91); today the compose api gets no `OPENAI_API_KEY` (docker-compose.yml `x-backend-env`) |
+| 44 | terra answers, luna reranks and degrades, text-embedding-3-small, sol offline | planned; chat defaults true (config.py:123-126); embed and rerank today are voyage-4 and rerank-3-lite (config.py:170, :135) |
+| 46-47 | time validity; Valkey holds cache, limits, resume stream | planned |
+| 52 | Langfuse for model calls | planned: no langfuse plugin in kong/kong.yml.tmpl |
+| 80 | `kong POST /llm/*` to OpenAI, holds the key, needs `apikey` | true: kong/kong.yml.tmpl routes with key-auth; upstream `https://api.openai.com` set in kong/entrypoint.sh |
+| 82 | readyz checks database and model ids, cached, timeout | true: api/probes.py:66-80, :105-120 (see note) |
+| 85-87 | auth, tenant sessions, search, rerank, gate, generations, cache merged, no route calls them | true: main.py:116 mounts probes only |
+| 91 | embed and rerank code calls Voyage directly | true of the code (see above); E2-T8 and E2-T9 stated as planned |
+| 92-93 | gateway in backend/src/llm_gateway, no route calls it, E2-T11 builds it | true: `git grep -nE 'LLMGateway\|llm_gateway\|KongTransport' -- backend/src ':!backend/src/llm_gateway'` prints nothing |
+| 101-102 | Kong 3.9.5 without database; Langfuse off unless enabled | true: kong/Dockerfile FROM kong:3.9.5; config.py:184 |
+| 110, 117-118 | fill the two keys; kong exits on `REPLACE_ME` | true: kong/entrypoint.sh `require_key` |
+| 135 | outside compose fill `DB_*` and `FA_*_PASSWORD` | false: finding above |
+
+No README sentence claims streaming, budget, citations or refusal works today outside the lines above.
 
 ## Checked and fine
-- State across loop turns: `reason` is reset at gateway.py:64; when it is None the `except` writes both `delay` and `reason`, otherwise both were set in this turn (gateway.py:72-73). Rows "500 then transport error", "429 then transport error" and "transport error then 400/429" show the second try decided only by itself.
-- Unchanged since 8d4aadf: `git diff --stat 8d4aadf..621d918` lists only gateway.py, types.py, test_retry.py, test_types.py. parser.py, openai_adapter.py and the prompt file are unchanged, so the first report's fuzz (16,166 cases, seed 20261230, 0 counterexamples) and request-body evidence still apply.
-- types.py change is `hide_input_in_errors=True` only; no field, schema or body change.
-- One way out, model ids, config, prompt version: the diff since 8d4aadf adds no provider call, model id or setting.
-- `pytest tests/llm_gateway`: 135 passed.
+- Gateway, prompt, config unchanged -> empty diff above.
+- Worktree unchanged by this review -> `git status --short` empty; the boot probe ran from the scratchpad with a throwaway `.env`.
 
 ## Not checked
-- Money (reservation, settle, ledger): out of scope (E2-T7, E2-T11).
-- Cache key, gate thresholds, eval honesty: no such code or files in this diff.
-- Real OpenAI and a real Kong: stubs and a local socket only, UNVERIFIED (E9).
+- Unchanged code: not reviewed again, as instructed.
+- Tests, lint, compose, a running Kong, real OpenAI: not run.
+- `make` targets, CI job list at :103 and the non-model setup text (migrations, ports, license): not verified.
+- README links to the sage repository: not opened.
