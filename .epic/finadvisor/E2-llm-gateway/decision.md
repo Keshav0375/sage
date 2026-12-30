@@ -38,3 +38,7 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
   - T9: its body already sends `model`; Kong no longer refuses a `RERANK_MODEL` that differs from `AUX_MODEL`.
   - T15: on `preserve`, Kong asks the upstream for gzip and the spike plugin then read no `usage`; prove the embeddings token count with a gzip stub.
 - **D13 (T5; adds to D11, from the plan check).** T5 also sends `Accept-Encoding: gzip` on `/llm/embeddings` and tests a gzip reply on that route in its Kong checks; T8 does the same in the client. The embeddings size cap that T5 sets must let one full T8 document batch through. The ADR-054 addendum of `docs/spikes/S-K1.md` goes into the sage decision log as a sage change after the run, not in a ticket; the rundown lists it.
+- E2-T2 research: stub verdict is "FAIL (not measured)" with fallback "not started (D5)"; the scripts render the notes, so a stub run cannot write PASS (E2-T2/research.md Decisions 1, 2)
+- E2-T2 research: rerank sends max_completion_tokens 1000 (ASSUMPTION, ticket names no cap); a point for E2-T9, whose body has none (E2-T2/research.md Decision 8)
+- E2-T2 research: Kong does not verify upstream certificates by default; up.sh live turns it on with three KONG_NGINX_PROXY_PROXY_SSL_* env values, a point for E2-T5 (E2-T2/research.md Library facts)
+- E2-T10 review: E2-T11 passes Principal.tenant_id and JSON-safe citations to the cache and gives XREAD its own client with BLOCK shorter than the socket timeout; E2-T14 logs only the class of a Valkey error (follow-ups/E2-T10-notes-for-T11-and-T14.md)
