@@ -1,39 +1,55 @@
+PASS
 verdict: PASS
-sha: 22ef7edae6b25eacda476b88410e7bdd590b06e7
+sha: 940ce3cc90b5716af4840d1a8cd2d2a1313e2861
 
-Merge-only security review (attempt 2). 621d918 passed before; the merge brings in README.md and docs/architecture.svg.
+The one new commit changes one README paragraph. It adds no secret and gives no unsafe setup advice. No security-relevant file changed since 621d918.
 
-## Commands
-`git rev-parse HEAD` -> `22ef7edae6b25eacda476b88410e7bdd590b06e7` (parents 621d918, 105f27f = origin/master)
-
-`git diff --stat 621d918 22ef7ed`
-```
- README.md             | 137 +++++++++++++++++++++++------
- docs/architecture.svg | 237 ++++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 349 insertions(+), 25 deletions(-)
-```
-`git diff --stat 621d918 22ef7ed -- backend .github docker-compose.yml .env.example .env.integration .gitleaks.toml kong poetry.lock` -> empty (exit 0). The earlier evidence for these paths still holds.
-
-`gitleaks git --log-opts=origin/master..HEAD --config .gitleaks.toml --redact` (8.30.1) -> `3 commits scanned` / `no leaks found`, exit 0.
-
-## Findings
 | severity (blocker, fix, note) | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| note | README.md:143 | the new example passes the DB password as an inline env assignment | someone who can read the developer's shell history gets the local `fa_app` password | put `DB_USER`/`DB_PASSWORD` in `backend/.env` (gitignored, dockerignored) |
-| note | README.md:142-143 | the host run of the api binds 0.0.0.0 (`backend/src/entrypoint.py:29`); the command was already in the old README, the merge makes it runnable | a host on the same LAN reaches the developer's api; only `/healthz` and `/readyz` are listed today | state it beside the command, or add a loopback setting before chat routes exist |
-
-Neither blocks: both are local development, and both come from origin/master (105f27f), not from this ticket.
+| note | README.md:144 | old note, text from master: the example puts the local `fa_app` password on the command line | another person with access to the developer's shell history reads the local DB password | none needed for this ticket |
+| note | README.md:143-144 | old note, text from master: a host run of the api binds 0.0.0.0 | a host on the same LAN reaches the api; only the health routes exist today | none needed for this ticket |
 
 ## Checked and fine
-- SVG equals origin/master: blob `809d322e...` on both HEAD and origin/master.
-- SVG active content: no `<script`, `on*=`, `javascript:`, `foreignObject`, `href`, `<image`, `data:`, `@import`, `<style`, `<!DOCTYPE/ENTITY`, `<?` or `&#`. Elements are only svg, defs, marker, path, rect, circle, text, tspan.
-- SVG URLs: the one `http` hit is the XML namespace at line 1. All `url(...)` targets are local markers `#g` (26), `#b` (20), `#r` (1).
-- SVG text (all text nodes read): component names only; no key, password, account id, ARN or host name. No match for a 12-digit id, `AKIA`, `sk-`, `arn:`, `amazonaws`, `password` or a private IP.
-- README.md lines changed by the merge: no key, password value, token, account id or private host. Credential mentions are names or placeholders (e.g. README.md:110, :135, :143, :149). The only new URLs are the project's GitHub repo (README.md:60-63 of the added block).
-- README.md instructions: compose ports are still stated as 127.0.0.1 only (README.md:120). Copying to `backend/.env` is safe: `git check-ignore` hits `.gitignore:47`, `backend/.dockerignore` excludes `**/.env`, and the Dockerfile copies named paths only.
-- README.md HEAD against origin/master: 2 lines differ (the gateway bullet under "Where the code still differs from the design"), no secret or instruction in them. `gitleaks dir README.md` -> no leaks.
+- No new secret: the added lines name `KONG_LLM_API_KEY` only, with no value. It is the key a caller of `/llm/*` sends, not the OpenAI key (`.env.example:59`).
+- Setup advice: the reader puts the key in `backend/.env`, which git ignores: `git check-ignore -v backend/.env` -> `.gitignore:47:.env	backend/.env`.
+- Image: `backend/.dockerignore:3` `**/.env` (and `:4` `**/.env.*`) excludes it from the `backend` build context (`docker-compose.yml:161`, `:178`, `.github/workflows/ci-security.yml:107`). `backend/Dockerfile:50-54` and `:67-71` also copy only named paths.
+- Security-relevant files: `git diff --stat 621d918 940ce3c -- backend kong .github docker-compose.yml .env.example .env.integration poetry.lock .gitleaks.toml .gitignore` is empty.
+- gitleaks: `gitleaks git --log-opts=origin/master..HEAD --config .gitleaks.toml --redact` -> 4 commits scanned, ~89.14 KB, no leaks found, exit 0.
+
+## Git output
+
+`git rev-parse HEAD`
+```
+940ce3cc90b5716af4840d1a8cd2d2a1313e2861
+```
+`git diff --stat 621d918 940ce3c`
+```
+ README.md             | 138 +++++++++++++++++++++++------
+ docs/architecture.svg | 237 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 350 insertions(+), 25 deletions(-)
+```
+`git diff 22ef7ed 940ce3c`
+```diff
+diff --git a/README.md b/README.md
+index 777e060..11378ab 100644
+--- a/README.md
++++ b/README.md
+@@ -132,8 +132,9 @@ or first dump the data with the old `pgvector/pgvector:0.8.5-pg16` image.
+ ## Entrypoints and migrations
+ 
+ Outside compose, the settings come from the environment or from `backend/.env`, not from the `.env` in
+-the repo root. Copy `.env.example` to `backend/.env` and fill `DB_*` and `FA_*_PASSWORD` first. `migrate`
+-uses the admin login of that file. The api refuses that login, so give it `fa_app`.
++the repo root. Copy `.env.example` to `backend/.env` and fill `DB_*`, `FA_*_PASSWORD` and
++`KONG_LLM_API_KEY` first. `migrate` uses the admin login of that file. The api refuses that login, so
++give it `fa_app`.
+ 
+ ```bash
+ cd backend && poetry install --with dev
+```
 
 ## Not checked
-- gitleaks on the SVG: `gitleaks dir docs/architecture.svg` scanned 0 bytes (apparently skipped by an allowlist), and the file is master content outside origin/master..HEAD. Covered only by the searches above.
-- Unchanged code, tests, pip-audit, trivy, npm audit: not run again; no lock file or Dockerfile changed since 621d918.
-- Whether the linked sage repository is public or private: not checked.
+- Unchanged code: out of scope, reviewed at 621d918 (`history/attempt-4/review.md`).
+- Image build and trivy: not run; no Dockerfile or `.dockerignore` changed, so the exclusion was checked by reading.
+- pip-audit, npm audit: not run; no lock file changed since 621d918.
+- No tests, no running stack, no paid or live call.
