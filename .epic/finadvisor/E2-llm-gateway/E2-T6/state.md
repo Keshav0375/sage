@@ -1,14 +1,14 @@
 ---
 status: "running"
-stage: "plan"
-attempt: {"research": 1, "plan": 1}
-visits: {"research": 1, "plan": 1}
+stage: "build"
+attempt: {"research": 1, "plan": 1, "build": 1}
+visits: {"research": 1, "plan": 1, "build": 1}
 last_failures: []
 area: ["ai", "backend"]
 branch: "feat/E2-T6-llm-gateway-v0-interface-freeze"
 sha: null
-results: {"research": {"result": "pass", "sha": "0ffb640b3b01f53ef6c8cab424796cb67ffa3985", "agent": "a281b564f1038ddfc"}}
+results: {}
 pr: null
-mark: 3701959
+mark: 3740718
 ---
-E2-T6 is running at stage plan.
+E2-T6 is running at stage build.
