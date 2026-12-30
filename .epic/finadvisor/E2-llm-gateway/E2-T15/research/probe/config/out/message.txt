@@ -1,0 +1,1 @@
+85:  echo "entrypoint.sh: LANGFUSE_HOST is missing, REPLACE_ME or not an https URL of a host and port only; Langfuse export is off" >&2

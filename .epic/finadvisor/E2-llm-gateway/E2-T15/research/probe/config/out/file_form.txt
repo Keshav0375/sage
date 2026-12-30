@@ -1,0 +1,1 @@
+KONG_PROXY_ERROR_LOG_FILE running=true debug_lines=302
