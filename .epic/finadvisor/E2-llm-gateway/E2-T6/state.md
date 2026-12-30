@@ -1,14 +1,14 @@
 ---
 status: "running"
-stage: "test"
-attempt: {"research": 1, "plan": 1, "build": 1, "review": 2, "test": 1}
-visits: {"research": 1, "plan": 1, "build": 2, "review": 2, "test": 1}
-last_failures: [{"stage": "review", "slug": "retry-guards-and-error-text", "reason": "at 8d4aadf behaviour matches the ticket and all 14 criteria are met, but 5 fix findings stand (1 code line, 4 missing tests)"}]
+stage: "build"
+attempt: {"research": 1, "plan": 1, "build": 1, "review": 3, "test": 1, "accept": 1, "ship": 2}
+visits: {"research": 1, "plan": 1, "build": 4, "review": 3, "test": 1, "accept": 1, "ship": 1}
+last_failures: [{"stage": "review", "slug": "retry-guards-and-error-text", "reason": "at 8d4aadf behaviour matches the ticket and all 14 criteria are met, but 5 fix findings stand (1 code line, 4 missing tests)"}, {"stage": "ship", "slug": "conflict", "reason": "origin/master does not merge cleanly: merge it in the worktree and resolve it"}, {"stage": "review", "slug": "readme-env-setup-missing-kong-key", "reason": "README.md:135 gives a local setup that cannot boot on this branch."}]
 area: ["ai", "backend"]
 branch: "feat/E2-T6-llm-gateway-v0-interface-freeze"
-sha: "621d918b2b16334653e3a2f8fba7e3e2391d879d"
-results: {"build": {"result": "pass", "sha": "621d918b2b16334653e3a2f8fba7e3e2391d879d", "agent": "ae2c0fb07e53b7ebd"}, "review": {"result": "pass", "sha": "621d918b2b16334653e3a2f8fba7e3e2391d879d", "agent": "af030a87e68fe27d0"}}
+sha: "22ef7edae6b25eacda476b88410e7bdd590b06e7"
+results: {}
 pr: null
-mark: 3930517
+mark: 4023678
 ---
-E2-T6 is running at stage test. Last failure in review: retry-guards-and-error-text: at 8d4aadf behaviour matches the ticket and all 14 criteria are met, but 5 fix findings stand (1 code line, 4 missing tests)
+E2-T6 is running at stage build. Last failure in review: readme-env-setup-missing-kong-key: README.md:135 gives a local setup that cannot boot on this branch.
