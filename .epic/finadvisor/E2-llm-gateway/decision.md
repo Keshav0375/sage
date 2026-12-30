@@ -92,3 +92,6 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T11 research: check_input(text, request_as_of) and VerifyResult with the kept citations, the shapes of E6-T2 and E6-T1; arch 12.1 names one argument (E2-T11/research.md Decision 26)
 - E2-T11 research: answer(principal, ChatRequest, idempotency_key) is awaited, so 404, 409 and 503 come before the stream (E2-T11/research.md Decision 4)
 - E2-T11 research: no migration; seq 0 data holds the finished steps until E2-T17 adds messages.steps (E2-T11/research.md)
+- E2-T11 plan: save, cache put and settle each get 2 s (STORE_LIMIT_S, ASSUMPTION) and are abandoned after it; settle and the end mark also run after a shutdown cancel (E2-T11/plan.md item 28)
+- E2-T11 plan: shutdown waits at most turn_deadline_s + 13 s (73 s by default, under stop_grace_period 75s); a larger TURN_DEADLINE_S needs a larger grace (E2-T11/plan.md item 41)
+- E2-T11 plan: a skipped step carries duration_ms 0; a guard failure saves no message rows; settle runs also with no reservation (E2-T11/plan.md Decisions)
