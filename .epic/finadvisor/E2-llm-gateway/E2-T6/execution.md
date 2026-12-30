@@ -39,3 +39,45 @@ The five gateway test files never ran their bodies (the module does not exist). 
 - No usage chunk: no `usage` event (plan decision 9). The ticket only settles a missing field (0) and missing headers (None).
 - Client retries: the ticket's AC lists them under `test_retry_rules`; the plan and these tests use a separate `test_client_has_no_transport_retries`.
 - User message layout `[S1] title | section_path` and the text order are ticket ASSUMPTIONs, now pinned by `test_request_body_exact`. An empty title is not pinned.
+
+## Attempt 1 (editor)
+
+sha: 8d4aadf (on test commit a5e2466; worktree clean; not pushed)
+
+### Edits (plan 14 to 32, one commit)
+- 14, 15: `config.py` (Kong URL, key, models, efforts, token cap; own URL validator sharing `_http_url`; new lifecycle table; judge rule and old fields gone), `model_lifecycle.py`.
+- 16 to 22: new `backend/src/llm_gateway/` (`__init__.py`, `types.py`, `transport.py`, `openai_adapter.py`, `parser.py`, `gateway.py`, `prompts/static_policy_v1.md`). Names, field order and event order as in the plan.
+- 23 to 27: `pyproject.toml`, both locks, `check_image.sh`, `.env.example`, `docker-compose.yml`, `ci-backend.yml`.
+- 28 to 32: `README.md`, `CLAUDE.md` (stack rows and one "When Stuck" pointer, as the ticket asks), `docs/ci.md`, `docs/repo-layout.md`, `scripts/check_no_litellm.sh` comment.
+
+No test body, assertion or test helper changed. No skip or retry added.
+
+### Commands (all through `worktree.py run E2-T6`)
+
+| # | What | Exit | Last line |
+|---|---|---|---|
+| 2 | Poetry 2.1.2 `lock` + `check --lock`, backend and root (then `poetry install --with dev --sync`: 5 packages removed) | 0 | `Warning: [tool.poetry.description] is deprecated. Use [project.description] instead.` |
+| 3 | ticket test files | 0 | `306 passed, 1 warning in 11.23s` |
+| 4 | gateway tests with coverage | 0 | `125 passed in 5.55s` (src/llm_gateway 98.53%; all its lines are new) |
+| 5 | `ruff check`, `ruff format --check`, `mypy src/` | 0 | `Success: no issues found in 39 source files` |
+| 6 | `model_lifecycle`, `fit_gate.py --check`, `check_gate_committed.py` | 0 | `gate-committed: thresholds match RERANK_MODEL=rerank-3-lite` |
+| 7 | `make test-unit` | 0 | `805 passed, 127 deselected, 4 warnings in 23.56s` |
+| 8 | `make test-integration` (slot integration) | 0 | `Network sde-e2-t6-it_default Removed`; pytest: `127 passed, 805 deselected in 100.83s` |
+| 9 | `tests/ci` (71), `tests/kong` (9), `check_no_litellm.sh`, `bash -n check_image.sh` | 0 | `OK` |
+| 10 | `tests/compose/check_compose.sh` (slot compose) | 0 | shell `Terminated: 15` notice for its stray listener; last check: `ok: down -v left no containers or volumes` |
+| 11 | ticket's `git grep -niE` for the removed vendor | 1 (no match) | (prints nothing) |
+| 12 | runtime image, then `jobs migrate` twice on a throwaway Postgres | 0 | `0006` (image: fastapi 0.136.1, langfuse 5.1.0, policy 1606 chars, removed SDK not importable) |
+
+Command 12 cleanup: container `fa-e2t6-pg` and image `fa-e2t6-runtime` removed; running containers same as before.
+The `sde-e2-t6*` images built by commands 8 and 10 are left in place.
+
+### Findings fixed
+- `types.py` needed `ruff format`.
+
+### Decisions
+- None beyond the plan's.
+- Root lock: the seven added packages resolve on their own, so `botocore` is 1.45.10 there and 1.45.8 in `backend/poetry.lock`.
+
+### Unverified
+- Real OpenAI acceptance of the body, chunk order and refusal field: stubs only (E9-T1).
+- `check_image.sh` as a whole and `trivy` were not run.
