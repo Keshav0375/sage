@@ -70,3 +70,4 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T7 review: PASS with 10 notes; an id or budget_month that does not parse drops the whole ledger row (logged); no code triggers it today (E2-T7/review.md note 1, follow-ups/E2-T7-notes-for-later-tickets.md)
 - E2-T8 research: the retriever compares EMBED_MODEL with the active generation model_id and falls back to full text on a mismatch, because nothing else stops old and new vectors mixing (E2-T8/research.md Decision 1)
 - E2-T8 research: an old api image on a 0008 database is not covered by that check; run `alembic downgrade 0007` before an image rollback (E2-T8/research-check.md N1)
+- E2-T8 plan: a finite embedding value above 65504 (the halfvec limit) counts as a bad body and gives EmbedUnavailable (E2-T8/plan-check.md N1)
