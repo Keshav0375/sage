@@ -1,0 +1,20 @@
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+httpx 0.28.1, tiktoken 0.14.0
+sample | tokens/chunk | utf8 B/token | 64-chunk body httpx B | same, ensure_ascii=True B
+english_reg | 512 | 5.55 | 182078 | 182078
+german | 512 | 3.59 | 117822 | 123966
+french | 512 | 4.19 | 137534 | 156990
+greek | 512 | 2.09 | 68734 | 196222
+bulgarian | 512 | 3.83 | 125822 | 358270
+chinese | 512 | 2.68 | 88190 | 176126
+emoji | 512 | 1.50 | 49406 | 147710
+spaces | 512 | 128.00 | 4194558 | 4194558
+dashes | 512 | 64.00 | 2097406 | 2097406
+newlines | 512 | 32.00 | 2097406 | 2097406
+control_chars | 512 | 1.00 | 196862 | 196862
+quotes_backslashes | 512 | 2.00 | 131326 | 131326
+httpx wire bytes for é+newline: b'{"a":"\xc3\xa9\\n"}' | headers: {'host': 'x', 'content-length': '12', 'content-type': 'application/json'}
+longest cl100k_base token: 128 bytes; 64*512 of it = 4194304 bytes
+bytes per token needed to pass 1048576: 32.0

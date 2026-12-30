@@ -1,0 +1,12 @@
+## step 1: image rm
+7e177c3531dd: Error response from daemon: No such image: 7e177c3531dd:latest
+3adb741d15d3: Deleted: sha256:3adb741d15d3605dca4d32cc29b6b7176cac49d8a9bb0fdee988b92c3e03eba9
+712e197712b0: Error response from daemon: No such image: 712e197712b0:latest
+d98caaed1d45: Deleted: sha256:d98caaed1d45c6cf3a83444360b687fd97cdc21f174c16eb42a1924165c3147d
+4a274c61da7e: Error response from daemon: No such image: 4a274c61da7e:latest
+768fb1a245b8: Error response from daemon: No such image: 768fb1a245b8:latest
+## step 2: check
+-- containers:
+-- networks:
+-- images:
+grep exit: 1

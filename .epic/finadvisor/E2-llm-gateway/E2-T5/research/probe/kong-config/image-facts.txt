@@ -1,0 +1,180 @@
+$ docker image inspect kong:3.9.5 --format User={{.Config.User}} Entrypoint={{json .Config.Entrypoint}} Cmd={{json .Config.Cmd}} Healthcheck={{json .Config.Healthcheck}} StopSignal={{.Config.StopSignal}} Expose={{json .Config.ExposedPorts}} Env={{json .Config.Env}} Arch={{.Architecture}} RepoDigests={{json .RepoDigests}}
+User=kong Entrypoint=["/docker-entrypoint.sh"] Cmd=["kong","docker-start"] Healthcheck={"Test":["CMD-SHELL","kong health"],"Interval":10000000000,"Timeout":10000000000,"Retries":10} StopSignal=SIGQUIT Expose={"8000/tcp":{},"8001/tcp":{},"8443/tcp":{},"8444/tcp":{}} Env=["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin","ASSET=ce","KONG_VERSION=3.9.5"] Arch=arm64 RepoDigests=["kong@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683"]
+[exit 0]
+
+$ docker buildx imagetools inspect kong:3.9.5
+Name:      docker.io/library/kong:3.9.5
+MediaType: application/vnd.oci.image.index.v1+json
+Digest:    sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683
+           
+Manifests: 
+  Name:        docker.io/library/kong:3.9.5@sha256:53b30021ac5f7feaa61f7024403b70b582d918f391a67e4031406e1a74891b62
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/amd64
+  Annotations: 
+    org.opencontainers.image.version:         3.9.5-ubuntu
+    com.docker.official-images.bashbrew.arch: amd64
+    org.opencontainers.image.base.digest:     sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a
+    org.opencontainers.image.base.name:       ubuntu:noble
+    org.opencontainers.image.created:         2026-12-16T02:44:03Z
+    org.opencontainers.image.revision:        79c4f5b728bb04f102984b9568b051301f7f04dd
+    org.opencontainers.image.source:          https://github.com/Kong/docker-kong.git#79c4f5b728bb04f102984b9568b051301f7f04dd:ubuntu
+    org.opencontainers.image.url:             https://hub.docker.com/_/kong
+               
+  Name:        docker.io/library/kong:3.9.5@sha256:eb69f08d8f5d4393847901767071022892dfd7a02b7ddb846e4dab37e0e925fc
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    com.docker.official-images.bashbrew.arch: amd64
+    vnd.docker.reference.digest:              sha256:53b30021ac5f7feaa61f7024403b70b582d918f391a67e4031406e1a74891b62
+    vnd.docker.reference.type:                attestation-manifest
+               
+  Name:        docker.io/library/kong:3.9.5@sha256:dbabf057d2ff7909aba55a19aef4de23cc6299bd26165ef51a194664e63a156d
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/arm64/v8
+  Annotations: 
+    org.opencontainers.image.source:          https://github.com/Kong/docker-kong.git#79c4f5b728bb04f102984b9568b051301f7f04dd:ubuntu
+    org.opencontainers.image.url:             https://hub.docker.com/_/kong
+    org.opencontainers.image.version:         3.9.5-ubuntu
+    com.docker.official-images.bashbrew.arch: arm64v8
+    org.opencontainers.image.base.digest:     sha256:90aa95dc2dc1c90f4757324b71c82f19bcafc69e46b22ac44fa3aeef7541a563
+    org.opencontainers.image.base.name:       ubuntu:noble
+    org.opencontainers.image.created:         2026-12-16T02:45:23Z
+    org.opencontainers.image.revision:        79c4f5b728bb04f102984b9568b051301f7f04dd
+               
+  Name:        docker.io/library/kong:3.9.5@sha256:607dd6598e4e2c27958761c203aa3e56ce2658dddb84f8de63d44132bcaacd81
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    com.docker.official-images.bashbrew.arch: arm64v8
+    vnd.docker.reference.digest:              sha256:dbabf057d2ff7909aba55a19aef4de23cc6299bd26165ef51a194664e63a156d
+    vnd.docker.reference.type:                attestation-manifest
+[exit 0]
+
+$ docker buildx imagetools inspect kong:3.9.5 --raw
+{"manifests":[{"annotations":{"com.docker.official-images.bashbrew.arch":"amd64","org.opencontainers.image.base.digest":"sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a","org.opencontainers.image.base.name":"ubuntu:noble","org.opencontainers.image.created":"2026-12-16T02:44:03Z","org.opencontainers.image.revision":"79c4f5b728bb04f102984b9568b051301f7f04dd","org.opencontainers.image.source":"https:\/\/github.com\/Kong\/docker-kong.git#79c4f5b728bb04f102984b9568b051301f7f04dd:ubuntu","org.opencontainers.image.url":"https:\/\/hub.docker.com\/_\/kong","org.opencontainers.image.version":"3.9.5-ubuntu"},"digest":"sha256:53b30021ac5f7feaa61f7024403b70b582d918f391a67e4031406e1a74891b62","mediaType":"application\/vnd.oci.image.manifest.v1+json","platform":{"architecture":"amd64","os":"linux"},"size":1713},{"annotations":{"com.docker.official-images.bashbrew.arch":"amd64","vnd.docker.reference.digest":"sha256:53b30021ac5f7feaa61f7024403b70b582d918f391a67e4031406e1a74891b62","vnd.docker.reference.type":"attestation-manifest"},"digest":"sha256:eb69f08d8f5d4393847901767071022892dfd7a02b7ddb846e4dab37e0e925fc","mediaType":"application\/vnd.oci.image.manifest.v1+json","platform":{"architecture":"unknown","os":"unknown"},"size":841},{"annotations":{"com.docker.official-images.bashbrew.arch":"arm64v8","org.opencontainers.image.base.digest":"sha256:90aa95dc2dc1c90f4757324b71c82f19bcafc69e46b22ac44fa3aeef7541a563","org.opencontainers.image.base.name":"ubuntu:noble","org.opencontainers.image.created":"2026-12-16T02:45:23Z","org.opencontainers.image.revision":"79c4f5b728bb04f102984b9568b051301f7f04dd","org.opencontainers.image.source":"https:\/\/github.com\/Kong\/docker-kong.git#79c4f5b728bb04f102984b9568b051301f7f04dd:ubuntu","org.opencontainers.image.url":"https:\/\/hub.docker.com\/_\/kong","org.opencontainers.image.version":"3.9.5-ubuntu"},"digest":"sha256:dbabf057d2ff7909aba55a19aef4de23cc6299bd26165ef51a194664e63a156d","mediaType":"application\/vnd.oci.image.manifest.v1+json","platform":{"architecture":"arm64","os":"linux","variant":"v8"},"size":1715},{"annotations":{"com.docker.official-images.bashbrew.arch":"arm64v8","vnd.docker.reference.digest":"sha256:dbabf057d2ff7909aba55a19aef4de23cc6299bd26165ef51a194664e63a156d","vnd.docker.reference.type":"attestation-manifest"},"digest":"sha256:607dd6598e4e2c27958761c203aa3e56ce2658dddb84f8de63d44132bcaacd81","mediaType":"application\/vnd.oci.image.manifest.v1+json","platform":{"architecture":"unknown","os":"unknown"},"size":841}],"mediaType":"application\/vnd.oci.image.index.v1+json","schemaVersion":2}[exit 0]
+
+$ docker run --rm --name e2t5-cfg-sh --network none --entrypoint sh kong:3.9.5 -c id; id kong; ls -l /bin/sh; command -v sed awk bash grep curl; ls -ld /tmp /usr/local/kong /var/run; kong version; ls -l /docker-entrypoint.sh
+uid=1001(kong) gid=1001(kong) groups=1001(kong)
+uid=1001(kong) gid=1001(kong) groups=1001(kong)
+lrwxrwxrwx 1 root root 4 Mar 31  2024 /bin/sh -> dash
+/usr/bin/sed
+drwxrwxrwt 1 root root 16 Dec 16 02:45 /tmp
+drwxrwxr-x 1 kong root 46 Dec 16 02:45 /usr/local/kong
+lrwxrwxrwx 1 root root  4 Dec 14 16:59 /var/run -> /run
+3.9.5
+-rwxr-xr-x 1 root root 2239 Dec 16 02:45 /docker-entrypoint.sh
+[exit 0]
+
+$ docker create --name e2t5-cfg-src kong:3.9.5
+644cb449eddcba57c42e52819176a7b4d4b0b32417a5069ee918a5da2aa3ac40
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/docker-entrypoint.sh /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/docker-entrypoint.sh
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/plugins/key-auth/handler.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/plugins-key-auth-handler.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/plugins/key-auth/schema.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/plugins-key-auth-schema.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/plugins/key-auth/daos.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/plugins-key-auth-daos.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/plugins/rate-limiting/handler.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/plugins-rate-limiting-handler.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/plugins/rate-limiting/schema.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/plugins-rate-limiting-schema.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/plugins/request-transformer/handler.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/plugins-request-transformer-handler.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/plugins/request-transformer/access.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/plugins-request-transformer-access.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/plugins/request-transformer/schema.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/plugins-request-transformer-schema.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/plugins/ai-proxy/handler.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/plugins-ai-proxy-handler.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/plugins/ai-proxy/schema.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/plugins-ai-proxy-schema.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/db/declarative/init.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/db-declarative-init.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/cmd/config.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/cmd-config.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/cmd/health.lua /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/cmd-health.lua
+[exit 0]
+
+$ docker cp e2t5-cfg-src:/usr/local/share/lua/5.1/kong/llm /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/llm
+[exit 0]
+
+$ docker rm e2t5-cfg-src
+e2t5-cfg-src
+[exit 0]
+
+cmd-config.lua
+cmd-health.lua
+db-declarative-init.lua
+docker-entrypoint.sh
+llm
+plugins-ai-proxy-handler.lua
+plugins-ai-proxy-schema.lua
+plugins-key-auth-daos.lua
+plugins-key-auth-handler.lua
+plugins-key-auth-schema.lua
+plugins-rate-limiting-handler.lua
+plugins-rate-limiting-schema.lua
+plugins-request-transformer-access.lua
+plugins-request-transformer-handler.lua
+plugins-request-transformer-schema.lua
+
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/llm:
+adapters
+drivers
+init.lua
+plugin
+schemas
+
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/llm/adapters:
+bedrock.lua
+gemini.lua
+
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/llm/drivers:
+anthropic.lua
+azure.lua
+bedrock.lua
+cohere.lua
+gemini.lua
+huggingface.lua
+llama2.lua
+mistral.lua
+openai.lua
+shared.lua
+
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/llm/plugin:
+base.lua
+crud_handler.lua
+ctx.lua
+observability.lua
+shared-filters
+
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/llm/plugin/shared-filters:
+enable-buffering.lua
+normalize-json-response.lua
+normalize-request.lua
+normalize-response-header.lua
+normalize-sse-chunk.lua
+parse-json-response.lua
+parse-request.lua
+parse-sse-chunk.lua
+serialize-analytics.lua
+
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/kong-config/src/llm/schemas:
+init.lua

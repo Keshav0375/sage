@@ -1,0 +1,73 @@
+_format_version: "3.0"
+consumers: [{username: api, keyauth_credentials: [{key: demo-kong-llm-key}]}]
+services:
+  - name: answer
+    url: http://openai-stub:8080/v1/chat/completions
+    retries: 0
+    routes:
+      - name: answer
+        paths: ["~/llm/answer$"]
+        methods: ["POST"]
+        response_buffering: false
+        plugins:
+          - {name: key-auth, config: {key_names: [apikey], hide_credentials: true}}
+          - {name: rate-limiting, config: {minute: 100000, policy: local, limit_by: consumer}}
+          - {name: request-transformer, config: {add: {headers: ["Authorization:Bearer demo-openai-api-key"]}}}
+  - name: degrade
+    url: http://openai-stub:8080/v1/chat/completions
+    retries: 0
+    routes:
+      - name: degrade
+        paths: ["~/llm/degrade$"]
+        methods: ["POST"]
+        response_buffering: false
+        plugins:
+          - {name: key-auth, config: {key_names: [apikey], hide_credentials: true}}
+          - {name: rate-limiting, config: {minute: 100000, policy: local, limit_by: consumer}}
+          - {name: request-transformer, config: {add: {headers: ["Authorization:Bearer demo-openai-api-key"]}}}
+  - name: aux
+    url: http://openai-stub:8080/v1/chat/completions
+    retries: 0
+    routes:
+      - name: aux
+        paths: ["~/llm/aux$"]
+        methods: ["POST"]
+        response_buffering: false
+        plugins:
+          - {name: key-auth, config: {key_names: [apikey], hide_credentials: true}}
+          - {name: rate-limiting, config: {minute: 100000, policy: local, limit_by: consumer}}
+          - {name: request-transformer, config: {add: {headers: ["Authorization:Bearer demo-openai-api-key"]}}}
+  - name: offline
+    url: http://openai-stub:8080/v1/chat/completions
+    retries: 0
+    routes:
+      - name: offline
+        paths: ["~/llm/offline$"]
+        methods: ["POST"]
+        response_buffering: false
+        plugins:
+          - {name: key-auth, config: {key_names: [apikey], hide_credentials: true}}
+          - {name: rate-limiting, config: {minute: 100000, policy: local, limit_by: consumer}}
+          - {name: request-transformer, config: {add: {headers: ["Authorization:Bearer demo-openai-api-key"]}}}
+  - name: embeddings
+    url: http://localhost:32000
+    retries: 0
+    routes:
+      - name: embeddings
+        paths: ["~/llm/embeddings$"]
+        methods: ["POST"]
+        response_buffering: false
+        plugins:
+          - {name: key-auth, config: {key_names: [apikey], hide_credentials: true}}
+          - {name: rate-limiting, config: {minute: 100000, policy: local, limit_by: consumer}}
+          - name: ai-proxy
+            config:
+              route_type: preserve
+              max_request_body_size: 1048576
+              auth: {header_name: Authorization, header_value: "Bearer demo-openai-api-key"}
+              model:
+                provider: openai
+                name: text-embedding-3-small
+                options:
+                  upstream_path: /v1/embeddings
+                  upstream_url: http://openai-stub:8080/v1/embeddings

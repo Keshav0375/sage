@@ -1,0 +1,363 @@
+
+=== build (native) and linux/arm64 ===
+sha256:7e177c3531ddb65826616062ac0c095058984225abca312c734457dbaa9ea693
+[exit 0]
+sha256:3adb741d15d3605dca4d32cc29b6b7176cac49d8a9bb0fdee988b92c3e03eba9
+[exit 0]
+User=kong Entrypoint=["/opt/kong/entrypoint.sh"] Cmd=null Healthcheck=["CMD-SHELL","kong health"] StopSignal=SIGQUIT
+
+=== render on the host with sh (GNU bash, version 3.2.57(1)-release (arm64-apple-darwin25)) ===
+[defaults] exit=0 stderr='' services=['answer', 'degrade', 'aux', 'embeddings'] creds=1 mode=600 leftover_placeholders=0
+[offline-true] exit=0 stderr='' services=['answer', 'degrade', 'aux', 'offline', 'embeddings'] creds=1 mode=600 leftover_placeholders=0
+[offline-TRUE] exit=0 stderr='' services=['answer', 'degrade', 'aux', 'embeddings'] creds=1 mode=600 leftover_placeholders=0
+[next] exit=0 stderr='' services=['answer', 'degrade', 'aux', 'embeddings'] creds=2 mode=600 leftover_placeholders=0
+[next-equal] exit=0 stderr='' services=['answer', 'degrade', 'aux', 'embeddings'] creds=1 mode=600 leftover_placeholders=0
+[next-spaces] exit=0 stderr='' services=['answer', 'degrade', 'aux', 'embeddings'] creds=1 mode=600 leftover_placeholders=0
+[next-bad] exit=1 stderr='entrypoint.sh: KONG_LLM_API_KEY_NEXT has a character outside [A-Za-z0-9._-]' no file
+[next-placeholder] exit=1 stderr='entrypoint.sh: KONG_LLM_API_KEY_NEXT is blank or REPLACE_ME' no file
+[upstream] exit=0 stderr='' services=['answer', 'degrade', 'aux', 'embeddings'] creds=1 mode=600 leftover_placeholders=0
+[upstream-bad] exit=1 stderr='entrypoint.sh: OPENAI_UPSTREAM_URL is not http(s)://host[:port]' no file
+[upstream-noscheme] exit=1 stderr='entrypoint.sh: OPENAI_UPSTREAM_URL is not http(s)://host[:port]' no file
+[no-openai] exit=1 stderr='entrypoint.sh: OPENAI_API_KEY is blank or REPLACE_ME' no file
+[openai-spaces] exit=1 stderr='entrypoint.sh: OPENAI_API_KEY is blank or REPLACE_ME' no file
+[openai-placeholder] exit=1 stderr='entrypoint.sh: OPENAI_API_KEY is blank or REPLACE_ME' no file
+[consumer-blank] exit=1 stderr='entrypoint.sh: KONG_LLM_API_KEY is blank or REPLACE_ME' no file
+[openai-newline] exit=1 stderr='entrypoint.sh: OPENAI_API_KEY has a character outside [A-Za-z0-9._-]' no file
+[openai-nonascii] exit=1 stderr='entrypoint.sh: OPENAI_API_KEY has a character outside [A-Za-z0-9._-]' no file
+[consumer-quote] exit=1 stderr='entrypoint.sh: KONG_LLM_API_KEY has a character outside [A-Za-z0-9._-]' no file
+[rate-bad] exit=1 stderr='entrypoint.sh: KONG_LLM_RATE_LIMIT_PER_MINUTE is not a positive whole number' no file
+[model-bad] exit=1 stderr='entrypoint.sh: EMBED_MODEL has a character outside [A-Za-z0-9._-]' no file
+
+=== render in the image (dash) ===
+[KONG_LLM_API_KEY_NEXT=demo-kong-llm-key-next]
+[exit 0]
+[KONG_LLM_API_KEY_NEXT=a&b]
+entrypoint.sh: KONG_LLM_API_KEY_NEXT has a character outside [A-Za-z0-9._-]
+[exit 1]
+[OPENAI_API_KEY=REPLACE_ME]
+entrypoint.sh: OPENAI_API_KEY is blank or REPLACE_ME
+[exit 1]
+[bad argument]
+usage: entrypoint.sh [render <file>]
+[exit 2]
+
+=== kong config parse per variant (no FA_OPENAI_AUTH in env) ===
+[offline=false upstream='http://openai-stub:8080']
+-rw------- 1 1001 1001 3526 Dec 30 13:31 /tmp/k.yml
+parse successful
+[exit 0]
+[offline=false upstream='']
+-rw------- 1 1001 1001 3453 Dec 30 13:31 /tmp/k.yml
+parse successful
+[exit 0]
+[offline=true upstream='http://openai-stub:8080']
+-rw------- 1 1001 1001 4257 Dec 30 13:31 /tmp/k.yml
+parse successful
+[exit 0]
+[offline=true upstream='']
+-rw------- 1 1001 1001 4183 Dec 30 13:31 /tmp/k.yml
+parse successful
+[exit 0]
+
+=== what a parse error prints (grep -c counts lines that hold a key) ===
+[duplicate-consumer-key]
+Error: Failed parsing:
+in 'keyauth_credentials':
+  - in entry 2 of 'keyauth_credentials': uniqueness violation: 'keyauth_credentials' entity with key set to 'demo-kong-llm-key' already declared
+
+  Run with --v (verbose) or --vv (debug) for more details
+parse exit 1
+[exit 0]
+
+lines with the OpenAI key: 0; lines with the consumer key: 1
+[unknown-field-in-credential]
+Error: Failed parsing:
+in 'consumers':
+  - in entry 1 of 'consumers':
+    in 'keyauth_credentials':
+      - in entry 2 of 'keyauth_credentials':
+        in 'bogus': unknown field
+
+  Run with --v (verbose) or --vv (debug) for more details
+parse exit 1
+[exit 0]
+
+lines with the OpenAI key: 0; lines with the consumer key: 0
+[unknown-field-in-request-transformer]
+Error: Failed parsing:
+in 'services':
+  - in entry 1 of 'services':
+    in 'routes':
+      - in entry 1 of 'routes':
+        in 'plugins':
+          - in entry 3 of 'plugins':
+            in 'config':
+              in 'bogus': unknown field
+  - in entry 2 of 'services':
+    in 'routes':
+      - in entry 1 of 'routes':
+        in 'plugins':
+          - in entry 3 of 'plugins':
+            in 'config':
+              in 'bogus': unknown field
+  - in entry 3 of 'services':
+    in 'routes':
+      - in entry 1 of 'routes':
+        in 'plugins':
+          - in entry 3 of 'plugins':
+            in 'config':
+              in 'bogus': unknown field
+
+  Run with --v (verbose) or --vv (debug) for more details
+parse exit 1
+[exit 0]
+
+lines with the OpenAI key: 0; lines with the consumer key: 0
+[bad-header-name]
+Error: Failed parsing:
+in 'services':
+  - in entry 1 of 'services':
+    in 'routes':
+      - in entry 1 of 'routes':
+        in 'plugins':
+          - in entry 3 of 'plugins':
+            in 'config':
+              in 'add':
+                in 'headers':
+                  - in entry 1 of 'headers': 'Auth orization' is not a valid header
+  - in entry 2 of 'services':
+    in 'routes':
+      - in entry 1 of 'routes':
+        in 'plugins':
+          - in entry 3 of 'plugins':
+            in 'config':
+              in 'add':
+                in 'headers':
+                  - in entry 1 of 'headers': 'Auth orization' is not a valid header
+  - in entry 3 of 'services':
+    in 'routes':
+      - in entry 1 of 'routes':
+        in 'plugins':
+          - in entry 3 of 'plugins':
+            in 'config':
+              in 'add':
+                in 'headers':
+                  - in entry 1 of 'headers'
+lines with the OpenAI key: 0; lines with the consumer key: 0
+[key-not-a-string]
+Error: Failed parsing:
+in 'consumers':
+  - in entry 1 of 'consumers':
+    in 'keyauth_credentials':
+      - in entry 2 of 'keyauth_credentials':
+        in 'key': expected a string
+
+  Run with --v (verbose) or --vv (debug) for more details
+parse exit 1
+[exit 0]
+
+lines with the OpenAI key: 0; lines with the consumer key: 0
+[syntax-unterminated-quote]
+Error: Failed parsing:
+failed parsing declarative configuration: 6:15: did not find expected ',' or '}'
+
+  Run with --v (verbose) or --vv (debug) for more details
+parse exit 1
+[exit 0]
+
+lines with the OpenAI key: 0; lines with the consumer key: 0
+[syntax-missing-comma]
+Error: Failed parsing:
+failed parsing declarative configuration: 16:134: did not find expected ',' or ']'
+
+  Run with --v (verbose) or --vv (debug) for more details
+parse exit 1
+[exit 0]
+
+lines with the OpenAI key: 0; lines with the consumer key: 0
+[header-value-bad-template]
+parse successful
+parse exit 0
+[exit 0]
+
+lines with the OpenAI key: 0; lines with the consumer key: 0
+
+=== start: stub, client, kong ===
+
+=== A. candidate, offline off, no next key ===
+/llm/answer no apikey -> 401 stub not called
+/llm/answer wrong apikey -> 401
+/llm/answer apikey+caller Authorization+Accept-Encoding br -> 200 calls=1 path=/v1/chat/completions [('host', 'openai-stub:8080'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key'), ('accept-encoding', 'identity')]
+/llm/answer APIKey upper case, no other header -> 200 calls=1 path=/v1/chat/completions [('host', 'openai-stub:8080'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key'), ('accept-encoding', 'identity')]
+/llm/degrade no apikey -> 401 stub not called
+/llm/degrade wrong apikey -> 401
+/llm/degrade apikey+caller Authorization+Accept-Encoding br -> 200 calls=1 path=/v1/chat/completions [('host', 'openai-stub:8080'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key'), ('accept-encoding', 'identity')]
+/llm/degrade APIKey upper case, no other header -> 200 calls=1 path=/v1/chat/completions [('host', 'openai-stub:8080'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key'), ('accept-encoding', 'identity')]
+/llm/aux no apikey -> 401 stub not called
+/llm/aux wrong apikey -> 401
+/llm/aux apikey+caller Authorization+Accept-Encoding br -> 200 calls=1 path=/v1/chat/completions [('host', 'openai-stub:8080'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key'), ('accept-encoding', 'identity')]
+/llm/aux APIKey upper case, no other header -> 200 calls=1 path=/v1/chat/completions [('host', 'openai-stub:8080'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key'), ('accept-encoding', 'identity')]
+/llm/embeddings no apikey -> 401 stub not called
+/llm/embeddings wrong apikey -> 401
+/llm/embeddings apikey+caller Authorization+Accept-Encoding br -> 200 calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('authorization', 'Bearer demo-openai-api-key'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity')]
+/llm/embeddings APIKey upper case, no other header -> 200 calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+path /llm/offline -> 404
+path /v1/me -> 404
+path /llm/answer/ -> 404
+path /llm/answer/x -> 404
+path /llm/answerx -> 404
+path /llm -> 404
+GET /llm/answer -> 404
+apikey only in query -> 401
+header apikey + ?apikey&probe -> 200 calls=1 path=/v1/chat/completions?probe=secret123 [('host', 'openai-stub:8080'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key'), ('accept-encoding', 'identity')]
+rate headers: [('X-RateLimit-Limit-Minute', '600'), ('RateLimit-Remaining', '596'), ('RateLimit-Reset', '39'), ('RateLimit-Limit', '600'), ('X-RateLimit-Remaining-Minute', '596')]
+next key while unset -> 401
+/llm/answer stub 500 -> 500 stub calls: 1
+/llm/embeddings stub 500 -> 500 stub calls: 1
+SSE 200 CE=None events=4 first_to_last=1.21s
+status from another container -> 200
+embeddings caller AE=None -> 200 CE='gzip' CL=None TE='chunked' got_bytes=103 json_ok | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='gzip' -> 200 CE='gzip' CL=None TE='chunked' got_bytes=103 json_ok | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='identity' -> 200 CE='gzip' CL=None TE='chunked' got_bytes=103 json_ok | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='br' -> 200 CE='gzip' CL=None TE='chunked' got_bytes=103 json_ok | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='gzip, deflate' -> 200 CE='gzip' CL=None TE='chunked' got_bytes=103 json_ok | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+nginx.......running
+
+Kong is healthy at /usr/local/kong
+[kong health exit 0]
+docker health status=healthy
+uid=1001(kong) gid=1001(kong) groups=1001(kong)
+-rw------- 1 1001 1001 3485 Dec 30 13:31 /tmp/kong.yml
+files under /usr/local/kong or /tmp holding the OpenAI key:
+/usr/local/kong/dbless.lmdb/data.mdb
+/tmp/kong.yml
+holding the consumer key:
+/usr/local/kong/dbless.lmdb/data.mdb
+/tmp/kong.yml
+lines with demo-openai-api-key: 0
+lines with demo-kong-llm-key: 0
+lines with secret123: 0
+--- docker logs (first 30 lines)
+2026/12/30 13:31:20 [warn] 1#0: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+nginx: [warn] the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+2026/12/30 13:31:20 [notice] 1#0: [lua] init.lua:794: init(): [request-debug] token for request debugging: 2b48479e-0c84-42b8-bd07-96a242b3b9a3
+2026/12/30 13:31:20 [notice] 1#0: using the "epoll" event method
+2026/12/30 13:31:20 [notice] 1#0: openresty/1.25.3.2
+2026/12/30 13:31:20 [notice] 1#0: OS: Linux 7.0.14-orbstack-00380-ga7e0a2dc9535
+2026/12/30 13:31:20 [notice] 1#0: getrlimit(RLIMIT_NOFILE): 20480:1048576
+2026/12/30 13:31:20 [notice] 1#0: start worker processes
+2026/12/30 13:31:20 [notice] 1#0: start worker process 1406
+2026/12/30 13:31:20 [notice] 1#0: start worker process 1407
+2026/12/30 13:31:20 [notice] 1#0: start worker process 1408
+2026/12/30 13:31:20 [notice] 1#0: start worker process 1409
+2026/12/30 13:31:20 [notice] 1#0: start worker process 1410
+2026/12/30 13:31:20 [notice] 1#0: start worker process 1411
+2026/12/30 13:31:20 [notice] 1#0: start worker process 1412
+2026/12/30 13:31:20 [notice] 1#0: start worker process 1413
+2026/12/30 13:31:20 [notice] 1#0: start worker process 1414
+2026/12/30 13:31:20 [notice] 1#0: start worker process 1415
+2026/12/30 13:31:20 [notice] 1406#0: *1 [lua] broker.lua:215: init(): event broker is ready to accept connections on worker #0, context: init_worker_by_lua*
+2026/12/30 13:31:20 [notice] 1409#0: *9 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.001 seconds), context: init_worker_by_lua*
+2026/12/30 13:31:20 [notice] 1409#0: *9 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.002 seconds), context: init_worker_by_lua*
+2026/12/30 13:31:20 [notice] 1410#0: *3 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.001 seconds), context: init_worker_by_lua*
+2026/12/30 13:31:20 [notice] 1409#0: *9 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.004 seconds), context: init_worker_by_lua*
+2026/12/30 13:31:20 [notice] 1410#0: *3 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.002 seconds), context: init_worker_by_lua*
+2026/12/30 13:31:20 [notice] 1406#0: *1 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.001 seconds), context: init_worker_by_lua*
+2026/12/30 13:31:20 [notice] 1410#0: *3 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.004 seconds), context: init_worker_by_lua*
+2026/12/30 13:31:20 [notice] 1406#0: *1 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.002 seconds), context: init_worker_by_lua*
+2026/12/30 13:31:20 [notice] 1412#0: *7 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.001 seconds), context: init_worker_by_lua*
+2026/12/30 13:31:20 [notice] 1409#0: *9 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.008 seconds), context: init_worker_by_lua*
+2026/12/30 13:31:20 [notice] 1410#0: *3 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.008 seconds), context: init_worker_by_lua*
+
+=== A2. upstream down with a query string ===
+Traceback (most recent call last):
+  File "/client.py", line 134, in <module>
+    main()
+  File "/client.py", line 127, in main
+    r, raw, cut = call(path + "?probe=secret456" + path[-3:], [("apikey", KEY)])
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/client.py", line 30, in call
+    r = conn.getresponse()
+        ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/http/client.py", line 1478, in getresponse
+    response.begin()
+  File "/usr/local/lib/python3.12/http/client.py", line 343, in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/http/client.py", line 304, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/socket.py", line 720, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out
+lines with secret456: 0
+lines with demo-openai-api-key: 0
+lines with demo-kong-llm-key: 0
+
+=== A3. same with KONG_LOG_LEVEL=crit ===
+stub down /llm/answer -> 500
+stub down /llm/embeddings -> 500
+lines with secret456: 0
+
+=== B. offline on, next key set ===
+current key /llm/offline -> 200
+current key /llm/embeddings -> 200
+next key /llm/offline -> 200
+next key /llm/embeddings -> 200
+/llm/offline no apikey -> 401 stub not called
+/llm/offline wrong apikey -> 401
+/llm/offline apikey+caller Authorization+Accept-Encoding br -> 200 calls=1 path=/v1/chat/completions [('host', 'openai-stub:8080'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key'), ('accept-encoding', 'identity')]
+/llm/offline APIKey upper case, no other header -> 200 calls=1 path=/v1/chat/completions [('host', 'openai-stub:8080'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'identity'), ('authorization', 'Bearer demo-openai-api-key')]
+
+=== C. KONG_LOG_LEVEL=debug: do the logs hold a key ===
+/llm/answer 200 401
+/llm/embeddings 200 401
+log lines:     1039
+lines with demo-openai-api-key: 11
+lines with demo-kong-llm-key: 0
+2026/12/30 13:32:16 [debug] 1406#0: *6442 [kong] access.lua:130 [request-transformer] [request-transformer] template `Bearer demo-openai-api-key` rendered to `Bearer demo-openai-api-key`
+2026/12/30 13:32:16 [debug] 1406#0: *6451 [kong] access.lua:130 [request-transformer] [request-transformer] template `Bearer demo-openai-api-key` rendered to `Bearer demo-openai-api-key`
+2026/12/30 13:32:16 [debug] 1406#0: *6452 [kong] access.lua:130 [request-transformer] [request-transformer] template `Bearer demo-openai-api-key` rendered to `Bearer demo-openai-api-key`
+2026/12/30 13:32:16 [debug] 1406#0: *6455 [kong] access.lua:130 [request-transformer] [request-transformer] template `Bearer demo-openai-api-key` rendered to `Bearer demo-openai-api-key`
+2026/12/30 13:32:16 [debug] 1406#0: *6456 [kong] access.lua:130 [request-transformer] [request-transformer] template `Bearer demo-openai-api-key` rendered to `Bearer demo-openai-api-key`
+2026/12/30 13:32:16 [debug] 1406#0: *6459 [kong] access.lua:130 [request-transformer] [request-transformer] template `Bearer demo-openai-api-key` rendered to `Bearer demo-openai-api-key`
+2026/12/30 13:32:16 [debug] 1406#0: *6460 [kong] access.lua:130 [request-transformer] [request-transformer] template `Bearer demo-openai-api-key` rendered to `Bearer demo-openai-api-key`
+2026/12/30 13:32:16 [debug] 1406#0: *6473 [kong] access.lua:130 [request-transformer] [request-transformer] template `Bearer demo-openai-api-key` rendered to `Bearer demo-openai-api-key`
+2026/12/30 13:32:16 [debug] 1406#0: *6474 [kong] access.lua:130 [request-transformer] [request-transformer] template `Bearer demo-openai-api-key` rendered to `Bearer demo-openai-api-key`
+2026/12/30 13:32:16 [debug] 1406#0: *6476 [kong] access.lua:130 [request-transformer] [request-transformer] template `Bearer demo-openai-api-key` rendered to `Bearer demo-openai-api-key`
+
+=== D. embeddings without request-transformer, then with Accept-Encoding identity ===
+[none]
+embeddings caller AE=None -> 200 CE=None CL='103' TE=None got_bytes=103 BROKEN(JSONDecodeError) | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='gzip' -> 200 CE='gzip' CL=None TE='chunked' got_bytes=103 json_ok | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('accept-encoding', 'gzip, identity'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='identity' -> 200 CE=None CL='103' TE=None got_bytes=103 BROKEN(JSONDecodeError) | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('accept-encoding', 'gzip, identity'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='br' -> 200 CE=None CL='103' TE=None got_bytes=103 BROKEN(JSONDecodeError) | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('accept-encoding', 'gzip, identity'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='gzip, deflate' -> 200 CE='gzip' CL=None TE='chunked' got_bytes=103 json_ok | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('accept-encoding', 'gzip, identity'), ('x-consumer-username', 'fa-llm'), ('authorization', 'Bearer demo-openai-api-key')]
+[identity]
+embeddings caller AE=None -> 200 CE=None CL='103' TE=None got_bytes=103 BROKEN(JSONDecodeError) | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='gzip' -> 200 CE=None CL='103' TE=None got_bytes=103 BROKEN(JSONDecodeError) | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='identity' -> 200 CE=None CL='103' TE=None got_bytes=103 BROKEN(JSONDecodeError) | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='br' -> 200 CE=None CL='103' TE=None got_bytes=103 BROKEN(JSONDecodeError) | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+embeddings caller AE='gzip, deflate' -> 200 CE=None CL='103' TE=None got_bytes=103 BROKEN(JSONDecodeError) | calls=1 path=/v1/embeddings [('host', 'openai-stub'), ('x-consumer-username', 'fa-llm'), ('accept-encoding', 'gzip, identity'), ('authorization', 'Bearer demo-openai-api-key')]
+
+=== E. a config that fails at start: what the container logs ===
+[exit 1]
+2026/12/30 13:32:25 [warn] 1#0: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+nginx: [warn] the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+2026/12/30 13:32:25 [error] 1#0: init_by_lua error: /usr/local/share/lua/5.1/kong/init.lua:731: error parsing declarative config file /cfg/k.yml:
+in 'consumers':
+  - in entry 1 of 'consumers':
+    in 'keyauth_credentials':
+      - in entry 1 of 'keyauth_credentials':
+        in 'bogus': unknown field
+stack traceback:
+	[C]: in function 'error'
+	/usr/local/share/lua/5.1/kong/init.lua:731: in function 'init'
+	init_by_lua(nginx-kong.conf:44):3: in main chunk
+nginx: [error] init_by_lua error: /usr/local/share/lua/5.1/kong/init.lua:731: error parsing declarative config file /cfg/k.yml:
+i
+lines with the OpenAI key: 0; consumer key: 0
+
+=== cleanup ===
+done
