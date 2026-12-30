@@ -6,7 +6,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 import type { BossBand, BossBoard, BossCard, BossLive, BossRow } from '../types'
 
-import { mergePolicy, resolveAgent, bossAsParent, decideSpawn, blockedReason, decideTool, parseBrief, briefGaps, relPath, outsideWrite, WRITE_TOOLS } from './policy.ts'
+import { mergePolicy, resolveAgent, bossAsParent, decideSpawn, blockedReason, limitsOf, decideTool, parseBrief, briefGaps, relPath, outsideWrite, WRITE_TOOLS } from './policy.ts'
 import type { Manifest, PluginSource, Policy, Resolved } from './policy.ts'
 import { makeEvent, parseLines, toLines, dayOf, replyVerdict, checkOutcome } from './events.ts'
 import type { EventType, EventFields, FactoryEvent } from './events.ts'
@@ -136,9 +136,12 @@ async function pluginSources($): Promise<PluginSource[]> {
     // unreadable settings: every plugin counts as enabled
   }
   let list = S.market.map((m) => ({ name: m.name, dir: `${S.root}/${m.source.replace(/^\.\//, '')}`, broken: undefined as string | undefined }))
-  if (!list.length && (await $.fs.exists(`${S.root}/plugins`))) {
+  if (!list.length) {
     // no readable marketplace and none seen before: the manifests cannot be trusted
-    list = (await $.fs.list(`${S.root}/plugins`)).filter((d) => d.kind === 'dir').map((d) => ({ name: d.name, dir: `${S.root}/plugins/${d.name}`, broken: 'is not read: .claude-plugin/marketplace.json does not parse' }))
+    for (const top of ['plugins', 'factory']) {
+      if (!(await $.fs.exists(`${S.root}/${top}`))) continue
+      list.push(...(await $.fs.list(`${S.root}/${top}`)).filter((d) => d.kind === 'dir').map((d) => ({ name: d.name, dir: `${S.root}/${top}/${d.name}`, broken: 'is not read: .claude-plugin/marketplace.json does not parse' })))
+    }
   }
   const out: PluginSource[] = []
   for (const p of list) {
@@ -256,7 +259,8 @@ const isChecker = (type: string, role: string | undefined) => role === 'checker'
 /** Which text an agent ran on: a hash of its definition file; built-in agents have none. */
 async function promptVersion($, type: string): Promise<string | undefined> {
   const [a, b] = type.split(':')
-  const path = b ? `${S.root}/plugins/${a}/agents/${b}.md` : `${S.root}/.claude/agents/${a}.md`
+  const source = S.market.find((m) => m.name === a)?.source.replace(/^\.\//, '') ?? `plugins/${a}`
+  const path = b ? `${S.root}/${source}/agents/${b}.md` : `${S.root}/.claude/agents/${a}.md`
   const text = await readOr($, path).catch(() => undefined)
   return text ? shortHash(text) : undefined
 }
@@ -373,7 +377,10 @@ async function checkLimits($, live: Live | undefined, wf: Workflow | undefined, 
   if (!b) return
   const limits: Limit[] = []
   if (live?.deadline) limits.push({ limit: 'agent_time_min', subject: live.id, used: Math.round((Date.now() - live.started) / 6000) / 10, cap: (live.deadline - live.started) / 60_000 })
-  if (live) limits.push({ limit: 'agent_usd', subject: live.id, used: live.usd, cap: b.worker_usd })
+  if (live && S.policy) {
+    const own = limitsOf(S.policy, live.type)
+    limits.push({ limit: 'agent_usd', subject: live.id, used: live.usd, cap: own.worker_usd, at: own.worker_warn_usd })
+  }
   if (wf) {
     const s = spent(wf)
     limits.push({ limit: 'workflow_usd', subject: wf.id, used: s.usd, cap: b.workflow_usd }, { limit: 'workflow_agents', subject: wf.id, used: s.workers, cap: b.max_workers_per_workflow })
@@ -400,7 +407,7 @@ async function progress($) {
       data: {
         elapsed_ms: elapsed, idle_ms: now - (live.lastActive ?? live.started), tools: live.toolCount ?? 0, cost_usd: live.usd,
         time_share: live.deadline ? share(elapsed / (live.deadline - live.started)) : undefined,
-        cost_share: S.policy?.budgets.worker_usd ? share(live.usd / S.policy.budgets.worker_usd) : undefined,
+        cost_share: S.policy && limitsOf(S.policy, live.type).worker_usd ? share(live.usd / limitsOf(S.policy, live.type).worker_usd) : undefined,
       },
     })
     await checkLimits($, live, await getWf($, live.workflow), live.id)
@@ -952,7 +959,7 @@ export const register: Register = (on, options) => {
         if (live) {
           live.usd += usd
           live.tokens += totalTokens(usage)
-          if (!live.overBudget && live.usd >= S.policy.budgets.worker_usd) {
+          if (!live.overBudget && live.usd >= limitsOf(S.policy, live.type).worker_usd) {
             live.overBudget = true
             await emit($, 'budget.exceeded', { workflow: live.workflow, agent: live.id, agent_type: live.type, data: { cap: 'worker_usd', value: live.usd } })
           }
@@ -1017,7 +1024,7 @@ export const register: Register = (on, options) => {
     const path = String(input.file_path ?? input.notebook_path ?? '') || undefined
     if (live && S.policy) {
       const d = decideTool({ agent: live.resolved, tool, path, root: S.root, workflow: live.workflow, cancelled: wf?.status === 'cancelled', now: Date.now(), deadline: live.deadline })
-      const over = live.overBudget && !d.deny ? { rule: 'budget', reason: `Your budget ($${S.policy.budgets.worker_usd}) is spent. Stop calling tools and reply now with what you have.` } : undefined
+      const over = live.overBudget && !d.deny ? { rule: 'budget', reason: `Your budget ($${limitsOf(S.policy, live.type).worker_usd}) is spent. Stop calling tools and reply now with what you have.` } : undefined
       const deny = d.deny ?? over
       if (deny) {
         if (d.timedOut && !live.timedOut) {

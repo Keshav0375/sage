@@ -1,0 +1,281 @@
+{
+ "epic": "E2",
+ "folder": "E2-llm-gateway",
+ "title": "LLM gateway and answer workflow",
+ "repo": "Keshav0375/FinAdvisor",
+ "issue": 355,
+ "base": "master",
+ "base_sha": "dbd52461f27f30e34845a77a9848889a71ddc35f",
+ "github": "ok",
+ "earlier_epics": {
+  "E0": "done",
+  "E1": "done"
+ },
+ "tickets": {
+  "E2-T1": {
+   "title": "Spike S-K1: Kong 3.9.5 model egress without a licence",
+   "type": "spike",
+   "size": "S",
+   "status": "todo",
+   "depends_on": [],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T1-spike-s-k1-kong-model-egress.md",
+   "issue": 473,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T2": {
+   "title": "Spikes S-L1 and S-E1: answer, embed and rerank through Kong",
+   "type": "spike",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T1"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T2-spikes-s-l1-s-e1.md",
+   "issue": 374,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T3": {
+   "title": "Split CI into backend, security and compose workflows with gates",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T3-split-ci-workflows-and-gates.md",
+   "issue": 513,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T4": {
+   "title": "Add the coverage gate and E9 to the epic order",
+   "type": "story",
+   "size": "S",
+   "status": "todo",
+   "depends_on": [
+    "E2-T3"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T4-coverage-gate-and-epic-order.md",
+   "issue": 514,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T5": {
+   "title": "Add Kong model egress routes /llm/* to the compose stack",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T1",
+    "E2-T2",
+    "E2-T3"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T5-kong-model-egress-service.md",
+   "issue": 474,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T6": {
+   "title": "llm_gateway v0: frozen types and OpenAI adapter through Kong",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T2",
+    "E2-T5"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T6-llm-gateway-v0-interface-freeze.md",
+   "issue": 375,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T7": {
+   "title": "Cost meter, llm_ledger appends and OpenAI replay cassettes",
+   "type": "story",
+   "size": "S",
+   "status": "todo",
+   "depends_on": [
+    "E2-T6"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T7-cost-meter-ledger-cassettes.md",
+   "issue": 382,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T8": {
+   "title": "Replace Voyage embeddings with OpenAI embeddings through Kong",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T7"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T8-openai-embeddings-through-kong.md",
+   "issue": 475,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T9": {
+   "title": "Replace Voyage rerank with luna scoring through Kong",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T8"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T9-luna-rerank-through-kong.md",
+   "issue": 476,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T10": {
+   "title": "Add Valkey to compose and CI, and move the answer cache to it",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T3"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T10-valkey-and-answer-cache-move.md",
+   "issue": 481,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T11": {
+   "title": "Build the answer workflow and SSE mapper with the eight events",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T6",
+    "E2-T9",
+    "E2-T10"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T11-answer-workflow-sse-mapper.md",
+   "issue": 390,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T12": {
+   "title": "Circuit breaker, terra to luna to retrieval-only, concurrency slot",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T6",
+    "E2-T11"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T12-breaker-tier-degrade-concurrency.md",
+   "issue": 376,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T13": {
+   "title": "Per-tenant monthly budgets and ledger export",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T7",
+    "E2-T11",
+    "E2-T8",
+    "E2-T9"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T13-budget-guard-ledger-export.md",
+   "issue": 383,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T14": {
+   "title": "Limit requests per user and tenant in the api",
+   "type": "story",
+   "size": "S",
+   "status": "todo",
+   "depends_on": [
+    "E2-T11",
+    "E2-T10"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T14-api-request-limits.md",
+   "issue": 482,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T15": {
+   "title": "Add the langfuse-tracer Kong plugin for one generation per model call",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T5",
+    "E2-T7"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T15-langfuse-generation-spans.md",
+   "issue": 378,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T16": {
+   "title": "Add the api edge middleware: header strip, body limit, fuse, request id",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T11",
+    "E2-T14"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T16-api-edge-middleware.md",
+   "issue": 483,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  },
+  "E2-T17": {
+   "title": "Add the api routes for conversations and feedback",
+   "type": "story",
+   "size": "M",
+   "status": "todo",
+   "depends_on": [
+    "E2-T11",
+    "E2-T16"
+   ],
+   "file": "/Users/keshav/Projects/sage/context/finadvisor/epic/E2-llm-gateway/tickets/E2-T17-conversation-and-feedback-routes.md",
+   "issue": 515,
+   "issue_state": "OPEN",
+   "branch": null,
+   "pr": null,
+   "open_pr": null
+  }
+ },
+ "open_prs": []
+}

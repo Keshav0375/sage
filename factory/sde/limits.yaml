@@ -1,0 +1,12 @@
+# Limits of one SDE run. loops == profiles.sde.max_attempts and tickets_together ==
+# profiles.sde.main_max_concurrent in context/policy.json (a test keeps them equal).
+tickets_together: 10     # executors at once
+loops: 10                # fails of one stage before the ticket is blocked
+same_failure: 3          # same failure slug this many times in a row: back to research
+integration_slots: 2     # integration test stacks at once
+epic_warn_usd: 300
+epic_stop_usd: 600       # past this: no new agent, only the rundown
+agents_per_epic: 1500    # same
+ci_timeout_min: 90
+job_timeout_min: 60      # a detached worktree.py run is killed past this
+stop_hook_blocks: 5      # keep_going pushes without a state change

@@ -21,6 +21,9 @@ export type AgentSpec = Partial<Omit<RoleSpec, 'may_spawn'>> & { role: Role; spa
 
 export type Capability = { lead?: string; skills?: string[]; when?: string }
 
+/** The bounds a plugin may have of its own: context/policy.json `profiles.<plugin>`, never a manifest. */
+export type Profile = { worker_usd: number; worker_warn_usd?: number; max_depth: number; max_attempts: number; main_max_concurrent: number; escalate: boolean }
+
 export type Policy = {
   version: number
   main: { model?: string; effort?: Effort; max_concurrent: number; may_spawn: Role[]; spawns: string[] }
@@ -30,6 +33,7 @@ export type Policy = {
   checkers: string[]
   budgets: { workflow_usd: number; worker_usd: number; max_workers_per_workflow: number; max_depth: number }
   retry: { max_attempts: number; escalate: string[] }
+  profiles?: Record<string, Profile>
   /** Header lines every brief must carry, so the parent decides them at run time. */
   brief_required: string[]
   prices: Record<string, Price>
@@ -125,7 +129,21 @@ export function parsePolicy(text: string): Policy {
   const b = obj(d.budgets)
   const rt = obj(d.retry)
   const dr = str(d.default_role)
+  const profiles: Record<string, Profile> = {}
+  for (const [k, v] of entries(d.profiles)) {
+    const x = obj(v)
+    // a field left out keeps the central value
+    profiles[k] = {
+      worker_usd: num(x.worker_usd, num(b.worker_usd, 3)),
+      worker_warn_usd: num(x.worker_warn_usd, 0),
+      max_depth: num(x.max_depth, num(b.max_depth, 5)),
+      max_attempts: Math.max(1, num(x.max_attempts, num(rt.max_attempts, 2))),
+      main_max_concurrent: num(x.main_max_concurrent, num(main.max_concurrent, 3)),
+      escalate: x.escalate !== false,
+    }
+  }
   return {
+    profiles,
     version: num(d.version, 1),
     main: {
       model: str(main.model) ?? 'opus',
@@ -156,9 +174,18 @@ export function parsePolicy(text: string): Policy {
   }
 }
 
+const pluginOf = (type: string): string => (type.includes(':') ? type.split(':')[0] ?? '' : '')
+
+/** The bounds of one agent type: its plugin's profile, else the central ones. */
+export function limitsOf(p: Policy, type: string): Profile {
+  const plugin = pluginOf(type)
+  if (p.profiles && Object.hasOwn(p.profiles, plugin)) return p.profiles[plugin] as Profile
+  return { worker_usd: p.budgets.worker_usd, max_depth: p.budgets.max_depth, max_attempts: p.retry.max_attempts, main_max_concurrent: p.main.max_concurrent, escalate: true }
+}
+
 /** Why no agent of this plugin may start; undefined when it may. */
 export function blockedReason(p: Policy, type: string): string | undefined {
-  const plugin = type.includes(':') ? type.split(':')[0] ?? '' : ''
+  const plugin = pluginOf(type)
   return p.blocked && Object.hasOwn(p.blocked, plugin) ? p.blocked[plugin] : undefined
 }
 
@@ -216,11 +243,11 @@ function badWrite(glob: string): string | undefined {
   if (parts.filter((s) => s === '**').length > 2) return 'has more than 2 **'
   if ((glob.match(/\*\*|\*|\?/g) ?? []).length > 4) return 'has more than 4 wildcards'
   const [top, sub = '', third] = parts
-  if (top === 'context' && parts.length >= 3 && sub !== '**') return undefined
+  if ((top === 'context' || top === '.epic') && parts.length >= 3 && sub !== '**') return undefined
   if (top === 'memory' && parts.length >= 2 && !/[*?]/.test(sub)) {
     if (sub === 'workflows' ? third === '{workflow}' && parts.length >= 4 : !['events', 'kpi', 'failures.jsonl'].includes(sub)) return undefined
   }
-  return 'is not allowed: use context/<folder>/... or memory/<folder>/... (not events, kpi, failures.jsonl; workflows only as memory/workflows/{workflow}/...)'
+  return 'is not allowed: use context/<folder>/..., .epic/<folder>/... or memory/<folder>/... (not events, kpi, failures.jsonl; workflows only as memory/workflows/{workflow}/...)'
 }
 
 /** A manifest held to the limits of context/policy.json: the parsed manifest, or the first refusal. */
@@ -409,20 +436,23 @@ export function decideSpawn(p: Policy, s: SpawnInput): SpawnDecision {
   if (s.gaps?.length) faults.unshift(`The brief for ${s.child} has no valid ${s.gaps.map((g) => `"${g}:"`).join(', ')} line. The parent decides these for each task. Add them and spawn again.`)
   if (faults.length) return { deny: { rule: 'brief', reason: faults.join(' ') } }
   const depth = s.parentDepth + 1
-  if (depth > p.budgets.max_depth) return { deny: { rule: 'depth', reason: `Spawn depth ${depth} passes the limit ${p.budgets.max_depth}. Return to your parent.` } }
-  if (s.runningChildren >= Math.max(1, s.parent.max_concurrent)) {
-    return { deny: { rule: 'concurrency', reason: `${s.parent.type} already runs ${s.runningChildren} agents (limit ${Math.max(1, s.parent.max_concurrent)}). Wait for one to report, then spawn the next.` } }
+  const lim = limitsOf(p, s.child)
+  if (depth > lim.max_depth) return { deny: { rule: 'depth', reason: `Spawn depth ${depth} passes the limit ${lim.max_depth}. Return to your parent.` } }
+  // the main chat's limit follows the child's plugin; every other parent keeps its own
+  const atOnce = Math.max(1, s.parent.role === 'boss' ? lim.main_max_concurrent : s.parent.max_concurrent)
+  if (s.runningChildren >= atOnce) {
+    return { deny: { rule: 'concurrency', reason: `${s.parent.type} already runs ${s.runningChildren} agents (limit ${atOnce}). Wait for one to report, then spawn the next.` } }
   }
   if (s.workflow) {
     if (s.workflow.workers >= p.budgets.max_workers_per_workflow) return { deny: { rule: 'worker-cap', reason: `The workflow started ${s.workflow.workers} agents in this chat (limit ${p.budgets.max_workers_per_workflow}). Start no more agents here: save the state, then continue in a new chat, where the budget is full again.` } }
     if (s.workflow.usd >= p.budgets.workflow_usd) return { deny: { rule: 'budget', reason: `The workflow cost $${s.workflow.usd.toFixed(2)} in this chat (cap $${p.budgets.workflow_usd}). Start no more agents here: save the state, then continue in a new chat, where the budget is full again.` } }
   }
-  if (s.attempt > p.retry.max_attempts) return { deny: { rule: 'retry-limit', reason: `Attempt ${s.attempt} of ${s.child} passes the retry limit ${p.retry.max_attempts}. Mark the step failed with the reason, or ask the user.` } }
+  if (s.attempt > lim.max_attempts) return { deny: { rule: 'retry-limit', reason: `Attempt ${s.attempt} of ${s.child} passes the retry limit ${lim.max_attempts}. Mark the step failed with the reason, or ask the user.` } }
   const escalated = s.attempt > 1
   const ceiling = c.max_model ?? c.model
   const asked = s.want?.model && rank(s.want.model) >= 0 && rank(s.want.model) <= rank(ceiling) ? s.want.model : c.model
   // the retry ladder (policy retry.escalate) caps how far a retry climbs
-  const model = escalated ? escalate(p, asked) : asked
+  const model = escalated && lim.escalate ? escalate(p, asked) : asked
   // a brief may set any effort up to high; higher needs the policy default
   const effort = s.want?.effort && EFFORTS.indexOf(s.want.effort) <= Math.max(EFFORTS.indexOf('high'), EFFORTS.indexOf(c.effort ?? 'low')) ? s.want.effort : c.effort
   const routeOf = (want: string | undefined, got: string | undefined): Route => (!want ? 'default' : want === got ? 'asked' : 'clamped')

@@ -18,7 +18,7 @@ manifest, field by field.
 
 The merge refuses the whole manifest, and names the plugin and the field, on:
 
-- a top-level key other than the three above (budgets, retry, prices, main, roles, checkers stay central);
+- a top-level key other than the three above (budgets, retry, profiles, prices, main, roles, checkers stay central);
 - an agent, lead or `spawns` entry outside the `<name>:` prefix;
 - a capability `lead` outside the prefix, unless `plugin_grants.<name>` in `context/policy.json` lists it;
 - `role` other than coordinator, worker or checker;
@@ -26,7 +26,7 @@ The merge refuses the whole manifest, and names the plugin and the field, on:
 - `effort` above high;
 - `timeout_min` or `max_concurrent` that is not a whole number from 1 to the scope role's value;
 - a `tools_deny` without every tool the role denies;
-- a `write` glob outside this allow list: `context/<folder>/...` or `memory/<folder>/...`, where
+- a `write` glob outside this allow list: `context/<folder>/...`, `.epic/<folder>/...` or `memory/<folder>/...`, where
   `memory/events`, `memory/kpi` and `memory/failures.jsonl` are closed and `memory/workflows` opens
   only as `memory/workflows/{workflow}/...`. ASCII only, no empty, `.` or `..` part, `**` only as a
   whole part, at most 4 wildcards and 2 `**`.

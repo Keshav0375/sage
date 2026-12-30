@@ -1,0 +1,8 @@
+{
+  "name": "sde",
+  "displayName": "SDE",
+  "version": "0.1.0",
+  "description": "The FinAdvisor software factory as code: type `SDE: E2` and it builds the whole epic, with hooks that keep every step in order.",
+  "author": { "name": "Keshav" },
+  "license": "MIT"
+}

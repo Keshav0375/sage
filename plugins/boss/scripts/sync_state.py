@@ -1,4 +1,4 @@
-"""Publish the state files of sage (context/, memory/): commit, push, PR, merge, move local main.
+"""Publish the state files of sage (context/, memory/, .epic/): commit, push, PR, merge, move local main.
 No LLM. The boss mod starts it on a clock. The working files are never changed or stashed, so it is
 safe while agents write: the commit is built in a separate index.
 
@@ -11,7 +11,7 @@ gitleaks finds a secret or that hold the owner's email, and a policy.json that f
 import argparse, fcntl, json, os, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-STATE = ('context', 'memory')
+STATE = ('context', 'memory', '.epic')
 
 
 class Stop(Exception):
@@ -64,7 +64,9 @@ def build_commit(root, skip):
             return [f for f in sh(root, 'git', 'diff', '--cached', '--name-only', '--no-renames', '-z', *a, 'HEAD', env=env).split('\0') if f]
 
         sh(root, 'git', 'read-tree', 'HEAD', env=env)
-        sh(root, 'git', 'add', '-A', '--', *STATE, *[f':(exclude){s}' for s in skip], env=env)
+        # git refuses a path it does not know: a repo may have no .epic/ yet
+        there = [s for s in STATE if os.path.exists(os.path.join(root, s)) or sh(root, 'git', 'ls-files', '--', s, env=env)]
+        sh(root, 'git', 'add', '-A', '--', *there, *[f':(exclude){s}' for s in skip], env=env)
         bad = unsafe(root, diff('--diff-filter=d'))
         for f in bad:
             sh(root, 'git', 'reset', '-q', 'HEAD', '--', f, env=env)

@@ -37,6 +37,7 @@ the work branch, failure memory, a scope gate, bounded cost, a plugin catalog, r
 | **gimme-job** | Job hunt: 145 scanners, ranking, gap analysis, versioned resume rewrites, blind judge. |
 | **observe** | Transcript token audit by agent type (`/observe:traces`). |
 | **design-md** | UI design thinking: picks a DESIGN.md style from VoltAgent/awesome-design-md into `arch/design-system.md` (`/design-md:pick`). |
+| **sde** (`factory/sde`) | The FinAdvisor software factory as code: `SDE: E2` in a chat builds a whole epic from a blueprint and ends with a rundown (`factory/sde/README.md`). Its agents have their own bounds in `profiles.sde`. |
 | **ponytail** (external, `DietrichGebert/ponytail`) | Simplest-code rules in every coding session and subagent. |
 
 ## Add a plugin
@@ -67,7 +68,7 @@ writes the same board as HTML. A dead session loses nothing: the next one resume
 ```
 context/                     what the factory knows about the work (committed)
   registry.json              projects and their repos
-  policy.json                the central policy: roles, tiers, caps, budgets, retry, prices, overrides
+  policy.json                the central policy: roles, tiers, caps, budgets, retry, profiles, prices, overrides
   <project>/                 state.md, library/, arch/, epic/   (layout: boss:layout)
   .runtime/                  builder ledger, worktrees, drafts (local)
 memory/                      what the factory did (see memory/README.md)
@@ -75,7 +76,9 @@ memory/                      what the factory did (see memory/README.md)
   workflows/<id>/            workflow.json, artifacts.jsonl (provenance), reports/ (local)
   failures.jsonl             failures with reasons, read before each plan
   resume/                    gimme-job data
+.epic/<project>/             sde factory runs: state, plans, ticket outputs (committed)
 plugins/                     the plugins above
+factory/sde/                 the sde plugin
 ```
 
 Projects: [context/finadvisor](context/finadvisor), a multi-tenant compliance RAG assistant for
@@ -102,6 +105,7 @@ only if the repo lives elsewhere. Set the `observe` option `trace_dir` to
 claude plugin validate ./plugins/<name>
 cd plugins/boss && claude plugin test
 python3 -I plugins/boss/scripts/check_policy.py
+node --experimental-strip-types plugins/boss/tests/test_sde_policy.mjs   # real policy, with and without sde
 ```
 
 Tested with Claude Code 2.1.332.

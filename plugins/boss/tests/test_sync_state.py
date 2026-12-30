@@ -45,17 +45,20 @@ def main():
         git('commit', '-qm', 'init')
         git('push', '-q', 'origin', 'main')
 
+        assert run() == 'sync: nothing to publish'  # no .epic/ yet
+
         # an edit, a new file and a delete are merged; code, a secret and the owner's email stay local
         write('context/a.md', 'two\n')
         write('memory/new file.md', 'n\n')
         os.remove(os.path.join(root, 'memory/old.md'))
         write('plugins/p.py', 'edited\n')
+        write('.epic/finadvisor/state.md', 'e\n')
         write('memory/me.md', 'owner@example.com\n')
         write('memory/key.txt', 'aws_key = "AKIA' + 'Z7QX4MNB2VRTLK5W"\n')
         out = run()
-        assert 'merged 3 files' in out and 'memory/me.md' in out and 'memory/key.txt' in out, out
+        assert 'merged 4 files' in out and 'memory/me.md' in out and 'memory/key.txt' in out, out
         tree = git('ls-tree', '-r', '--name-only', 'origin/main').splitlines()
-        assert 'memory/new file.md' in tree and 'memory/old.md' not in tree and 'memory/key.txt' not in tree, tree
+        assert '.epic/finadvisor/state.md' in tree and 'memory/new file.md' in tree and 'memory/old.md' not in tree and 'memory/key.txt' not in tree, tree
         assert git('show', 'origin/main:plugins/p.py') == 'x'
         assert git('rev-parse', 'HEAD') == git('rev-parse', 'origin/main')
         left = git('status', '--short').splitlines()

@@ -1,6 +1,6 @@
 {
   "_doc": "The one policy of sage. The boss mod (plugins/boss) enforces it on every spawn, model request and tool call. Roles give defaults; each plugin declares its agents, leads and capabilities in plugins/<name>/factory.json; an entry here overrides the manifest (the plugin entries stay here as well until every session runs the manifest loader). Decision order: plugins/factory/skills/software-factory/references/policy.md. Change a number here and the next spawn follows it, with no prompt edit. Bump version when you change a rule.",
-  "version": 10,
+  "version": 11,
   "main": {
     "_doc": "The boss: the main loop. It decides and routes. It spawns scopes and the gimme-job leads, plus Explore for a quick search, and general-purpose (editor) with Plan (checker) for direct edits to sage.",
     "model": "opus",
@@ -465,6 +465,41 @@
       "role": "checker",
       "model": "sonnet",
       "effort": "medium"
+    },
+    "sde:epico": {
+      "role": "coordinator",
+      "model": "opus",
+      "max_model": "opus",
+      "max_concurrent": 10
+    },
+    "sde:executor": {
+      "role": "coordinator",
+      "model": "opus",
+      "max_model": "opus",
+      "max_concurrent": 10,
+      "timeout_min": 720,
+      "tools_deny": [
+        "Edit",
+        "NotebookEdit"
+      ]
+    },
+    "sde:researcher": {
+      "role": "coordinator",
+      "model": "opus",
+      "max_model": "opus",
+      "max_concurrent": 10
+    },
+    "sde:research-part": {
+      "role": "coordinator",
+      "model": "sonnet",
+      "max_model": "sonnet",
+      "max_concurrent": 10
+    },
+    "sde:reviewer": {
+      "role": "coordinator",
+      "model": "opus",
+      "max_model": "opus",
+      "max_concurrent": 10
     }
   },
   "checkers": [
@@ -478,7 +513,7 @@
     "Plan"
   ],
   "budgets": {
-    "_doc": "USD caps. workflow_usd and max_workers_per_workflow count one chat: at the cap, spawns stop and the boss gives Keshav a prompt for a new chat, where the workflow resumes with a full budget. max_depth: boss 0, scope 1, coordinator 2, worker and checker 3, leaf 4; one level spare. Keep CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH in .claude/settings.json equal.",
+    "_doc": "USD caps. workflow_usd and max_workers_per_workflow count one chat: at the cap, spawns stop and the boss gives Keshav a prompt for a new chat, where the workflow resumes with a full budget. max_depth: boss 0, scope 1, coordinator 2, worker and checker 3, leaf 4; one level spare. A plugin in profiles has bounds of its own. Keep CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH in .claude/settings.json equal to the highest max_depth.",
     "workflow_usd": 120,
     "worker_usd": 3,
     "max_workers_per_workflow": 200,
@@ -491,6 +526,17 @@
       "haiku",
       "sonnet"
     ]
+  },
+  "profiles": {
+    "_doc": "Bounds of one plugin's agents, in place of budgets and retry: spawn depth, attempts, cost per agent (a warning at worker_warn_usd), the main chat's agents at once, and escalate false = a retry keeps its model. Only here, never in a manifest. A boss workflow keeps its own caps.",
+    "sde": {
+      "worker_usd": 25,
+      "worker_warn_usd": 10,
+      "max_depth": 15,
+      "max_attempts": 10,
+      "main_max_concurrent": 10,
+      "escalate": false
+    }
   },
   "prices": {
     "_doc": "USD per million tokens, from the Claude API model table (2026-11): Opus 5.5, Sonnet 5.5, Haiku 5.5. cache_write is 1.25x input (5-minute cache); Haiku cache_read assumed 0.1x input. Check before relying on cost numbers.",
@@ -579,5 +625,5 @@
       "when": "find jobs, rank them, rewrite the resume, judge it"
     }
   },
-  "_doc_routing": "Model routing by depth and task: the main session (depth 0) and scopes (depth 1) run on Opus, and so do the gimme-job leads. Every other agent runs on Sonnet or Haiku, never Opus. Every brief must have the lines in brief_required, so the parent decides model, effort, goal and success criteria at run time; the mod holds the model to the agent's max_model. Use haiku for fetch/format/mechanical work and sonnet for writing, reasoning and checks."
+  "_doc_routing": "Model routing by depth and task: the main session (depth 0) and scopes (depth 1) run on Opus, and so do the gimme-job leads and sde:epico, sde:executor, sde:researcher and sde:reviewer. Every other agent runs on Sonnet or Haiku, never Opus. Every brief must have the lines in brief_required, so the parent decides model, effort, goal and success criteria at run time; the mod holds the model to the agent's max_model. Use haiku for fetch/format/mechanical work and sonnet for writing, reasoning and checks."
 }
