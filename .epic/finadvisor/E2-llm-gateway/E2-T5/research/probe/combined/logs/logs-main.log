@@ -1,0 +1,481 @@
+2026/12/30 13:42:40 [warn] 1#0: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+nginx: [warn] the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+2026/12/30 13:42:40 [notice] 1#0: [lua] init.lua:794: init(): [request-debug] token for request debugging: ddae82db-2280-4ed6-b191-f5321638c504
+2026/12/30 13:42:40 [notice] 1#0: using the "epoll" event method
+2026/12/30 13:42:40 [notice] 1#0: openresty/1.25.3.2
+2026/12/30 13:42:40 [notice] 1#0: OS: Linux 7.0.14-orbstack-00380-ga7e0a2dc9535
+2026/12/30 13:42:40 [notice] 1#0: getrlimit(RLIMIT_NOFILE): 20480:1048576
+2026/12/30 13:42:40 [notice] 1#0: start worker processes
+2026/12/30 13:42:40 [notice] 1#0: start worker process 1406
+2026/12/30 13:42:40 [notice] 1#0: start worker process 1407
+2026/12/30 13:42:40 [notice] 1#0: start worker process 1408
+2026/12/30 13:42:40 [notice] 1#0: start worker process 1409
+2026/12/30 13:42:40 [notice] 1#0: start worker process 1410
+2026/12/30 13:42:40 [notice] 1#0: start worker process 1411
+2026/12/30 13:42:40 [notice] 1#0: start worker process 1412
+2026/12/30 13:42:40 [notice] 1#0: start worker process 1413
+2026/12/30 13:42:40 [notice] 1#0: start worker process 1414
+2026/12/30 13:42:40 [notice] 1#0: start worker process 1415
+2026/12/30 13:42:40 [notice] 1406#0: *2 [lua] broker.lua:215: init(): event broker is ready to accept connections on worker #0, context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1409#0: *5 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.001 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1410#0: *4 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.001 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1410#0: *4 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.002 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1412#0: *7 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.001 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1415#0: *6 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.001 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1409#0: *5 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.002 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1410#0: *4 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.004 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1415#0: *6 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.002 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1409#0: *5 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.004 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1410#0: *4 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.008 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1415#0: *6 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.004 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1412#0: *7 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.002 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1409#0: *5 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.008 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1412#0: *7 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.004 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1415#0: *6 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.008 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1412#0: *7 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.008 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1410#0: *4 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.016 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1406#0: *2 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.001 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1406#0: *2 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.002 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1409#0: *5 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.016 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1415#0: *6 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.016 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1406#0: *2 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.004 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1412#0: *7 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.016 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1406#0: *2 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.008 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1410#0: *4 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.032 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1406#0: *2 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.016 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1414#0: *9 [lua] globalpatches.lua:75: sleep(): executing a blocking 'sleep' (0.001 seconds), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1408#0: *1 [lua] init.lua:266: purge(): [DB cache] purging (local) cache, context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1408#0: *1 [lua] init.lua:266: purge(): [DB cache] purging (local) cache, context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1408#0: *1 [kong] init.lua:590 declarative config loaded from /tmp/kong.yml, context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1408#0: *1 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1414#0: *9 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1411#0: *10 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1406#0: *2 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1412#0: *7 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1410#0: *4 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1415#0: *6 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1406#0: *18 [lua] worker.lua:304: communicate(): worker #0 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 13:42:40 [notice] 1406#0: *1296 [lua] broker.lua:263: run(): worker #0 connected to events broker (worker pid: 1406), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1411#0: *12 [lua] worker.lua:304: communicate(): worker #5 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 13:42:40 [notice] 1406#0: *16 [lua] broker.lua:263: run(): worker #5 connected to events broker (worker pid: 1411), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1409#0: *5 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1407#0: *3 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1406#0: *1302 [lua] broker.lua:263: run(): worker #8 connected to events broker (worker pid: 1414), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 13:42:40 [notice] 1414#0: *1298 [lua] worker.lua:304: communicate(): worker #8 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_port is deprecated, please use config.redis.port instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl is deprecated, please use config.redis.ssl instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_ssl_verify is deprecated, please use config.redis.ssl_verify instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_timeout is deprecated, please use config.redis.timeout instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [warn] 1413#0: *8 [kong] init.lua:904 rate-limiting: config.redis_database is deprecated, please use config.redis.database instead (deprecated after 4.0), context: init_worker_by_lua*
+2026/12/30 13:42:40 [notice] 1406#0: *1945 [lua] broker.lua:263: run(): worker #2 connected to events broker (worker pid: 1408), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 13:42:40 [notice] 1408#0: *1941 [lua] worker.lua:304: communicate(): worker #2 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 13:42:40 [notice] 1406#0: *2592 [lua] broker.lua:263: run(): worker #6 connected to events broker (worker pid: 1412), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 13:42:40 [notice] 1412#0: *2590 [lua] worker.lua:304: communicate(): worker #6 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 13:42:40 [notice] 1406#0: *2901 [lua] broker.lua:263: run(): worker #4 connected to events broker (worker pid: 1410), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 13:42:40 [notice] 1413#0: *3075 [lua] worker.lua:304: communicate(): worker #7 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 13:42:40 [notice] 1409#0: *2584 [lua] worker.lua:304: communicate(): worker #3 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 13:42:40 [notice] 1410#0: *2898 [lua] worker.lua:304: communicate(): worker #4 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 13:42:40 [notice] 1406#0: *2586 [lua] broker.lua:263: run(): worker #3 connected to events broker (worker pid: 1409), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 13:42:40 [notice] 1406#0: *3079 [lua] broker.lua:263: run(): worker #7 connected to events broker (worker pid: 1413), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 13:42:40 [notice] 1406#0: *4190 [lua] broker.lua:263: run(): worker #1 connected to events broker (worker pid: 1407), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 13:42:40 [notice] 1407#0: *4101 [lua] worker.lua:304: communicate(): worker #1 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 13:42:40 [notice] 1415#0: *4107 [lua] worker.lua:304: communicate(): worker #9 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 13:42:40 [notice] 1406#0: *4368 [lua] broker.lua:263: run(): worker #9 connected to events broker (worker pid: 1415), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 13:42:49 [error] 1408#0: *6448 client intended to send too large body: 1048577 bytes, client: 192.168.148.3, server: kong, request: "POST /llm/answer?probe=secret123 HTTP/1.1", host: "kong:8000", request_id: "42d71b7c160c5f6a89b5d177758db526"
+2026/12/30 13:42:51 [error] 1408#0: *6449 client intended to send too large chunked body: 1048384+193 bytes, client: 192.168.148.3
+2026/12/30 13:42:52 [warn] 1408#0: *6450 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000001, client: 192.168.148.3
+2026/12/30 13:42:54 [error] 1408#0: *6451 upstream prematurely closed connection while reading response header from upstream, client: 192.168.148.3
+2026/12/30 13:42:56 [error] 1408#0: *6452 upstream prematurely closed connection while reading upstream, client: 192.168.148.3
+2026/12/30 13:44:03 [error] 1408#0: *6454 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 192.168.148.3
+2026/12/30 13:44:14 [error] 1408#0: *6462 client intended to send too large body: 1048577 bytes, client: 192.168.148.3, server: kong, request: "POST /llm/embeddings?probe=secret123 HTTP/1.1", host: "kong:8000", request_id: "7166bd656e4e430f0c52c605ac8d5802"
+2026/12/30 13:44:15 [error] 1408#0: *6463 client intended to send too large chunked body: 1048384+193 bytes, client: 192.168.148.3
+2026/12/30 13:44:17 [warn] 1408#0: *6464 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000002, client: 192.168.148.3
+2026/12/30 13:44:19 [error] 1408#0: *6465 upstream prematurely closed connection while reading response header from upstream, client: 192.168.148.3
+2026/12/30 13:44:21 [error] 1408#0: *6466 upstream prematurely closed connection while reading upstream, client: 192.168.148.3
+2026/12/30 13:45:28 [error] 1408#0: *6468 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 192.168.148.3

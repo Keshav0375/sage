@@ -1,0 +1,101 @@
+Docker Compose version v5.1.2
+
+=== Q1 build-only service in compose config ===
+$ docker compose config | grep image:
+115:    image: apache/kafka:4.4.0
+239:    image: pgvector/pgvector:0.8.5-pg17
+266:    image: valkey/valkey:8.1.13-alpine@sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1
+$ docker compose config --format json (kong service keys)
+['build', 'command', 'entrypoint', 'environment', 'healthcheck', 'networks'] False
+$ docker compose config --images
+e2t5-all-compose-api
+e2t5-all-compose-kong
+pgvector/pgvector:0.8.5-pg17
+apache/kafka:4.4.0
+valkey/valkey:8.1.13-alpine@sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1
+e2t5-all-compose-migrate
+
+=== Q2 up postgres does not build or start kong ===
+kong images before:        0
+$ docker compose up --dry-run -d postgres
+ Network e2t5-all-compose_default Creating 
+ Network e2t5-all-compose_default Created 
+ Volume e2t5-all-compose_pgdata Creating 
+ Volume e2t5-all-compose_pgdata Created 
+ Container e2t5-all-compose-postgres-1 Creating 
+ Container e2t5-all-compose-postgres-1 Created 
+ Container e2t5-all-compose-postgres-1 Starting 
+ Container e2t5-all-compose-postgres-1 Started 
+[exit 0]
+$ docker compose up -d --wait postgres
+ Network e2t5-all-compose_default Creating 
+ Network e2t5-all-compose_default Created 
+ Volume e2t5-all-compose_pgdata Creating 
+ Volume e2t5-all-compose_pgdata Created 
+ Container e2t5-all-compose-postgres-1 Creating 
+ Container e2t5-all-compose-postgres-1 Created 
+ Container e2t5-all-compose-postgres-1 Starting 
+ Container e2t5-all-compose-postgres-1 Started 
+ Container e2t5-all-compose-postgres-1 Waiting 
+ Container e2t5-all-compose-postgres-1 Healthy 
+[exit 0]
+e2t5-all-compose-postgres-1 Up 5 seconds (healthy)
+kong images after:        0
+
+=== Q3 missing or empty OPENAI_API_KEY ===
+$ docker compose --env-file no_openai.env config
+error while interpolating services.kong.environment.OPENAI_API_KEY: required variable OPENAI_API_KEY is missing a value: set OPENAI_API_KEY in .env
+[exit 1]
+$ docker compose --env-file no_openai.env down
+error while interpolating services.kong.environment.OPENAI_API_KEY: required variable OPENAI_API_KEY is missing a value: set OPENAI_API_KEY in .env
+[exit 1]
+still there: e2t5-all-compose-postgres-1 Up 5 seconds (healthy)
+$ docker compose --env-file empty_openai.env config
+error while interpolating services.kong.environment.OPENAI_API_KEY: required variable OPENAI_API_KEY is missing a value: set OPENAI_API_KEY in .env
+[exit 1]
+$ docker compose --env-file empty_openai.env down
+error while interpolating services.kong.environment.OPENAI_API_KEY: required variable OPENAI_API_KEY is missing a value: set OPENAI_API_KEY in .env
+[exit 1]
+still there: e2t5-all-compose-postgres-1 Up 6 seconds (healthy)
+
+=== Q4 bare KONG_LLM_API_KEY_NEXT: key ===
+ Image e2t5-all-compose-kong Building 
+ Image e2t5-all-compose-kong Built 
+--- next_set.env: KONG_LLM_API_KEY_NEXT=demo-kong-next-key
+$ docker compose config | grep NEXT
+      KONG_LLM_API_KEY_NEXT: demo-kong-next-key
+$ docker compose run --rm --no-deps --entrypoint sh kong -c ...
+container: set, value=[demo-kong-next-key]
+--- next_empty.env: KONG_LLM_API_KEY_NEXT=
+$ docker compose config | grep NEXT
+      KONG_LLM_API_KEY_NEXT: ""
+$ docker compose run --rm --no-deps --entrypoint sh kong -c ...
+container: set, value=[]
+--- next_absent.env: (no NEXT line)
+$ docker compose config | grep NEXT
+      KONG_LLM_API_KEY_NEXT: null
+$ docker compose run --rm --no-deps --entrypoint sh kong -c ...
+container: unset
+
+=== Q5 kong service healthy, docker compose logs (NEXT empty) ===
+$ docker compose up -d --wait kong
+ Container e2t5-all-compose-kong-1 Creating 
+ Container e2t5-all-compose-kong-1 Created 
+ Container e2t5-all-compose-kong-1 Starting 
+ Container e2t5-all-compose-kong-1 Started 
+ Container e2t5-all-compose-kong-1 Waiting 
+ Container e2t5-all-compose-kong-1 Healthy 
+[exit 0]
+NAME                      IMAGE                   COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+e2t5-all-compose-kong-1   e2t5-all-compose-kong   "/opt/kong/entrypoin…"   kong      6 seconds ago   Up 5 seconds (healthy)   8000-8001/tcp, 8443-8444/tcp
+answer status=500
+embeddings status=500
+kong-1  | 2026/12/30 13:42:50 [error] 1409#0: *6441 [lua] init.lua:381: execute(): DNS resolution failed: dns server error: 2 server failure. Tried: ["(short)openai-stub:(na) - cache-miss","openai-stub:33 - cache-miss/querying/dns server error: 2 server failure","openai-stub:1 - cache-miss/querying/dns server error: 2 server failure","openai-stub:5 - cache-miss/querying/dns server error: 2 server failure"], client: 192.168.117.4
+kong-1  | 2026/12/30 13:42:50 [error] 1409#0: *6445 [lua] init.lua:381: execute(): DNS resolution failed: dns server error: 2 server failure. Tried: ["(short)openai-stub:(na) - cache-miss","openai-stub:33 - cache-hit/dns server error: 2 server failure","openai-stub:1 - cache-hit/dns server error: 2 server failure","openai-stub:5 - cache-hit/dns server error: 2 server failure"], client: 192.168.117.4
+secret123: 0
+demo-openai-api-key: 0
+demo-kong-llm-key: 0
+demo-kong-next-key: 0
+
+=== cleanup ===
+done

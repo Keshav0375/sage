@@ -1,0 +1,55 @@
+./admin_gui/init.lua:24:    ANONYMOUS_REPORTS = prepare_variable(kong_config.anonymous_reports),
+./api/routes/config.lua:3:local reports = require("kong.reports")
+./api/routes/config.lua:23:  reports.send("dbless-reconfigure", _reports)
+./api/routes/plugins.lua:2:local reports = require "kong.reports"
+./api/routes/plugins.lua:62:  reports.send("api", r_data)
+./cmd/config.lua:122:      if conf.anonymous_reports then
+./cmd/config.lua:123:        local kong_reports = require "kong.reports"
+./cmd/config.lua:124:        kong_reports.init(conf)
+./cmd/config.lua:130:        kong_reports.send("config-db-import", report)
+./conf_loader/constants.lua:490:  anonymous_reports = { typ = "boolean" },
+./constants.lua:186:    ADDRESS = "kong-hf.konghq.com",
+./db/dao/plugins.lua:4:local reports = require "kong.reports"
+./db/dao/plugins.lua:347:  reports.add_immutable_value("go_plugins_cnt", go_plugins_cnt)
+./init.lua:91:local reports = require "kong.reports"
+./init.lua:1953:  if kong.configuration.anonymous_reports then
+./pdk/client.lua:73:  -- * [trusted\_ips](https://docs.konghq.com/gateway/latest/reference/configuration/#trusted_ips)
+./pdk/client.lua:74:  -- * [real\_ip\_header](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_header)
+./pdk/client.lua:75:  -- * [real\_ip\_recursive](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_recursive)
+./pdk/client.lua:130:  -- * [trusted\_ips](https://docs.konghq.com/gateway/latest/reference/configuration/#trusted_ips)
+./pdk/client.lua:131:  -- * [real\_ip\_header](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_header)
+./pdk/client.lua:132:  -- * [real\_ip\_recursive](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_recursive)
+./pdk/ip.lua:12:-- See the [documentation on trusted IPs](https://docs.konghq.com/gateway/latest/reference/configuration/#trusted_ips).
+./pdk/request.lua:149:  -- * [trusted\_ips](https://docs.konghq.com/gateway/latest/reference/configuration/#trusted_ips)
+./pdk/request.lua:150:  -- * [real\_ip\_header](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_header)
+./pdk/request.lua:151:  -- * [real\_ip\_recursive](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_recursive)
+./pdk/request.lua:184:  -- * [trusted\_ips](https://docs.konghq.com/gateway/latest/reference/configuration/#trusted_ips)
+./pdk/request.lua:185:  -- * [real\_ip\_header](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_header)
+./pdk/request.lua:186:  -- * [real\_ip\_recursive](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_recursive)
+./pdk/request.lua:224:  -- * [trusted\_ips](https://docs.konghq.com/gateway/latest/reference/configuration/#trusted_ips)
+./pdk/request.lua:225:  -- * [real\_ip\_header](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_header)
+./pdk/request.lua:226:  -- * [real\_ip\_recursive](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_recursive)
+./pdk/request.lua:233:  -- * [port\_maps](https://docs.konghq.com/gateway/latest/reference/configuration/#port_maps)
+./pdk/request.lua:287:  -- * [trusted\_ips](https://docs.konghq.com/gateway/latest/reference/configuration/#trusted_ips)
+./pdk/request.lua:288:  -- * [real\_ip\_header](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_header)
+./pdk/request.lua:289:  -- * [real\_ip\_recursive](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_recursive)
+./pdk/request.lua:328:  -- * [trusted\_ips](https://docs.konghq.com/gateway/latest/reference/configuration/#trusted_ips)
+./pdk/request.lua:329:  -- * [real\_ip\_header](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_header)
+./pdk/request.lua:330:  -- * [real\_ip\_recursive](https://docs.konghq.com/gateway/latest/reference/configuration/#real_ip_recursive)
+./plugins/rate-limiting/policies/init.lua:3:local reports = require "kong.reports"
+./plugins/response-ratelimiting/policies/init.lua:4:local reports = require "kong.reports"
+./reports.lua:491:    _enabled = kong_conf.anonymous_reports or false
+./router/utils.lua:258:  local reports = require("kong.reports")
+./router/utils.lua:369:    if not configuration.anonymous_reports or worker_id() ~= 0 then
+./router/utils.lua:393:    reports.add_ping_value("routes_count", route_report)
+./runloop/balancer/least_connections.lua:180:--   "konghq.com",                                      -- name only, as string
+./runloop/handler.lua:9:local reports      = require "kong.reports"
+./runloop/handler.lua:932:      if kong.configuration.anonymous_reports then
+./runloop/handler.lua:933:        reports.init(kong.configuration)
+./runloop/handler.lua:934:        reports.add_ping_value("database_version", kong.db.infos.db_ver)
+./runloop/handler.lua:935:        reports.init_worker(kong.configuration)
+./runloop/handler.lua:1617:      if kong.configuration.anonymous_reports then
+./runloop/handler.lua:1618:        reports.log(ctx)
+./runloop/wasm.lua:31:local reports = require "kong.reports"
+./runloop/wasm.lua:955:      reports.add_immutable_value("wasm_cnt", #filters)
+./templates/kong_defaults.lua:18:anonymous_reports = on

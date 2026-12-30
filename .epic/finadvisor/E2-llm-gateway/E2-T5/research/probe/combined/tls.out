@@ -1,0 +1,94 @@
+sha256:a6e75f62342c1afd1c85a4beb20eb7de5e312193367fcf71cc8e3e08c6651f5c
+
+=== certificates (private keys stay in the volume, removed at the end) ===
+total 12
+-rw-r--r-- 1 root root 1115 Dec 30 13:42 ca.crt
+-rw-r--r-- 1 root root 1176 Dec 30 13:42 stub.crt
+-rw------- 1 root root 1704 Dec 30 13:42 stub.key
+stub.crt: OK
+curl 8.24.0 (aarch64-unknown-linux-musl) libcurl/8.24.0 OpenSSL/3.5.10 zlib/1.4 brotli/1.2.1 zstd/1.6.0 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 nghttp2/1.71.0 mit-krb5/1.22.3
+
+=== untrusted CA: image ENV only ===
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -v e2t5-all-tls-tls:/tls:ro -e OPENAI_UPSTREAM_URL=https://openai-stub:8443 e2t5-all-tls-img
+
+--- untrusted /llm/answer
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:42:44 [error] 1407#0: *6442 upstream SSL certificate verify error: (21:unable to verify the first certificate) while SSL handshaking to upstream, client: 192.168.155.3
+(end)
+
+--- untrusted /llm/embeddings
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+status=502 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:42:46 [error] 1407#0: *6446 upstream SSL certificate verify error: (21:unable to verify the first certificate) while SSL handshaking to upstream, client: 192.168.155.3
+(end)
+
+=== trusted CA: -e overrides the Dockerfile ENV ===
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -v e2t5-all-tls-tls:/tls:ro -e OPENAI_UPSTREAM_URL=https://openai-stub:8443 -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/tls/ca.crt e2t5-all-tls-img
+94:    proxy_ssl_trusted_certificate /tls/ca.crt;
+
+--- trusted /llm/answer
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 200 OK
+status=200 uploaded=200
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+(end)
+
+--- trusted /llm/embeddings
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+status=200 uploaded=200
+< HTTP/1.1 200 OK
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+(end)
+
+=== wrong name, same CA trusted ===
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -v e2t5-all-tls-tls:/tls:ro -e OPENAI_UPSTREAM_URL=https://openai-wrong:8443 -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/tls/ca.crt e2t5-all-tls-img
+
+--- wrongname /llm/answer
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+status=502 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:43:00 [error] 1406#0: *6442 upstream SSL certificate does not match "openai-wrong" while SSL handshaking to upstream, client: 192.168.155.3
+(end)
+
+--- wrongname /llm/embeddings
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+status=502 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:43:02 [error] 1406#0: *6446 upstream SSL certificate does not match "openai-wrong" while SSL handshaking to upstream, client: 192.168.155.3
+(end)
+
+=== counts of lines over the saved kong logs of this script (tls) ===
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/tls-trusted.log
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/tls-untrusted.log
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/tls-wrongname.log
+secret123: 0
+demo-openai-api-key: 0
+demo-kong-llm-key: 0
+demo-kong-next-key: 0
+
+=== cleanup ===
+done
