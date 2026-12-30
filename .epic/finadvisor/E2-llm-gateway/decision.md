@@ -60,3 +60,5 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T6 research: the five "Missing" answers in E2-T6/research-check.md are accepted; for E2-T11: the caller fills request.max_completion_tokens from ANSWER_MAX_COMPLETION_TOKENS, model from its role's setting, and turn_id, which the T11 ticket omits
 - E2-T6 plan: the static policy holds the rules it needs and is not padded to the ~1.8k tokens arch 12.4 estimates; whether it is long enough for prompt caching is measured in E9 (E2-T6/plan-check.md note 2)
 - E2-T6 plan: refusal.reason and error.code are plain str in the frozen types; anything after [DONE] is ignored (ASSUMPTION, E2-T6/plan.md)
+- E2-T6 review: LLMGateway.stream stays typed AsyncIterator as ticket and arch 12.1 say; E2-T11 may narrow it to AsyncGenerator, which breaks no caller, if it needs aclosing() (E2-T6/review.md)
+- E2-T6 review: a drop after finish_reason but before any content still retries once, because the ticket allows a retry until the first content token (E2-T6/review.md)
