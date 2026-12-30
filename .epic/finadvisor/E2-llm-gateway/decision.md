@@ -71,3 +71,5 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T8 research: the retriever compares EMBED_MODEL with the active generation model_id and falls back to full text on a mismatch, because nothing else stops old and new vectors mixing (E2-T8/research.md Decision 1)
 - E2-T8 research: an old api image on a 0008 database is not covered by that check; run `alembic downgrade 0007` before an image rollback (E2-T8/research-check.md N1)
 - E2-T8 plan: a finite embedding value above 65504 (the halfvec limit) counts as a bad body and gives EmbedUnavailable (E2-T8/plan-check.md N1)
+- E2-T8 review: PASS with 15 notes; the code part said FAIL voyage-post-unpinned, lowered by the reviewer because the code is right, no product code builds VoyageClient, and E2-T9 deletes it (E2-T8/review.md N1)
+- E2-T8 review: D16 closes the two known holes; KONG_LOG_LEVEL_FILE and KONG_NGINX_PROXY_ERROR_LOG can still switch on debug logging with the key, open before this ticket (follow-ups/E2-T8-kong-debug-log-variables.md)
