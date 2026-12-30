@@ -1,0 +1,10 @@
+3.12.16 arm64 Darwin
+plain 4800 chars (1200 tokens x 4), 1200 deltas: len=4853 calls=1214 total_ms=2.3 per_call_max_est_us=3.8 decoded=True
+escapes 4800, 1200 deltas: len=4849 calls=1213 total_ms=4.3 per_call_max_est_us=7.1 decoded=True
+many citations 4800, 1200 deltas: len=4805 calls=1202 total_ms=18.9 per_call_max_est_us=31.4 decoded=True
+plain 4800, one char per delta: len=4853 calls=4853 total_ms=9.0 per_call_max_est_us=3.7 decoded=True
+plain 12000 (10 chars per token), 1200 deltas: len=12053 calls=1206 total_ms=3.8 per_call_max_est_us=6.3 decoded=True
+many citations 12000, 1200 deltas: len=12014 calls=1202 total_ms=46.5 per_call_max_est_us=77.3 decoded=True
+plain 65536, 1200 deltas: len=65588 calls=1215 total_ms=16.4 per_call_max_est_us=27.0 decoded=True
+many citations 65536, 1200 deltas: len=65555 calls=1214 total_ms=253.7 per_call_max_est_us=417.9 decoded=True
+plain 65536, one char per delta: len=65588 calls=65588 total_ms=917.6 per_call_max_est_us=28.0 decoded=True

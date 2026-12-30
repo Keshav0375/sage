@@ -1,0 +1,98 @@
+The currently activated Python version 3.14.8 is not supported by the project (>=3.12,<3.14).
+Trying to find and use a compatible version. 
+Using python3.12 (3.12.16)
+Creating virtualenv finadvisor-backend in /Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T6/backend/.venv
+3.12.16 (main, Oct 26 2026, 13:59:40) [Clang 23.1.3 ]
+
+== A leading/trailing
+leading space: JSONDecodeError pos=0 msg='Expecting value' 'Expecting value: line 1 column 1 (char 0)'
+leading newline idx0: JSONDecodeError pos=0 msg='Expecting value' 'Expecting value: line 1 column 1 (char 0)'
+idx at whitespace: JSONDecodeError pos=1 msg='Expecting value' 'Expecting value: line 1 column 2 (char 1)'
+trailing garbage: OK ({'a': 1}, 7)
+decode leading+trailing ws: OK {'a': 1}
+
+== B every prefix of a sentence object
+len 167 full: True
+prefixes that decoded: []
+('Expecting value', 'pos==len') count 27 example tail ''
+('Expecting property name enclosed in double quotes', 'pos==len') count 11 example tail '{'
+('Unterminated string starting at', 'pos<len') count 78 example tail '{"'
+("Expecting ':' delimiter", 'pos==len') count 7 example tail '{"text"'
+('Invalid \\uXXXX escape', 'pos<len') count 15 example tail '{"text": "A \\"b\\" \\u'
+("Expecting ',' delimiter", 'pos==len') count 16 example tail '9 \\ud83d\\ude00 }] 1,000."'
+("Expecting ',' delimiter", 'pos<len') count 2 example tail ', "quote": ""}], "n": [1.'
+('Expecting value', 'pos<len') count 11 example tail 'te": ""}], "n": [1.5e3, t'
+
+== C incomplete vs never valid
+incomplete literal tru len=8: JSONDecodeError pos=5 msg='Expecting value' 'Expecting value: line 1 column 6 (char 5)'
+never valid literal xyz len=8: JSONDecodeError pos=5 msg='Expecting value' 'Expecting value: line 1 column 6 (char 5)'
+incomplete string len=8: JSONDecodeError pos=5 msg='Unterminated string starting at' 'Unterminated string starting at: line 1 column 6 (char 5)'
+never: unescaped quote len=9: JSONDecodeError pos=8 msg="Expecting ',' delimiter" "Expecting ',' delimiter: line 1 column 9 (char 8)"
+never: missing colon len=6: JSONDecodeError pos=5 msg="Expecting ':' delimiter" "Expecting ':' delimiter: line 1 column 6 (char 5)"
+incomplete after comma len=7: JSONDecodeError pos=7 msg='Expecting property name enclosed in double quotes' 'Expecting property name enclosed in double quotes: line 1 column 8 (char 7)'
+never: double comma len=8: JSONDecodeError pos=7 msg='Expecting property name enclosed in double quotes' 'Expecting property name enclosed in double quotes: line 1 column 8 (char 7)'
+never: trailing comma len=8: JSONDecodeError pos=7 msg='Expecting property name enclosed in double quotes' 'Expecting property name enclosed in double quotes: line 1 column 8 (char 7)'
+incomplete \u12 len=10: JSONDecodeError pos=7 msg='Invalid \\uXXXX escape' 'Invalid \\uXXXX escape: line 1 column 8 (char 7)'
+never \uZZZZ len=14: JSONDecodeError pos=7 msg='Invalid \\uXXXX escape' 'Invalid \\uXXXX escape: line 1 column 8 (char 7)'
+never bad escape \x len=12: JSONDecodeError pos=6 msg='Invalid \\escape' 'Invalid \\escape: line 1 column 7 (char 6)'
+never: sentence 2 lacks closing quote len=59: JSONDecodeError pos=14 msg="Expecting ',' delimiter" "Expecting ',' delimiter: line 1 column 15 (char 14)"
+
+== D duplicate keys
+default top: OK ({'a': 2}, 13)
+default nested: OK ({'x': [{'a': 2}]}, 21)
+hook calls (inner first): [[('a', 1), ('a', 2)], [('b', 0), ('x', [{'a': 2}]), ('b', 3)]]
+
+== E constants and numbers
+NaN/Infinity default: OK ([nan, inf, -inf], 26)
+parse_constant raising: ValueError 'constant NaN'
+1e400: OK ([inf], 7)
+5000 digit int: ValueError 'Exceeds the limit (4300 digits) for integer string conversion: value has 5000 digits; use sys.set_int_max_str_digits() t'
+
+== F surrogates
+lone decoded len 1 0xd83d
+lone encode utf-8: UnicodeEncodeError "'utf-8' codec can't encode character '\\ud83d' in position 0: surrogates not allowed"
+pair escaped: OK b'\xf0\x9f\x98\x80'
+two deltas each half, concatenated, then raw_decode: UnicodeEncodeError "'utf-8' codec can't encode characters in position 0-1: surrogates not allowed"
+lone surrogate as key: OK ({'\ud83d': 1}, 12)
+json.dumps lone then encode: UnicodeEncodeError "'utf-8' codec can't encode character '\\ud83d' in position 1: surrogates not allowed"
+
+== G control chars and whitespace
+literal newline in string: JSONDecodeError pos=2 msg='Invalid control character at' 'Invalid control character at: line 1 column 3 (char 2)'
+literal tab in string: JSONDecodeError pos=2 msg='Invalid control character at' 'Invalid control character at: line 1 column 3 (char 2)'
+strict=False: OK ('a\nb', 5)
+literal U+2028 in string: OK True
+U+0009: json_ws=True re_backslash_s=True str_isspace=True
+U+000A: json_ws=True re_backslash_s=True str_isspace=True
+U+000D: json_ws=True re_backslash_s=True str_isspace=True
+U+0020: json_ws=True re_backslash_s=True str_isspace=True
+U+000B: json_ws=False re_backslash_s=True str_isspace=True
+U+000C: json_ws=False re_backslash_s=True str_isspace=True
+U+001C: json_ws=False re_backslash_s=True str_isspace=True
+U+0085: json_ws=False re_backslash_s=True str_isspace=True
+U+00A0: json_ws=False re_backslash_s=True str_isspace=True
+U+2028: json_ws=False re_backslash_s=True str_isspace=True
+U+FEFF: json_ws=False re_backslash_s=False str_isspace=False
+
+== H nesting
+recursionlimit 1000
+arrays depth 500: OK 1000
+objects depth 500: OK 3001
+arrays depth 900: OK 1800
+objects depth 900: OK 5401
+arrays depth 1000: OK 2000
+objects depth 1000: OK 6001
+arrays depth 5000: OK 10000
+objects depth 5000: OK 30001
+arrays depth 20000: RecursionError 'maximum recursion depth exceeded while decoding a JSON array from a unicode string'
+objects depth 20000: RecursionError 'maximum recursion depth exceeded while decoding a JSON object from a unicode string'
+arrays depth 100000: RecursionError 'maximum recursion depth exceeded while decoding a JSON array from a unicode string'
+objects depth 100000: RecursionError 'maximum recursion depth exceeded while decoding a JSON object from a unicode string'
+unclosed 100000: RecursionError 'maximum recursion depth exceeded while decoding a JSON array from a unicode string'
+RecursionError is ValueError: False
+JSONDecodeError is ValueError: True
+
+== I non-dict payloads
+'1' -> int
+'[]' -> list
+'"x"' -> str
+'null' -> NoneType
