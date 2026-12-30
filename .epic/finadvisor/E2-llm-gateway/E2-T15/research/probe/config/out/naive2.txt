@@ -1,0 +1,18 @@
+== host sed
+path rc=0 out={"h": "https://x/api", "k": "demo-kong-llm-key"}
+query rc=0 out={"h": "https://x?a=1", "k": "demo-kong-llm-key"}
+quote rc=0 out={"h": "https://x"y", "k": "demo-kong-llm-key"}
+backslash rc=0 out={"h": "https://xy", "k": "demo-kong-llm-key"}
+pipe rc=1 out=sed: 1: "s|__H__|https://x|y|g ": bad flag in substitute command: 'y'
+ampersand rc=0 out={"h": "https://x__H__y", "k": "demo-kong-llm-key"}
+newline rc=1 out=sed: 1: "s|__H__|https://x y|g ": unescaped newline inside substitute pattern
+dunder rc=0 out={"h": "https://demo-kong-llm-key", "k": "demo-kong-llm-key"}
+== image sed
+path rc=0 out={"h": "https://x/api", "k": "demo-kong-llm-key"}
+query rc=0 out={"h": "https://x?a=1", "k": "demo-kong-llm-key"}
+quote rc=0 out={"h": "https://x"y", "k": "demo-kong-llm-key"}
+backslash rc=0 out={"h": "https://xy", "k": "demo-kong-llm-key"}
+pipe rc=1 out=sed: -e expression #1, char 19: unknown option to `s'
+ampersand rc=0 out={"h": "https://x__H__y", "k": "demo-kong-llm-key"}
+newline rc=1 out=sed: -e expression #1, char 17: unterminated `s' command
+dunder rc=0 out={"h": "https://demo-kong-llm-key", "k": "demo-kong-llm-key"}

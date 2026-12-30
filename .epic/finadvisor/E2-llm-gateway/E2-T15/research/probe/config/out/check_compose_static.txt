@@ -1,0 +1,7 @@
+ok: missing DB_PASSWORD fails with a message
+ok: images pinned, no redis/langfuse/litellm
+ok: host ports bound to 127.0.0.1
+ok: OpenAI key only in kong
+ok: api and kong share EMBED_MODEL
+skipped runtime checks (RUNTIME=0)
+rc=0

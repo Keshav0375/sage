@@ -1,0 +1,21 @@
+test_bad_langfuse_host_turns_export_off (tests.kong.test_render.RenderTest.test_bad_langfuse_host_turns_export_off) ... ok
+test_blank_key_exits_non_zero (tests.kong.test_render.RenderTest.test_blank_key_exits_non_zero) ... ok
+test_blank_langfuse_key_turns_export_off (tests.kong.test_render.RenderTest.test_blank_langfuse_key_turns_export_off) ... ok
+test_debug_log_level_refused (tests.kong.test_render.RenderTest.test_debug_log_level_refused) ... ok
+test_debug_log_variables_refused (tests.kong.test_render.RenderTest.test_debug_log_variables_refused) ... ok
+test_equal_next_key (tests.kong.test_render.RenderTest.test_equal_next_key) ... ok
+test_good_langfuse_host (tests.kong.test_render.RenderTest.test_good_langfuse_host) ... ok
+test_optional_blocks (tests.kong.test_render.RenderTest.test_optional_blocks) ... ok
+test_placeholder_in_value_refused (tests.kong.test_render.RenderTest.test_placeholder_in_value_refused) ... ok
+test_rate_limit (tests.kong.test_render.RenderTest.test_rate_limit) ... ok
+test_routes_and_plugins (tests.kong.test_render.RenderTest.test_routes_and_plugins) ... ok
+test_tracer_on_every_route (tests.kong.test_render.RenderTest.test_tracer_on_every_route) ... ok
+test_body_size (tests.kong.test_render.SettingsTest.test_body_size) ... ok
+test_compose_langfuse_env (tests.kong.test_render.SettingsTest.test_compose_langfuse_env) ... ok
+test_compose_model_env (tests.kong.test_render.SettingsTest.test_compose_model_env) ... ok
+test_image_settings (tests.kong.test_render.SettingsTest.test_image_settings) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 1.019s
+
+OK

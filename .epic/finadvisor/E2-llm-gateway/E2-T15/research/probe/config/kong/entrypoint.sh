@@ -82,7 +82,7 @@ case "$lf_port" in '' | *[!0-9]*) lf_host= ;; esac
 case "$lf_host" in *[!A-Za-z0-9._-]* | *__*) lf_host= ;; esac
 lf=
 if [ -z "$lf_host" ]; then
-  echo "entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off" >&2
+  echo "entrypoint.sh: LANGFUSE_HOST is missing, REPLACE_ME or not an https URL of a host and port only; Langfuse export is off" >&2
 elif unfilled "${LANGFUSE_PUBLIC_KEY:-}" || unfilled "${LANGFUSE_SECRET_KEY:-}"; then
   echo "entrypoint.sh: LANGFUSE_PUBLIC_KEY or LANGFUSE_SECRET_KEY is blank or REPLACE_ME; Langfuse export is off" >&2
 else

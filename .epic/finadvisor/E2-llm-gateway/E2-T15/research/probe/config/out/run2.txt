@@ -1,0 +1,5 @@
+# E2-T15 s6_more.sh run 2
+exit: exit=0
+## last 10 lines of s6.stdout
+done
+## script edits: none

@@ -1,0 +1,5 @@
+set | first: public=string len=17 secret=string len=24 | after 70 s: public=string len=17 secret=string len=24 | notice_lines=0 warn_lines=0 marker_hits=0
+unset | first: public=string len=0 secret=string len=0 | after 70 s: public=string len=0 secret=string len=0 | notice_lines=40 warn_lines=0 marker_hits=0
+empty | first: public=string len=0 secret=string len=0 | after 70 s: public=string len=0 secret=string len=0 | notice_lines=0 warn_lines=0 marker_hits=0
+replaceme | first: public=string len=10 secret=string len=10 | after 70 s: public=string len=10 secret=string len=10 | notice_lines=0 warn_lines=0 marker_hits=0
+unset_public_required | first: public=string len=0 secret=string len=0 | after 70 s: public=string len=0 secret=string len=0 | notice_lines=40 warn_lines=0 marker_hits=0
