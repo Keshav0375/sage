@@ -134,3 +134,36 @@ uvloop  e2_close_after_request         5MB     20/20  no response: RemoteProtoco
 uvloop  g_headers_then_fin             2kB     20/20  status=200 got=0B then RemoteProtocolError(RemoteProtocolError)
 uvloop  g_headers_then_fin             1.5MB   20/20  status=200 got=0B then RemoteProtocolError(RemoteProtocolError)
 uvloop  g_headers_then_fin             5MB     20/20  status=200 got=0B then RemoteProtocolError(RemoteProtocolError)
+uvloop  g_headers_then_rst             2kB     20/20  status=200 got=0B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+uvloop  g_headers_then_rst             1.5MB   20/20  status=200 got=0B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+uvloop  g_headers_then_rst             5MB     20/20  status=200 got=0B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+uvloop  h_mid_stream_fin               2kB     20/20  status=200 got=47B then RemoteProtocolError(RemoteProtocolError)
+uvloop  h_mid_stream_fin               1.5MB   20/20  status=200 got=47B then RemoteProtocolError(RemoteProtocolError)
+uvloop  h_mid_stream_fin               5MB     20/20  status=200 got=47B then RemoteProtocolError(RemoteProtocolError)
+uvloop  h_mid_stream_rst               2kB     20/20  status=200 got=47B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+uvloop  h_mid_stream_rst               1.5MB   20/20  status=200 got=47B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+uvloop  h_mid_stream_rst               5MB     20/20  status=200 got=47B then ReadError(ReadError<BrokenResourceError<ConnectionResetError)
+uvloop  i_clean_end_no_finish          2kB     20/20  status=200 clean end (94B)
+uvloop  i_clean_end_no_finish          1.5MB   20/20  status=200 clean end (94B)
+uvloop  i_clean_end_no_finish          5MB     20/20  status=200 clean end (94B)
+uvloop  f_refused                      2kB     20/20  no response: ConnectError(ConnectError<OSError<ConnectionRefusedError)
+uvloop  f_refused                      1.5MB   20/20  no response: ConnectError(ConnectError<OSError<ConnectionRefusedError)
+uvloop  f_refused                      5MB     20/20  no response: ConnectError(ConnectError<OSError<ConnectionRefusedError)
+uvloop  j1_idle_closed(wait=0.3)       2kB     20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+uvloop  j1_idle_closed(wait=0.3)       1.5MB   20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+uvloop  j1_idle_closed(wait=0.3)       5MB     20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+uvloop  j2_closed_no_wait(wait=0)      2kB     20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+uvloop  j2_closed_no_wait(wait=0)      1.5MB   20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+uvloop  j2_closed_no_wait(wait=0)      5MB     20/20  1st ok | 2nd status=200 clean end (2B) | server accepts=2
+uvloop  j3_closes_on_reuse_unread(wait=0) 2kB     19/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) | server accepts=1
+uvloop  j3_closes_on_reuse_unread(wait=0) 2kB      1/20  1st ok | 2nd no response: RemoteProtocolError(RemoteProtocolError) | server accepts=1
+uvloop  j3_closes_on_reuse_unread(wait=0) 1.5MB   10/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) [trace send_request_body:WriteError] | server accepts=1
+uvloop  j3_closes_on_reuse_unread(wait=0) 1.5MB    8/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) | server accepts=1
+uvloop  j3_closes_on_reuse_unread(wait=0) 1.5MB    2/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError] | server accepts=1
+uvloop  j3_closes_on_reuse_unread(wait=0) 5MB      8/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) | server accepts=1
+uvloop  j3_closes_on_reuse_unread(wait=0) 5MB      7/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<BrokenPipeError) [trace send_request_body:WriteError] | server accepts=1
+uvloop  j3_closes_on_reuse_unread(wait=0) 5MB      5/20  1st ok | 2nd no response: ReadError(ReadError<BrokenResourceError<ConnectionResetError) [trace send_request_body:WriteError] | server accepts=1
+uvloop  j4_closes_on_reuse_after_body(wait=0) 2kB     20/20  1st ok | 2nd no response: RemoteProtocolError(RemoteProtocolError) | server accepts=1
+uvloop  j4_closes_on_reuse_after_body(wait=0) 1.5MB   20/20  1st ok | 2nd no response: RemoteProtocolError(RemoteProtocolError) | server accepts=1
+uvloop  j4_closes_on_reuse_after_body(wait=0) 5MB     20/20  1st ok | 2nd no response: RemoteProtocolError(RemoteProtocolError) | server accepts=1
+done {"N": 20, "mode": "stub"}

@@ -1,0 +1,75 @@
+docker 29.4.0 linux/arm64
+sha256:e2208cc9ba5e09438b12d3e3e1d8e7e9383672b92ab5f54f2f95c54573062e3b
+e5a28724e09f849ef1ae39ecbb95a2ff7939389237c2d1e84dab9703ac7fd96d
+=== from the macOS host through the published port 33321
+versions: httpx=0.28.1 httpcore=1.0.9 h11=0.16.0 anyio=4.16.0 python=3.12.16 platform=darwin 25.6.0
+httpcore at /Users/keshav/Library/Caches/pypoetry/virtualenvs/finadvisor-backend-lCjtSTVp-py3.12/lib/python3.12/site-packages/httpcore
+uvloop 0.22.1
+asyncio kong content-length            2048    20/20  status=502 aread=ok(126B)
+asyncio kong chunked                   2048    20/20  status=502 aread=ok(126B)
+asyncio kong content-length            1048576  20/20  status=502 aread=ok(126B)
+asyncio kong chunked                   1048576  20/20  status=502 aread=ok(126B)
+asyncio kong content-length            1048577  20/20  status=413 aread=ok(86B)
+asyncio kong chunked                   1048577  20/20  status=413 aread=ok(86B)
+asyncio kong content-length            1500000  20/20  status=413 aread=ok(86B)
+asyncio kong chunked                   1500000  20/20  status=413 aread=ok(86B)
+asyncio kong content-length            5000000  20/20  status=413 aread=ok(86B)
+asyncio kong chunked                   5000000  20/20  status=413 aread=ok(86B)
+413 reply headers: {'date': 'Wed, 30 Dec 2026 15:22:21 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'close', 'content-length': '86', 'x-kong-response-latency': '4', 'server': 'kong/3.9.5', 'x-kong-request-id': '3e22232ad155c83e8438d47449296824'} body: b'{\n  "message":"Payload too large",\n  "request_id":"3e22232ad155c83e8438d47449296824"\n}'
+uvloop  kong content-length            2048    20/20  status=502 aread=ok(126B)
+uvloop  kong chunked                   2048    20/20  status=502 aread=ok(126B)
+uvloop  kong content-length            1048576  20/20  status=502 aread=ok(126B)
+uvloop  kong chunked                   1048576  20/20  status=502 aread=ok(126B)
+uvloop  kong content-length            1048577  20/20  status=413 aread=ok(86B)
+uvloop  kong chunked                   1048577  20/20  status=413 aread=ok(86B)
+uvloop  kong content-length            1500000  20/20  status=413 aread=ok(86B)
+uvloop  kong chunked                   1500000  20/20  status=413 aread=ok(86B)
+uvloop  kong content-length            5000000  20/20  status=413 aread=ok(86B)
+uvloop  kong chunked                   5000000  20/20  status=413 aread=ok(86B)
+413 reply headers: {'date': 'Wed, 30 Dec 2026 15:22:23 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'close', 'content-length': '86', 'x-kong-response-latency': '5', 'server': 'kong/3.9.5', 'x-kong-request-id': 'f242284ea768f70d18e1bd6eddb1384a'} body: b'{\n  "message":"Payload too large",\n  "request_id":"f242284ea768f70d18e1bd6eddb1384a"\n}'
+done {"N": 20, "mode": "kong"}
+=== from a Linux container on the same docker network
+versions: httpx=0.28.1 httpcore=1.0.9 h11=0.16.0 anyio=4.16.0 python=3.12.16 platform=linux 7.0.14-orbstack-00380-ga7e0a2dc9535
+httpcore at /usr/local/lib/python3.12/site-packages/httpcore
+uvloop 0.22.1
+asyncio kong content-length            2048    20/20  status=502 aread=ok(126B)
+asyncio kong chunked                   2048    20/20  status=502 aread=ok(126B)
+asyncio kong content-length            1048576  20/20  status=502 aread=ok(126B)
+asyncio kong chunked                   1048576  20/20  status=502 aread=ok(126B)
+asyncio kong content-length            1048577  20/20  status=413 aread=ok(86B)
+asyncio kong chunked                   1048577  20/20  status=413 aread=ok(86B)
+asyncio kong content-length            1500000  20/20  status=413 aread=ok(86B)
+asyncio kong chunked                   1500000  20/20  status=413 aread=ok(86B)
+asyncio kong content-length            5000000  20/20  status=413 aread=ok(86B)
+asyncio kong chunked                   5000000  20/20  status=413 aread=ok(86B)
+413 reply headers: {'date': 'Wed, 30 Dec 2026 15:22:27 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'close', 'content-length': '86', 'x-kong-response-latency': '5', 'server': 'kong/3.9.5', 'x-kong-request-id': '450bca535eb3c71491de9637e9d32e68'} body: b'{\n  "message":"Payload too large",\n  "request_id":"450bca535eb3c71491de9637e9d32e68"\n}'
+uvloop  kong content-length            2048    20/20  status=502 aread=ok(126B)
+uvloop  kong chunked                   2048    20/20  status=502 aread=ok(126B)
+uvloop  kong content-length            1048576  20/20  status=502 aread=ok(126B)
+uvloop  kong chunked                   1048576  20/20  status=502 aread=ok(126B)
+uvloop  kong content-length            1048577  20/20  status=413 aread=ok(86B)
+uvloop  kong chunked                   1048577  20/20  status=413 aread=ok(86B)
+uvloop  kong content-length            1500000  20/20  status=413 aread=ok(86B)
+uvloop  kong chunked                   1500000  20/20  status=413 aread=ok(86B)
+uvloop  kong content-length            5000000  20/20  status=413 aread=ok(86B)
+uvloop  kong chunked                   5000000  20/20  status=413 aread=ok(86B)
+413 reply headers: {'date': 'Wed, 30 Dec 2026 15:22:29 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'close', 'content-length': '86', 'x-kong-response-latency': '5', 'server': 'kong/3.9.5', 'x-kong-request-id': '56061e53b5ace03567789161120aae7a'} body: b'{\n  "message":"Payload too large",\n  "request_id":"56061e53b5ace03567789161120aae7a"\n}'
+done {"N": 20, "mode": "kong"}
+=== kong log tail
+2026/12/30 15:22:29 [error] 1406#0: *7555 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:22:29 [warn] 1406#0: *7556 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000144, client: 192.168.117.3
+2026/12/30 15:22:29 [error] 1406#0: *7556 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:22:29 [error] 1406#0: *7557 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:22:29 [warn] 1406#0: *7558 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000145, client: 192.168.117.3
+2026/12/30 15:22:29 [error] 1406#0: *7558 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:22:29 [error] 1406#0: *7559 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:22:29 [warn] 1406#0: *7560 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000146, client: 192.168.117.3
+2026/12/30 15:22:29 [error] 1406#0: *7560 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:22:29 [error] 1406#0: *7561 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:22:29 [warn] 1406#0: *7562 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000147, client: 192.168.117.3
+2026/12/30 15:22:29 [error] 1406#0: *7562 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:22:29 [error] 1406#0: *7563 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+2026/12/30 15:22:29 [warn] 1406#0: *7564 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000148, client: 192.168.117.3
+2026/12/30 15:22:29 [error] 1406#0: *7564 client intended to send too large chunked body: 1048576+65536 bytes, client: 192.168.117.3
+fa-probe-kong
+fa-probe-net
