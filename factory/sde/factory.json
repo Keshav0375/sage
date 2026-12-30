@@ -1,0 +1,21 @@
+{
+  "leads": ["sde:epico", "sde:planner", "sde:plan-checker", "sde:executor"],
+  "agents": {
+    "sde:epico": {"role": "coordinator", "effort": "high", "timeout_min": 90, "spawns": ["sde:reader"], "write": [".epic/finadvisor/**"]},
+    "sde:reader": {"role": "worker", "model": "haiku", "effort": "low", "timeout_min": 90, "write": [".epic/finadvisor/**"]},
+    "sde:planner": {"role": "worker", "model": "sonnet", "effort": "high", "timeout_min": 90, "write": [".epic/finadvisor/**"]},
+    "sde:plan-checker": {"role": "checker", "model": "sonnet", "effort": "medium", "timeout_min": 90, "write": [".epic/finadvisor/**"]},
+    "sde:executor": {"role": "coordinator", "effort": "medium", "timeout_min": 90, "spawns": ["sde:researcher", "sde:edit-planner", "sde:plan-checker", "sde:test-writer", "sde:editor", "sde:reviewer", "sde:tester", "sde:ui-tester", "sde:acceptance-checker"], "write": [".epic/finadvisor/**"]},
+    "sde:researcher": {"role": "coordinator", "effort": "high", "timeout_min": 90, "spawns": ["sde:research-part", "sde:research-checker"], "write": [".epic/finadvisor/**"]},
+    "sde:research-part": {"role": "coordinator", "model": "sonnet", "effort": "medium", "timeout_min": 90, "spawns": ["sde:research-part", "sde:reader"], "write": [".epic/finadvisor/**"]},
+    "sde:research-checker": {"role": "checker", "model": "sonnet", "effort": "medium", "timeout_min": 90, "write": [".epic/finadvisor/**"]},
+    "sde:edit-planner": {"role": "worker", "model": "sonnet", "effort": "high", "timeout_min": 90, "write": [".epic/finadvisor/**"]},
+    "sde:test-writer": {"role": "worker", "model": "sonnet", "effort": "medium", "timeout_min": 90, "write": [".epic/finadvisor/**", "context/.runtime/sde/**"]},
+    "sde:editor": {"role": "worker", "model": "sonnet", "effort": "high", "timeout_min": 90, "write": [".epic/finadvisor/**", "context/.runtime/sde/**"]},
+    "sde:reviewer": {"role": "coordinator", "effort": "high", "timeout_min": 90, "spawns": ["sde:review-part"], "write": [".epic/finadvisor/**"]},
+    "sde:review-part": {"role": "checker", "model": "sonnet", "effort": "medium", "timeout_min": 90, "write": [".epic/finadvisor/**"]},
+    "sde:tester": {"role": "checker", "model": "haiku", "effort": "medium", "timeout_min": 90, "write": [".epic/finadvisor/**"]},
+    "sde:ui-tester": {"role": "worker", "model": "sonnet", "effort": "medium", "timeout_min": 90, "write": [".epic/finadvisor/**", "context/.runtime/sde/**"]},
+    "sde:acceptance-checker": {"role": "checker", "model": "sonnet", "effort": "medium", "timeout_min": 90, "write": [".epic/finadvisor/**"]}
+  }
+}

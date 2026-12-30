@@ -40,6 +40,11 @@
       "name": "design-md",
       "source": "./plugins/design-md",
       "description": "UI design thinking: pick a DESIGN.md style from VoltAgent/awesome-design-md and save it as the binding arch/design-system.md."
+    },
+    {
+      "name": "sde",
+      "source": "./factory/sde",
+      "description": "The FinAdvisor software factory as code: `SDE: E2` in a chat builds a whole epic from a blueprint, one executor per ticket, and ends with a rundown."
     }
   ]
 }

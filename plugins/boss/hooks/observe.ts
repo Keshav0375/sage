@@ -218,13 +218,13 @@ export function bashTargets(command: string, cwd: string, home?: string): BashTa
   return out
 }
 
-export type Limit = { limit: 'agent_time_min' | 'agent_usd' | 'workflow_usd' | 'workflow_agents'; subject: string; used: number; cap: number }
+export type Limit = { limit: 'agent_time_min' | 'agent_usd' | 'workflow_usd' | 'workflow_agents'; subject: string; used: number; cap: number; at?: number }
 
-/** The limits that just reached 80% of their cap; `warned` keeps each to one answer. */
+/** The limits that just reached `at`, or 80% of their cap; `warned` keeps each to one answer. */
 export function nearLimits(limits: Limit[], warned: Set<string>): Limit[] {
   return limits.filter((l) => {
     const key = `${l.limit}:${l.subject}`
-    if (!(l.cap > 0) || l.used < 0.8 * l.cap || warned.has(key)) return false
+    if (!(l.cap > 0) || l.used < (l.at || 0.8 * l.cap) || warned.has(key)) return false
     warned.add(key)
     return true
   })

@@ -12,6 +12,12 @@ memory/events/
 memory/workflows/*/reports/
 memory/workflows/*/briefs/
 memory/kpi/
+# sde runtime events: local; the run reports are committed
+memory/sde/*/*/events.jsonl
+# Playwright output of the sde ui tests: local
+.epic/**/ui-specs/test-results/
+.epic/**/playwright-report/
+.epic/**/*.zip
 
 # generated mod types
 plugins/*/.claude-plugin/types/

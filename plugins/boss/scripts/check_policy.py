@@ -1,8 +1,8 @@
-"""Check context/policy.json and the plugin manifests (plugins/<name>/factory.json): every agent
+"""Check context/policy.json and the plugin manifests (plugins/ and factory/, <name>/factory.json): every agent
 file has an entry in one of the two, every lead has an agent file, no manifest passes its limits
 (references/manifest.md, the same as checkManifest in hooks/policy.ts), roles and efforts
 are valid, checkers are checker roles, scopes reason on the main tier, prices cover the models,
-the depth limit in .claude/settings.json is the same.
+the depth limit in .claude/settings.json is the highest max_depth.
 
 Usage: python3 -I plugins/boss/scripts/check_policy.py [--root <sage>]   (exit 1 on any problem)
 """
@@ -37,7 +37,7 @@ def bad_write(path: str) -> bool:
     if parts.count("**") > 2 or path.replace("**", "*").count("*") + path.count("?") > 4:
         return True
     top, sub = parts[0], parts[1] if len(parts) > 1 else ""
-    if top == "context" and len(parts) >= 3 and sub != "**":
+    if top in ("context", ".epic") and len(parts) >= 3 and sub != "**":
         return False
     if top == "memory" and len(parts) >= 2 and "*" not in sub and "?" not in sub:
         if sub == "workflows":
@@ -100,7 +100,8 @@ def problems(root: str) -> list:
     roles = p.get("roles", {})
     agents, capabilities, leads = {}, {}, []
     central_caps = clean(p.get("capabilities", {}))
-    for f in sorted(glob.glob(os.path.join(root, "plugins", "*", "factory.json"))):
+    dirs = [os.path.join(root, top, "*") for top in ("plugins", "factory")]
+    for f in sorted(f for d in dirs for f in glob.glob(os.path.join(d, "factory.json"))):
         name = f.split(os.sep)[-2]
         try:
             with open(f, encoding="utf-8") as fh:
@@ -142,22 +143,24 @@ def problems(root: str) -> list:
     for c in p.get("checkers", []):
         if agents.get(c, {}).get("role") != "checker":
             out.append(f"checkers: {c} is not a checker role")
-    for f in sorted(glob.glob(os.path.join(root, "plugins", "*", "agents", "*.md"))):
+    for f in sorted(f for d in dirs for f in glob.glob(os.path.join(d, "agents", "*.md"))):
         plugin = f.split(os.sep)[-3]
         key = f"{plugin}:{os.path.basename(f)[:-3]}"
         if key not in agents:
             out.append(f"{key}: agent file with no entry in context/policy.json or a manifest (it would run as {p.get('default_role', 'worker')})")
     for lead in leads + [s for s in main.get("spawns", []) if ":" in s]:
         plugin, _, agent = lead.partition(":")
-        if not os.path.isfile(os.path.join(root, "plugins", plugin, "agents", f"{agent}.md")):
+        if not any(os.path.isfile(os.path.join(root, top, plugin, "agents", f"{agent}.md")) for top in ("plugins", "factory")):
             out.append(f"lead {lead} has no agent file")
     for cap, c in capabilities.items():
         if c.get("lead") and c["lead"] not in agents:
             out.append(f"capabilities.{cap}: lead {c['lead']} has no entry")
     with open(os.path.join(root, ".claude", "settings.json"), encoding="utf-8") as f:
         env_depth = json.load(f).get("env", {}).get("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH")
-    if env_depth != str(p.get("budgets", {}).get("max_depth")):
-        out.append(f"max_depth is {p.get('budgets', {}).get('max_depth')}, but .claude/settings.json has {env_depth}")
+    depths = [p.get("budgets", {}).get("max_depth")] + [x.get("max_depth") for x in clean(p.get("profiles", {})).values()]
+    depth = max((d for d in depths if d is not None), default=None)
+    if env_depth != str(depth):
+        out.append(f"max_depth is {depth}, but .claude/settings.json has {env_depth}")
     return out
 
 

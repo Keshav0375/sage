@@ -16,6 +16,7 @@ merges them into one policy. Order: central agent entry, then manifest, then rol
 | `checkers` | agent types that may verify a step |
 | `budgets` | workflow_usd, worker_usd, max_workers_per_workflow, max_depth |
 | `retry` | max_attempts, escalate (model ladder) |
+| `profiles.<plugin>` | bounds for that plugin's agents only: worker_usd, worker_warn_usd, max_depth, max_attempts, main_max_concurrent (the boss's agents at once), escalate (false: a retry keeps its model). A field left out is the central value; a manifest may not set any. Workflow caps stay central |
 | `prices` | usd per million tokens per model family: input, output, cache_write, cache_read |
 | `capabilities.<name>` | lead agent, skills, and when to route there (most come from manifests) |
 | `plugin_grants.<plugin>` | boss scopes that plugin's capabilities may name as lead |

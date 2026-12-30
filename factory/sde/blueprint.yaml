@@ -1,0 +1,207 @@
+# The SDE blueprint: stages, who works them, who checks them, where they go next.
+# engine.py reads this; `engine.py check` proves every agent and skill named here exists.
+version: 1
+name: finadvisor-sde
+areas: [backend, database, ai, ingest, frontend, infra, observability]
+
+# inputs: file tokens engine.py turns into absolute paths (missing files are left out).
+# skills: always loaded. by_area / by_type add more. {key} {epic} {title} {stage} are filled in.
+# pick / pick_by_area: printed as `area-skills:`; the parent adds the one its helper needs.
+agents:
+  sde:epico:
+    model: opus
+    effort: high
+    skills: [sde:finadvisor-map, sde:epic-analysis, sde:handoff]
+    inputs: [facts, epic_md, tickets, arch]
+    output: epico.md
+    goal: "Answer every question of sde:epic-analysis for epic {epic} and write epico.md with its one json block."
+    done_when: ["epico.md has one fenced json block covering every open ticket of {epic}"]
+  sde:planner:
+    model: sonnet
+    effort: high
+    skills: [sde:finadvisor-map, sde:execution-plan]
+    inputs: [epico, facts, tickets, decision, history]
+    output: execution.md
+    goal: "Plan the build order of epic {epic}: waves, dependencies, tickets that must not run together."
+    done_when: ["execution.md has one fenced json block with every open ticket exactly once and no cycle"]
+  sde:plan-checker:
+    model: sonnet
+    effort: medium
+    skills: [sde:plan-check]
+    by_stage:
+      epic_plan: [sde:execution-plan]
+      plan: [sde:edit-plan]
+    inputs: [ticket, epic_md, epico, facts, research, plan, execution, arch]
+    output: check
+    goal: "Check the {stage} plan of {key} against tickets, research and arch. Reply PASS or FAIL with evidence."
+    done_when: ["the reply starts with PASS or FAIL and each check names its evidence"]
+  sde:executor:
+    model: opus
+    effort: medium
+    skills: [sde:ticket-loop, sde:handoff, sde:failure-triage]
+    inputs: [ticket, epic_md, epico, execution, decision]
+    output: state.md
+    goal: "Take {key} ({title}) from research to merged PR by following engine.py ticket {epic} {key}."
+    done_when: ["engine.py ticket {epic} {key} reports done or blocked"]
+  sde:researcher:
+    model: opus
+    effort: high
+    skills: [sde:finadvisor-map, sde:research-split, sde:research-code, sde:research-docs, sde:handoff]
+    by_type:
+      spike: [sde:spike]
+    inputs: [ticket, epic_md, epico, decision, arch, worktree, history]
+    output: research.md
+    goal: "Research {key} ({title}) in parts, have sde:research-checker verify it, write research.md."
+    done_when: ["research.md covers every acceptance criterion and research-checker replied PASS"]
+  sde:research-part:
+    model: sonnet
+    effort: medium
+    skills: [sde:finadvisor-map]
+    pick: [sde:research-split, sde:research-code, sde:research-docs]
+    by_type:
+      spike: [sde:spike]
+    inputs: [ticket, arch, worktree]
+    output: research_dir
+    goal: "Answer one research question of {key} with evidence."
+    done_when: ["the output file answers the question and cites path:line or a URL"]
+  sde:reader:
+    model: haiku
+    effort: low
+    skills: [sde:finadvisor-map]
+    pick: [sde:research-code, sde:research-docs]
+    inputs: [ticket]
+    output: research_dir
+    goal: "Read the named files for {key} and return quotes that answer the questions."
+    done_when: ["each question has an answer with path:line or a URL"]
+  sde:research-checker:
+    model: sonnet
+    effort: medium
+    skills: [sde:research-check]
+    inputs: [ticket, research, arch, worktree]
+    output: check
+    goal: "Verify research.md of {key} against the code, the arch and the docs. Reply PASS or FAIL."
+    done_when: ["the reply starts with PASS or FAIL and each claim checked names its evidence"]
+  sde:edit-planner:
+    model: sonnet
+    effort: high
+    skills: [sde:edit-plan]
+    by_area:
+      backend: [sde:code-backend]
+      database: [sde:code-database]
+      ai: [sde:code-ai]
+      ingest: [sde:code-ingest]
+      frontend: [sde:code-frontend]
+      infra: [sde:code-infra]
+      observability: [sde:code-observability]
+    ci_fix: true
+    inputs: [ticket, research, decision, worktree, history]
+    output: plan.md
+    goal: "Turn the checked research of {key} into an ordered edit plan with a test per acceptance criterion."
+    done_when: ["plan.md names a test or a stated reason for every acceptance criterion"]
+  sde:test-writer:
+    model: sonnet
+    effort: medium
+    skills: [sde:test-unit, sde:test-integration]
+    by_area:
+      ai: [sde:test-ai]
+      ingest: [sde:test-ai]
+      frontend: [sde:test-ui]
+    ci_fix: true
+    inputs: [ticket, plan, research, worktree]
+    output: execution.md
+    goal: "Write the failing tests of {key} in its worktree and commit them."
+    done_when: ["each new test fails for the missing behaviour and is committed"]
+  sde:editor:
+    model: sonnet
+    effort: high
+    skills: [sde:finadvisor-map]
+    by_area:
+      backend: [sde:code-backend]
+      database: [sde:code-database]
+      ai: [sde:code-ai]
+      ingest: [sde:code-ingest]
+      frontend: [sde:code-frontend]
+      infra: [sde:code-infra]
+      observability: [sde:code-observability]
+    by_type:
+      spike: [sde:spike]
+    ci_fix: true
+    inputs: [ticket, plan, research, review, tests, ui_tests, acceptance, ship, decision, worktree, history]
+    output: execution.md
+    goal: "Implement {key} from plan.md, or fix what the last stage reported, and commit."
+    done_when: ["the planned tests, ruff, format check and mypy pass and the worktree is clean"]
+  sde:reviewer:
+    model: opus
+    effort: high
+    skills: [sde:review-code, sde:review-security, sde:handoff]
+    by_area: &review_areas
+      database: [sde:review-database]
+      ai: [sde:review-ai]
+      ingest: [sde:review-ai]
+      frontend: [sde:review-frontend]
+      infra: [sde:review-infra]
+      observability: [sde:review-infra]
+    inputs: [ticket, arch, worktree, history]
+    output: review.md
+    goal: "Review the diff of {key} with one sde:review-part per review skill and write review.md."
+    done_when: ["review.md has a verdict, the sha and one result per review skill"]
+  sde:review-part:
+    model: sonnet
+    effort: medium
+    skills: [sde:finadvisor-map]
+    pick: [sde:review-code, sde:review-security]
+    pick_by_area: *review_areas
+    inputs: [ticket, arch, worktree]
+    output: research_dir
+    goal: "Review the diff of {key} through the one sde:review skill of area-skills added to this header."
+    done_when: ["the output file starts with verdict: PASS or FAIL and ties findings to file:line"]
+  sde:tester:
+    model: haiku
+    effort: medium
+    skills: [sde:test-unit, sde:test-integration]
+    by_area:
+      ai: [sde:test-ai]
+    inputs: [ticket, plan, worktree]
+    output: tests.md
+    goal: "Run unit, integration, lint and type checks of {key} in its worktree and report exact results."
+    done_when: ["tests.md lists each command with its exit code and counts"]
+  sde:ui-tester:
+    model: sonnet
+    effort: medium
+    skills: [sde:test-ui]
+    inputs: [ticket, plan, worktree]
+    output: ui-tests.md
+    goal: "Write and run Playwright specs for the screens of {key} on a free local port and report."
+    done_when: ["ui-tests.md lists each criterion with its spec and result"]
+  sde:acceptance-checker:
+    model: sonnet
+    effort: medium
+    skills: [sde:acceptance-check]
+    by_type:
+      spike: [sde:spike]
+    inputs: [ticket, epico, tests, review, ui_tests, worktree]
+    output: acceptance.md
+    goal: "Prove each acceptance criterion of {key} with evidence you produce yourself. Reply PASS or FAIL."
+    done_when: ["acceptance.md lists every criterion with its evidence and the sha"]
+
+# Added to agents with `ci_fix: true` when the last failure came from ship (CI or merge conflict).
+ci_fix_skill: sde:ci-fix
+
+# pass / fail: the next stage. check: a second agent that must say PASS. verdict: the worker itself
+# says PASS or FAIL. sha: the result holds only for the commit it ran on. only_areas: skipped otherwise.
+epic_stages:
+  facts:     {worker: script, output: facts.json, pass: epico}
+  epico:     {worker: sde:epico, helpers: [sde:reader], output: epico.md, pass: epic_plan, fail: epico}
+  epic_plan: {worker: sde:planner, check: sde:plan-checker, check_output: execution-check.md, output: execution.md, pass: tickets, fail: epic_plan}
+  tickets:   {worker: sde:executor, pass: rundown}
+  rundown:   {worker: script, output: rundown.md, pass: done}
+
+ticket_stages:
+  research: {worker: sde:researcher, check: sde:research-checker, check_output: research-check.md, helpers: [sde:research-part, sde:reader], output: research.md, extra: [research], pass: plan, fail: research}
+  plan:     {worker: sde:edit-planner, check: sde:plan-checker, check_output: plan-check.md, output: plan.md, pass: build, fail: plan}
+  build:    {worker: [sde:test-writer, sde:editor], output: execution.md, pass: review, fail: build}
+  review:   {worker: sde:reviewer, helpers: [sde:review-part], verdict: true, sha: true, output: review.md, pass: test, fail: build}
+  test:     {worker: sde:tester, verdict: true, sha: true, output: tests.md, pass: ui_test, fail: build}
+  ui_test:  {worker: sde:ui-tester, verdict: true, sha: true, only_areas: [frontend], output: ui-tests.md, extra: [ui-specs], pass: accept, fail: build}
+  accept:   {worker: sde:acceptance-checker, verdict: true, sha: true, output: acceptance.md, pass: ship, fail: build}
+  ship:     {worker: script, output: ship.md, pass: done, fail: build}
