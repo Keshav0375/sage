@@ -1,0 +1,258 @@
+sha256:83ca24785f0f36e5b12998ee96703f4530882e7f82c56491fa78a361ba4626d4
+curl 8.24.0 (aarch64-unknown-linux-musl) libcurl/8.24.0 OpenSSL/3.5.10 zlib/1.4 brotli/1.2.1 zstd/1.6.0 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 nghttp2/1.71.0 mit-krb5/1.22.3
+
+=== image env ===
+KONG_VERSION=3.9.5
+KONG_DATABASE=off
+KONG_PLUGINS=bundled
+KONG_PROXY_LISTEN=0.0.0.0:8000
+KONG_ADMIN_LISTEN=off
+KONG_STATUS_LISTEN=0.0.0.0:8100
+KONG_PROXY_ACCESS_LOG=off
+KONG_NGINX_HTTP_CLIENT_MAX_BODY_SIZE=1m
+KONG_NGINX_HTTP_CLIENT_BODY_BUFFER_SIZE=1m
+KONG_NGINX_PROXY_PROXY_SSL_VERIFY=on
+KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/etc/ssl/certs/ca-certificates.crt
+KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH=5
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -e OPENAI_UPSTREAM_URL=http://openai-stub:8080 e2t5-all-caps-img
+
+=== rendered nginx directives ===
+31:client_body_buffer_size 1m;
+32:client_max_body_size 1m;
+94:    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+95:    proxy_ssl_verify on;
+96:    proxy_ssl_verify_depth 5;
+160:        proxy_ssl_name        $upstream_host;
+161:        proxy_ssl_server_name on;
+189:        proxy_ssl_name        $upstream_host;
+190:        proxy_ssl_server_name on;
+218:        proxy_ssl_name        $upstream_host;
+219:        proxy_ssl_server_name on;
+247:        proxy_ssl_name        $upstream_host;
+248:        proxy_ssl_server_name on;
+310:        proxy_ssl_name        $upstream_host;
+311:        proxy_ssl_server_name on;
+
+=== answer ===
+
+--- answer: small, Content-Length
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 200 OK
+status=200 uploaded=200
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+(end)
+
+--- answer: small, next key
+$ curl -H apikey: demo-kong-next-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 200 OK
+status=200 uploaded=200
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+(end)
+
+--- answer: exactly cap, Content-Length
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue --data-binary @/w/chat_cap.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Content-Length: 1048576
+< HTTP/1.1 100 Continue
+< HTTP/1.1 200 OK
+stub_requests=1 body_bytes=[1048576]
+new kong log lines (uncut):
+(end)
+
+--- answer: exactly cap, chunked
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue -H Transfer-Encoding: chunked --data-binary @/w/chat_cap.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Transfer-Encoding: chunked
+< HTTP/1.1 100 Continue
+< HTTP/1.1 200 OK
+status=200 uploaded=1048715
+stub_requests=1 body_bytes=[1048576]
+new kong log lines (uncut):
+2026/12/30 13:42:49 [warn] 1406#0: *6448 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000001, client: 192.168.156.3
+(end)
+
+--- answer: cap+1, Content-Length, curl default headers
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_over.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 1048577
+> Expect: 100-continue
+< HTTP/1.1 413 Request Entity Too Large
+status=413 uploaded=0
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:42:51 [error] 1406#0: *6449 client intended to send too large body: 1048577 bytes, client: 192.168.156.3, server: kong, request: "POST /llm/answer?probe=secret123 HTTP/1.1", host: "kong:8000", request_id: "15212e3fa72dab5404550f7fbbbf8e1a"
+(end)
+
+--- answer: cap+1, Content-Length, Expect
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue --data-binary @/w/chat_over.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Content-Length: 1048577
+< HTTP/1.1 413 Request Entity Too Large
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:42:53 [error] 1406#0: *6450 client intended to send too large body: 1048577 bytes, client: 192.168.156.3, server: kong, request: "POST /llm/answer?probe=secret123 HTTP/1.1", host: "kong:8000", request_id: "c941852ffb726a1bb0c9e939219a454f"
+(end)
+
+--- answer: cap+1, chunked, Expect
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue -H Transfer-Encoding: chunked --data-binary @/w/chat_over.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Transfer-Encoding: chunked
+< HTTP/1.1 100 Continue
+< HTTP/1.1 413 Request Entity Too Large
+status=413 uploaded=1048716
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:42:55 [error] 1406#0: *6451 client intended to send too large chunked body: 1048384+193 bytes, client: 192.168.156.3
+(end)
+
+=== embeddings ===
+
+--- embeddings: small, Content-Length
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 200 OK
+status=200 uploaded=200
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+(end)
+
+--- embeddings: small, next key
+$ curl -H apikey: demo-kong-next-key -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 200 OK
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+(end)
+
+--- embeddings: exactly cap, Content-Length
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue --data-binary @/w/emb_cap.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Content-Length: 1048576
+< HTTP/1.1 100 Continue
+stub_requests=1 body_bytes=[1048576]
+new kong log lines (uncut):
+(end)
+
+--- embeddings: exactly cap, chunked
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue -H Transfer-Encoding: chunked --data-binary @/w/emb_cap.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Transfer-Encoding: chunked
+< HTTP/1.1 100 Continue
+status=200 uploaded=1048715
+< HTTP/1.1 200 OK
+stub_requests=1 body_bytes=[1048576]
+new kong log lines (uncut):
+2026/12/30 13:43:02 [warn] 1406#0: *6455 a client request body is buffered to a temporary file /usr/local/kong/client_body_temp/0000000002, client: 192.168.156.3
+(end)
+
+--- embeddings: cap+1, Content-Length, curl default headers
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/emb_over.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 1048577
+> Expect: 100-continue
+< HTTP/1.1 413 Request Entity Too Large
+status=413 uploaded=0
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:43:03 [error] 1406#0: *6456 client intended to send too large body: 1048577 bytes, client: 192.168.156.3, server: kong, request: "POST /llm/embeddings?probe=secret123 HTTP/1.1", host: "kong:8000", request_id: "16c6d63e9322fc3e8478c1352ce7047e"
+(end)
+
+--- embeddings: cap+1, Content-Length, Expect
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue --data-binary @/w/emb_over.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Content-Length: 1048577
+< HTTP/1.1 413 Request Entity Too Large
+status=413 uploaded=0
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:43:05 [error] 1406#0: *6457 client intended to send too large body: 1048577 bytes, client: 192.168.156.3, server: kong, request: "POST /llm/embeddings?probe=secret123 HTTP/1.1", host: "kong:8000", request_id: "3a50a71388cdd034e7a6931804922c43"
+(end)
+
+--- embeddings: cap+1, chunked, Expect
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue -H Transfer-Encoding: chunked --data-binary @/w/emb_over.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Transfer-Encoding: chunked
+< HTTP/1.1 100 Continue
+< HTTP/1.1 413 Request Entity Too Large
+status=413 uploaded=1048716
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:43:07 [error] 1406#0: *6458 client intended to send too large chunked body: 1048384+193 bytes, client: 192.168.156.3
+(end)
+
+=== embeddings model check by Content-Type ===
+
+--- model text-embedding-3-large sent as application/json
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary {"model":"text-embedding-3-large","input":"hi"} http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 47
+< HTTP/1.1 400 Bad Request
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+--- model text-embedding-3-large sent as text/plain
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: text/plain --data-binary {"model":"text-embedding-3-large","input":"hi"} http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 47
+< HTTP/1.1 200 OK
+status=200 uploaded=47
+stub_requests=1 body_bytes=[47]
+new kong log lines (uncut):
+(end)
+
+=== cut-reply check: decided config, copied stub with the gzip addition ===
+caller Accept-Encoding=None status=200 Content-Encoding='gzip' Content-Length=None got_bytes=160 -> PASS
+caller Accept-Encoding='identity' status=200 Content-Encoding='gzip' Content-Length=None got_bytes=160 -> PASS
+caller Accept-Encoding='gzip' status=200 Content-Encoding='gzip' Content-Length=None got_bytes=160 -> PASS
+
+=== mutation: template without the Accept-Encoding:gzip line, stub with the addition ===
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -e OPENAI_UPSTREAM_URL=http://openai-stub:8080 -v /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/work-caps/nogzip.tmpl:/opt/kong/kong.yml.tmpl:ro e2t5-all-caps-img
+caller Accept-Encoding=None status=200 Content-Encoding=None Content-Length='160' got_bytes=160 -> FAIL (JSONDecodeError)
+caller Accept-Encoding='identity' status=200 Content-Encoding=None Content-Length='160' got_bytes=160 -> FAIL (JSONDecodeError)
+caller Accept-Encoding='gzip' status=200 Content-Encoding='gzip' Content-Length=None got_bytes=160 -> PASS
+
+=== same mutation, stub WITHOUT the gzip addition ===
+caller Accept-Encoding=None status=200 Content-Encoding=None Content-Length='5291' got_bytes=5291 -> PASS
+caller Accept-Encoding='identity' status=200 Content-Encoding=None Content-Length='5291' got_bytes=5291 -> PASS
+caller Accept-Encoding='gzip' status=200 Content-Encoding='gzip' Content-Length=None got_bytes=160 -> PASS
+
+=== counts of lines over the saved kong logs of this script (caps) ===
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/caps-main.log
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/caps-mutated.log
+secret123: 4
+demo-openai-api-key: 0
+demo-kong-llm-key: 0
+demo-kong-next-key: 0
+
+=== linux/amd64 image on this host ===
+sha256:c6d8f35cf4ddfda42142655b24109faadc973e4df2a12f42a362d0ace6d8fbdc
+running=true health=healthy
+x86_64
+-rw-r--r-- 1 root root 168207 Dec 30 13:43 /etc/ssl/certs/ca-certificates.crt
+    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 5;
+nginx.......running
+
+Kong is healthy at /usr/local/kong
+
+=== cleanup ===
+e2t5-all-caps-net
+done

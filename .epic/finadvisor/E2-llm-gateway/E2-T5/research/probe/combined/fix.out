@@ -1,0 +1,372 @@
+sha256:c3bd85688ad21f74d356fa11e17157b2c13c83d23cf2e48e2d1405a15bcd40ec
+
+=== lines added to the combined Dockerfile ===
+15a16
+> ENV KONG_ANONYMOUS_REPORTS=off KONG_NGINX_LOCATION_ERROR_LOG="logs/error.log crit"
+sha256:a07b35f861d51d0a7b30513fd7b1e95d1830d0e3c5965712aab0800ee19dc6f0
+curl 8.24.0 (aarch64-unknown-linux-musl) libcurl/8.24.0 OpenSSL/3.5.10 zlib/1.4 brotli/1.2.1 zstd/1.6.0 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 nghttp2/1.71.0 mit-krb5/1.22.3
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -e OPENAI_UPSTREAM_URL=http://openai-stub:8080 e2t5-all-fix-img
+
+=== rendered error_log lines and server blocks ===
+3:error_log logs/error.log notice;
+90:    error_log  logs/error.log notice;
+120:    location / {
+144:        error_log logs/error.log crit;
+224:    location @unbuffered_response {
+338:    error_log  logs/status_error.log notice;
+343:    location / {
+365:    location / {
+
+=== cut-reply check ===
+caller Accept-Encoding=None status=200 Content-Encoding='gzip' Content-Length=None got_bytes=160 -> PASS
+caller Accept-Encoding='identity' status=200 Content-Encoding='gzip' Content-Length=None got_bytes=160 -> PASS
+caller Accept-Encoding='gzip' status=200 Content-Encoding='gzip' Content-Length=None got_bytes=160 -> PASS
+
+=== answer ===
+
+--- answer: 200 normal
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 200 OK
+status=200 uploaded=200
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+(end)
+
+--- answer: 401
+$ curl -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 401 Unauthorized
+status=401 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+--- answer: 413 Content-Length
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue --data-binary @/w/chat_over.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Content-Length: 1048577
+< HTTP/1.1 413 Request Entity Too Large
+status=413 uploaded=0
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+--- answer: 413 chunked
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue -H Transfer-Encoding: chunked --data-binary @/w/chat_over.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Transfer-Encoding: chunked
+< HTTP/1.1 100 Continue
+< HTTP/1.1 413 Request Entity Too Large
+status=413 uploaded=1048716
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:48:11 [error] 1407#0: *6451 client intended to send too large chunked body: 1048384+193 bytes, client: 192.168.117.3
+(end)
+
+--- answer: exactly cap, Content-Length
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue --data-binary @/w/chat_cap.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Content-Length: 1048576
+< HTTP/1.1 100 Continue
+< HTTP/1.1 200 OK
+status=200 uploaded=1048576
+stub_requests=1 body_bytes=[1048576]
+new kong log lines (uncut):
+(end)
+
+--- answer: upstream closes with no reply
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H X-Stub-Mode: close --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+status=502 uploaded=200
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+2026/12/30 13:48:14 [error] 1407#0: *6453 upstream prematurely closed connection while reading response header from upstream, client: 192.168.117.3
+(end)
+
+--- answer: upstream closes mid-body
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H X-Stub-Mode: cut --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 200 OK
+curl: (18) end of response with 991 bytes missing
+status=200 uploaded=200
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+2026/12/30 13:48:16 [error] 1407#0: *6454 upstream prematurely closed connection while sending to client, client: 192.168.117.3
+(end)
+
+--- answer: upstream read timeout (65 s)
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H X-Stub-Mode: slow --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 504 Gateway Time-out
+status=504 uploaded=200
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+2026/12/30 13:49:23 [error] 1407#0: *6456 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 192.168.117.3
+(end)
+
+=== embeddings ===
+
+--- embeddings: 200 normal
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+status=200 uploaded=200
+< HTTP/1.1 200 OK
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+(end)
+
+--- embeddings: 401
+$ curl -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 401 Unauthorized
+status=401 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+--- embeddings: 413 Content-Length
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue --data-binary @/w/emb_over.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Content-Length: 1048577
+< HTTP/1.1 413 Request Entity Too Large
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+--- embeddings: 413 chunked
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue -H Transfer-Encoding: chunked --data-binary @/w/emb_over.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Transfer-Encoding: chunked
+< HTTP/1.1 100 Continue
+< HTTP/1.1 413 Request Entity Too Large
+status=413 uploaded=1048716
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:49:30 [error] 1407#0: *6462 client intended to send too large chunked body: 1048384+193 bytes, client: 192.168.117.3
+(end)
+
+--- embeddings: exactly cap, Content-Length
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue --data-binary @/w/emb_cap.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Content-Length: 1048576
+< HTTP/1.1 100 Continue
+< HTTP/1.1 200 OK
+status=200 uploaded=1048576
+stub_requests=1 body_bytes=[1048576]
+new kong log lines (uncut):
+(end)
+
+--- embeddings: upstream closes with no reply
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H X-Stub-Mode: close --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+status=502 uploaded=200
+< HTTP/1.1 502 Bad Gateway
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+2026/12/30 13:49:34 [error] 1407#0: *6464 upstream prematurely closed connection while reading response header from upstream, client: 192.168.117.3
+(end)
+
+--- embeddings: upstream closes mid-body
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H X-Stub-Mode: cut --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 200 OK
+status=200 uploaded=200
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+2026/12/30 13:49:35 [error] 1407#0: *6465 upstream prematurely closed connection while reading upstream, client: 192.168.117.3
+(end)
+
+--- embeddings: upstream read timeout (65 s)
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H X-Stub-Mode: slow --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 504 Gateway Time-out
+status=504 uploaded=200
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+2026/12/30 13:50:42 [error] 1407#0: *6467 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 192.168.117.3
+(end)
+
+=== 404 ===
+
+--- unknown path
+$ curl -H apikey: demo-kong-llm-key http://kong:8000/v1/me?probe=secret123
+> GET /v1/me?probe=secret123 HTTP/1.1
+< HTTP/1.1 404 Not Found
+status=404 uploaded=0
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+=== TLS on the final image ===
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -v e2t5-all-fix-tls:/tls:ro -e OPENAI_UPSTREAM_URL=https://openai-stub:8443 e2t5-all-fix-img
+
+--- tls-untrusted answer
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+status=502 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:50:50 [error] 1407#0: *6442 upstream SSL certificate verify error: (21:unable to verify the first certificate) while SSL handshaking to upstream, client: 192.168.117.3
+(end)
+
+--- tls-untrusted embeddings
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+status=502 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:50:52 [error] 1408#0: *6446 upstream SSL certificate verify error: (21:unable to verify the first certificate) while SSL handshaking to upstream, client: 192.168.117.3
+(end)
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -v e2t5-all-fix-tls:/tls:ro -e OPENAI_UPSTREAM_URL=https://openai-stub:8443 -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/tls/ca.crt e2t5-all-fix-img
+
+--- tls-trusted answer
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 200 OK
+status=200 uploaded=200
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+(end)
+
+--- tls-trusted embeddings
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 200 OK
+stub_requests=1 body_bytes=[200]
+new kong log lines (uncut):
+(end)
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -v e2t5-all-fix-tls:/tls:ro -e OPENAI_UPSTREAM_URL=https://openai-wrong:8443 -e KONG_NGINX_PROXY_PROXY_SSL_TRUSTED_CERTIFICATE=/tls/ca.crt e2t5-all-fix-img
+
+--- tls-wrongname answer
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+status=502 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:51:06 [error] 1408#0: *6442 upstream SSL certificate does not match "openai-wrong" while SSL handshaking to upstream, client: 192.168.117.3
+(end)
+
+--- tls-wrongname embeddings
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+status=502 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:51:07 [error] 1408#0: *6446 upstream SSL certificate does not match "openai-wrong" while SSL handshaking to upstream, client: 192.168.117.3
+(end)
+
+=== errors that happen before Kong hands the request on ===
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -e OPENAI_UPSTREAM_URL=http://openai-stub:9 e2t5-all-fix-img
+
+--- refused answer
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+status=502 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:51:13 [error] 1406#0: *6442 connect() failed (111: Connection refused) while connecting to upstream, client: 192.168.117.3
+(end)
+
+--- refused embeddings
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+status=502 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:51:15 [error] 1406#0: *6446 connect() failed (111: Connection refused) while connecting to upstream, client: 192.168.117.3
+(end)
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -e OPENAI_UPSTREAM_URL=http://e2t5-nohost:8080 e2t5-all-fix-img
+
+--- dns answer
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 500 Internal Server Error
+status=500 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:51:21 [error] 1406#0: *6442 [lua] init.lua:381: execute(): DNS resolution failed: dns server error: 2 server failure. Tried: ["(short)e2t5-nohost:(na) - cache-miss","e2t5-nohost:33 - cache-miss/querying/dns server error: 2 server failure","e2t5-nohost:1 - cache-miss/querying/dns server error: 2 server failure","e2t5-nohost:5 - cache-miss/querying/dns server error: 2 server failure"], client: 192.168.117.3
+(end)
+
+--- dns embeddings
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/emb_small.json http://kong:8000/llm/embeddings?probe=secret123
+> POST /llm/embeddings?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 500 Internal Server Error
+status=500 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:51:23 [error] 1406#0: *6446 [lua] init.lua:381: execute(): DNS resolution failed: dns server error: 2 server failure. Tried: ["(short)e2t5-nohost:(na) - cache-miss","e2t5-nohost:33 - cache-hit/stale/scheduled/dns server error: 2 server failure","e2t5-nohost:1 - cache-hit/stale/scheduled/dns server error: 2 server failure","e2t5-nohost:5 - cache-hit/stale/scheduled/dns server error: 2 server failure"], client: 192.168.117.3
+(end)
+
+=== counts of lines over the saved kong logs of this script (fix) ===
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/fix-dns.log
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/fix-main.log
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/fix-refused.log
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/fix-tls-trusted.log
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/fix-tls-untrusted.log
+/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/logs/fix-tls-wrongname.log
+secret123: 0
+demo-openai-api-key: 0
+demo-kong-llm-key: 0
+demo-kong-next-key: 0
+
+=== comparison: KONG_LOG_LEVEL=crit instead (location setting cancelled) ===
+$ docker run -d -e OPENAI_API_KEY -e KONG_LLM_API_KEY -e KONG_LLM_API_KEY_NEXT -e KONG_NGINX_LOCATION_ERROR_LOG=logs/error.log notice -e KONG_LOG_LEVEL=crit -v e2t5-all-fix-tls:/tls:ro -e OPENAI_UPSTREAM_URL=https://openai-stub:8443 e2t5-all-fix-img
+
+--- crit: 413 Content-Length
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json -H Expect: 100-continue --data-binary @/w/chat_over.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Expect: 100-continue
+> Content-Length: 1048577
+< HTTP/1.1 413 Request Entity Too Large
+status=413 uploaded=0
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+2026/12/30 13:51:29 [error] 1406#0: *6442 client intended to send too large body: 1048577 bytes, client: 192.168.117.3, server: kong, request: "POST /llm/answer?probe=secret123 HTTP/1.1", host: "kong:8000", request_id: "04a2425b52c1313ee91d3558a462af47"
+(end)
+
+--- crit: TLS verify failure
+$ curl -H apikey: demo-kong-llm-key -H Content-Type: application/json --data-binary @/w/chat_small.json http://kong:8000/llm/answer?probe=secret123
+> POST /llm/answer?probe=secret123 HTTP/1.1
+> Content-Length: 200
+< HTTP/1.1 502 Bad Gateway
+status=502 uploaded=200
+stub_requests=0 body_bytes=[]
+new kong log lines (uncut):
+(end)
+
+=== cleanup ===
+done

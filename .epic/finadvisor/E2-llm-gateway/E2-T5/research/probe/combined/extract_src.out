@@ -1,0 +1,11 @@
+reports.lua exit=0
+init.lua exit=0
+templates/kong_defaults.lua exit=0
+conf_loader/init.lua exit=0
+    1128 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/src/conf_loader_init.lua
+       1 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/src/image-env.json
+    1999 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/src/init.lua
+      55 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/src/reports-grep.txt
+     571 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/src/reports.lua
+     229 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T5/research/probe/combined/src/templates_kong_defaults.lua
+    3983 total
