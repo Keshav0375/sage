@@ -20,3 +20,6 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T1 research: fallback if the custom Kong plugin does not load or cannot read usage: the api reads usage itself and llm_ledger stays the spend truth; re-plan E2-T15 (arch 6.5:124)
 - E2-T1 research: fallback if the env vault reference fails: D4 route, with the key rendered into the config inside the Kong container at start (request-transformer has no referenceable field, 3.9.5 source)
 - E2-T1 research: upstream_path and upstream_url cannot be proven in one config, so run.sh starts Kong twice, defaults and main (llm/drivers/openai.lua:201-209)
+- E2-T3 review: E2-T4 writes its `backend-coverage:` job key with no trailing comment, else test_move_has_no_path_skip fails (E2-T3/review.md, note on test_ci_workflow.py:46)
+- E2-T1 review: ai-proxy llm/v1/chat re-encodes the body and shuffles JSON key order per call, so response_format loses "sufficient first" (arch 12.4); row 2 is FAIL and D4 applies to the chat routes (E2-T1/review.md)
+- E2-T1 build 2: because row 2 fails, run.sh also measures two chat fallbacks, the D4 route (plain service + request-transformer) and ai-proxy with route_type preserve; both are detail lines, D4 stays the recorded fallback and the re-plan chooses
