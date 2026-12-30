@@ -1,79 +1,118 @@
 verdict: PASS
 sha: f6c317df0ac66a408715e28b76e52e28067548d7
 
-No blocker and no fix. The earlier "fix" (closed-port-case-vacuous) is closed in code; its Docker run is the infra reviewer's.
+No blocker and no fix. Four notes; none is reached by a reply OpenAI sends today or by a caller in the repo.
 
-| severity (blocker, fix, note) | file:line | defect | how it fails | fix |
+| severity | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| note | tests/kong/langfuse_cases.py:401-405 | The streamed call is timed to its first chunk only | A plugin that holds back the end of a stream by seconds still passes (by reading; the rest is bounded only by the 30 s socket timeout) | Also require the whole stream under about 2.5 s (the stub's own takes 1.5 s) |
+| note | tests/kong/langfuse_cases.py:156-250 (handler.lua:58) | No committed test splits a `usage` event across chunks on purpose: the stub's `X-Stub-Split` is never sent by the tracer cases | Input: `usage` cut in two chunks. A regression to `buf = chunk` is caught only if nginx happens to hand over `usage` and `[DONE]` apart (not run). The code is right today (probe below) | Send `X-Stub-Split: 1` on the generation_fields call |
+| note | kong/plugins/langfuse-tracer/handler.lua:88,151,153 | Negative and fractional counts in `usage` are not treated as unknown | A prompt count of -5 is exported as input -5; a cached count of -3 out of 5 gives input 8 and a negative cached cost; 1.5 is exported as it is | In `num`, accept only whole numbers from 0 up |
+| note | backend/src/llm_gateway/transport.py:63 | A bound empty-string tenant_id is hashed, not left out | Sends `X-FA-Tenant-Hash` e3b0c44298fc1c14 (hash of nothing). No code binds an empty string (auth/principal.py:129 binds `str(uuid)`) | `if not tenant_id` |
+| note | tests/kong/langfuse_cases.py:410-427 (timed_calls) | Already known (history/attempt-3 N1): the streamed call is timed to its first chunk only | A plugin that holds back the end of a stream passes | none needed here |
 
-## Files of `git diff --stat b4b1bbc f6c317d` (23 files, +588 -390)
-
-From master (E2-T9 and no other commit: merge base 0024905 -> f9f5fc3), 21 files:
-`.env.example`, `README.md`, `backend/pyproject.toml`, `backend/scripts/gate_demo_set.json`, `backend/src/config.py`, `backend/src/retrieval/{embeddings.py, gate_thresholds.json, rerank.py}`, `backend/tests/fixtures/cassettes/{openai_rerank.json, voyage_rerank.json}`, `backend/tests/integration/test_rerank_stub_kong.py`, `backend/tests/llm_gateway/{test_cassettes.py, test_payload.py}`, `backend/tests/{test_model_lifecycle.py, test_probes.py, test_service_gate.py, test_settings.py}`, `backend/tests/unit/{test_gate.py, test_rerank.py}`, `docker-compose.yml`, `docs/testing.md`.
-
-This ticket's own (c0f6460), 2 files: `tests/kong/check_langfuse_tracer.sh`, `tests/kong/langfuse_cases.py`.
-
-- `git diff --quiet b4b1bbc f6c317d -- kong/` -> exit 0 (`kong=0`): byte-equal.
-- `git diff --quiet b4b1bbc f6c317d -- backend/src/llm_gateway/transport.py` -> exit 0 (`transport=0`): byte-equal.
-- `git show --stat c0f6460` -> only the two files under `tests/kong/`: tests only.
-
-## Merge check
-- Both sides changed since merge base 0024905: `.env.example`, `backend/src/config.py`, `backend/tests/test_settings.py`, `docker-compose.yml`.
-- `git show --remerge-diff f6c317d` -> commit header only, no hunk: the result is git's own merge, with no hand edit.
-- For each of the four (and `embeddings.py`), the +/- lines of base->c0f6460 equal those of f9f5fc3->merge, and base->f9f5fc3 equal c0f6460->merge: `ours-delta preserved`, `theirs-delta preserved`. No lost or doubled line.
-- Every other file of each side is equal to its parent in the merge (no `DIFF` line). No duplicate key in `.env.example`, no duplicate Settings field.
-
-## Rerank path (LunaRerankClient -> real KongTransport -> httpx.MockTransport)
-Run with `worktree.py run E2-T15 -- ... poetry run python <scratchpad>/rr_run.py`:
+## Worktree (run in the worktree)
+`git rev-parse HEAD`
 ```
-unbound POST /llm/aux {'x-fa-trace-sample': '1'}
-  ledger {'model': 'gpt-6-luna', 'request_id': None, 'tenant_id': None, 'estimated': False}
-bound POST /llm/aux {'x-fa-trace-sample': '0', 'x-fa-request-id': 'req-1', 'x-fa-tenant-hash': '2b84bd9b5b76766c'}
-expect hash 2b84bd9b5b76766c
-uuid-tenant+traceparent POST /llm/aux {'x-fa-trace-sample': '1', 'x-fa-request-id': 'req-2', 'x-fa-tenant-hash': '2b84bd9b5b76766c', 'traceparent': '00-aaaa...-bbbb...-01'}
+f6c317df0ac66a408715e28b76e52e28067548d7
 ```
-- "bound" had request_id, tenant_id (string, as principal.py:128-132 binds it) and trace_sample=False. No `X-FA-Prompt-Version` in any call; transport.py:64 would drop it for `aux` anyway.
-- Model label and price on the aux route stay true: config.py:332-333 refuses RERANK_MODEL != AUX_MODEL; kong.yml.tmpl:37 names AUX_MODEL with luna prices.
-- No product code builds LunaRerankClient yet (grep), so the headers come from whatever context the later caller has bound.
+`git status --porcelain` -> empty, before and after the review.
 
-## Check script, lines 130-142
-- `kong_log` in the `until` condition: `set -e` is off there, but every failure in it goes through `fail`, which calls `exit 1`. Its success status is 0 (`no_keys` ends in an `if` without else).
-- Loop run as written (kong_log, fail, no_keys extracted by sed, `compose` stubbed, bash 3.2.57): line at read 3 -> `passed polls=2`; never -> `FAIL ... no export was tried against the closed port`, exit 1; line at read 16 -> `passed polls=15`; `compose logs` failing -> `FAIL: cannot read the kong log (b)`, exit 1. So the limit ends the loop.
-- Old log: `restart_kong` uses `--force-recreate` and `kong_log b` overwrites b.log, so stack A's log cannot satisfy the grep. The text is that of handler.lua:105.
-- Export off on stack B: handler.lua `record` returns before enqueue, so the line never appears and the loop fails (by reading; not run under Docker).
-- Overlap: the streamed call lasts 1.5 s, longer than the 1 s coalescing delay, so the embeddings call is timed after the first POST attempt.
-- `langfuse_drop reason=status_401` (line 127) matches handler.lua's `langfuse_drop reason=status_<n> count=<n>`.
+`git diff --stat origin/master...HEAD`
+```
+ .env.example                                       |   4 +-
+ .github/workflows/ci-kong.yml                      |  11 +-
+ backend/src/config.py                              |  10 +-
+ backend/src/llm_gateway/gateway.py                 |   1 +
+ backend/src/llm_gateway/transport.py               |  44 +-
+ backend/tests/llm_gateway/test_trace_headers.py    | 150 +++++++
+ backend/tests/llm_gateway/test_transport_ledger.py |  49 +++
+ backend/tests/test_settings.py                     |  24 +-
+ docker-compose.yml                                 |   3 +
+ docs/ci.md                                         |   3 +-
+ docs/repo-layout.md                                |   4 +-
+ kong/Dockerfile                                    |   4 +-
+ kong/entrypoint.sh                                 |  60 ++-
+ kong/kong.yml.tmpl                                 |  15 +-
+ kong/plugins/langfuse-tracer/handler.lua           | 200 +++++++++
+ kong/plugins/langfuse-tracer/schema.lua            |  19 +
+ tests/ci/test_ci_workflow.py                       |   2 +-
+ tests/ci/test_workflow_rules.py                    |   9 +
+ tests/compose/check_compose.sh                     |   1 +
+ tests/kong/check_kong.sh                           |   7 +-
+ tests/kong/check_langfuse_tracer.sh                | 161 ++++++++
+ tests/kong/docker-compose.langfuse.yml             |  18 +
+ tests/kong/langfuse_cases.py                       | 450 +++++++++++++++++++++
+ tests/kong/stub_langfuse.py                        |  93 +++++
+ tests/kong/stub_openai.py                          |  34 +-
+ tests/kong/test_render.py                          | 139 ++++++-
+ 26 files changed, 1482 insertions(+), 33 deletions(-)
+```
 
-## timed_calls with the streamed call
-- Run 10 times against the real `stub_openai.StubHandler` (paths mapped to `/v1/*`, no Kong): `10 runs of timed_calls ok`.
-- With a stand-in that buffers the whole reply: `FAIL ... the streamed answer reply took 1.524 s`. The limit is real: a buffered stream takes at least 1.5 s against the 1.0 s bound, and the first chunk is sent with no delay.
+## Acceptance criteria
+SH = tests/kong/check_langfuse_tracer.sh, PY = tests/kong/langfuse_cases.py, H = handler.lua. "reused" = the Docker run of history/attempt-3/review.md at this sha; "run" = run by me now. "Can fail" is from reading the asserts.
 
-## Old findings (history/attempt-2/review.md)
-| Item | State at f6c317d |
+| # | criterion | code | test id | evidence |
+|---|---|---|---|---|
+| 1 | generation_fields | H:131-192 | SH:108 `::generation_fields` (PY:156): exact counts, cost, ids, one span per call | reused |
+| 2 | headers_stripped | H:32-50 | SH:112,147 `::headers_stripped` (PY:296): 150 fillers, byte compare | reused |
+| 3 | no_text_exported | H:77-86,131-192 | SH:115-123 `::no_text_exported` (PY:348): markers in OTLP and log | reused |
+| 4 | langfuse_failure | H:95-125,194-198 | SH:125-142 `::langfuse_failure` (PY:410); the closed-port poll is still there at SH:134-141 | reused |
+| 5 | LANGFUSE_HOST check | config.py `_langfuse_host_safe` | test_settings.py:137 `test_langfuse_host_checked_when_enabled` | run |
+| 6 | headers sent; no generation spans | transport.py:53-74; gateway.py:72 | test_trace_headers.py:80 `test_headers_sent`; `git grep` for generation spans is empty | run |
+| 7 | bad_host | entrypoint.sh LANGFUSE block | SH:154-160 `::bad_host` (PY:430): one log line, no value, 0 connections | reused |
+| 8 | sample_flag (Kong) | H:44,133 | SH:113 `::sample_flag` (PY:310): off 0, on 1, absent 1 | reused |
+| 9 | sample flag (transport) | transport.py:55-59 | test_trace_headers.py:115 `test_sample_flag` (stream and post_json) | run |
+| 10 | kong_healthy_with_plugin | kong/Dockerfile, docker-compose.yml | tests/compose/check_compose.sh:146 | reused |
+| 11 | config_parse | kong/kong.yml.tmpl | tests/kong/check_kong.sh:84 `::config_parse` | reused |
+| 12 | tenant hash | transport.py:63 | test_trace_headers.py:125 `test_tenant_hash`; test_tracing.py:397 | run |
+| 13 | tracer on every route | kong.yml.tmpl | test_render.py:201 `test_tracer_on_every_route` | run |
+| 14 | CI job | ci-kong.yml `kong-plugin` | test_workflow_rules.py:192 `test_kong_gate_runs_tracer_check`, :168 `test_gate_needs_all_jobs` | run |
+
+Run now: pytest of test_trace_headers, test_tracing, test_settings, test_transport_ledger -> 155 passed; test_render.py -> 16 OK; tests/ci -> 72 OK.
+
+## Odd inputs
+The real handler.lua was loaded with `resty` in kong:3.9.5 (`--network none`, mounts read-only) with fake `kong`, `ngx` request/reply and queue, so this proves the Lua logic and not nginx chunking. Script: scratchpad p/probe.lua.
+
+| input | result | deciding line |
+|---|---|---|
+| SSE cut in two at every byte (209 cuts), and one byte per chunk | same export every time | H:58 |
+| CRLF, no final newline | usage read | H:82 (no line split) |
+| escaped `"usage": {}` in reply text | not matched | H:82 |
+| `usage` null or empty object | no counts, no cost | H:82, H:152 |
+| usage in two events; object then null | last object wins | H:82 |
+| empty body, or no body_filter call | one record, status only | H:52, H:79 |
+| HEAD | not run; the routes allow POST only (test_render asserts it), so Kong answers 404 with no plugin | kong.yml.tmpl |
+| refused before access (Kong 401, 429) | no record | H:133 |
+| 4xx, 5xx | level ERROR, http_status, no counts | H:171-174 |
+| zero counts | input 0, output 0; no cost without a cached count | H:152, H:157 |
+| negative, float | exported as they are (note 2) | H:88 |
+| count sent as a string, or 1e999 | omitted | H:88; pcall at H:195 |
+| cached above prompt | cached and cost left out | H:151 |
+| cached equal to prompt | input 0, cost right | H:151-163 |
+| null prompt details, completion missing | unknown value and cost left out | H:148, H:157 |
+| usage more than 4 KiB before the end (plain reply) | counts left out; OpenAI puts usage at the end | H:60 |
+| gzip split; gzip truncated | read; left out without error | H:59-63, H:79 |
+| two `X-FA-Trace-Sample` headers, both 0 | header removed, call sampled; the api sends one | H:38, H:44 |
+| underscore `x_fa_` header | removed | H:36-37 |
+| traceparent in upper case, zero id, version 01 | new trace id, no parent | H:25-28 |
+
+## Gateway headers, half-bound context (run)
+| bound | headers beside Trace-Sample |
 |---|---|
-| fix: closed port never proven | closed by c0f6460 (above) |
-| 1 client X-Request-Id reaches Langfuse | open (logging.py:42 unchanged; follow-up E2-T16) |
-| 2 docker stop loses queued records | open (kong/ unchanged; follow-up E7) |
-| 3 any drop reason accepted | closed: greps `reason=status_401` |
-| 4 TTFC = request start passes | open (langfuse_cases.py:200-207 unchanged) |
-| 5 no streamed call timed | closed, first chunk only (note above) |
-| 6 untested unknown counts, pcalls, queue_full | open |
-| 7 gzip buffer rebuilt per chunk | open (kong/ unchanged) |
-| 8 no `u@host` value in test_render | open (only `u:p@host`, test_render.py:247) |
-| 9 `ft:` model name stops Kong | open (entrypoint.sh unchanged) |
-| 10 fixed prices, cut stream | by design |
+| request_id only | Request-Id |
+| tenant_id only (str or UUID) | Tenant-Hash, same value for both |
+| tenant_id empty string | Tenant-Hash of nothing (note 3) |
+| request_id not a str, traceparent not a str | none |
+| traceparent `00-x`, trace_sample False | Sample 0, traceparent as bound (the plugin rejects it, H:26) |
+
+Prompt-Version goes only for answer and degrade (transport.py:64). Explicit arguments win over the context, key by key (transport.py `_ids`).
 
 ## Checked and fine
-- `make test-unit` -> `912 passed, 132 deselected, 4 warnings in 26.54s`
-- `python3 -m unittest discover -s tests/ci -p 'test_*.py'` -> `Ran 72 tests in 3.376s` `OK`
-- same for tests/kong -> `Ran 16 tests in 0.753s` `OK`
-- `poetry run ruff check .` -> `All checks passed!`; `ruff format --check .` -> `140 files already formatted`; `mypy src/` -> `Success: no issues found in 41 source files`
-- `bash -n` -> exit 0; `shellcheck tests/kong/check_langfuse_tracer.sh` -> no output
-- The 14 criteria: product code and unit tests are unchanged or re-run green; the mapping made at b4b1bbc holds. c0f6460 only tightens `langfuse_failure` and removes no assert (status, time and body checks are all kept).
-- Worktree left unchanged (`git status --short` empty).
+- Scope: every file in the stat serves the ticket or D17. The one change outside tracing (null `max_completion_tokens` in the ledger estimate) has its own test (test_transport_ledger.py, run).
+- No weakened gate seen in the diff: no skip, xfail or lowered limit.
 
 ## Not checked
-- check_langfuse_tracer.sh, check_kong.sh, check_compose.sh, `make test-integration` (with E2-T9's test_rerank_stub_kong.py) -> no Docker stacks in this review.
-- The quality of E2-T9's rerank and gate code -> reviewed under E2-T9; here only its meeting points with E2-T15.
-- Real Langfuse and OpenAI -> UNVERIFIED until E9-T3.
+- check_langfuse_tracer.sh, check_kong.sh, check_compose.sh, integration tests -> not repeated, reused as above.
+- Whether generation_fields would fail with `buf = chunk` -> needs the Docker suite.
+- HEAD against a running Kong; real Langfuse and OpenAI (E9-T3).
+- ruff, mypy -> reused from attempt 3.

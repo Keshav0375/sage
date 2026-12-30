@@ -1,71 +1,34 @@
 verdict: PASS
 sha: f6c317df0ac66a408715e28b76e52e28067548d7
 
+`git rev-parse HEAD` = the sha above. `git status --porcelain` in the worktree: empty, before and after the probes. No blocker or fix. One new note.
+
 | severity (blocker, fix, note) | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| note | kong/plugins/langfuse-tracer/handler.lua:38; backend/src/observability/logging.py:42 | Carried over from b4b1bbc: a client's `X-Request-Id` that fits `[A-Za-z0-9._:-]{1,128}` leaves to Langfuse. Once rerank is wired it also rides the `aux` call. | A signed-in client sends `X-Request-Id: what.is.my.fee` and sees it in Langfuse metadata. Only its own chosen text. | Already a follow-up for E2-T16: keep a client id only if it is a UUID. |
+| note (new) | docker-compose.yml:151-153; kong/entrypoint.sh:104-108 | `LANGFUSE_ENABLED` does not reach Kong. The export is on whenever the host and both keys are real. This is what the ticket and arch 12.1 order. | An operator sets `LANGFUSE_ENABLED=false` to stop tracing, leaves host and keys, and Langfuse still receives tenant hash, request id, tokens and cost of every call (no text). | No code change in this ticket. Say in `.env.example` that the flag stops only the api; E7/E8-T5 decide the Kong off switch (today: blank the Kong keys). |
 
-No blocker or fix. The check script commit and the merge of E2-T9 bring no leak, lost guard or new exposure.
+The older client `X-Request-Id` note (handler.lua:38, attempt-2 note 1) still holds and is already a follow-up.
 
 ## Checked and fine
 
-**Earlier live evidence still applies.** `git diff b4b1bbc f6c317d -- kong backend/src/llm_gateway backend/src/observability` is empty. The plugin, image, entrypoint, transport and tracing code are byte-equal to what was probed live.
+| Area | Result | Deciding line or evidence |
+|---|---|---|
+| TLS of the export | verified | handler.lua:100 `ssl_verify = true`; resty `request_uri` sets `ssl_server_name` to the URL host; Kong default `lua_ssl_trusted_certificate = system`, TLS 1.2+. No proxy is set on `http.new()` (:96), and resty.http takes none from the environment |
+| Redirects | not followed | resty.http has no redirect code (grep of http.lua, http_connect.lua: no `redirect`/`Location`). A 3xx is `status >= 300` (handler.lua:112): retried against the same URL, the header is not sent elsewhere |
+| http export | test stub only | entrypoint.sh:94 needs `OPENAI_UPSTREAM_URL` |
+| Header removal: letter case, underscore | fine | handler.lua:35-37: names arrive lower-cased, pattern `^x[-_]fa[-_]`; Kong has `underscores_in_headers on` (nginx_kong.lua:30), so the underscore arm is needed and present. The existing case sends `X_FA_Under` and 150 filler headers (langfuse_cases.py:274-283) |
+| Header removal: repeated | fine, by source, not run | the value is a table: cleared (:37 runs before the type check, removing all instances), and not recorded (:38) |
+| Recorded header values | bounded | :38 and transport.py `_HEADER_VALUE`: `[A-Za-z0-9._:-]{1,128}`; traceparent strict (:24-29) |
+| Basic auth with odd keys | no injection, no leak | :104 base64 of the pair; keys are vault references, not in the rendered file. `entrypoint.sh render` with keys holding quotes, `|`, `&`, backslash, `__RATE__`, space, newline: rc 0, no key in output or file (29 runs). A wrong value gives only `reason=status_N count=` (:109); a `:` in the public key only breaks auth |
+| `LANGFUSE_HOST`: api vs Kong | Kong is the stricter one | run of `_http_url` and `entrypoint.sh render` on 29 hosts. No host that the api refuses turns Kong's export on. Kong off, api accepts: `//` suffix, `HTTPS://`, empty or double port, path, query, fragment, spaces, tab, newline, unicode, IPv6, `|`, `&`, `__`, http://localhost. Both refuse userinfo (`u:p@`, `@`, `a\@`). Port 0 and 99999 pass both and only fail to connect |
+| Text in the record, log, error | none found in the source | handler.lua:144-187 takes config names, `num()` values, times, status, pattern-checked ids; Lua log lines are fixed (:73, :109, :119, :190, :196); the resty error is never read (:105); `send` returns fixed strings (:117-125). Debug level and every other `error_log` are refused (entrypoint.sh:112-129). transport.py logs class names, ids, model, counts |
+| Test stubs | no exposure | docker-compose.langfuse.yml and .stub.yml publish no port; images pinned by digest; demo keys only, caller's keys unset (check_langfuse_tracer.sh:11-16) |
+| CI job `kong-plugin` | fine | workflow `permissions: contents: read`, no `secrets.`, `pull_request` (not `pull_request_target`), checkout pinned by sha, timeout 20 |
+| Secrets | gitleaks `git --log-opts=origin/master..HEAD --redact`: `3 commits scanned`, `no leaks found` | |
 
-**Secrets (gitleaks 8.30.1, `.gitleaks.toml`, `--redact`)**
-- `gitleaks git --log-opts=origin/master..HEAD`: `3 commits scanned.` `no leaks found`.
-- `gitleaks dir` over the two files of c0f6460 as of that commit: `no leaks found`. `git --log-opts='-1 c0f6460'`: `no leaks found`.
-- The merge commit f6c317d has no hand-resolved hunk (`git show f6c317d --cc` prints no diff).
-
-**Rerank path**
-
-| Step | Evidence |
-|---|---|
-| Caller | `rerank.py:140` `post_json("aux", body, timeout_s)`. Question and passages are only in `messages[1].content` of the body. Nothing in `backend/src` calls `rerank_passages` or builds `LunaRerankClient` yet (grep), so this walk is of the code as a later ticket will wire it. |
-| Headers | `transport.py` `_trace_headers`: request id, tenant hash, sample flag, traceparent. No prompt version for `aux`. None comes from the body. |
-| Kong | `kong.yml.tmpl` `llm-aux`: key-auth, rate-limiting, request-transformer (headers only), langfuse-tracer. `access` reads headers only; no plugin line reads the request body. |
-| Reply in the plugin | `Accept-Encoding:identity`, so `body_filter` keeps the last 4 KB. `usage_of` (handler.lua:77-85) decodes a `usage` object, and only values that pass `num()` (:87) are used. A non-JSON reply or one with no usage gives no token attribute. A 4xx or 5xx gives the fixed `"HTTP " .. status` (:172). |
-| OTLP body, Kong log | Config names, numbers, times, status and pattern-checked ids. No Lua line holds a value of the call (unchanged code, live evidence at b4b1bbc: 0 marker hits). |
-| api errors | `rerank.py:141-152`: status code, class name or a fixed phrase. The raise is outside the `except`, so no `__context__` carries `JSONDecodeError.doc` or the `HTTPStatusError` text. |
-| api logs | `rerank.py:168` logs that string only. `transport.py` logs class names, ids, model and counts. |
-
-Run proof (`worktree.py run E2-T15`, probe in the scratchpad: real `KongTransport` and `LunaRerankClient` over `httpx.MockTransport`). Markers in question, both passages and reply; 400, 429, 500, 200 non-JSON, bad UTF-8, non-object, bad content, bad schema, bad usage, connect error, timeout; a ledger that works and one whose error holds the markers; a query with a lone surrogate. All logs at INFO plus the full traceback of each raised error:
-```
-('400', 'RerankUnavailable: rerank failed: HTTP 400')
-('200 non-JSON', 'RerankUnavailable: rerank failed: JSONDecodeError')
-('connect error', 'RerankUnavailable: rerank failed: ConnectError')
-log bytes 23869 hits {'zqQUESTION': 0, 'zqPASSAGE': 0, 'zqREPLY': 0, 'unit-kong-llm-key': 0}
-```
-
-**Merged guards**
-
-| Guard | Evidence |
-|---|---|
-| `LANGFUSE_HOST` checked when enabled | config.py:280 `_langfuse_host_safe`, unchanged by the merge |
-| `_url_safe` on the JWKS URL | config.py:273, now on `cognito_jwks_url` only; `voyage_base_url` left with its field |
-| header-safe Kong key | config.py:264 on `kong_llm_api_key` |
-| `RERANK_MODEL` = `AUX_MODEL` | config.py:332, fixed message with no value; `.env.example` and both defaults are `gpt-6-luna`; compose gives Kong `AUX_MODEL` with the same default |
-| no echo of values | `hide_input_in_errors=True` still set |
-| ports | docker-compose.yml:79, 96, 127, 138, 182 all `127.0.0.1` |
-| `.env.example` | every password and key is `REPLACE_ME` or empty; the Voyage key and URL are gone. `git grep -i voyage -- backend/src docker-compose.yml .env.example .env.integration .github`: no hit |
-| `OPENAI_API_KEY` | still only in the `kong` service, not in `x-backend-env` |
-| tests | `tests/test_settings.py`: `68 passed in 0.60s`. `test_rerank.py`, `test_trace_headers.py`, `test_transport_ledger.py`: `125 passed in 2.57s` |
-
-**c0f6460 output**
-- Streamed and timed calls (`langfuse_cases.py` `timed_calls`): the failure messages hold the mode, route, status or seconds. No body, header, key or marker. It no longer goes through `call()`, which prints `reply[:200]`.
-- Log poll: `kong_log b` runs `no_keys` on every round, and its `exit 1` ends the script even inside the `until` condition. The failure text is fixed.
-- Run proof with the script's own `fail`, `no_keys`, `kong_log` and poll lines and a fake `compose`:
-```
-FAIL: a demo key is in the kong log (b)                                           key rc=1
-PASSED                                                                            clean rc=0
-FAIL: check_langfuse_tracer.sh::langfuse_failure: no export was tried ...         never rc=1
-```
-- The 401 grep is now stricter (`reason=status_401`).
-- The worktree is unchanged (`git status --short` empty).
+Reused: live marker and key probes at b4b1bbc (`git diff --stat b4b1bbc f6c317d -- kong backend/src/llm_gateway backend/src/observability` is empty); the rerank error-path probe and test runs of the earlier report at this sha.
 
 ## Not checked
-- Docker stacks, so the changed check script was not run end to end: the infra reviewer owns them.
-- The plugin on a live `aux` call with a rerank body: no Docker and no local Lua. It rests on the empty diff and the b4b1bbc live probes.
-- Lines emitted after the poll's last log snapshot are not key-checked (the earlier single snapshot had the same limit).
-- Real OpenAI and real Langfuse: stubs only.
-- Backend `ruff`, `mypy`, the full unit suite and integration tests.
-- pip-audit and trivy: not run; the branch changes no lock file, and its Dockerfile change is the one seen at b4b1bbc.
+- Docker runs: excluded by the task. Repeated headers were not sent live (no local Lua).
+- The real Langfuse certificate chain against Kong's default `lua_ssl_verify_depth = 1`: a failure would be closed (no export), not insecure; E9-T3.
+- `api.openai.com`/Langfuse real services, amd64, pip-audit and trivy (no lock change; Dockerfile unchanged since b4b1bbc).
