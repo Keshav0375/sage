@@ -70,3 +70,48 @@ Trial copy `context/.runtime/sde/tmp/E2-T5-try` (git-ignored): draft Kong files 
 ### For the builder
 
 - Keep the `rm -rf /var/lib/apt/lists/*` line of the plan's Dockerfile. A command guard blocks Bash calls that contain that text, so write the file with the Write tool.
+
+## Attempt 1
+
+sha: `037c40356f6295c173d5a9f2dd13f0cc8d119d22` (on `a80eea8`, tree clean, not pushed)
+
+### Edits (plan.md 13 to 27)
+
+- Backend: `ANTHROPIC_API_KEY` is optional (`config.py`); the client at startup is gone (`main.py`).
+- Kong: `kong/Dockerfile` (probe file plus the `login`/`passwd` upgrade step), `kong/kong.yml.tmpl` and `kong/entrypoint.sh` (100755) copied unchanged from `research/probe/combined/`.
+- Wiring: `docker-compose.yml`, `.env.example`, `.env.integration`, new `.github/workflows/ci-kong.yml`, `ci-compose.yml`, `ci-security.yml`, `branch_rules.py` (edited, not run).
+- Docs: `docs/ci.md`, `docs/repo-layout.md`, `README.md`.
+- No test file changed. No `.trivyignore` change. No new dependency.
+
+### Commands (all exit 0)
+
+| Command | Summary |
+|---|---|
+| `poetry install --with dev` | no dependencies to install or update |
+| `pytest` on the four backend files | 119 passed |
+| `ruff check`, `ruff format --check`, `mypy src/` | all passed, 118 files formatted, no issues in 33 files |
+| `model_lifecycle`, `fit_gate.py --check`, `check_gate_committed.py` | thresholds match `rerank-3-lite` |
+| `scripts/check_no_litellm.sh` | exit 0 |
+| `make test-unit` | 661 passed, 126 deselected |
+| `make test-integration` (slot integration) | 126 passed, 661 deselected |
+| `unittest discover -s tests/ci` | 71 tests OK |
+| `unittest discover -s tests/kong` | 9 tests OK; also 9 OK in `python:3.12-slim` (dash, GNU sed) |
+| `tests/kong/check_kong.sh` (slot compose) | `ok: check_kong.sh all`: both `config parse` variants, arm64 build, every HTTP case, untrusted 502 / trusted 200 / wrong name 502 |
+| `tests/compose/check_compose.sh` (slot compose) | all ok: OpenAI key only in kong; postgres, kafka, valkey, kong, api healthy; `down -v` left nothing |
+| `trivy fs` (0.77.0) | 0 findings at HIGH,CRITICAL, `kong/Dockerfile` clean |
+| `trivy image finadvisor-kong:scan` | 0 vulnerabilities |
+
+`fa-kong-check:local` was rebuilt: the `/opt/kong` files have the same SHA-256 as the committed ones, the `KONG_*` env is that of the Dockerfile, `login` and `passwd` are `4ubuntu3.4` (image `sha256:89312381...`). No `fa-kong*` or `sde-e2-t5*` container is left. The four YAML files parse.
+
+### Findings fixed
+
+None (first build). No test was found wrong against the ticket.
+
+### Decisions and leftovers
+
+- Plan followed with no change of design.
+- Not proven here: `ci-kong.yml` on GitHub runners (arm64 label, path skip, gate), `gh pr checks`, real OpenAI (stub only).
+- The limits of `case_sse` and `case_retries` (see "Limits of the checks") stay: only `test_render.py` proves `response_buffering: false` and `retries: 0`.
+- An existing dev `.env` needs `OPENAI_API_KEY` and `KONG_LLM_API_KEY`, or every compose command fails.
+- The repo's `CLAUDE.md` still says "Anthropic direct, no gateway"; not in the plan, not changed.
+- For the executor: post "For the PR" of `plan.md` as a PR comment; the `kong-gate` owner step is in it.
