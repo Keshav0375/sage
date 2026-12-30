@@ -14,3 +14,6 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - **D8 (T11), SSE library.** `fastapi.sse` has a fixed 15 s ping in a private constant. For `SSE_PING_S`, send the ping from our own code or use `sse-starlette`; do not patch the private name. State the choice in the PR.
 - **D9 (T13), budget in tests.** The default budget of 0 is right for safety. T13 sets a budget in every merged test that posts to `/v1/chat`; later tickets do the same in new tests.
 - **D10 (T16), body limit.** FastAPI 0.136.1 does not expose `max_body_size`, but Starlette 1.11.2 (the locked version) has `RequestBodyLimitMiddleware` in `starlette/middleware/body_limit.py`. Add it as middleware and prove 413 with and without `Content-Length`, in our error shape. If that fails, count the bytes in our own middleware.
+- E2-T3 research: branch_rules.py uses classic branch protection by PUT until E7-T4, not rulesets (E2-T3/research.md Decision 1; arch 16.4 step 15)
+- E2-T3 research: for E2-T8 and E2-T9, retrieval may not import KongTransport from llm_gateway.transport; use a Protocol in llm_gateway/types.py and let main.py pass the real object (E2-T3/research.md Decision 9; arch 17.2)
+- E2-T3 research: the weekly security scan stays inactive until ci-security.yml is on main, the default branch (E2-T3/research.md)
