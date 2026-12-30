@@ -5,12 +5,12 @@ type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E2-T1", "E2-T2", "E2-T3"]
 arch_refs: ["deep-dive/06-interfaces-and-contracts.md#65-kong-routes-and-plugins-oss-395-db-less-d22-d29-d33-d34-adr-054", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/12-ai-system.md#1210-config-keys-v31-target", "deep-dive/12-ai-system.md#123-model-routing-d2-adr-043", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/15-images-and-rollback.md#152-build-and-checks", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only", "deep-dive/14-delivery-workflows.md#1431-merge-rules-adr-079", "deep-dive/16-everything-as-code.md#164-manual-steps"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":474,"id":7280046594,"node_id":"I_kwDOSfd6OM8AAAABseyyAg","url":"https://github.com/Keshav0375/FinAdvisor/issues/474"}
-branch: null
-pr: null
+branch: "feat/E2-T5-kong-model-egress-service"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/539"
 updated: "2026-12-27"
 ---
 ## Summary
