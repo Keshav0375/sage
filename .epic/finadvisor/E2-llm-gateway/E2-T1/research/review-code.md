@@ -1,60 +1,59 @@
 verdict: PASS
-sha: f532186022d24fe5104ce1415d6ed6242d384391
-
-Paths are relative to the worktree. `S` = `/private/tmp/claude-501/s/498598513722/scratchpad/rev2-code`. Log lines are from `S/run.log` (exit 0) unless another file is named.
-
-| severity | file:line | defect | how it fails | fix |
+sha: 4bf860d41a2120b97b4583ead51e6a457c9156e2
+| severity (blocker, fix, note) | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| note (the note says more than the run shows) | docs/spikes/S-K1.md:57; run.sh:620-622 | "with another `model` it was passed on with Kong's key": for the large `preserve` body run.sh prints only status and model, not the key. The plan and "What closes the findings" point 5 ask that the note hold only what the run shows. | The statement is true: my copy printed `MUT-KEY large preserve other model: status=200 kong key at stub: True` (`S/mut.log`). The committed run does not show it. | Add `kong key at stub: yes/no` to that detail line (`dig(reply.rec, "headers", "authorization") == AUTH`), or delete "with Kong's key". |
-| note | run.sh:347-348 | Row 2 also needs `top_k` to be removed, so a route that forwards the body unchanged prints FAIL although `response_format` is as sent. The ticket's check is only "holds the field unchanged". | `S/mut.log` MUT-A (plain route): values equal, order 8 of 8, row FAIL on the control only. No effect on today's verdict (the chat route removes `top_k`, and fails on order). | Only if row 2 is reused for another route: drop `dropped` from `ok`, keep the detail line. |
-| note (old, open) | run.sh:371-397 | Row 4 does not assert that the stub split the usage line. | Today it does split: with the line buffer removed from the handler, the fallback routes log 0 lines for the cut case (`S/mut.log`). | none needed |
-| note (old, open) | run.sh:398-418, :565-577 | No row asserts `usage` in the embeddings reply at the caller. | A lost embeddings `usage` would still print PASS. No note cell claims it. | follow-up for E2-T8 |
 
-## Earlier findings
+No findings.
 
-| item | state | evidence |
+## preserve-unbuffered-condition-missing: CLOSED
+
+- Measured by run.sh:720-723. Fresh run: (a) 1500000 bytes 1.51 s "unbuffered: yes"; (b) 0.00 s "unbuffered: no", both status 200, 6 data lines, bytes equal. The one check prints both results.
+- Note: docs/spikes/S-K1.md:39 names both settings of the third start, :41 adds the large-body SSE line, :60 states that `preserve` streams only for a body Kong can read and D4 at every measured size. The cause is marked "read in the 3.9.5 source"; I re-read it in the kong:3.9.5 image (`llm/plugin/ctx.lua:166-170`, `normalize-request.lua:133-149`, `pdk/request.lua:719-738`) and the line ranges match.
+
+## Changed sentences and cells
+
+`run` = /private/tmp/claude-501/s/498598513722/scratchpad/rev3-code/run-full.log (exit=0). `S` = /private/tmp/claude-501/s/498598513722/scratchpad.
+
+| S-K1.md | changed text | proof | result |
+|---|---|---|---|
+| :16, :59 | `sufficient` first in 4 of 8 | run row 2: 6 of 8; 0 of 8 in sent order | random count, expected |
+| :39 | (a) 1 MB buffer; (b) same plus `max_request_body_size` 1048576 | run.sh start_kong for kong-fallback.yml; kong-fallback.yml `max_request_body_size` on (b) only | true |
+| :40 | small body 1.50 s / 1.53 s | run (a) 1.51 s, (b) 1.51 s | true (timing) |
+| :41 | 1500000 bytes: status 200, 6 data lines, bytes equal; 1.51 s / 0.00 s held back | run "(a)/(b) streamed 1500000 byte body" | true |
+| :52-53 | usage lines 1 / 1 need no compression; gzip stub: (b) none for any caller, (a) none for a caller that asks for gzip; not printed by run.sh | S/rev2-ai/gz.log: (b) all usage_log_lines=0; (a) streamed gzip callers 0, others 1 | true, marked |
+| :60 | both kept body bytes, `usage` chunk, six headers, `cache_write_tokens` | run (a)/(b) lines: equal, 6 of 6, 5813/6199 | true |
+| :60 | with these settings `preserve` streams only for a readable body, D4 at every measured size; 1.51 / 0.00 s, status 200, no error | run large-body lines; S/rev2-ai/size-1m.log (a) 8000 to 1500000 all 1.50-1.51 s | true |
+| :60 | reason: unreadable body is an empty table, reply buffered | source in image, see above | true, marked |
+| :60 | with both settings 1310000 streamed, 1330000 did not | S/rev2-ai/size-1m.log (b): 1.51 s / 0.00 s | true, marked |
+| :60 | with neither, 12000 did not | S/rev2-ai/nolimit.log buffer=None: 12000 0.00 s | true, marked |
+| :60 | neither route enforces a size: 1500000 reach upstream, 200 | run large-body lines (status 200, bytes equal at stub) | true |
+| :60 | D4 passes any model, key in clear in container; `preserve` keeps vault ref, refuses another model only in a small body | run (a)/(b) key and model lines | true |
+| :61 | two sizes had Content-Length; chunked 1100000 and 1310000 get 400; not printed by run.sh | S/rev2-infra/chunked.log: 400 x20 each | true, marked |
+
+No changed sentence is false or has an unmarked source.
+
+## Delta (f532186..4bf860d, one commit)
+
+| file | hunk | serves |
 |---|---|---|
-| 1 blocker, row 2 false PASS | closed | run.sh:173-178, :341, :348 compare nested key/value lists over 8 requests. Log: `FAIL `response_format` passes through`, `key order at the stub as sent: 0 of 8 requests`, `sufficient first: 2 of 8`. S-K1.md:16 and :54 say FAIL with D4; "all 14 checks PASS" is gone. |
-| 2 fix, large `preserve` body with another model | closed | run.sh:620-622. Log: `preserve, model different, 1500000 bytes: status=200 stub model="text-embedding-3-large"`. S-K1.md:28, :57, :58 limit "refused" to bodies Kong can read. (Key claim: first note above.) |
-| 3 fix, chat body edge and cap | closed | run.sh:440-460, :474. Log: 10241 and 10800 `one write: status 200 x5; headers first: status 400 x5`; 1310000 200, 1330000 400. S-K1.md:21 and :56 match. The "held in the buffer" reason is marked as read in source; `pdk/request.lua:719-738` in the 3.9.5 copy confirms it (size is tested only for a body file). |
-| note: row 8 sends no split | closed | run.sh:503-515 runs both SPLITS. Log: one line each. With the line buffer removed row 8 still PASSes, which S-K1.md:22 states ("does not show that the plugin itself got the line in two pieces"); the fallback lines drop to `0 with it cut in two`, so S-K1.md:44 is a real measurement. |
-| note: row 4 split not asserted | open | row 3 of the table |
-| note: embeddings `usage` not asserted | open | row 4 of the table |
-| note: HUP not trapped | closed | run.sh:31. SIGHUP while Kong ran: `HUP exit=2`, no container or network of that PID left. |
+| backend/scripts/spikes/s_k1/run.sh:708-709, 720-723 | one streamed 1500000 byte request per fallback route and its output line | finding (detail only, decides no row) |
+| docs/spikes/S-K1.md:16, :59 | random count | rerun values |
+| docs/spikes/S-K1.md:39-41 | settings row, SSE rows | finding |
+| docs/spikes/S-K1.md:52-53 | gzip sentence | note (compression) |
+| docs/spikes/S-K1.md:60 | Chat fallbacks bullet | finding, plus note (no size cap) |
+| docs/spikes/S-K1.md:61 | chunked sentence | note (chunked) |
 
-## Row 2 can print PASS and FAIL (copy in `S`, script `S/mutate.py`)
-
-| case | result | detail |
-|---|---|---|
-| 8 requests and control on a plain route (no re-encoding) | FAIL | order 8 of 8, values equal, `top_k` not removed |
-| 8 requests on the plain route, control on the chat route | PASS | order 8 of 8, values equal, `top_k` removed |
-| `strict: true` changed to `false` inside Kong (`pre-function`), control on chat | FAIL | `values equal: no`, `keys that differ: response_format` |
-
-## Note against my run
-
-- All 14 result cells agree with the log: 13 PASS, row 2 FAIL for key order. Counts that are random per run differ (`sufficient` first 2 of 8, note 5 of 8).
-- Rows 1, 7 and 14 and the fallback table: values agree; SSE times differ by 0.01 s at most. Image digest agrees.
-- Addendum lines :52, :54, :55, :56, :58, :59 are shown by the log. Line :57 has the one unprinted claim above; :56 has the labelled source reason.
-
-## Acceptance criteria
-
-| criterion | evidence |
-|---|---|
-| 1. 14 PASS/FAIL lines, no container left, non-zero only if a check could not run | `S/run.log`: 14 lines, `exit=0` with one FAIL row; no container of my runs left; HUP gives 2 |
-| 2. 14 rows with result and fallback, addendum | `tests/spikes/test_spike_result_files.py::test_s_k1_has_every_row` passes |
-| 3. FAIL row has its fallback and the addendum names it | same test; S-K1.md:16 and :54 |
-| 4. rows 9, 10, 11 print their own PASS/FAIL; a missing item is FAIL | log rows 9-11 PASS; the check code of these rows is unchanged since 0146b09, where the last review saw FAIL for dropped or changed items (not re-run by me) |
-| 5. ruff and `pytest tests/spikes` | through `worktree.py run E2-T1`: `All checks passed!`, `17 passed` |
+No other file changed.
 
 ## Checked and fine
 
-- Row 7 `ok` (small-body guard and 1048576 whole) -> log: 4096 and 1048576 both 200, whole.
-- Row 14 `ok` (four small cases) -> log: 200, 400, 200, 400 as the cell says; the large case is detail only and the cell says "PASS for the small bodies".
-- Row 8 -> one usage line per stream, `plugin [error] lines: 0`.
-- Worktree -> `git status --short` empty at the end. Containers and the network `fa-s-k1-78272-*` seen at the end belong to another run; not touched.
+- run.sh: all 14 rows print (13 PASS, 1 FAIL), results match the note; exit 0; OPENAI_API_KEY unset.
+- Leftovers: `docker ps -a` and `docker network ls` on label fa.spike=s-k1 are empty after the run.
+- `cd backend && poetry run ruff check . && poetry run pytest tests/spikes`: All checks passed, 17 passed.
+- Worktree: `git status --short` clean, HEAD 4bf860d.
 
 ## Not checked
 
-- What OpenAI does -> no key; the upstream is a stub.
-- `ruff format`, `mypy`, `make test-unit` -> not in done-when; the diff since 0146b09 changes no Python file.
-- Missing image and Kong-cannot-start exit paths -> unchanged since the last review.
+- The 14 rows, other acceptance criteria and unchanged lines: covered by the two earlier full reviews; this is a delta review.
+- The "seen in review" sentences were compared with the attempt-5 logs, not measured again.
+- What OpenAI does: stub only, UNVERIFIED.
