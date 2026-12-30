@@ -1,0 +1,206 @@
+## refusals
+CASE 401-nokey: status=401 CE=None CL=96 got=96 sha=586e52724b upstream_calls=0
+  body_head=b'{\n  "message":"No API key found in request",\n  "request_id":"e595d74972a9352bc01'
+CASE 401-emb: status=401 CE=None CL=96 got=96 sha=9318a7e601 upstream_calls=0
+  body_head=b'{\n  "message":"No API key found in request",\n  "request_id":"1de1f11f53c5aa1afa8'
+CASE 413-cl-chat: status=413 CE=None CL=86 got=86 sha=33081ab5d6 upstream_calls=0
+  body_head=b'{\n  "message":"Payload too large",\n  "request_id":"f23da23a82c8b6484f674654d32d9'
+CASE 413-chunked-chat: status=413 CE=None CL=86 got=86 sha=449cb9303c upstream_calls=0
+  body_head=b'{\n  "message":"Payload too large",\n  "request_id":"b434ca4dfc5112601a3170464c510'
+CASE 413-cl-emb: status=413 CE=None CL=86 got=86 sha=824abe3841 upstream_calls=0
+  body_head=b'{\n  "message":"Payload too large",\n  "request_id":"9391b644582d83396f830a3553f49'
+CASE 413-chunked-emb: status=413 CE=None CL=86 got=86 sha=2b4f847ab6 upstream_calls=0
+  body_head=b'{\n  "message":"Payload too large",\n  "request_id":"17cb84511ad8952617eac65e1d297'
+CASE 413-cl-nokey: status=413 CE=None CL=86 got=86 sha=d3cc0679d2 upstream_calls=0
+  body_head=b'{\n  "message":"Payload too large",\n  "request_id":"6978352a995856261e685602980c2'
+CASE 413-chunked-nokey: status=401 CE=None CL=96 got=96 sha=4de7df86b7 upstream_calls=0
+  body_head=b'{\n  "message":"No API key found in request",\n  "request_id":"da504e32b1b49b30e16'
+CASE chunked-under-cap: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE 400-other-model: status=400 CE=None CL=78 got=78 sha=2e07f2bbd0 upstream_calls=0
+  body_head=b'{"error":{"message":"cannot use own model - must be: text-embedding-3-small"}}'
+CASE 400-badjson-emb: status=400 CE=gzip CL=None got=70 sha=861308c105 upstream_calls=1
+  stub_sent=70 sha=d9f4b51714 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE 400-badjson-chat: status=400 CE=None CL=52 got=52 sha=f88d4a0fdc upstream_calls=1
+  stub_sent=52 sha=f88d4a0fdc bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE 502-close: status=502 CE=None CL=126 got=126 sha=9185a40f57 upstream_calls=1
+  stub_sent=0 sha=e3b0c44298 bytes_equal=False decoded_equal=False json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE 502-close-emb: status=502 CE=None CL=126 got=126 sha=53b3674fba upstream_calls=1
+  stub_sent=0 sha=e3b0c44298 bytes_equal=False decoded_equal=False json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE 500-upstream: status=500 CE=None CL=52 got=52 sha=64f2f1eee7 upstream_calls=1
+  stub_sent=52 sha=64f2f1eee7 bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE 500-upstream-emb: status=500 CE=gzip CL=None got=70 sha=0286fa0170 upstream_calls=1
+  stub_sent=70 sha=463fd40e44 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+## headers
+CASE hdr-answer: status=200 CE=None CL=None got=1041 sha=94dae1c1e5 upstream_calls=1
+  stub_sent=1041 sha=94dae1c1e5 bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE hdr-many-answer: status=200 CE=None CL=None got=1041 sha=94dae1c1e5 upstream_calls=1
+  stub_sent=1041 sha=94dae1c1e5 bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE hdr-many-pdkdefault-answer: status=200 CE=None CL=None got=1041 sha=94dae1c1e5 upstream_calls=1
+  stub_sent=1041 sha=94dae1c1e5 bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=['X-FA-Request-Id', 'x-fa-prompt-version', 'X-Fa-TENANT-Hash', 'X-FA-Trace-Sample', 'X-FA-Other', 'x-fA-mIxEd'] n_left=6 traceparent_upstream=True
+CASE hdr-1200-answer: status=400 CE=None CL=103 got=103 sha=653d9f8bbe upstream_calls=0
+  body_head=b'{\n  "message":"Request header or cookie too large",\n  "request_id":"ae78b73e0dcb'
+CASE hdr-odd-answer: status=200 CE=None CL=None got=1041 sha=94dae1c1e5 upstream_calls=1
+  stub_sent=1041 sha=94dae1c1e5 bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE sample0-answer: status=200 CE=None CL=None got=1041 sha=94dae1c1e5 upstream_calls=1
+  stub_sent=1041 sha=94dae1c1e5 bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE hdr-embeddings: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=b940bfef8d bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE hdr-many-embeddings: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=b940bfef8d bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE hdr-many-pdkdefault-embeddings: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=b940bfef8d bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=['X-FA-Request-Id', 'x-fa-prompt-version', 'X-Fa-TENANT-Hash', 'X-FA-Trace-Sample', 'X-FA-Other', 'x-fA-mIxEd'] n_left=6 traceparent_upstream=True
+CASE hdr-1200-embeddings: status=400 CE=None CL=103 got=103 sha=15ce143768 upstream_calls=0
+  body_head=b'{\n  "message":"Request header or cookie too large",\n  "request_id":"8df292199713'
+CASE hdr-odd-embeddings: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=81e3e239f1 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE sample0-embeddings: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=81e3e239f1 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE tp-upper: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE tp-zero-trace: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE tp-v01: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE tp-short: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+## streams
+CASE sse-plain: status=200 CE=None CL=None got=1041 sha=94dae1c1e5 upstream_calls=1
+  stub_sent=1041 sha=94dae1c1e5 bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE sse-split: status=200 CE=None CL=None got=1041 sha=94dae1c1e5 upstream_calls=1
+  stub_sent=1041 sha=94dae1c1e5 bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE sse-crlf,split: status=200 CE=None CL=None got=1053 sha=7d6ce40630 upstream_calls=1
+  stub_sent=1053 sha=7d6ce40630 bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE sse-nonl,split: status=200 CE=None CL=None got=1025 sha=b1b47acb7e upstream_calls=1
+  stub_sent=1025 sha=b1b47acb7e bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE sse-null-usage,split: status=200 CE=None CL=None got=1128 sha=376e0e47fd upstream_calls=1
+  stub_sent=1128 sha=376e0e47fd bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE sse-slow-first: status=200 CE=None CL=None got=1041 sha=94dae1c1e5 upstream_calls=1
+  stub_sent=1041 sha=94dae1c1e5 bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE sse-gzip-always: status=200 CE=gzip CL=None got=274 sha=90caa5cd66 upstream_calls=1
+  stub_sent=274 sha=90caa5cd66 bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE sse-degrade: status=200 CE=None CL=None got=1041 sha=94dae1c1e5 upstream_calls=1
+  stub_sent=1041 sha=94dae1c1e5 bytes_equal=True decoded_equal=True json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE json-chat: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE json-chat-gzipalways: status=200 CE=gzip CL=262 got=262 sha=fb86cd05a3 upstream_calls=1
+  stub_sent=262 sha=fb86cd05a3 bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE abort: status=200 read 100 bytes then closed
+  stub finished=False
+CASE abort-before-reply: status=200 read 100 bytes then closed
+  stub finished=False
+## gzip matrix (embeddings)
+CASE gz-b-none-obeys: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=597979 sha=3c6163f33f bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-b-none-forced-gzip: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=597979 sha=3c6163f33f bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a1-none-obeys: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=1364865 sha=772c3c7eca bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a1-none-forced-gzip: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=597979 sha=06fadc9ae5 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a2-none-obeys: status=200 CE=None CL=1364865 got=1364865 sha=772c3c7eca upstream_calls=1
+  stub_sent=1364865 sha=772c3c7eca bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a2-none-forced-gzip: status=200 CE=None CL=597979 got=597979 sha=763e0b48f2 upstream_calls=1
+  stub_sent=597979 sha=06fadc9ae5 bytes_equal=False decoded_equal=False json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-rtid-noplugin-override-none-obeys: status=200 CE=None CL=597979 got=597979 sha=763e0b48f2 upstream_calls=1
+  stub_sent=597979 sha=e357578a5b bytes_equal=False decoded_equal=False json_ok=False
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-rtid-noplugin-override-none-forced-gzip: status=200 CE=None CL=597979 got=597979 sha=763e0b48f2 upstream_calls=1
+  stub_sent=597979 sha=e357578a5b bytes_equal=False decoded_equal=False json_ok=False
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-b-identity-obeys: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=597979 sha=e357578a5b bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-b-identity-forced-gzip: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=597979 sha=b88ec1bdef bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a1-identity-obeys: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=1364865 sha=772c3c7eca bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a1-identity-forced-gzip: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=597979 sha=b88ec1bdef bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a2-identity-obeys: status=200 CE=None CL=1364865 got=1364865 sha=772c3c7eca upstream_calls=1
+  stub_sent=1364865 sha=772c3c7eca bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a2-identity-forced-gzip: status=200 CE=None CL=597979 got=597979 sha=763e0b48f2 upstream_calls=1
+  stub_sent=597979 sha=870415cf71 bytes_equal=False decoded_equal=False json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-rtid-noplugin-override-identity-obeys: status=200 CE=None CL=597979 got=597979 sha=763e0b48f2 upstream_calls=1
+  stub_sent=597979 sha=870415cf71 bytes_equal=False decoded_equal=False json_ok=False
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-rtid-noplugin-override-identity-forced-gzip: status=200 CE=None CL=597979 got=597979 sha=763e0b48f2 upstream_calls=1
+  stub_sent=597979 sha=fc0bfd6b76 bytes_equal=False decoded_equal=False json_ok=False
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-b-gzip-obeys: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=597979 sha=fc0bfd6b76 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-b-gzip-forced-gzip: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=597979 sha=fc0bfd6b76 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a1-gzip-obeys: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=1364865 sha=772c3c7eca bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a1-gzip-forced-gzip: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=597979 sha=9209d00c2e bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a2-gzip-obeys: status=200 CE=None CL=1364865 got=1364865 sha=772c3c7eca upstream_calls=1
+  stub_sent=1364865 sha=772c3c7eca bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-a2-gzip-forced-gzip: status=200 CE=None CL=597979 got=597979 sha=763e0b48f2 upstream_calls=1
+  stub_sent=597979 sha=9209d00c2e bytes_equal=False decoded_equal=False json_ok=False
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-rtid-noplugin-override-gzip-obeys: status=200 CE=None CL=597979 got=597979 sha=763e0b48f2 upstream_calls=1
+  stub_sent=597979 sha=70386acf2a bytes_equal=False decoded_equal=False json_ok=False
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE gz-rtid-noplugin-override-gzip-forced-gzip: status=200 CE=None CL=597979 got=597979 sha=763e0b48f2 upstream_calls=1
+  stub_sent=597979 sha=70386acf2a bytes_equal=False decoded_equal=False json_ok=False
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE mem-full64: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=597979 sha=70386acf2a bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+CASE never-gzip-emb: status=200 CE=gzip CL=None got=601368 sha=30cba3a256 upstream_calls=1
+  stub_sent=1364865 sha=772c3c7eca bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=False
+## lua errors
+CASE boom-bf: no response RemoteDisconnected
+CASE boom-bf-emb: no response RemoteDisconnected
+CASE boom-access: status=500 CE=None CL=97 got=97 sha=d291d8adee upstream_calls=0
+  body_head=b'{\n  "message":"An unexpected error occurred",\n  "request_id":"1e190179a7e09174e3'

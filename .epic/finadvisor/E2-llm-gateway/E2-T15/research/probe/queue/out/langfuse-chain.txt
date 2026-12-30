@@ -1,0 +1,16 @@
+== cloud.langfuse.com
+ 0 s:/CN=cloud.langfuse.com
+   i:/C=US/O=Amazon/CN=Amazon ECDSA 256 S18
+ 1 s:/C=US/O=Amazon/CN=Amazon ECDSA 256 S18
+   i:/C=US/O=Amazon/CN=Amazon Root CA 3
+ 2 s:/C=US/O=Amazon/CN=Amazon Root CA 3
+   i:/C=US/ST=Arizona/L=Scottsdale/O=Starfield Technologies, Inc./CN=Starfield Services Root Certificate Authority - G2
+    Verify return code: 0 (ok)
+== us.cloud.langfuse.com
+ 0 s:/CN=us.cloud.langfuse.com
+   i:/C=US/O=Amazon/CN=Amazon ECDSA 256 S19
+ 1 s:/C=US/O=Amazon/CN=Amazon ECDSA 256 S19
+   i:/C=US/O=Amazon/CN=Amazon Root CA 3
+ 2 s:/C=US/O=Amazon/CN=Amazon Root CA 3
+   i:/C=US/ST=Arizona/L=Scottsdale/O=Starfield Technologies, Inc./CN=Starfield Services Root Certificate Authority - G2
+    Verify return code: 0 (ok)

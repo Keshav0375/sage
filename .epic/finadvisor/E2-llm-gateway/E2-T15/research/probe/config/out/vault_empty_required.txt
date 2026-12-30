@@ -1,0 +1,11 @@
+== empty_required
+-- config parse
+parse successful
+rc=0
+running=true
+request status=502
+request status=502
+-- matching log lines
+2026/12/30 19:46:00 [warn] 1#0: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+nginx: [warn] the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+-- marker hits in the log: 0

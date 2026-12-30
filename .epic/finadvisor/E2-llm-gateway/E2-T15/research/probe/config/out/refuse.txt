@@ -1,0 +1,54 @@
+/bin/sh | none | rc=0 out=written | 
+/bin/dash | none | rc=0 out=written | 
+image | none | rc=0 | 
+/bin/sh | own-exact | rc=0 out=written | 
+/bin/dash | own-exact | rc=0 out=written | 
+image | own-exact | rc=0 | 
+/bin/sh | own-changed | rc=1 out=none | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/dash | own-changed | rc=1 out=none | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+image | own-changed | rc=1 | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/sh | own-trailing-space | rc=1 out=none | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/dash | own-trailing-space | rc=1 out=none | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+image | own-trailing-space | rc=1 | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/sh | own-empty | rc=1 out=none | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/dash | own-empty | rc=1 out=none | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+image | own-empty | rc=1 | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/sh | own-newline | rc=1 out=none | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/dash | own-newline | rc=1 out=none | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+image | own-newline | rc=1 | entrypoint.sh: KONG_NGINX_LOCATION_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/sh | level-file | rc=1 out=none | entrypoint.sh: KONG_LOG_LEVEL_FILE is refused; a debug log would hold the OpenAI key
+/bin/dash | level-file | rc=1 out=none | entrypoint.sh: KONG_LOG_LEVEL_FILE is refused; a debug log would hold the OpenAI key
+image | level-file | rc=1 | entrypoint.sh: KONG_LOG_LEVEL_FILE is refused; a debug log would hold the OpenAI key
+/bin/sh | level-file-empty | rc=1 out=none | entrypoint.sh: KONG_LOG_LEVEL_FILE is refused; a debug log would hold the OpenAI key
+/bin/dash | level-file-empty | rc=1 out=none | entrypoint.sh: KONG_LOG_LEVEL_FILE is refused; a debug log would hold the OpenAI key
+image | level-file-empty | rc=1 | entrypoint.sh: KONG_LOG_LEVEL_FILE is refused; a debug log would hold the OpenAI key
+/bin/sh | proxy | rc=1 out=none | entrypoint.sh: KONG_NGINX_PROXY_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/dash | proxy | rc=1 out=none | entrypoint.sh: KONG_NGINX_PROXY_ERROR_LOG is refused; a debug log would hold the OpenAI key
+image | proxy | rc=1 | entrypoint.sh: KONG_NGINX_PROXY_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/sh | http | rc=1 out=none | entrypoint.sh: KONG_NGINX_HTTP_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/dash | http | rc=1 out=none | entrypoint.sh: KONG_NGINX_HTTP_ERROR_LOG is refused; a debug log would hold the OpenAI key
+image | http | rc=1 | entrypoint.sh: KONG_NGINX_HTTP_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/sh | main-lower | rc=1 out=none | entrypoint.sh: KONG_nginx_main_error_log is refused; a debug log would hold the OpenAI key
+/bin/dash | main-lower | rc=1 out=none | entrypoint.sh: KONG_nginx_main_error_log is refused; a debug log would hold the OpenAI key
+image | main-lower | rc=1 | entrypoint.sh: KONG_nginx_main_error_log is refused; a debug log would hold the OpenAI key
+/bin/sh | mixed | rc=1 out=none | entrypoint.sh: KONG_Nginx_Proxy_Error_Log is refused; a debug log would hold the OpenAI key
+/bin/dash | mixed | rc=1 out=none | entrypoint.sh: KONG_Nginx_Proxy_Error_Log is refused; a debug log would hold the OpenAI key
+image | mixed | rc=1 | entrypoint.sh: KONG_Nginx_Proxy_Error_Log is refused; a debug log would hold the OpenAI key
+/bin/sh | kong-proxy | rc=1 out=none | entrypoint.sh: KONG_PROXY_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/dash | kong-proxy | rc=1 out=none | entrypoint.sh: KONG_PROXY_ERROR_LOG is refused; a debug log would hold the OpenAI key
+image | kong-proxy | rc=1 | entrypoint.sh: KONG_PROXY_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/sh | file-form | rc=1 out=none | entrypoint.sh: KONG_NGINX_PROXY_ERROR_LOG_FILE is refused; a debug log would hold the OpenAI key
+/bin/dash | file-form | rc=1 out=none | entrypoint.sh: KONG_NGINX_PROXY_ERROR_LOG_FILE is refused; a debug log would hold the OpenAI key
+image | file-form | rc=1 | entrypoint.sh: KONG_NGINX_PROXY_ERROR_LOG_FILE is refused; a debug log would hold the OpenAI key
+/bin/sh | multiline-value | rc=1 out=none | entrypoint.sh: KONG_NGINX_PROXY_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/dash | multiline-value | rc=1 out=none | entrypoint.sh: KONG_NGINX_PROXY_ERROR_LOG is refused; a debug log would hold the OpenAI key
+image | multiline-value | rc=1 | entrypoint.sh: KONG_NGINX_PROXY_ERROR_LOG is refused; a debug log would hold the OpenAI key
+/bin/sh | fake-name-in-value | rc=0 out=written | 
+/bin/dash | fake-name-in-value | rc=0 out=written | 
+image | fake-name-in-value | rc=0 | 
+/bin/sh | access-log-ok | rc=0 out=written | 
+/bin/dash | access-log-ok | rc=0 out=written | 
+image | access-log-ok | rc=0 | 
+/bin/sh | level-debug | rc=1 out=none | entrypoint.sh: KONG_LOG_LEVEL is not info, notice, warn, error, crit, alert or emerg; debug would log the OpenAI key
+/bin/dash | level-debug | rc=1 out=none | entrypoint.sh: KONG_LOG_LEVEL is not info, notice, warn, error, crit, alert or emerg; debug would log the OpenAI key
+image | level-debug | rc=1 | entrypoint.sh: KONG_LOG_LEVEL is not info, notice, warn, error, crit, alert or emerg; debug would log the OpenAI key

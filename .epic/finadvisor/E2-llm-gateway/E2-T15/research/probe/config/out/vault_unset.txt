@@ -1,0 +1,51 @@
+== unset
+-- config parse
+parse successful
+rc=0
+running=true
+request status=502
+request status=502
+-- matching log lines
+2026/12/30 19:45:15 [warn] 1#0: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+nginx: [warn] the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+2026/12/30 19:45:15 [notice] 1409#0: *4 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1410#0: *6 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1410#0: *6 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1409#0: *4 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1411#0: *7 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1411#0: *7 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1405#0: *3 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1404#0: *1 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1405#0: *3 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1410#0: *6 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1404#0: *1 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1410#0: *6 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1412#0: *10 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1412#0: *10 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1411#0: *7 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1406#0: *2 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1406#0: *2 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1411#0: *7 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1405#0: *3 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1405#0: *3 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1412#0: *10 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1412#0: *10 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1413#0: *8 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1404#0: *1 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1413#0: *8 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1404#0: *1 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1406#0: *2 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1408#0: *9 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1406#0: *2 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1408#0: *9 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1408#0: *9 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1408#0: *9 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1409#0: *4 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1409#0: *4 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1407#0: *5 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1407#0: *5 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1413#0: *8 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1413#0: *8 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1407#0: *5 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-public-key}, context: init_worker_by_lua*
+2026/12/30 19:45:15 [notice] 1407#0: *5 [kong] init.lua:1699 unable to resolve reference {vault://env/langfuse-secret-key}, context: init_worker_by_lua*
+-- marker hits in the log: 0

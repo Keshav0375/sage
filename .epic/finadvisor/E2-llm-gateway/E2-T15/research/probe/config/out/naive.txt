@@ -1,0 +1,8 @@
+path rc=0 out={"h": "https://x.example/api", "k": "demo-kong-llm-key"} | valid
+query rc=0 out={"h": "https://x.example?a=1", "k": "demo-kong-llm-key"} | valid
+quote rc=0 out={"h": "https://x.example"y", "k": "demo-kong-llm-key"} | json.decoder.JSONDecodeError: Expecting ',' delimiter: line 
+backslash rc=0 out={"h": "https://x.exampley", "k": "demo-kong-llm-key"} | valid
+pipe rc=1 out=sed: 1: "s|__H__|https://x.examp ...": bad flag in substitute command: 'y' | json.decoder.JSONDecodeError: Expecting value: line 1 column
+ampersand rc=0 out={"h": "https://x.example__H__y", "k": "demo-kong-llm-key"} | valid
+newline rc=1 out=sed: 1: "s|__H__|https://x.examp ...": unescaped newline inside substitute pattern | json.decoder.JSONDecodeError: Expecting value: line 1 column
+dunder rc=0 out={"h": "https://__KONG_LLM_API_KEY__", "k": "demo-kong-llm-key"} | valid

@@ -1,0 +1,13 @@
+plugin entries: 6
+left containers: 
+left networks: 
+left images: 
+     202 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/phases/out/client-main.txt
+      10 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/phases/out/client-rate.txt
+      22 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/phases/out/errors.txt
+    1000 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/phases/out/kong-main.log
+     585 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/phases/out/kong-rate.log
+    1044 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/phases/out/markers.txt
+     317 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/phases/out/probe-main.txt
+      14 /Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T15/research/probe/phases/out/probe-rate.txt
+    3194 total

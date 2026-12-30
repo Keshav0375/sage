@@ -1,0 +1,55 @@
+## header counts (pad headers first, the X-FA headers last)
+CASE pad100-answer: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE pad500-answer: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE pad900-answer: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE pad980-answer: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE pad990-answer: status=400 CE=None CL=103 got=103 sha=f037005c41 upstream_calls=0
+  body_head=b'{\n  "message":"Request header or cookie too large",\n  "request_id":"f22455082041'
+CASE pad1000-answer: status=400 CE=None CL=103 got=103 sha=1d67d9691d upstream_calls=0
+  body_head=b'{\n  "message":"Request header or cookie too large",\n  "request_id":"75d6687f54b5'
+CASE pad1100-answer: status=400 CE=None CL=103 got=103 sha=b05391df53 upstream_calls=0
+  body_head=b'{\n  "message":"Request header or cookie too large",\n  "request_id":"db05164588f9'
+CASE pdkdefault150-answer: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=['X-FA-Request-Id', 'x-fa-prompt-version', 'X-Fa-TENANT-Hash', 'X-FA-Trace-Sample', 'X-FA-Other', 'x-fA-mIxEd', 'X_FA_Under', 'x-fa_half'] n_left=8 traceparent_upstream=True
+CASE under-answer: status=200 CE=None CL=388 got=388 sha=80c11533dd upstream_calls=1
+  stub_sent=388 sha=80c11533dd bytes_equal=True decoded_equal=True json_ok=True
+  upstream_AE='identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE pad100-embeddings: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=8be49c8af3 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE pad500-embeddings: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=8be49c8af3 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE pad900-embeddings: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=8be49c8af3 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE pad980-embeddings: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=8be49c8af3 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+CASE pad990-embeddings: status=400 CE=None CL=103 got=103 sha=4723c1e866 upstream_calls=0
+  body_head=b'{\n  "message":"Request header or cookie too large",\n  "request_id":"bbbdf933266a'
+CASE pad1000-embeddings: status=400 CE=None CL=103 got=103 sha=b4f0b19ab8 upstream_calls=0
+  body_head=b'{\n  "message":"Request header or cookie too large",\n  "request_id":"ae63770a410d'
+CASE pad1100-embeddings: status=400 CE=None CL=103 got=103 sha=273f8cb6d7 upstream_calls=0
+  body_head=b'{\n  "message":"Request header or cookie too large",\n  "request_id":"38ecb91d4c25'
+CASE pdkdefault150-embeddings: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=bf445c6eb5 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=['X-FA-Request-Id', 'x-fa-prompt-version', 'X-Fa-TENANT-Hash', 'X-FA-Trace-Sample', 'X-FA-Other', 'x-fA-mIxEd', 'X_FA_Under', 'x-fa_half'] n_left=8 traceparent_upstream=True
+CASE under-embeddings: status=200 CE=gzip CL=None got=160 sha=d9e1b55f05 upstream_calls=1
+  stub_sent=160 sha=bf445c6eb5 bytes_equal=False decoded_equal=True json_ok=True
+  upstream_AE='gzip, identity' x_fa_left=[] n_left=0 traceparent_upstream=True
+## client gone before the reply headers
+CASE early-abort-answer: upstream_calls=1
+CASE early-abort-embeddings: upstream_calls=1
+## 413 chunked chat (guard)
+CASE guard-413-chunked: status=413 CE=None CL=86 got=86 sha=3b5dbb2bca upstream_calls=0
+  body_head=b'{\n  "message":"Payload too large",\n  "request_id":"250f8933c9497a796b13e73fe1cc8'

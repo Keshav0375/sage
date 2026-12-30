@@ -1,0 +1,4 @@
+own env: running=true health=Kong is healthy at /usr/local/kong
+entrypoint.sh: LANGFUSE_HOST is not https://host[:port]; Langfuse export is off
+entrypoint.sh: KONG_NGINX_PROXY_ERROR_LOG is refused; a debug log would hold the OpenAI key
+refused start rc=1

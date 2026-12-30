@@ -1,0 +1,94 @@
+2026/12/30 19:46:09 [warn] 1#0: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+nginx: [warn] the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+2026/12/30 19:46:09 [notice] 1#0: [lua] init.lua:794: init(): [request-debug] token for request debugging: 886afa38-6559-44c0-96f4-624493f75ff9
+2026/12/30 19:46:09 [notice] 1#0: using the "epoll" event method
+2026/12/30 19:46:09 [notice] 1#0: openresty/1.25.3.2
+2026/12/30 19:46:09 [notice] 1#0: OS: Linux 7.0.14-orbstack-00380-ga7e0a2dc9535
+2026/12/30 19:46:09 [notice] 1#0: getrlimit(RLIMIT_NOFILE): 20480:1048576
+2026/12/30 19:46:09 [notice] 1#0: start worker processes
+2026/12/30 19:46:09 [notice] 1#0: start worker process 1404
+2026/12/30 19:46:09 [notice] 1404#0: *1 [lua] broker.lua:215: init(): event broker is ready to accept connections on worker #0, context: init_worker_by_lua*
+2026/12/30 19:46:09 [notice] 1404#0: *1 [lua] init.lua:266: purge(): [DB cache] purging (local) cache, context: init_worker_by_lua*
+2026/12/30 19:46:09 [notice] 1404#0: *1 [lua] init.lua:266: purge(): [DB cache] purging (local) cache, context: init_worker_by_lua*
+2026/12/30 19:46:09 [notice] 1404#0: *1 [kong] init.lua:590 declarative config loaded from /probe/kong.yml, context: init_worker_by_lua*
+2026/12/30 19:46:09 [notice] 1404#0: *3 [lua] worker.lua:304: communicate(): worker #0 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 19:46:09 [notice] 1404#0: *644 [lua] broker.lua:263: run(): worker #0 connected to events broker (worker pid: 1404), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 19:46:10 [crit] 1404#0: *649 [kong] handler.lua:74 [t15q] T15Q-ENQ q=reload seq=201 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:46:10 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:10 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:10 [crit] 1404#0: *651 [kong] handler.lua:74 [t15q] T15Q-ENQ q=reload seq=202 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:46:10 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:10 [crit] 1404#0: *652 [kong] handler.lua:74 [t15q] T15Q-ENQ q=reload seq=203 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:46:10 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:10 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:10 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:11 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:11 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:12 [notice] 1#0: signal 1 (SIGHUP) received from 1435, reconfiguring
+2026/12/30 19:46:12 [notice] 1#0: reconfiguring
+2026/12/30 19:46:12 [warn] 1#0: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+2026/12/30 19:46:12 [notice] 1#0: [lua] init.lua:794: init(): [request-debug] token for request debugging: ac6e2818-0d58-4bb8-a452-d62477b277e5
+2026/12/30 19:46:12 [notice] 1#0: using the "epoll" event method
+2026/12/30 19:46:12 [notice] 1#0: start worker processes
+2026/12/30 19:46:12 [notice] 1#0: start worker process 1442
+2026/12/30 19:46:12 [notice] 1442#0: *653 [lua] broker.lua:215: init(): event broker is ready to accept connections on worker #0, context: init_worker_by_lua*
+2026/12/30 19:46:12 [notice] 1442#0: *653 [lua] init.lua:266: purge(): [DB cache] purging (local) cache, context: init_worker_by_lua*
+2026/12/30 19:46:12 [notice] 1442#0: *653 [lua] init.lua:266: purge(): [DB cache] purging (local) cache, context: init_worker_by_lua*
+2026/12/30 19:46:12 [notice] 1442#0: *653 [kong] init.lua:590 declarative config loaded from /probe/kong.yml, context: init_worker_by_lua*
+2026/12/30 19:46:12 [notice] 1442#0: *655 [lua] worker.lua:304: communicate(): worker #0 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 19:46:12 [notice] 1404#0: *659 [lua] broker.lua:263: run(): worker #0 connected to events broker (worker pid: 1442), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 19:46:12 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:13 [notice] 1#0: signal 17 (SIGCHLD) received from 1436
+2026/12/30 19:46:13 [notice] 1404#0: gracefully shutting down
+2026/12/30 19:46:13 [error] 1442#0: *655 [lua] worker.lua:325: communicate(): event worker failed to communicate with broker (failed to receive the header bytes: closed), context: ngx.timer
+2026/12/30 19:46:14 [notice] 1442#0: *1298 [lua] worker.lua:304: communicate(): worker #0 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 19:46:14 [notice] 1442#0: *1300 [lua] broker.lua:263: run(): worker #0 connected to events broker (worker pid: 1442), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 19:46:15 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:17 [crit] 1442#0: *1302 [kong] handler.lua:74 [t15q] T15Q-ENQ q=reload seq=204 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:46:17 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:17 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:17 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:17 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:18 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:18 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:18 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:19 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:20 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:20 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:23 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:28 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:30 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:30 [error] 1404#0: *6 [kong] queue.lua:280 [t15q] queue reload: could not send entries due to max_retry_time exceeded. 1 queue entries were lost, context: ngx.timer
+2026/12/30 19:46:30 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:30 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:30 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:31 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:31 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:31 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:31 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:32 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:33 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:36 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:38 [warn] 1442#0: *678 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:38 [error] 1442#0: *678 [kong] queue.lua:280 [t15q] queue reload: could not send entries due to max_retry_time exceeded. 1 queue entries were lost, context: ngx.timer
+2026/12/30 19:46:41 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:51 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:51 [error] 1404#0: *6 [kong] queue.lua:280 [t15q] queue reload: could not send entries due to max_retry_time exceeded. 1 queue entries were lost, context: ngx.timer
+2026/12/30 19:46:51 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:51 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:51 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:51 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:51 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:51 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:52 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:52 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:54 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:46:56 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:47:01 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:47:11 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue reload: handler could not process entries: status 500, context: ngx.timer
+2026/12/30 19:47:11 [error] 1404#0: *6 [kong] queue.lua:280 [t15q] queue reload: could not send entries due to max_retry_time exceeded. 1 queue entries were lost, context: ngx.timer
+2026/12/30 19:47:11 [notice] 1404#0: exiting
+2026/12/30 19:47:11 [notice] 1404#0: exit
+2026/12/30 19:47:12 [notice] 1#0: signal 17 (SIGCHLD) received from 1404
+2026/12/30 19:47:12 [notice] 1#0: worker process 1404 exited with code 0
+2026/12/30 19:47:12 [notice] 1#0: signal 29 (SIGIO) received

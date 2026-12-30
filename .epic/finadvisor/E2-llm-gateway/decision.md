@@ -73,3 +73,6 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T8 plan: a finite embedding value above 65504 (the halfvec limit) counts as a bad body and gives EmbedUnavailable (E2-T8/plan-check.md N1)
 - E2-T8 review: PASS with 15 notes; the code part said FAIL voyage-post-unpinned, lowered by the reviewer because the code is right, no product code builds VoyageClient, and E2-T9 deletes it (E2-T8/review.md N1)
 - E2-T8 review: D16 closes the two known holes; KONG_LOG_LEVEL_FILE and KONG_NGINX_PROXY_ERROR_LOG can still switch on debug logging with the key, open before this ticket (follow-ups/E2-T8-kong-debug-log-variables.md)
+- **D17 (T15), Kong debug log.** T15 already edits `kong/entrypoint.sh`, so it takes items 1 and 2 of `follow-ups/E2-T8-kong-debug-log-variables.md`: refuse `KONG_LOG_LEVEL_FILE` and every `KONG_NGINX_*ERROR_LOG`, with a test for each. Item 3 (`OPENAI_UPSTREAM_URL` in AWS) stays with E7-T8.
+- E2-T9 research: the client is typed KongPost and also catches InvalidURL, ValueError and RecursionError; the two exceptions of the ticket let a non-JSON body escape (E2-T9/research.md Decisions 1, 2)
+- E2-T9 research: only finish_reason stop with no refusal and no repeated JSON key passes (ASSUMPTION); no reply size cap in the client, it would belong in the transport (E2-T9/research.md Decisions 5, 8)

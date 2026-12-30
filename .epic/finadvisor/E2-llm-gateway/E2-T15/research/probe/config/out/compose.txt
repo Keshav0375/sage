@@ -1,0 +1,7 @@
+== .env.integration (no LANGFUSE keys)
+{'LANGFUSE_HOST': '', 'LANGFUSE_PUBLIC_KEY': '', 'LANGFUSE_SECRET_KEY': ''}
+warnings: 
+== check_compose.sh style env
+{'LANGFUSE_HOST': 'check-unused-value', 'LANGFUSE_PUBLIC_KEY': 'check-unused-value', 'LANGFUSE_SECRET_KEY': 'check-unused-value'}
+== empty values
+{'LANGFUSE_HOST': '', 'LANGFUSE_PUBLIC_KEY': '', 'LANGFUSE_SECRET_KEY': ''}

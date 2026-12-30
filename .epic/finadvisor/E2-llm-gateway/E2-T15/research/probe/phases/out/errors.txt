@@ -1,0 +1,22 @@
+index-field ok=false leaks=false err=/tmp/errors.lua:5: attempt to index field 'a' (a nil value)
+call-string ok=false leaks=false err=/tmp/errors.lua:6: attempt to call local 't' (a string value)
+arithmetic ok=false leaks=false err=/tmp/errors.lua:7: attempt to perform arithmetic on local 't' (a string value)
+concat-table ok=false leaks=false err=/tmp/errors.lua:8: attempt to concatenate a table value
+compare ok=false leaks=false err=/tmp/errors.lua:9: attempt to compare string with number
+nil-key ok=false leaks=false err=/tmp/errors.lua:10: table index is nil
+format-d ok=false leaks=false err=bad argument #2 to '?' (number expected, got string)
+ipairs ok=false leaks=false err=bad argument #1 to '?' (table expected, got string)
+table-concat ok=false leaks=false err=invalid value (table) at index 1 in table for 'concat'
+bad-pattern ok=false leaks=false err=unfinished capture
+ngx-re-bad ok=false leaks=true err=/tmp/errors.lua:15: pcre2_compile() failed: missing closing parenthesis in "MARKER_VALUE_77("
+cjson-decode-token ok=false leaks=false err=Expected value but found invalid token at character 7
+cjson-decode-trail ok=false leaks=false err=Expected the end but found invalid token at character 9
+cjson-decode-str ok=false leaks=false err=Expected object key string but found invalid escape code at character 18
+cjson-encode-fn ok=false leaks=false err=Cannot serialise function: type not supported
+error-value ok=false leaks=true err=/tmp/errors.lua:20: MARKER_VALUE_77
+assert-msg ok=false leaks=true err=/tmp/errors.lua:21: MARKER_VALUE_77
+set-header-bad ok=false leaks=false err=/tmp/errors.lua:22: attempt to index field 'b' (a nil value)
+cjson.safe -> nil / Expected value but found invalid token at character 7
+inflate garbage -> INFLATE: data error
+inflate empty -> nil INFLATE: Data error, no input bytes
+trace id -> da78d709053172ce80e80b8004bba736 span id -> 5dc2930ae52e3c58

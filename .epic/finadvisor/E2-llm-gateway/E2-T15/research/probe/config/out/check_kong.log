@@ -1,0 +1,187 @@
+#0 building with "orbstack" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.36kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 247B done
+#4 DONE 0.0s
+
+#5 [1/5] FROM docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683
+#5 resolve docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683 0.0s done
+#5 DONE 0.0s
+
+#6 [2/5] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade login passwd     && rm -rf /var/lib/apt/lists/*
+#6 CACHED
+
+#7 [3/5] COPY --chmod=0755 entrypoint.sh /opt/kong/entrypoint.sh
+#7 CACHED
+
+#8 [4/5] COPY --chmod=0644 kong.yml.tmpl /opt/kong/kong.yml.tmpl
+#8 CACHED
+
+#9 [5/5] COPY --chmod=0755 plugins/langfuse-tracer /usr/local/share/lua/5.1/kong/plugins/langfuse-tracer
+#9 CACHED
+
+#10 exporting to image
+#10 exporting layers done
+#10 exporting manifest sha256:7fbc0e01ea4ada8249d9601d3f33bc4b724ee6d6d1f99b48222092da4ccd24fc done
+#10 exporting config sha256:4a221ac16bbd7b7ec4aebf5971f7b5d42422a4fc3a09f04207b56fc3beb5a52d done
+#10 exporting attestation manifest sha256:f382af1fbd4e61aeadc86785b0c1b07c80fba7a5de549891162d82d2ea2f478d 0.0s done
+#10 exporting manifest list sha256:af5c9713edbed5a9fc2529ee92cf340b8a4eae9ad544802b29dd918642a4d2a6 0.0s done
+#10 naming to docker.io/library/fa-t15c-check:local done
+#10 unpacking to docker.io/library/fa-t15c-check:local 0.0s done
+#10 DONE 0.2s
+#0 building with "orbstack" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.36kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 247B done
+#4 DONE 0.0s
+
+#5 [1/5] FROM docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683
+#5 resolve docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683 0.0s done
+#5 DONE 0.0s
+
+#6 [3/5] COPY --chmod=0755 entrypoint.sh /opt/kong/entrypoint.sh
+#6 CACHED
+
+#7 [4/5] COPY --chmod=0644 kong.yml.tmpl /opt/kong/kong.yml.tmpl
+#7 CACHED
+
+#8 [2/5] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade login passwd     && rm -rf /var/lib/apt/lists/*
+#8 CACHED
+
+#9 [5/5] COPY --chmod=0755 plugins/langfuse-tracer /usr/local/share/lua/5.1/kong/plugins/langfuse-tracer
+#9 CACHED
+
+#10 exporting to image
+#10 exporting layers done
+#10 exporting manifest sha256:7fbc0e01ea4ada8249d9601d3f33bc4b724ee6d6d1f99b48222092da4ccd24fc done
+#10 exporting config sha256:4a221ac16bbd7b7ec4aebf5971f7b5d42422a4fc3a09f04207b56fc3beb5a52d done
+#10 exporting attestation manifest sha256:b9e4a225a3989e1b61b28000bc05acf74fa39140ba17653b4517d693ad90faf1 0.0s done
+#10 exporting manifest list sha256:148a97cb585515cd0759797ed63b1b564ceb606e2a76948f359061273a7fe021 0.0s done
+#10 naming to moby-dangling@sha256:148a97cb585515cd0759797ed63b1b564ceb606e2a76948f359061273a7fe021 done
+#10 unpacking to moby-dangling@sha256:148a97cb585515cd0759797ed63b1b564ceb606e2a76948f359061273a7fe021 0.0s done
+#10 DONE 0.1s
+ok: kong config parse, offline=false
+ok: kong config parse, offline=true
+ Image fa-t15c-check-kong Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 652B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.36kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 247B done
+#5 DONE 0.0s
+
+#6 [1/5] FROM docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683
+#6 resolve docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683 0.0s done
+#6 DONE 0.0s
+
+#7 [2/5] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade login passwd     && rm -rf /var/lib/apt/lists/*
+#7 CACHED
+
+#8 [3/5] COPY --chmod=0755 entrypoint.sh /opt/kong/entrypoint.sh
+#8 CACHED
+
+#9 [4/5] COPY --chmod=0644 kong.yml.tmpl /opt/kong/kong.yml.tmpl
+#9 CACHED
+
+#10 [5/5] COPY --chmod=0755 plugins/langfuse-tracer /usr/local/share/lua/5.1/kong/plugins/langfuse-tracer
+#10 CACHED
+
+#11 exporting to image
+#11 exporting layers done
+#11 exporting manifest sha256:43437eedb409b4c39e9767759b16152dbd82cdbff589d138cf811af3ed936023 0.0s done
+#11 exporting config sha256:cfb0cb31bf331833ceeee9ccf98942fbd23ff6f8d1e748b03e1b2d4f1d1d5e3b
+#11 exporting config sha256:cfb0cb31bf331833ceeee9ccf98942fbd23ff6f8d1e748b03e1b2d4f1d1d5e3b 0.0s done
+#11 exporting attestation manifest sha256:41822d474d400feb7290f60394f8c9c8a29eaf5856583b303aad0599d2f70726 0.0s done
+#11 exporting manifest list sha256:c6a76f7e7110209ff03fce0288ed752d0991a930a73c963e64c9b4f9b930d074 done
+#11 naming to docker.io/library/fa-t15c-check-kong:latest done
+#11 unpacking to docker.io/library/fa-t15c-check-kong:latest 0.0s done
+#11 DONE 0.2s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+ Image fa-t15c-check-kong Built 
+ Network fa-t15c-check_default Creating 
+ Network fa-t15c-check_default Created 
+ Container fa-t15c-check-openai-stub-1 Creating 
+ Container fa-t15c-check-kong-1 Creating 
+ Container fa-t15c-check-kong-1 Created 
+ Container fa-t15c-check-openai-stub-1 Created 
+ Container fa-t15c-check-openai-stub-1 Starting 
+ Container fa-t15c-check-kong-1 Starting 
+ Container fa-t15c-check-kong-1 Started 
+ Container fa-t15c-check-openai-stub-1 Started 
+ Container fa-t15c-check-kong-1 Waiting 
+ Container fa-t15c-check-openai-stub-1 Waiting 
+ Container fa-t15c-check-openai-stub-1 Healthy 
+ Container fa-t15c-check-kong-1 Healthy 
+ok: case_ready
+ok: case_auth
+ok: case_next_key
+ok: case_retries
+ok: case_headers
+ok: case_sse
+ok: case_size_cap
+ok: case_batch
+ok: case_gzip
+ok: case_probe
+ok: kong log has no query string and no key
+ Container fa-t15c-check-kong-1 Recreate 
+ Container fa-t15c-check-kong-1 Recreated 
+ Container fa-t15c-check-kong-1 Starting 
+ Container fa-t15c-check-kong-1 Started 
+ Container fa-t15c-check-kong-1 Waiting 
+ Container fa-t15c-check-kong-1 Healthy 
+ok: case_ready
+ok: case_offline_off
+ok: case_no_next_key
+ Container fa-t15c-check-kong-1 Recreate 
+ Container fa-t15c-check-kong-1 Recreated 
+ Container fa-t15c-check-kong-1 Starting 
+ Container fa-t15c-check-kong-1 Started 
+ Container fa-t15c-check-kong-1 Waiting 
+ Container fa-t15c-check-kong-1 Healthy 
+ok: case_ready
+ok: case_rate_limit
+ok: case_ready
+ok: case_tls 502 0
+ok: case_ready
+ok: case_tls 200 5
+ok: case_ready
+ok: case_tls 502 0
+ok: the upstream certificate is verified on all routes
+ok: check_kong.sh all
+rc=0

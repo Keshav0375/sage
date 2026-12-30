@@ -1,0 +1,24 @@
+2026/12/30 19:48:48 [warn] 1#0: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+nginx: [warn] the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /usr/local/kong/nginx.conf:7
+2026/12/30 19:48:48 [notice] 1#0: [lua] init.lua:794: init(): [request-debug] token for request debugging: 880b917d-eb6a-4d5c-afb6-7dd6ba1a431f
+2026/12/30 19:48:48 [notice] 1#0: using the "epoll" event method
+2026/12/30 19:48:48 [notice] 1#0: openresty/1.25.3.2
+2026/12/30 19:48:48 [notice] 1#0: OS: Linux 7.0.14-orbstack-00380-ga7e0a2dc9535
+2026/12/30 19:48:48 [notice] 1#0: getrlimit(RLIMIT_NOFILE): 20480:1048576
+2026/12/30 19:48:48 [notice] 1#0: start worker processes
+2026/12/30 19:48:48 [notice] 1#0: start worker process 1404
+2026/12/30 19:48:48 [notice] 1404#0: *1 [lua] broker.lua:215: init(): event broker is ready to accept connections on worker #0, context: init_worker_by_lua*
+2026/12/30 19:48:48 [notice] 1404#0: *1 [lua] init.lua:266: purge(): [DB cache] purging (local) cache, context: init_worker_by_lua*
+2026/12/30 19:48:48 [notice] 1404#0: *1 [lua] init.lua:266: purge(): [DB cache] purging (local) cache, context: init_worker_by_lua*
+2026/12/30 19:48:48 [notice] 1404#0: *1 [kong] init.lua:590 declarative config loaded from /probe/kong.yml, context: init_worker_by_lua*
+2026/12/30 19:48:49 [notice] 1404#0: *3 [lua] worker.lua:304: communicate(): worker #0 is ready to accept events from unix:/usr/local/kong/sockets/we, context: ngx.timer
+2026/12/30 19:48:49 [notice] 1404#0: *644 [lua] broker.lua:263: run(): worker #0 connected to events broker (worker pid: 1404), client: unix:, server: kong_worker_events, request: "GET / HTTP/1.1", host: "localhost"
+2026/12/30 19:48:49 [crit] 1404#0: *649 [kong] handler.lua:74 [t15q] T15Q-ENQ q=stop seq=301 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:48:49 [crit] 1404#0: *651 [kong] handler.lua:74 [t15q] T15Q-ENQ q=stop seq=302 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:48:49 [crit] 1404#0: *652 [kong] handler.lua:74 [t15q] T15Q-ENQ q=stop seq=303 mode=unbuffered full=false can=true ok=true err=nil while logging request, client: 192.168.117.1
+2026/12/30 19:48:50 [notice] 1#0: signal 3 (SIGQUIT) received, shutting down
+2026/12/30 19:48:50 [notice] 1404#0: gracefully shutting down
+2026/12/30 19:48:54 [notice] 1404#0: *6 [kong] handler.lua:35 T15Q-SENDFAIL q=stop err=timeout, context: ngx.timer
+2026/12/30 19:48:54 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue stop: handler could not process entries: request failed: timeout, context: ngx.timer
+2026/12/30 19:48:59 [notice] 1404#0: *6 [kong] handler.lua:35 T15Q-SENDFAIL q=stop err=timeout, context: ngx.timer
+2026/12/30 19:48:59 [warn] 1404#0: *6 [kong] queue.lua:279 [t15q] queue stop: handler could not process entries: request failed: timeout, context: ngx.timer

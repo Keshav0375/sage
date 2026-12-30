@@ -1,0 +1,4 @@
+basicConstraints=CA:FALSE
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:fa-t15q-stub
+authorityKeyIdentifier=keyid

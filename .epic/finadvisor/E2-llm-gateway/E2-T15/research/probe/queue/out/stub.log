@@ -1,0 +1,268 @@
+1798659835.568 stub ready
+1798659839.888 HIT 8080 /lf/ok seqs=1
+1798659839.934 HIT 8080 /lf/ok seqs=1
+1798659845.444 HIT 8080 /lf/ok seqs=1
+1798659845.522 HIT 8080 /lf/ok seqs=2
+1798659845.596 HIT 8080 /lf/ok seqs=3
+1798659845.670 HIT 8080 /lf/ok seqs=4
+1798659845.740 HIT 8080 /lf/ok seqs=5
+1798659845.929 HIT 8080 /lf/ok seqs=6
+1798659846.130 HIT 8080 /lf/ok seqs=7
+1798659846.313 HIT 8080 /lf/ok seqs=8
+1798659846.499 HIT 8080 /lf/ok seqs=9
+1798659846.686 HIT 8080 /lf/ok seqs=10
+1798659846.766 HIT 8080 /lf/ok seqs=0
+1798659846.811 HIT 8080 /lf/ok seqs=0
+1798659846.863 HIT 8080 /lf/hang seqs=1
+1798659848.322 HIT 8080 /lf/500 seqs=1
+1798659848.335 HIT 8080 /lf/500 seqs=1
+1798659848.398 HIT 8080 /lf/500 seqs=1
+1798659848.481 HIT 8080 /lf/500 seqs=1
+1798659848.571 HIT 8080 /lf/500 seqs=1
+1798659848.734 HIT 8080 /lf/500 seqs=1
+1798659849.055 HIT 8080 /lf/500 seqs=1
+1798659849.699 HIT 8080 /lf/500 seqs=1
+1798659850.986 HIT 8080 /lf/500 seqs=1
+1798659851.877 HIT 8080 /lf/hang seqs=1
+1798659853.547 HIT 8080 /lf/500 seqs=1
+1798659854.009 HIT 8080 /lf/slow seqs=1
+----------------------------------------
+Exception occurred during processing of request from ('192.168.117.3', 44882)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/local/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/local/lib/python3.12/socketserver.py", line 766, in __init__
+    self.handle()
+  File "/usr/local/lib/python3.12/http/server.py", line 440, in handle
+    self.handle_one_request()
+  File "/usr/local/lib/python3.12/http/server.py", line 408, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/socket.py", line 720, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/ssl.py", line 1264, in recv_into
+    return self.read(nbytes, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/ssl.py", line 1116, in read
+    return self._sslobj.read(len, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+1798659856.900 HIT 8080 /lf/hang seqs=1
+1798659857.018 HIT 8080 /lf/slow seqs=8
+1798659858.671 HIT 8080 /lf/500 seqs=1
+1798659860.067 HIT 8080 /lf/slow seqs=9
+1798659861.941 HIT 8080 /lf/hang seqs=1
+1798659863.111 HIT 8080 /lf/slow seqs=10
+1798659867.025 HIT 8080 /lf/hang seqs=1
+1798659868.915 HIT 8080 /lf/500 seqs=1
+1798659872.197 HIT 8080 /lf/hang seqs=1
+1798659876.869 CLIENT-GONE /lf/hang seqs=1
+1798659877.521 HIT 8080 /lf/hang seqs=1
+1798659881.879 CLIENT-GONE /lf/hang seqs=1
+1798659883.163 HIT 8080 /lf/hang seqs=1
+1798659886.901 CLIENT-GONE /lf/hang seqs=1
+1798659889.396 HIT 8080 /lf/500 seqs=1
+1798659889.445 HIT 8080 /lf/hang seqs=1
+1798659891.942 CLIENT-GONE /lf/hang seqs=1
+1798659897.008 HIT 8080 /lf/hang seqs=1
+1798659897.027 CLIENT-GONE /lf/hang seqs=1
+1798659902.197 CLIENT-GONE /lf/hang seqs=1
+1798659907.138 HIT 8080 /lf/hang seqs=1
+1798659907.522 CLIENT-GONE /lf/hang seqs=1
+1798659912.140 HIT 8080 /lf/hang seqs=2
+1798659913.165 CLIENT-GONE /lf/hang seqs=1
+1798659917.165 HIT 8080 /lf/hang seqs=2
+1798659919.446 CLIENT-GONE /lf/hang seqs=1
+1798659922.187 HIT 8080 /lf/hang seqs=2
+1798659927.011 CLIENT-GONE /lf/hang seqs=1
+1798659927.237 HIT 8080 /lf/hang seqs=2
+1798659930.368 HIT 8080 /lf/500 seqs=1
+1798659930.369 HIT 8080 /lf/500 seqs=2
+1798659930.426 HIT 8080 /lf/500 seqs=2
+1798659930.490 HIT 8080 /lf/500 seqs=2
+1798659930.574 HIT 8080 /lf/500 seqs=2
+1798659930.658 HIT 8080 /lf/500 seqs=2
+1798659930.822 HIT 8080 /lf/500 seqs=2
+1798659931.148 HIT 8080 /lf/500 seqs=2
+1798659931.794 HIT 8080 /lf/500 seqs=2
+1798659932.322 HIT 8080 /lf/hang seqs=2
+1798659933.080 HIT 8080 /lf/500 seqs=2
+1798659935.651 HIT 8080 /lf/500 seqs=2
+1798659937.138 CLIENT-GONE /lf/hang seqs=1
+1798659937.494 HIT 8080 /lf/hang seqs=2
+1798659940.780 HIT 8080 /lf/500 seqs=2
+1798659942.142 CLIENT-GONE /lf/hang seqs=2
+1798659942.821 HIT 8080 /lf/hang seqs=2
+1798659947.176 CLIENT-GONE /lf/hang seqs=2
+1798659948.463 HIT 8080 /lf/hang seqs=2
+1798659951.026 HIT 8080 /lf/500 seqs=2
+1798659952.192 CLIENT-GONE /lf/hang seqs=2
+1798659954.746 HIT 8080 /lf/hang seqs=2
+1798659957.243 CLIENT-GONE /lf/hang seqs=2
+1798659962.310 HIT 8080 /lf/hang seqs=2
+1798659962.327 CLIENT-GONE /lf/hang seqs=2
+1798659967.501 CLIENT-GONE /lf/hang seqs=2
+1798659968.809 HIT 8080 /lf/ok seqs=101,102,103
+1798659970.339 HIT 8080 /lf/500 seqs=201
+1798659970.350 HIT 8080 /lf/500 seqs=201
+1798659970.414 HIT 8080 /lf/500 seqs=201
+1798659970.496 HIT 8080 /lf/500 seqs=201
+1798659970.580 HIT 8080 /lf/500 seqs=201
+1798659970.741 HIT 8080 /lf/500 seqs=201
+1798659971.062 HIT 8080 /lf/500 seqs=201
+1798659971.705 HIT 8080 /lf/500 seqs=201
+1798659972.822 CLIENT-GONE /lf/hang seqs=2
+1798659972.993 HIT 8080 /lf/500 seqs=201
+1798659975.559 HIT 8080 /lf/500 seqs=201
+1798659977.823 HIT 8080 /lf/500 seqs=204
+1798659977.835 HIT 8080 /lf/500 seqs=204
+1798659977.899 HIT 8080 /lf/500 seqs=204
+1798659977.991 HIT 8080 /lf/500 seqs=204
+1798659978.081 HIT 8080 /lf/500 seqs=204
+1798659978.254 HIT 8080 /lf/500 seqs=204
+1798659978.465 CLIENT-GONE /lf/hang seqs=2
+1798659978.578 HIT 8080 /lf/500 seqs=204
+1798659979.221 HIT 8080 /lf/500 seqs=204
+1798659980.505 HIT 8080 /lf/500 seqs=204
+1798659980.688 HIT 8080 /lf/500 seqs=201
+1798659983.074 HIT 8080 /lf/500 seqs=204
+1798659984.756 CLIENT-GONE /lf/hang seqs=2
+1798659988.196 HIT 8080 /lf/500 seqs=204
+1798659990.943 HIT 8080 /lf/500 seqs=201
+1798659990.944 HIT 8080 /lf/500 seqs=202
+1798659990.955 HIT 8080 /lf/500 seqs=202
+1798659990.978 HIT 8080 /lf/500 seqs=202
+1798659991.020 HIT 8080 /lf/500 seqs=202
+1798659991.104 HIT 8080 /lf/500 seqs=202
+1798659991.268 HIT 8080 /lf/500 seqs=202
+1798659991.590 HIT 8080 /lf/500 seqs=202
+1798659992.238 HIT 8080 /lf/500 seqs=202
+1798659992.314 CLIENT-GONE /lf/hang seqs=2
+1798659993.528 HIT 8080 /lf/500 seqs=202
+1798659996.095 HIT 8080 /lf/500 seqs=202
+1798659998.438 HIT 8080 /lf/500 seqs=204
+1798660001.226 HIT 8080 /lf/500 seqs=202
+1798660011.478 HIT 8080 /lf/500 seqs=202
+1798660011.479 HIT 8080 /lf/500 seqs=203
+1798660011.490 HIT 8080 /lf/500 seqs=203
+1798660011.511 HIT 8080 /lf/500 seqs=203
+1798660011.552 HIT 8080 /lf/500 seqs=203
+1798660011.634 HIT 8080 /lf/500 seqs=203
+1798660011.794 HIT 8080 /lf/500 seqs=203
+1798660012.116 HIT 8080 /lf/500 seqs=203
+1798660012.757 HIT 8080 /lf/500 seqs=203
+1798660014.042 HIT 8080 /lf/500 seqs=203
+1798660016.611 HIT 8080 /lf/500 seqs=203
+1798660021.741 HIT 8080 /lf/500 seqs=203
+1798660031.996 HIT 8080 /lf/500 seqs=203
+1798660129.385 HIT 8080 /lf/hang seqs=301
+1798660134.403 HIT 8080 /lf/hang seqs=301
+1798660139.427 HIT 8080 /lf/hang seqs=301
+----------------------------------------
+Exception occurred during processing of request from ('192.168.117.3', 55176)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/local/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/local/lib/python3.12/socketserver.py", line 766, in __init__
+    self.handle()
+  File "/usr/local/lib/python3.12/http/server.py", line 440, in handle
+    self.handle_one_request()
+  File "/usr/local/lib/python3.12/http/server.py", line 408, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/socket.py", line 720, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/ssl.py", line 1264, in recv_into
+    return self.read(nbytes, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/ssl.py", line 1116, in read
+    return self._sslobj.read(len, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+1798660149.794 HIT 8443 /lf/ok seqs=1
+----------------------------------------
+Exception occurred during processing of request from ('192.168.117.3', 39788)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/local/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/local/lib/python3.12/socketserver.py", line 766, in __init__
+    self.handle()
+  File "/usr/local/lib/python3.12/http/server.py", line 440, in handle
+    self.handle_one_request()
+  File "/usr/local/lib/python3.12/http/server.py", line 408, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/socket.py", line 720, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/ssl.py", line 1264, in recv_into
+    return self.read(nbytes, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/ssl.py", line 1116, in read
+    return self._sslobj.read(len, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.117.3', 47672)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/local/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/local/lib/python3.12/socketserver.py", line 766, in __init__
+    self.handle()
+  File "/usr/local/lib/python3.12/http/server.py", line 440, in handle
+    self.handle_one_request()
+  File "/usr/local/lib/python3.12/http/server.py", line 408, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/socket.py", line 720, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/ssl.py", line 1264, in recv_into
+    return self.read(nbytes, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/ssl.py", line 1116, in read
+    return self._sslobj.read(len, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+1798660157.537 HIT 8443 /lf/ok seqs=1
+1798660157.582 HIT 8444 /lf/ok seqs=1
+----------------------------------------
+Exception occurred during processing of request from ('192.168.117.3', 47688)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/local/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/local/lib/python3.12/socketserver.py", line 766, in __init__
+    self.handle()
+  File "/usr/local/lib/python3.12/http/server.py", line 440, in handle
+    self.handle_one_request()
+  File "/usr/local/lib/python3.12/http/server.py", line 408, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/socket.py", line 720, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/ssl.py", line 1264, in recv_into
+    return self.read(nbytes, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/ssl.py", line 1116, in read
+    return self._sslobj.read(len, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+1798660159.392 CLIENT-GONE /lf/hang seqs=301

@@ -1,0 +1,4 @@
+unset rc=0 refs=0 | entrypoint.sh: LANGFUSE_PUBLIC_KEY or LANGFUSE_SECRET_KEY is blank or REPLACE_ME; Langfuse export is off
+empty: rc=0 refs=0 | entrypoint.sh: LANGFUSE_PUBLIC_KEY or LANGFUSE_SECRET_KEY is blank or REPLACE_ME; Langfuse export is off
+replace:REPLACE_ME rc=0 refs=0 | entrypoint.sh: LANGFUSE_PUBLIC_KEY or LANGFUSE_SECRET_KEY is blank or REPLACE_ME; Langfuse export is off
+spaces:    rc=0 refs=0 | entrypoint.sh: LANGFUSE_PUBLIC_KEY or LANGFUSE_SECRET_KEY is blank or REPLACE_ME; Langfuse export is off

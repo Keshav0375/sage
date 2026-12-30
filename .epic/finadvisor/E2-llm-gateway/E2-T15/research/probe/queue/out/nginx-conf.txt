@@ -1,0 +1,33 @@
+3:error_log logs/error.log notice;
+7:lua_socket_pool_size   256;
+8:lua_socket_log_errors  off;
+88:    # https://github.com/Kong/lua-kong-nginx-module#lua_kong_error_log_request_id
+89:    lua_kong_error_log_request_id $kong_request_id;
+93:    error_log  logs/error.log notice;
+131:    location / {
+154:        # injected nginx_location_* directives
+155:        error_log logs/error.log crit;
+177:    location @unbuffered {
+206:    location @unbuffered_request {
+235:    location @unbuffered_response {
+264:    location @grpc {
+286:    location = /kong_buffered_http {
+292:          -- ngx.location.capture will create a new nginx request,
+327:    location = /kong_error_handler {
+350:    error_log  logs/error.log notice;
+362:    location / {
+372:    location /robots.txt {
+384:    error_log  logs/status_error.log notice;
+389:    location / {
+399:    location /robots.txt {
+437:    error_log logs/admin_gui_error.log;
+451:    location / {
+3:error_log logs/error.log notice;
+8:worker_processes 1;
+total 12
+lrwxrwxrwx 1 kong kong 11 Dec 30 19:43 access.log -> /dev/stdout
+lrwxrwxrwx 1 kong kong 11 Dec 30 19:43 admin_access.log -> /dev/stdout
+-rw-r--r-- 1 kong kong  0 Dec 30 19:43 admin_gui_access.log
+-rw-r--r-- 1 kong kong  0 Dec 30 19:43 admin_gui_error.log
+lrwxrwxrwx 1 kong kong 11 Dec 30 19:43 error.log -> /dev/stderr
+-rw-r--r-- 1 kong kong  0 Dec 30 19:43 status_error.log

@@ -1,0 +1,207 @@
+# Local stack: postgres, kafka, valkey, kong, migrate (one-shot), api. `docker compose up -d --wait`
+# brings it up healthy. Host ports bind to 127.0.0.1 and are overridable (see .env.example), so
+# two projects (`-p`) run side by side. Required secrets have no default (G-25).
+
+x-backend-env: &backend-env
+  # Fixed inside the compose network.
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  PORT: "8000"
+  VALKEY_URL: redis://valkey:6379/0
+  KONG_LLM_BASE_URL: http://kong:8000/llm
+  # Required, no default.
+  DB_NAME: ${DB_NAME:?set DB_NAME in .env}
+  DB_POOL_SIZE: ${DB_POOL_SIZE:?set DB_POOL_SIZE in .env}
+  DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:?set DB_STATEMENT_TIMEOUT_MS in .env}
+  KONG_LLM_API_KEY: ${KONG_LLM_API_KEY:?set KONG_LLM_API_KEY in .env}
+  # Optional Settings keys: passed through only when set, so config.py keeps the defaults.
+  ENV_PROFILE:
+  DB_CONNECT_TIMEOUT_S:
+  HOME_CELL:
+  ANSWER_MODEL:
+  DEGRADE_MODEL:
+  AUX_MODEL:
+  OFFLINE_MODEL:
+  LLM_REASONING_EFFORT:
+  OFFLINE_REASONING_EFFORT:
+  ANSWER_MAX_COMPLETION_TOKENS:
+  RERANK_MODEL:
+  RERANK_TIMEOUT_MS:
+  RERANK_TOP_N:
+  GATE_SCORE_MIN:
+  GATE_GAP_MIN:
+  MODEL_RETIRE_WARN_DAYS:
+  VOYAGE_API_KEY:
+  VOYAGE_BASE_URL:
+  EMBED_MODEL:
+  EMBED_DIM:
+  EMBED_BATCH_SIZE:
+  EMBED_MAX_ATTEMPTS:
+  EMBED_BACKOFF_MS:
+  EMBED_QUERY_TIMEOUT_MS:
+  EMBED_DOCUMENT_TIMEOUT_S:
+  PERSIST_BUCKET:
+  S3_TIMEOUT_S:
+  S3_MAX_ATTEMPTS:
+  LANGFUSE_ENABLED:
+  LANGFUSE_HOST:
+  LANGFUSE_PUBLIC_KEY:
+  LANGFUSE_SECRET_KEY:
+  READINESS_TIMEOUT_S:
+  READINESS_CACHE_TTL_S:
+  RRF_K:
+  HNSW_EF_SEARCH:
+  RETRIEVAL_TIMEOUT_MS:
+  RETRIEVAL_LEG_LIMIT:
+  RETRIEVAL_CANDIDATE_LIMIT:
+  PII_MODE:
+  ANSWER_CACHE_TTL_S:
+  COGNITO_USER_POOL_ID:
+  COGNITO_APP_CLIENT_ID:
+  COGNITO_REGION:
+  COGNITO_JWKS_URL:
+  JWKS_CACHE_TTL_S:
+  JWKS_STALE_TTL_S:
+  JWKS_REFRESH_COOLDOWN_S:
+  JWKS_TIMEOUT_S:
+  JWKS_FETCH_ATTEMPTS:
+  JWKS_RETRY_BACKOFF_S:
+  PRINCIPAL_CACHE_TTL_S:
+  PRINCIPAL_CACHE_MAX_ENTRIES:
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.5-pg17
+    environment:
+      POSTGRES_DB: ${DB_NAME:?set DB_NAME in .env}
+      POSTGRES_USER: ${DB_USER:?set DB_USER in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Single-node KRaft. Variables follow the official example
+  # apache/kafka docker/examples/docker-compose-files/single-node/plaintext/docker-compose.yml:
+  # PLAINTEXT is the in-network listener (kafka:19092), PLAINTEXT_HOST the host listener, advertised
+  # on KAFKA_HOST_PORT and published on the same number.
+  kafka:
+    image: apache/kafka:4.4.0
+    hostname: kafka
+    ports:
+      - "127.0.0.1:${KAFKA_HOST_PORT:-9092}:${KAFKA_HOST_PORT:-9092}"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_LISTENERS: CONTROLLER://:29093,PLAINTEXT://:19092,PLAINTEXT_HOST://:${KAFKA_HOST_PORT:-9092}
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:19092,PLAINTEXT_HOST://localhost:${KAFKA_HOST_PORT:-9092}
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:19092 > /dev/null"]
+      interval: 10s
+      timeout: 20s
+      retries: 10
+      start_period: 20s
+
+  # Cache only, so no volume: every key has a TTL and nothing is saved (arch 04 4.13).
+  valkey:
+    image: valkey/valkey:8.1.13-alpine@sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1
+    command: ["valkey-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:${VALKEY_HOST_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Model egress, /llm/* only, and the one holder of the OpenAI key (never in x-backend-env).
+  kong:
+    build: ./kong
+    ports:
+      - "127.0.0.1:${KONG_LLM_HOST_PORT:-8100}:8000"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?set OPENAI_API_KEY in .env}
+      KONG_LLM_API_KEY: ${KONG_LLM_API_KEY:?set KONG_LLM_API_KEY in .env}
+      KONG_LLM_API_KEY_NEXT:
+      KONG_OFFLINE_ROUTE_ENABLED: ${KONG_OFFLINE_ROUTE_ENABLED:-false}
+      OPENAI_UPSTREAM_URL: ${OPENAI_UPSTREAM_URL:-}
+      KONG_LLM_RATE_LIMIT_PER_MINUTE: ${KONG_LLM_RATE_LIMIT_PER_MINUTE:-600}
+      ANSWER_MODEL: ${ANSWER_MODEL:-gpt-6.1-terra}
+      DEGRADE_MODEL: ${DEGRADE_MODEL:-gpt-6-luna}
+      AUX_MODEL: ${AUX_MODEL:-gpt-6-luna}
+      OFFLINE_MODEL: ${OFFLINE_MODEL:-gpt-6.2-sol}
+      EMBED_MODEL: ${EMBED_MODEL:-text-embedding-3-small}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # One-shot: alembic upgrade head on the runtime image (ENTRYPOINT python -m src.entrypoint).
+  migrate:
+    build: ./backend
+    command: ["jobs", "migrate"]
+    restart: "no"
+    environment:
+      <<: *backend-env
+      # The admin that creates the four roles and hands the tables to fa_owner.
+      DB_USER: ${DB_USER:?set DB_USER in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      FA_OWNER_PASSWORD: ${FA_OWNER_PASSWORD:?set FA_OWNER_PASSWORD in .env}
+      FA_APP_PASSWORD: ${FA_APP_PASSWORD:?set FA_APP_PASSWORD in .env}
+      FA_WORKER_PASSWORD: ${FA_WORKER_PASSWORD:?set FA_WORKER_PASSWORD in .env}
+      FA_EVAL_PASSWORD: ${FA_EVAL_PASSWORD:?set FA_EVAL_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
+    environment:
+      <<: *backend-env
+      # The api is bound by RLS; it refuses to start as an owner or superuser.
+      DB_USER: fa_app
+      DB_PASSWORD: ${FA_APP_PASSWORD:?set FA_APP_PASSWORD in .env}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  pgdata:
+  kafkadata:

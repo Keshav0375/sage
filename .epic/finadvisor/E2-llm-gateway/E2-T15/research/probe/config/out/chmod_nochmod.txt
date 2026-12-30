@@ -1,0 +1,9 @@
+== nochmod: COPY plugins/langfuse-tracer /usr/local/share/lua/5.1/kong/plugins/langfuse-tracer
+sha256:34a7c3aa280edb54d96ed8bd7d706f2f5d8f2bc11e9b69e499677bd50b2fc57a
+drwxr-xr-x 1 root root 42 Dec 30 19:44 /usr/local/share/lua/5.1/kong/plugins/langfuse-tracer
+total 8
+-rw------- 1 root root 520 Dec 30 19:44 handler.lua
+-rw------- 1 root root 864 Dec 30 19:44 schema.lua
+Error: attempt to index upvalue 'kong' (a nil value)
+
+  Run with --v (verbose) or --vv (debug) for more details

@@ -1,0 +1,44 @@
+#0 building with "orbstack" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.36kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 12.26kB done
+#4 DONE 0.0s
+
+#5 [1/5] FROM docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683
+#5 resolve docker.io/library/kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683 0.0s done
+#5 DONE 0.0s
+
+#6 [2/5] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade login passwd     && rm -rf /var/lib/apt/lists/*
+#6 CACHED
+
+#7 [3/5] COPY --chmod=0755 entrypoint.sh /opt/kong/entrypoint.sh
+#7 DONE 0.0s
+
+#8 [4/5] COPY --chmod=0644 kong.yml.tmpl /opt/kong/kong.yml.tmpl
+#8 DONE 0.0s
+
+#9 [5/5] COPY --chmod=0755 plugins/langfuse-tracer /usr/local/share/lua/5.1/kong/plugins/langfuse-tracer
+#9 DONE 0.0s
+
+#10 exporting to image
+#10 exporting layers 0.1s done
+#10 exporting manifest sha256:7fbc0e01ea4ada8249d9601d3f33bc4b724ee6d6d1f99b48222092da4ccd24fc
+#10 exporting manifest sha256:7fbc0e01ea4ada8249d9601d3f33bc4b724ee6d6d1f99b48222092da4ccd24fc done
+#10 exporting config sha256:4a221ac16bbd7b7ec4aebf5971f7b5d42422a4fc3a09f04207b56fc3beb5a52d done
+#10 exporting attestation manifest sha256:b271f57debd384a4426e4f8e22ccef7cbf892c78b2dd470f7c809569cdae3619 0.0s done
+#10 exporting manifest list sha256:ae3c597e460cd2d44e04b2823a6e8dea4272bc4836623bd7c97011330f5af0e1 done
+#10 naming to docker.io/library/fa-t15c-img:latest done
+#10 unpacking to docker.io/library/fa-t15c-img:latest 0.0s done
+#10 DONE 0.2s
+build rc=0

@@ -1,0 +1,8 @@
+s1_setup.sh exit=0 last_line=done
+s2_vault.sh exit=0 last_line=done
+s3_debug.sh exit=0 last_line=done
+s4_host.sh exit=0 last_line=done
+s5_tests.sh exit=0 last_line=done
+fixed_lines: none
+docker ps -a fa-t15c filter:
+(end of grep, exit=1)
