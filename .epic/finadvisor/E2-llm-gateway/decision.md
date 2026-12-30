@@ -82,3 +82,5 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T15 research: embeddings has five plugins, the chat routes four, because D11 and D13 put request-transformer beside ai-proxy (E2-T15/research.md)
 - E2-T15 research: D17 is widened to every KONG_*ERROR_LOG, with one exception: the exact value our own image sets (measured; E2-T15/research.md Decision 9)
 - E2-T15 plan: cached tokens above prompt tokens count as unknown: no input_cached_tokens, no cost (executor, from research-check.md notes)
+- E2-T15 review: PASS at f6c317d after one fix round; for E2-T11: bind request_id and tenant_id before the rerank call (E2-T15/review.md, follow-ups/E2-T15-bind-ids-before-rerank.md)
+- E2-T15 review: the executor merged master after the review stage opened, so the engine marked the PASS at f6c317d stale; a third, short review runs on the same sha (process slip, no code change)
