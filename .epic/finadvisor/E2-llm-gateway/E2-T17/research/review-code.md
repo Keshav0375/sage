@@ -1,4 +1,63 @@
 verdict: PASS
+sha: ec04a01b138c597d6c45a56a48b73b9213804267
+
+No blocker and no fix. The `no-store` finding is closed for every `/v1/` response tried, except the two chat streams, which keep their own `no-cache`. Integration tests were NOT run (no Docker).
+Paths are under `context/.runtime/sde/worktrees/E2-T17/backend/`.
+
+| severity (blocker, fix, note) | file:line | defect | how it fails | fix |
+|---|---|---|---|---|
+| note | tests/unit/test_conversation_schemas.py:41 (guards src/api/conversations.py, `list_messages` `max_length`) | The padded-cursor case covers only the list route. | `max_length` removed from the messages route alone: `14 passed`. | Add `f"/v1/conversations/{uuid.uuid4()}/messages?cursor={too_long}"` to `paths`. Tried: passes as is, red (503 != 422) without the limit. |
+| note (follow-up, not this diff) | src/api/chat.py:61 | `POST /v1/chat` and `GET /v1/chat/{turn_id}/events` send `no-cache`; arch 17.10 says `/v1/*` is `no-store`. | `no-cache` lets a browser store the resume stream, which holds answer text. E2-T11 ticket line 28 asks for `no-cache` and test_chat_route.py:175 pins it, so this ticket is right to keep it. | Settle the arch / E2-T11 conflict in a later ticket (for example `no-cache, no-store`). |
+
+## Diff 03373ea..ec04a01
+- `git diff --stat`: `backend/src/api/edge.py` (+13), `backend/tests/integration/test_conversations.py` (+9 -1), `backend/tests/unit/test_conversation_schemas.py` (+9 -3), `backend/tests/unit/test_edge.py` (+11). No other file changed, so the earlier evidence on the rest of `origin/master...HEAD` (21 files) carries over. origin/master is still the merge base (7333dc2; not fetched).
+- HEAD was ec04a01 and `git status --porcelain` was empty before and after. Ignored caches were already there. Mutations and gates ran in `git archive` copies under the session scratchpad.
+- Imported `src`: `<scratchpad>/t17rc.n6fQ/backend/src/__init__.py` (mutations), `<scratchpad>/t17gate.JaT7/backend/src/__init__.py` (gates). Baseline of the three unit files: `14 passed`.
+
+## Mutations
+| mutation | result line |
+|---|---|
+| `_no_store` wrap removed | `2 failed, 12 passed`: test_edge.py:213 (413) and test_conversation_schemas.py:58 (422), `assert None == 'no-store'` |
+| same, loop reduced to `too_long`, `crashed`, `limited` in turn | each `1 failed`, `assert None == 'no-store'` |
+| `setdefault` -> plain set | `1 failed, 13 passed`: test_chat_route.py:175 `assert 'no-store' == 'no-cache'` |
+| wrap only what `tracked` sends (500 path keeps raw `send`) | `1 failed`: test_edge.py:213, `<Response [500 ...]>` without the header |
+| `/v1/` path test removed | `1 failed`: test_edge.py:206, `/boom` has `cache-control` |
+| same, `/boom` assert deleted | `1 failed`: test_edge.py:213, `/healthz` 200 has `cache-control: no-store` |
+| cursor `max_length` removed (both routes; list only) | `1 failed`: test_conversation_schemas.py:57, `assert 503 == 422` |
+| cursor `max_length` removed (messages only) | `14 passed`: GREEN, first note |
+| test: 6060.0 clock step removed (the `(500, 429)` assert) | `1 failed`: `assert (429, 429) == (500, 429)` |
+| test: padding removed and path entry dropped (`len > 200` half) | `1 failed`: `assert (104 > 200)` |
+| `decode_cursor` refuses over 200 itself (decode half) | `1 failed`: test_conversation_schemas.py:62 `ApiError: INVALID_REQUEST` |
+
+The earlier note "the over-200 case cannot fail" is closed for the list route.
+
+Integration asserts, read only, not run: `/v1/me` `no-store` (test_conversations.py:162); `no-store` on the four 404s (:322); the admin stranger (:300, :311). `_new(..., role="admin")` stores the role and `dataclasses.replace(..., role="admin")` gives the principal the same, so the loop does test an admin caller. The header behaviour on me 200 and 404 was reproduced by the probe below; the admin RLS refusal was not.
+
+## Can `_no_store` change streaming or headers? No
+- It only edits `http.response.start` and passes every message on, one for one. Raw probe: three body messages arrived as the same objects; `test_ping_arrives` passes.
+- `X-Request-Id`: `tracked` sets it before the wrapper runs; the 500 path puts it in the response itself. Every probe response had exactly one.
+- No header lost or doubled: two `set-cookie` and `x-request-id` were kept and one `cache-control` added; a start message with `cache-control: no-cache` came out unchanged.
+- Real app (fake session), with the wrap / without: me 200, list 200, get 404, delete 404, slash redirect 307 (`location` kept), 405 (`allow` kept), unknown 404, unconfigured-auth 503: `['no-store']` / `[]`. Chat SSE 200: `['no-cache']` both ways, `x-accel-buffering: no` kept. 413, 422, 429, 500: the unit tests above.
+- `send` is rebound only for HTTP paths under `/v1/`, the same test as the fuse.
+
+## Gates on ec04a01 (copy, through `worktree.py run E2-T17 --`)
+- `make test-unit`: `993 passed, 165 deselected, 5 warnings in 31.40s`. Two earlier runs failed from the harness only: without `.git` in the copy `test_check_no_litellm::test_real_repo_is_clean` failed, and with a `PYTEST=` override `test_make_test_unit_deselects_integration` failed.
+- `ruff check .`: `All checks passed!`
+- `ruff format --check .`: `182 files already formatted`
+- `mypy src/`: `Success: no issues found in 56 source files` (plus a note on two unused pyproject sections)
+- `python3 -m unittest discover -s tests/ci`: `Ran 72 tests in 3.535s`, `OK`
+
+## Checked and fine
+- Arch 17.10 `no-store` from the api: src/api/edge.py:49-57, :88-89; all six new routes are under `/v1/`.
+- Scope: the four files serve the finding and the two earlier test notes (long cursor, admin stranger). No skip, `noqa`, ignore or lowered limit added.
+
+## Not checked
+- Integration tests, compose and image checks, diff-cover, PR checks: not run.
+- Security depth and database: other reviewers.
+
+## Earlier report (03373ea)
+
+verdict: PASS
 sha: 03373eaa5dc77f638a5fecece755f71d7858b096
 
 No blocker and no fix. Integration tests were NOT run here (no Docker), so criteria 1-6 and 8 rest on reading code and asserts.
