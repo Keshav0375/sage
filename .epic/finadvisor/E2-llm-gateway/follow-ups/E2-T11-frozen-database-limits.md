@@ -9,3 +9,4 @@ Do:
 - Set asyncpg `command_timeout`, and decide on `pool_pre_ping`.
 - `EmbedClient._request` and `retrieval/rerank.py` have the cancel shape that was fixed in `gateway.py` (seen with a stub only).
 - Add tests for `pending.cancel()` in `sse.py`, and for the strong reference and `read_exception` of abandoned tasks.
+- Add a unit test for a Valkey that connects and stays silent during `put` and the stream writer; today only `get` has one (E2-T11/review.md N13).

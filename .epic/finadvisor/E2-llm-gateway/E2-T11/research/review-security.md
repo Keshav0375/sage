@@ -1,9 +1,44 @@
 verdict: PASS
-sha: 88d58d92d558c905397ebb3e2a2932748510e5d9
+sha: ef723512d291f7a60e81caa75391911c730f0680
+
+Short security review of the one commit since 88d58d9 (ef72351). No blocker, no fix, no new note. Test code only.
+
+`git diff 88d58d9 --stat`:
+
+```
+ backend/tests/conftest.py              | 3 +++
+ backend/tests/integration/conftest.py  | 7 ++++---
+ backend/tests/integration/test_chat.py | 8 +++++++-
+ 3 files changed, 14 insertions(+), 4 deletions(-)
+```
+
+Nothing changed under backend/src, compose files, .github (workflows), Dockerfiles, lock files or .env files. No production limit, secret or exposure changed.
+
+| severity (blocker, fix, note) | file:line | defect | how it fails | fix |
+|---|---|---|---|---|
+| (none new; the one carried note is below) | | | | |
+
+## Checked and fine
+
+- Production limits: backend/src/cache/valkey.py still has `_CONNECT_TIMEOUT_S = 0.05` and `socket_timeout_s: float = 0.05`; backend/src/main.py:88 and :92 are as before.
+- Can production reach 1 s: no. `grep -rn VALKEY_TEST_TIMEOUT_S` finds it only under backend/tests (conftest.py:56, integration/conftest.py:95-96, integration/test_chat.py:258-259), none in backend/src. The overrides are `monkeypatch.setattr` in a test process, undone after each test. No env key or setting was added.
+- XREAD limit: by reading, the keyword at main.py:92 overrides the `functools.partial` default, so the stream client keeps `STREAM_SOCKET_TIMEOUT_S`; its connect limit is 1 s in these tests only.
+- URL or password in output (by reading): the new lines print, log and assert nothing. The fixture's failure text is still `Valkey not reachable: <exception class name>` (integration/conftest.py, `require_service("Valkey", False, type(exc).__name__)`), and the unset case says `VALKEY_URL is not set`. The `partial` holds only the function and a float. `settings.valkey_url` stays a `SecretStr`.
+- gitleaks `git --log-opts=88d58d9..HEAD --config .gitleaks.toml --redact`: 1 commit, no leaks.
+- No container started, nothing written in the worktree, `git status --short` there is empty.
+
+## Not checked
+
+- No test run: the goal is a diff review, and a run needs containers. The integration tests at ef72351 are not claimed as passed by this lens.
+- pip-audit, npm audit, trivy: not run (lock files and Dockerfiles unchanged).
+
+## Carried over from 88d58d9
+
+The verdict there was PASS. The text below describes 88d58d9; no backend/src file changed since, so its findings on the code stand. Its test runs were not repeated at ef72351.
 
 Second security review (attempt 2). No blocker, no fix, one note. Base origin/master c6484e5. Paths are under backend/.
 
-## Changed since the first review
+### Changed since the first review
 
 `git diff --stat 1622d86..HEAD` (commits 2e63e7f, 88d58d9):
 
@@ -25,7 +60,7 @@ No file outside the fix changed: api, sse, turn_stream, config, db, migrations, 
 |---|---|---|---|---|
 | note | src/chat_pipeline/store.py:223 | no test holds `read_exception` | measured: with its body replaced by `pass`, 58 tests (chat_pipeline, test_chat_route, test_lifespan) stay green, while an abandoned task that raises late then makes asyncio log "Task exception was never retrieved" with the exception text. The code is right today | one test: a call that raises a marker after its limit; assert the marker is not in the log |
 
-## Checked and fine
+### Checked and fine
 
 Probes ran on a `git archive` copy, own postgres and valkey (project e2t11r2-sec, ports 47410 and 47411). "Frozen" means `docker pause` of postgres.
 
@@ -41,7 +76,7 @@ Probes ran on a `git archive` copy, own postgres and valkey (project e2t11r2-sec
 - gitleaks `git --log-opts=origin/master..HEAD --config .gitleaks.toml --redact`: 15 commits, no leaks.
 - Containers, volume and network of e2t11r2-sec removed; worktree `git status --short` empty.
 
-## Not checked
+### Not checked
 
 - A network that drops packets (no TCP reply at all); `docker pause` keeps the socket open.
 - A frozen Valkey.
