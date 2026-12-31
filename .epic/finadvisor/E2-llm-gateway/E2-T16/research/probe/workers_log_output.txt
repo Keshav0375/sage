@@ -1,0 +1,6 @@
+PrintLoggerFactory lines 10000 expected 10000 | lines that are not one JSON object: 7492
+WriteLoggerFactory lines 10000 expected 10000 | lines that are not one JSON object: 0
+PrintLoggerFactory lines 10000 expected 10000 | lines that are not one JSON object: 4596
+WriteLoggerFactory lines 10000 expected 10000 | lines that are not one JSON object: 0
+PrintLoggerFactory lines 10000 expected 10000 | lines that are not one JSON object: 4722
+WriteLoggerFactory lines 10000 expected 10000 | lines that are not one JSON object: 0

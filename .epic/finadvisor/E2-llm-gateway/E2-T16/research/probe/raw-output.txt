@@ -1,0 +1,281 @@
+versions python=3.12.16 fastapi=0.168.1 starlette=1.11.2 uvicorn=0.47.0 h11=0.16.0 httptools=0.7.1 httpx=0.28.1
+uvicorn http=auto picks: 'auto' -> HttpToolsProtocol
+c: toy app receive() before client close=['http.request'], after close=['http.request', 'http.disconnect']
+
+## asgi:chunked_16384
+[a] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[a] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[a2] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[a2] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[b] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[b] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[b2] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[b2] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[c] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[c] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[none] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## asgi:chunked_16385
+[a] (today) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[a] (target) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[a2] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request']
+[a2] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[]
+[b] (today) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[b] (target) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b2] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request']
+[b2] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[]
+[c] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request']
+[c] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## asgi:cl_nonnumeric_16385
+[a] (today) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[a] (target) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[a2] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request']
+[a2] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[]
+[b] (today) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[b] (target) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b2] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request']
+[b2] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[]
+[c] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request']
+[c] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## asgi:cl_nonnumeric_small
+[a] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[a] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[a2] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[a2] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[b] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[b] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[b2] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[b2] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[c] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[c] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[none] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## asgi:cl_too_large_small_body
+[a] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[a] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[a2] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request']
+[a2] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[]
+[b] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[b] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b2] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request']
+[b2] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[]
+[c] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request']
+[c] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## asgi:cl_too_small
+[a] (today) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[a] (target) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[a2] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request']
+[a2] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[]
+[b] (today) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[b] (target) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b2] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request']
+[b2] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[]
+[c] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request']
+[c] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## asgi:declared_16384
+[a] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[a] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[a2] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[a2] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[b] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[b] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[b2] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[b2] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[c] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[c] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[none] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## asgi:declared_16385
+[a] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[a] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[a2] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request']
+[a2] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[]
+[b] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[b] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b2] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request']
+[b2] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[]
+[c] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request']
+[c] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## asgi:msg_16384_bytes_of_e_acute
+[a] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request'] sent_cl=16398
+[a] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[] sent_cl=16398
+[a2] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request'] sent_cl=16398
+[a2] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[] sent_cl=16398
+[b] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request'] sent_cl=16398
+[b] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[] sent_cl=16398
+[b2] (today) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=['http_request'] sent_cl=16398
+[b2] (target) 413 text/plain Content Too Large || app_called=1 route=[] deps=[] principal=False inner_sent=[413] logs=[] sent_cl=16398
+[c] (today) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request'] sent_cl=16398
+[c] (target) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[] sent_cl=16398
+[none] (today) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete'] sent_cl=16398
+[none] (target) 200 text/event-stream SSE status,meta,delta,citation,done || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete'] sent_cl=16398
+
+## sock:chunked_10MB
+[a] (today/httptools,today/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request'] max_receive_chunk=261994
+[a] (target/httptools,target/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[] max_receive_chunk=261994
+[b] (today/httptools,today/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request'] max_receive_chunk=261994
+[b] (target/httptools,target/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[] max_receive_chunk=261994
+[c] (today/httptools,today/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request'] max_receive_chunk=261994
+[c] (target/httptools) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[] max_receive_chunk=261994
+[c] (target/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[] max_receive_chunk=187819
+[none] (today/httptools,today/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The message is too long.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['answer'] deps=[] principal=True inner_sent=[413] logs=['http_request'] max_receive_chunk=262108
+[none] (target/httptools,target/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The message is too long.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['answer'] deps=[] principal=True inner_sent=[413] logs=[] max_receive_chunk=262108
+
+## sock:chunked_16384
+[a] (today/httptools,today/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[a] (target/httptools,target/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[b] (today/httptools,today/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[b] (target/httptools,target/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[c] (today/httptools,today/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[c] (target/httptools,target/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[none] (today/httptools,today/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target/httptools,target/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## sock:chunked_16385
+[a] (today/httptools,today/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[a] (target/httptools,target/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b] (today/httptools,today/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[b] (target/httptools,target/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[c] (today/httptools,today/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request']
+[c] (target/httptools,target/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (today/httptools,today/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target/httptools,target/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## sock:cl_nonnumeric
+[a] (today/httptools,today/h11,target/httptools,target/h11) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=0 route=[] deps=[] principal=False inner_sent=[] logs=['Invalid HTTP request received.']
+[b] (today/httptools,today/h11,target/httptools,target/h11) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=0 route=[] deps=[] principal=False inner_sent=[] logs=['Invalid HTTP request received.']
+[c] (today/httptools,today/h11,target/httptools,target/h11) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=0 route=[] deps=[] principal=False inner_sent=[] logs=['Invalid HTTP request received.']
+[none] (today/httptools,today/h11,target/httptools,target/h11) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=0 route=[] deps=[] principal=False inner_sent=[] logs=['Invalid HTTP request received.']
+
+## sock:cl_too_large_over_limit
+[a] (today/httptools,today/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[a] (target/httptools,target/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b] (today/httptools,today/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[b] (target/httptools,target/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[c] (today/httptools,today/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request']
+[c] (target/httptools,target/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (today/httptools,today/h11,target/httptools,target/h11) NO RESPONSE [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+
+## sock:cl_too_large_under_limit
+[a] (today/httptools,today/h11) after 2s: NO RESPONSE [conn_open] | after client EOF: NO RESPONSE [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[a] (target/httptools,target/h11) after 2s: NO RESPONSE [conn_open] | after client EOF: NO RESPONSE [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b] (today/httptools,today/h11) after 2s: NO RESPONSE [conn_open] | after client EOF: NO RESPONSE [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[b] (target/httptools,target/h11) after 2s: NO RESPONSE [conn_open] | after client EOF: NO RESPONSE [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[c] (today/httptools,today/h11,target/httptools,target/h11) after 2s: NO RESPONSE [conn_open] | after client EOF: NO RESPONSE [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (today/httptools,today/h11) after 2s: NO RESPONSE [conn_open] | after client EOF: NO RESPONSE [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (target/httptools,target/h11) after 2s: NO RESPONSE [conn_open] | after client EOF: NO RESPONSE [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+
+## sock:cl_too_small
+[a] (today/httptools) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['Invalid HTTP request received.']
+[a] (today/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[a] (target/httptools) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['Invalid HTTP request received.']
+[a] (target/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b] (today/httptools) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['Invalid HTTP request received.']
+[b] (today/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[b] (target/httptools) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['Invalid HTTP request received.']
+[b] (target/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[c] (today/httptools) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['Invalid HTTP request received.']
+[c] (today/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[c] (target/httptools) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['Invalid HTTP request received.']
+[c] (target/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[none] (today/httptools) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['Invalid HTTP request received.']
+[none] (today/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[none] (target/httptools) 400 text/plain conn:close Invalid HTTP request received. [closed_by_server=eof] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['Invalid HTTP request received.']
+[none] (target/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+
+## sock:declared_10MB
+[a] (today/httptools,today/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request'] max_receive_chunk=0
+[a] (target/httptools,target/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[] max_receive_chunk=0
+[b] (today/httptools,today/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request'] max_receive_chunk=0
+[b] (target/httptools,target/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[] max_receive_chunk=0
+[c] (today/httptools,today/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request'] max_receive_chunk=0
+[c] (target/httptools,target/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[] max_receive_chunk=0
+[none] (today/httptools,today/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The message is too long.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['answer'] deps=[] principal=True inner_sent=[413] logs=['http_request'] max_receive_chunk=262144
+[none] (target/httptools,target/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The message is too long.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['answer'] deps=[] principal=True inner_sent=[413] logs=[] max_receive_chunk=262144
+
+## sock:declared_16384
+[a] (today/httptools,today/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[a] (target/httptools,target/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[b] (today/httptools,today/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[b] (target/httptools,target/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[c] (today/httptools,today/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[c] (target/httptools,target/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[none] (today/httptools,today/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target/httptools,target/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## sock:declared_16385
+[a] (today/httptools,today/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[a] (target/httptools,target/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b] (today/httptools,today/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[b] (target/httptools,target/h11) 413 text/plain Content Too Large [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[c] (today/httptools,today/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request']
+[c] (target/httptools,target/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (today/httptools,today/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target/httptools,target/h11) 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## sock:disconnect_mid_body
+[a] (today/httptools,today/h11) (client closed) || app_called=1 route=[] deps=[] principal=False inner_sent=[422, 422] logs=['http_request']
+[a] (target/httptools,target/h11) (client closed) || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b] (today/httptools,today/h11) (client closed) || app_called=1 route=[] deps=[] principal=False inner_sent=[422, 422] logs=['http_request']
+[b] (target/httptools,target/h11) (client closed) || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[c] (today/httptools,today/h11) (client closed) || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['unhandled_error']
+[c] (target/httptools,target/h11) (client closed) || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (today/httptools,today/h11) (client closed) || app_called=1 route=[] deps=[] principal=False inner_sent=[422, 422] logs=['http_request']
+[none] (target/httptools,target/h11) (client closed) || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+
+## sock:endless_chunked
+[a] (today/httptools,today/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[a] (target/httptools,target/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[b] (today/httptools,today/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=['http_request']
+[b] (target/httptools,target/h11) 422 application/json {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[422] logs=[]
+[c] (today/httptools,today/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=['http_request']
+[c] (target/httptools,target/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+[none] (today/httptools,today/h11,target/httptools,target/h11) NO RESPONSE [conn_open] || app_called=1 route=[] deps=[] principal=False inner_sent=[] logs=[]
+
+## sock:get_events
+[a] (today/httptools,today/h11) 404 application/json {"error":{"code":"NOT_FOUND","message":"Not found.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['resume'] deps=[] principal=True inner_sent=[404] logs=['http_request']
+[a] (target/httptools,target/h11) 404 application/json {"error":{"code":"NOT_FOUND","message":"Not found.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['resume'] deps=[] principal=True inner_sent=[404] logs=[]
+[b] (today/httptools,today/h11) 404 application/json {"error":{"code":"NOT_FOUND","message":"Not found.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['resume'] deps=[] principal=True inner_sent=[404] logs=['http_request']
+[b] (target/httptools,target/h11) 404 application/json {"error":{"code":"NOT_FOUND","message":"Not found.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['resume'] deps=[] principal=True inner_sent=[404] logs=[]
+[c] (today/httptools,today/h11) 404 application/json {"error":{"code":"NOT_FOUND","message":"Not found.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['resume'] deps=[] principal=True inner_sent=[404] logs=['http_request']
+[c] (target/httptools,target/h11) 404 application/json {"error":{"code":"NOT_FOUND","message":"Not found.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['resume'] deps=[] principal=True inner_sent=[404] logs=[]
+[none] (today/httptools,today/h11) 404 application/json {"error":{"code":"NOT_FOUND","message":"Not found.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['resume'] deps=[] principal=True inner_sent=[404] logs=['http_request']
+[none] (target/httptools,target/h11) 404 application/json {"error":{"code":"NOT_FOUND","message":"Not found.","request_id":"<uuid>","retryable":false}} [conn_open] || app_called=1 route=['resume'] deps=[] principal=True inner_sent=[404] logs=[]
+
+## sock:sse_paused_then_resumed
+[a] (today/httptools,today/h11) while paused: 200 text/event-stream SSE status,meta [conn_open] | at end: 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[a] (target/httptools,target/h11) while paused: 200 text/event-stream SSE status,meta [conn_open] | at end: 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[b] (today/httptools,today/h11) while paused: 200 text/event-stream SSE status,meta [conn_open] | at end: 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[b] (target/httptools,target/h11) while paused: 200 text/event-stream SSE status,meta [conn_open] | at end: 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[c] (today/httptools,today/h11) while paused: 200 text/event-stream SSE status,meta [conn_open] | at end: 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[c] (target/httptools,target/h11) while paused: 200 text/event-stream SSE status,meta [conn_open] | at end: 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+[none] (today/httptools,today/h11) while paused: 200 text/event-stream SSE status,meta [conn_open] | at end: 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn'] principal=True inner_sent=[200] logs=['http_request', 'pii_redaction_complete']
+[none] (target/httptools,target/h11) while paused: 200 text/event-stream SSE status,meta [conn_open] | at end: 200 text/event-stream SSE status,meta,delta,citation,done [conn_open] || app_called=1 route=['answer'] deps=['open_turn'] principal=True inner_sent=[200] logs=['pii_redaction_complete']
+
+## sock:then_healthz_same_conn
+[a] (today/httptools,today/h11) 413 text/plain Content Too Large ++ 200 application/json {"status":"ok"} [conn_open] || app_called=2 route=[] deps=[] principal=False inner_sent=[422, 200] logs=['http_request']
+[a] (target/httptools,target/h11) 413 text/plain Content Too Large ++ 200 application/json {"status":"ok"} [conn_open] || app_called=2 route=[] deps=[] principal=False inner_sent=[422, 200] logs=[]
+[b] (today/httptools,today/h11) 413 text/plain Content Too Large ++ 200 application/json {"status":"ok"} [conn_open] || app_called=2 route=[] deps=[] principal=False inner_sent=[422, 200] logs=['http_request']
+[b] (target/httptools,target/h11) 413 text/plain Content Too Large ++ 200 application/json {"status":"ok"} [conn_open] || app_called=2 route=[] deps=[] principal=False inner_sent=[422, 200] logs=[]
+[c] (today/httptools,today/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} ++ 200 application/json {"status":"ok"} [conn_open] || app_called=2 route=[] deps=[] principal=False inner_sent=[200] logs=['http_request']
+[c] (target/httptools,target/h11) 413 application/json {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"<uuid>","retryable":false}} ++ 200 application/json {"status":"ok"} [conn_open] || app_called=2 route=[] deps=[] principal=False inner_sent=[200] logs=[]
+[none] (today/httptools,today/h11) 200 text/event-stream SSE status,meta,delta,citation,done ++ 200 application/json {"status":"ok"} [conn_open] || app_called=2 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200, 200] logs=['http_request', 'pii_redaction_complete']
+[none] (target/httptools,target/h11) 200 text/event-stream SSE status,meta,delta,citation,done ++ 200 application/json {"status":"ok"} [conn_open] || app_called=2 route=['answer'] deps=['open_turn', 'gateway'] principal=True inner_sent=[200, 200] logs=['pii_redaction_complete']

@@ -1,0 +1,156 @@
+uvicorn 0.47.0 python 3.12.16
+
+=== 1. import string, workers=2, real src.main:app (own lifespan, configure_logging)
+  parent 79682 children: [(79683, '98513722/scratchpad/copy/backend/.venv/bin/python -c from multiprocessing.resource_tracker import main;main(6)'), (79684, 'c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=7, pipe_handle=9) --multiprocessing-fork'), (79685, ' from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=7, pipe_handle=13) --multiprocessing-fork')]
+  SIGTERM to parent only: parent exit code 0 after 0.72 s
+    [t+  0.45] INFO:     Uvicorn running on http://127.0.0.1:58854 (Press CTRL+C to quit)
+    [t+  0.45] INFO:     Started parent process [79682]
+    [t+  0.85] INFO:     Started server process [79685]
+    [t+  0.85] INFO:     Waiting for application startup.
+    [t+  0.85] INFO:     Started server process [79684]
+    [t+  0.85] INFO:     Waiting for application startup.
+    [t+  0.87] {"host": "db.test.invalid", "port": 5432, "database": "finadvisor_unit", "pool_size": 5, "event": "db_pool_initialized", "level": "info", "timestamp": "2026-12-31T15:25:02.099310Z"}
+    [t+  0.87] {"host": "db.test.invalid", "port": 5432, "database": "finadvisor_unit", "pool_size": 5, "event": "db_pool_initialized", "level": "info", "timestamp": "2026-12-31T15:25:02.099371Z"}
+    [t+  0.89] {"error_type": "gaierror", "event": "startup_db_role_unchecked", "level": "warning", "timestamp": "2026-12-31T15:25:02.116135Z"}{"error_type": "gaierror", "event": "startup_db_role_unchecked", "level": "warning", "timestamp": "2026-12-31T15:25:02.116135Z"}
+    [t+  0.89] 
+    [t+  0.89] {"effect": "protected routes answer 503", "event": "auth_not_configured", "level": "warning", "timestamp": "2026-12-31T15:25:02.116159Z"}
+    [t+  0.89] {"effect": "protected routes answer 503", "event": "auth_not_configured", "level": "warning", "timestamp": "2026-12-31T15:25:02.116159Z"}
+    [t+  0.89] {"mode": "regex", "event": "pii_redactor_initialized", "level": "info", "timestamp": "2026-12-31T15:25:02.116169Z"}
+    [t+  0.89] {"mode": "regex", "event": "pii_redactor_initialized", "level": "info", "timestamp": "2026-12-31T15:25:02.116172Z"}
+    [t+  0.89] {"reason": "LANGFUSE_ENABLED is false", "event": "langfuse_skipped", "level": "info", "timestamp": "2026-12-31T15:25:02.116313Z"}
+    [t+  0.89] {"reason": "LANGFUSE_ENABLED is false", "event": "langfuse_skipped", "level": "info", "timestamp": "2026-12-31T15:25:02.116336Z"}
+    [t+  0.91] {"effect": "only the presence of a citation is checked", "event": "verification_off", "level": "warning", "timestamp": "2026-12-31T15:25:02.132275Z"}
+    [t+  0.91] {"event": "app_startup_complete", "level": "info", "timestamp": "2026-12-31T15:25:02.132296Z"}
+    [t+  0.91] {"effect": "only the presence of a citation is checked", "event": "verification_off", "level": "warning", "timestamp": "2026-12-31T15:25:02.132342Z"}
+    [t+  0.91] {"event": "app_startup_complete", "level": "info", "timestamp": "2026-12-31T15:25:02.132362Z"}
+    [t+  0.91] INFO:     Application startup complete.
+    [t+  0.91] INFO:     Application startup complete.
+    [t+  2.48] INFO:     Received SIGTERM, exiting.
+    [t+  2.48] INFO:     Terminated child process [79684]
+    [t+  2.48] INFO:     Terminated child process [79685]
+    [t+  2.48] INFO:     Waiting for child process [79684]
+    [t+  2.54] INFO:     Shutting down
+    [t+  2.54] INFO:     Shutting down
+    [t+  2.64] INFO:     Waiting for application shutdown.
+    [t+  2.64] INFO:     Waiting for application shutdown.
+    [t+  2.65] {"event": "app_shutdown", "level": "info", "timestamp": "2026-12-31T15:25:03.876287Z"}
+    [t+  2.65] {"event": "app_shutdown", "level": "info", "timestamp": "2026-12-31T15:25:03.876297Z"}
+    [t+  2.65] INFO:     Application shutdown complete.
+    [t+  2.65] INFO:     Application shutdown complete.
+    [t+  2.65] INFO:     Finished server process [79685]
+    [t+  2.65] INFO:     Finished server process [79684]
+    [t+  2.66] INFO:     Waiting for child process [79685]
+    [t+  2.66] INFO:     Stopping parent process [79682]
+    [t+  2.66] uvicorn.run returned
+
+=== 2. SHUTDOWN_WAIT=73, SIGTERM to the parent, one idle keep-alive connection open
+  children: [(79688, '98513722/scratchpad/copy/backend/.venv/bin/python -c from multiprocessing.resource_tracker import main;main(6)'), (79689, 'c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=7, pipe_handle=9) --multiprocessing-fork'), (79690, ' from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=7, pipe_handle=13) --multiprocessing-fork')]
+  request: {"pid":79689}
+  t+3s parent alive=True children=[79688, 79689, 79690]
+  t+8s parent alive=True children=[79688, 79689, 79690]
+  t+20s parent alive=True children=[79688, 79689, 79690]
+  t+40s parent alive=True children=[79688, 79689, 79690]
+  t+60s parent alive=True children=[79688, 79689, 79690]
+  t+70s parent alive=True children=[79688, 79689, 79690]
+  parent exit code 0 after 73.53 s
+    [t+  0.15] INFO:     Uvicorn running on http://127.0.0.1:58862 (Press CTRL+C to quit)
+    [t+  0.15] INFO:     Started parent process [79687]
+    [t+  0.27] INFO:     Started server process [79690]
+    [t+  0.27] INFO:     Waiting for application startup.
+    [t+  0.27] 1798730704.76 pid=79690 ppid=79687 LIFESPAN startup
+    [t+  0.27] INFO:     Application startup complete.
+    [t+  0.27] INFO:     Started server process [79689]
+    [t+  0.27] INFO:     Waiting for application startup.
+    [t+  0.27] 1798730704.76 pid=79689 ppid=79687 LIFESPAN startup
+    [t+  0.27] INFO:     Application startup complete.
+    [t+  1.38] INFO:     127.0.0.1:58866 - "GET /pid HTTP/1.1" 200 OK
+    [t+  1.68] INFO:     Received SIGTERM, exiting.
+    [t+  1.68] INFO:     Terminated child process [79689]
+    [t+  1.68] INFO:     Terminated child process [79690]
+    [t+  1.68] INFO:     Waiting for child process [79689]
+    [t+  1.69] INFO:     Shutting down
+    [t+  1.70] INFO:     Shutting down
+    [t+  1.79] INFO:     Waiting for application shutdown.
+    [t+  1.79] 1798730706.29 pid=79689 ppid=79687 LIFESPAN shutdown begins, waiting 73.0
+    [t+  1.80] INFO:     Waiting for application shutdown.
+    [t+  1.80] 1798730706.29 pid=79690 ppid=79687 LIFESPAN shutdown begins, waiting 73.0
+    [t+ 74.80] 1798730779.29 pid=79689 ppid=79687 LIFESPAN shutdown done
+    [t+ 74.80] INFO:     Application shutdown complete.
+    [t+ 74.80] INFO:     Finished server process [79689]
+    [t+ 74.80] 1798730779.30 pid=79690 ppid=79687 LIFESPAN shutdown done
+    [t+ 74.80] INFO:     Application shutdown complete.
+    [t+ 74.80] INFO:     Finished server process [79690]
+    [t+ 74.81] INFO:     Waiting for child process [79690]
+    [t+ 74.81] INFO:     Stopping parent process [79687]
+    [t+ 74.81] uvicorn.run returned
+
+=== 3. a worker is SIGKILLed, then one is SIGTERMed on its own
+  workers=[79726, 79727]; sending SIGKILL to 79726
+  workers now: [79727, 79729]
+  workers=[79727, 79729]; sending SIGTERM to 79727
+  workers now: [79729, 79734]
+    [t+  0.19] INFO:     Uvicorn running on http://127.0.0.1:58951 (Press CTRL+C to quit)
+    [t+  0.19] INFO:     Started parent process [79724]
+    [t+  0.34] INFO:     Started server process [79726]
+    [t+  0.34] INFO:     Started server process [79727]
+    [t+  0.34] INFO:     Waiting for application startup.
+    [t+  0.34] INFO:     Waiting for application startup.
+    [t+  0.34] 1798730780.25 pid=79726 ppid=79724 LIFESPAN startup
+    [t+  0.34] 1798730780.25 pid=79727 ppid=79724 LIFESPAN startup
+    [t+  0.35] INFO:     Application startup complete.
+    [t+  0.35] INFO:     Application startup complete.
+    [t+  1.72] INFO:     Waiting for child process [79726]
+    [t+  1.72] INFO:     Child process [79726] died
+    [t+  1.88] INFO:     Started server process [79729]
+    [t+  1.88] INFO:     Waiting for application startup.
+    [t+  1.88] 1798730781.78 pid=79729 ppid=79724 LIFESPAN startup
+    [t+  1.88] INFO:     Application startup complete.
+    [t+  6.66] INFO:     Shutting down
+    [t+  6.76] INFO:     Waiting for application shutdown.
+    [t+  6.76] 1798730786.66 pid=79727 ppid=79724 LIFESPAN shutdown begins, waiting 0.0
+    [t+  6.76] 1798730786.66 pid=79727 ppid=79724 LIFESPAN shutdown done
+    [t+  6.76] INFO:     Application shutdown complete.
+    [t+  6.76] INFO:     Finished server process [79727]
+    [t+  6.79] INFO:     Waiting for child process [79727]
+    [t+  6.79] INFO:     Child process [79727] died
+    [t+  6.95] INFO:     Started server process [79734]
+    [t+  6.95] INFO:     Waiting for application startup.
+    [t+  6.95] 1798730786.85 pid=79734 ppid=79724 LIFESPAN startup
+    [t+  6.95] INFO:     Application startup complete.
+
+=== 4. every worker fails its startup (FAIL_STARTUP=1), watch 12 s
+  parent still running: True | startup attempts: 45
+  distinct messages: ['ERROR:    Application startup failed. Exiting.', 'ERROR:    Traceback (most recent call last):', 'INFO:     Child process ', 'INFO:     Started parent process ', 'INFO:     Started server process ', 'INFO:     Uvicorn running on http://127.0.0.1:58966 (Press CTRL+C to quit)', 'INFO:     Waiting for application startup.', 'INFO:     Waiting for child process ']
+    [t+ 11.60]                ^^^^^^^^^^^^^^^^^^^
+    [t+ 11.60]   File "/Users/keshav/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/contextlib.py", line 210, in __aenter__
+    [t+ 11.60]     return await anext(self.gen)
+    [t+ 11.60]            ^^^^^^^^^^^^^^^^^^^^^
+    [t+ 11.60]   File "/private/tmp/claude-501/s/498598513722/scratchpad/workers_run/probeapp.py", line 14, in lifespan
+    [t+ 11.60]     raise RuntimeError("boot refused")
+    [t+ 11.60] RuntimeError: boot refused
+    [t+ 11.60] 
+    [t+ 11.60] ERROR:    Application startup failed. Exiting.
+    [t+ 11.60] ERROR:    Application startup failed. Exiting.
+    [t+ 11.96] INFO:     Waiting for child process [79787]
+    [t+ 11.96] INFO:     Child process [79787] died
+    [t+ 11.96] INFO:     Waiting for child process [79788]
+    [t+ 11.96] INFO:     Child process [79788] died
+
+=== 4b. real src.main:app with an unknown HOME_CELL, watch 20 s
+  parent still running: True | refusals: 57
+    [t+ 16.23]     return await anext(self.gen)
+    [t+ 16.23]            ^^^^^^^^^^^^^^^^^^^^^
+    [t+ 16.23]   File "/private/tmp/claude-501/s/498598513722/scratchpad/workers_run/src/main.py", line 68, in lifespan
+    [t+ 16.23]     raise DirectoryInvalid("HOME_CELL is not in the cell directory")
+    [t+ 16.23] src.errors.DirectoryInvalid: HOME_CELL is not in the cell directory
+    [t+ 16.23] 
+    [t+ 16.23] ERROR:    Application startup failed. Exiting.
+    [t+ 16.23] ERROR:    Application startup failed. Exiting.
+
+=== 5. app object with workers=2
+  exit code 1
+    [t+  0.14] WARNING:  You must pass the application as an import string to enable 'reload' or 'workers'.
+
+=== 6. keep-alive: idle 8 s then reuse
+  [string] first={"pid":79918} after 8 s idle={"pid":79918}
+  [default_keepalive] first={"pid":79948} after 8 s idle=<closed>
