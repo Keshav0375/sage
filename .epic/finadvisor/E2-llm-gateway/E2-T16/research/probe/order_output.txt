@@ -1,0 +1,421 @@
+versions: 0.168.1 1.11.2 0.47.0
+http impl: httptools installed
+
+########## TODAY
+user_middleware (outer first): ['BaseHTTPMiddleware', 'RequestContextMiddleware']
+{"method": "GET", "path": "/healthz", "status": 200, "duration_ms": 0.8, "event": "http_request", "level": "info", "timestamp": "2026-12-31T15:23:58.670889Z"}
+200: HTTP/1.1 200 OK | x-request-id: what.is.my.fee
+stack outer->inner: ['ServerErrorMiddleware', 'ExceptionTelemetryMiddleware', 'AppBodyLimitMiddleware', 'BaseHTTPMiddleware', 'RequestContextMiddleware', 'ExceptionMiddleware', 'AsyncExitStackMiddleware', 'APIRouter', 'method']
+{"method": "GET", "path": "/v1/boom", "duration_ms": 1.1, "event": "unhandled_error", "level": "error", "timestamp": "2026-12-31T15:23:58.672640Z", "exception": "  + Exception Group Traceback (most recent call last):\n  |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_utils.py\", line 104, in create_collapsing_task_group\n  |     async with anyio.create_task_group() as tg:\n  |                ^^^^^^^^^^^^^^^^^^^^^^^^^\n  |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\", line 871, in __aexit__\n  |     raise BaseExceptionGroup(\n  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)\n  +-+---------------- 1 ----------------\n    | Traceback (most recent call last):\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/order_run/src/main.py\", line 224, in request_logging_middleware\n    |     response: Response = await call_next(request)\n    |                          ^^^^^^^^^^^^^^^^^^^^^^^^\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    |     raise app_exc from app_exc.__cause__ or app_exc.__context__\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 149, in coro\n    |     await self.app(scope, receive_or_disconnect, send_no_error)\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 203, in __call__\n    |     response = await self.dispatch_func(request, call_next)\n    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/order_run/src/observability/logging.py\", line 46, in dispatch\n    |     response = await call_next(request)\n    |                ^^^^^^^^^^^^^^^^^^^^^^^^\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    |     raise app_exc from app_exc.__cause__ or app_exc.__context__\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 149, in coro\n    |     await self.app(scope, receive_or_disconnect, send_no_error)\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    |     raise exc\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    |     await app(scope, receive, sender)\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    |     await self.app(scope, receive, send)\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py\", line 697, in __call__\n    |     await self.middleware_stack(scope, receive, send)\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 2965, in app\n    |     await route.handle(scope, receive, send)\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 1381, in handle\n    |     await super().handle(scope, receive, send)\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py\", line 303, in handle\n    |     await self.app(scope, receive, send)\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 179, in app\n    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    |     raise exc\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    |     await app(scope, receive, sender)\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 165, in app\n    |     response = await f(request)\n    |                ^^^^^^^^^^^^^^^^\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 769, in app\n    |     raw_response = await run_endpoint_function(\n    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 388, in run_endpoint_function\n    |     return await dependant.call(**values)\n    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |   File \"/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py\", line 250, in boom\n    |     raise RuntimeError(\"SECRET-EXC-TEXT\")\n    | RuntimeError: SECRET-EXC-TEXT\n    +------------------------------------\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/order_run/src/main.py\", line 224, in request_logging_middleware\n    response: Response = await call_next(request)\n                         ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 203, in __call__\n    response = await self.dispatch_func(request, call_next)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/order_run/src/observability/logging.py\", line 46, in dispatch\n    response = await call_next(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py\", line 697, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 2965, in app\n    await route.handle(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 1381, in handle\n    await super().handle(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py\", line 303, in handle\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 179, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 165, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 769, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 388, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py\", line 250, in boom\n    raise RuntimeError(\"SECRET-EXC-TEXT\")\nRuntimeError: SECRET-EXC-TEXT"}
+500: HTTP/1.1 500 Internal Server Error |  | body: b'{"error":"InternalServerError","detail":"An unexpected error occurred."}'
+TODAY error log lines for one /v1/boom: 1 ['{"method": "GET", "path": "/v1/boom", "duration_ms": 1.1, "e']
+{"method": "GET", "path": "/v1/late", "status": 200, "duration_ms": 0.4, "event": "http_request", "level": "info", "timestamp": "2026-12-31T15:23:58.877989Z"}
+late failure: HTTP/1.1 200 OK | x-request-id: 06ab6759-8042-476a-8e0e-4420d4aac54a | ends with terminating chunk: True | raw tail: b'close\r\ntransfer-encoding: chunked\r\n\r\nd\r\ndata: first\n\n\r\n0\r\n\r\n'
+{"error_type": "RuntimeError", "detail": "SECRET-EXC-TEXT", "path": "/v1/late", "event": "unhandled_error", "level": "error", "timestamp": "2026-12-31T15:23:58.878528Z", "exception": "Traceback (most recent call last):\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py\", line 164, in __call__\n    await self.app(scope, receive, _send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py\", line 164, in __call__\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py\", line 80, in __call__\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 208, in __call__\n    raise app_exc\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 208, in __call__\n    raise app_exc\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py\", line 697, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 2965, in app\n    await route.handle(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 1381, in handle\n    await super().handle(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py\", line 303, in handle\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 179, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 166, in app\n    await response(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py\", line 280, in __call__\n    async with create_collapsing_task_group() as task_group:\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/keshav/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/contextlib.py\", line 231, in __aexit__\n    await self.gen.athrow(value)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_utils.py\", line 112, in create_collapsing_task_group\n    raise exc from exc.__cause__ or context\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/anyio/_core/_tasks.py\", line 327, in _run_coro\n    retval = await self._coro\n             ^^^^^^^^^^^^^^^^\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py\", line 283, in wrap\n    await func()\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py\", line 255, in stream_response\n    async for chunk in self.body_iterator:\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py\", line 255, in gen\n    raise RuntimeError(\"SECRET-EXC-TEXT\")\nRuntimeError: SECRET-EXC-TEXT"}
+STDLIB uvicorn.error ERROR Exception in ASGI application
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/uvicorn/protocols/http/httptools_impl.py", line 421, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/uvicorn/middleware/proxy_headers.py", line 56, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 208, in __call__
+    raise app_exc
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 208, in __call__
+    raise app_exc
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 697, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1381, in handle
+    await super().handle(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 303, in handle
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 166, in app
+    await response(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py", line 280, in __call__
+    async with create_collapsing_task_group() as task_group:
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/keshav/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/contextlib.py", line 231, in __aexit__
+    await self.gen.athrow(value)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 112, in create_collapsing_task_group
+    raise exc from exc.__cause__ or context
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/anyio/_core/_tasks.py", line 327, in _run_coro
+    retval = await self._coro
+             ^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py", line 283, in wrap
+    await func()
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py", line 255, in stream_response
+    async for chunk in self.body_iterator:
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py", line 255, in gen
+    raise RuntimeError("SECRET-EXC-TEXT")
+RuntimeError: SECRET-EXC-TEXT
+TODAY error log lines for one failure after start: 2 ['{"error_type": "RuntimeError", "detail": "SECRET-EXC-TEXT", "path": "/v1/late", "event": "', 'STDLIB uvicorn.error ERROR Exception in ASGI application']
+--- TODAY stream: ping, disconnect, turn survives, duration
+{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 3.5, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "level": "info", "timestamp": "2026-12-31T15:23:59.083968Z"}
+status: HTTP/1.1 200 OK | x-request-id: f71f9864-4931-4d88-a483-593ef98b7b9f | pings before stream end: 3 | eof: False
+log lines while stream open: ['{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 3.5, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "level": "info", "timestamp": "2026']
+server tasks before disconnect: 1
+server tasks 1 s after disconnect: 0 | turn done: False
+rid sent/route/turn/events: f71f9864-4931-4d88-a483-593ef98b7b9f f71f9864-4931-4d88-a483-593ef98b7b9f f71f9864-4931-4d88-a483-593ef98b7b9f f71f9864-4931-4d88-a483-593ef98b7b9f
+after disconnect log lines: ['{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 3.5, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "level": "info", "timestamp": "2026-12-31T15:23:59.083968Z"}', 'log lines while stream open: [\'{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 3.5, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "level": "info", "timestamp": "2026\']']
+turn finished after release: True
+
+########## AFTER(edge)
+user_middleware (outer first): ['Edge']
+probe: Edge.__init__ id 4478702544 app.state has settings: False
+{"method": "GET", "path": "/healthz", "status": 200, "duration_ms": 2.1, "event": "http_request", "request_id": "644c01bc-d612-42ca-bf0d-2a2bd7d51c77", "level": "info", "timestamp": "2026-12-31T15:24:01.830820Z"}
+{"duration_ms": 2.3, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "644c01bc-d612-42ca-bf0d-2a2bd7d51c77", "level": "info", "timestamp": "2026-12-31T15:24:01.831010Z"}
+200: HTTP/1.1 200 OK | x-request-id: 644c01bc-d612-42ca-bf0d-2a2bd7d51c77
+stack outer->inner: ['ServerErrorMiddleware', 'ExceptionTelemetryMiddleware', 'AppBodyLimitMiddleware', 'Edge', 'ExceptionMiddleware', 'AsyncExitStackMiddleware', 'APIRouter', 'method']
+probe: fuse GET /v1/boom -> other 1
+{"method": "GET", "path": "/v1/boom", "duration_ms": 2.1, "response_started": false, "event": "unhandled_error", "request_id": "66062107-c8e2-4393-94fa-69d77a71dbef", "level": "error", "timestamp": "2026-12-31T15:24:01.833821Z"}
+500: HTTP/1.1 500 Internal Server Error | x-request-id: 66062107-c8e2-4393-94fa-69d77a71dbef | body: b'4b\r\n{"error": "InternalServerError", "detail": "An unexpected error occurred."}\r\n0\r\n\r\n'
+AFTER(edge) error log lines for one /v1/boom: 1 ['{"method": "GET", "path": "/v1/boom", "duration_ms": 2.1, "r']
+probe: fuse GET /v1/late -> other 2
+{"method": "GET", "path": "/v1/late", "status": 200, "duration_ms": 1.1, "event": "http_request", "request_id": "45254bd0-35cd-420b-bd05-ed5cfbd741d4", "level": "info", "timestamp": "2026-12-31T15:24:02.038804Z"}
+{"method": "GET", "path": "/v1/late", "duration_ms": 1.8, "response_started": true, "event": "unhandled_error", "request_id": "45254bd0-35cd-420b-bd05-ed5cfbd741d4", "level": "error", "timestamp": "2026-12-31T15:24:02.039452Z"}
+STDLIB uvicorn.error ERROR ASGI callable returned without completing response.
+late failure: HTTP/1.1 200 OK | x-request-id: 45254bd0-35cd-420b-bd05-ed5cfbd741d4 | ends with terminating chunk: False | raw tail: b'ion: close\r\ntransfer-encoding: chunked\r\n\r\nd\r\ndata: first\n\n\r\n'
+AFTER(edge) error log lines for one failure after start: 2 ['{"method": "GET", "path": "/v1/late", "duration_ms": 1.8, "response_started": true, "event', 'STDLIB uvicorn.error ERROR ASGI callable returned without completing response.']
+--- AFTER(edge) stream: ping, disconnect, turn survives, duration
+probe: fuse POST /v1/chat -> chat 1
+{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 2.6, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "bcb69e3a-cda5-41f5-9adc-1bdb753a38e8", "level": "info", "timestamp": "2026-12-31T15:24:02.245744Z"}
+status: HTTP/1.1 200 OK | x-request-id: bcb69e3a-cda5-41f5-9adc-1bdb753a38e8 | pings before stream end: 3 | eof: False
+log lines while stream open: ['{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 2.6, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "bcb69e3a-cda5-41f5-9']
+server tasks before disconnect: 1
+{"duration_ms": 1502.7, "contextvars": ["request_id", "tenant_id", "user_hash"], "log_ids_in_state": ["tenant_id", "user_hash"], "event": "probe_after_app", "user_hash": "582c36ede23e8de3", "request_id": "bcb69e3a-cda5-41f5-9adc-1bdb753a38e8", "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "level": "info", "timestamp": "2026-12-31T15:24:03.745851Z"}
+server tasks 1 s after disconnect: 0 | turn done: False
+rid sent/route/turn/events: bcb69e3a-cda5-41f5-9adc-1bdb753a38e8 bcb69e3a-cda5-41f5-9adc-1bdb753a38e8 bcb69e3a-cda5-41f5-9adc-1bdb753a38e8 bcb69e3a-cda5-41f5-9adc-1bdb753a38e8
+after disconnect log lines: ['{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 2.6, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "bcb69e3a-cda5-41f5-9adc-1bdb753a38e8", "level": "info", "tim', 'log lines while stream open: [\'{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 2.6, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "bcb69e3a-cda5-41f5-9\']', '{"duration_ms": 1502.7, "contextvars": ["request_id", "tenant_id", "user_hash"], "log_ids_in_state": ["tenant_id", "user_hash"], "event": "probe_after_app", "user_hash": "582c36ede23e8de3", "request_id": "bcb69e3a-cda5-41f5-9adc-1bdb753a38e8", "tenant_id": "a9']
+turn finished after release: True
+
+########## headers and /llm
+probe: Edge.__init__ id 4478799504 app.state has settings: False
+probe: fuse GET /v1/echo -> other 1
+{"method": "GET", "path": "/v1/echo", "status": 200, "duration_ms": 7.5, "event": "http_request", "request_id": "96C42514-3FDF-4E51-B93A-475838CE6CF6", "level": "info", "timestamp": "2026-12-31T15:24:04.996691Z"}
+{"duration_ms": 7.7, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "96C42514-3FDF-4E51-B93A-475838CE6CF6", "level": "info", "timestamp": "2026-12-31T15:24:04.996901Z"}
+echo: HTTP/1.1 200 OK | x-request-id: 96C42514-3FDF-4E51-B93A-475838CE6CF6
+route saw headers: [('host', 't'), ('x-extra', 'forged-kept-control'), ('x-request-id', '96C42514-3FDF-4E51-B93A-475838CE6CF6'), ('connection', 'close')]
+route rid / child task rid: 96C42514-3FDF-4E51-B93A-475838CE6CF6 96C42514-3FDF-4E51-B93A-475838CE6CF6
+/llm request headers: [{'host': 'localhost:8000', 'accept': '*/*', 'accept-encoding': 'gzip, deflate', 'connection': 'keep-alive', 'user-agent': 'python-httpx/0.28.1', 'x-fa-trace-sample': '1', 'x-fa-request-id': '96C42514-3FDF-4E51-B93A-475838CE6CF6', 'apikey': 'unit-kong-llm-key', 'content-length': '48', 'content-type': 'application/json'}]
+any 'forged' in /llm headers: False
+uppercase uuid echoed unchanged: True
+
+########## request id
+probe: fuse GET /v1/echo -> other 2
+{"method": "GET", "path": "/v1/echo", "status": 200, "duration_ms": 0.8, "event": "http_request", "request_id": "94bb8d8c-012c-4eb8-a997-e6a2fe652a74", "level": "info", "timestamp": "2026-12-31T15:24:04.998586Z"}
+{"duration_ms": 0.9, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "94bb8d8c-012c-4eb8-a997-e6a2fe652a74", "level": "info", "timestamp": "2026-12-31T15:24:04.998689Z"}
+long -> HTTP/1.1 200 OK | x-request-id: 94bb8d8c-012c-4eb8-a997-e6a2fe652a74 | value echoed: False
+probe: fuse GET /v1/echo -> other 3
+{"method": "GET", "path": "/v1/echo", "status": 200, "duration_ms": 0.6, "event": "http_request", "request_id": "152eff7d-7164-4fe1-a924-a8d5ac580880", "level": "info", "timestamp": "2026-12-31T15:24:04.999837Z"}
+{"duration_ms": 0.7, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "152eff7d-7164-4fe1-a924-a8d5ac580880", "level": "info", "timestamp": "2026-12-31T15:24:04.999933Z"}
+non_uuid -> HTTP/1.1 200 OK | x-request-id: 152eff7d-7164-4fe1-a924-a8d5ac580880 | value echoed: False
+STDLIB uvicorn.error WARNING Invalid HTTP request received.
+ctl01 -> HTTP/1.1 400 Bad Request |  | value echoed: False
+probe: fuse GET /v1/echo -> other 4
+{"method": "GET", "path": "/v1/echo", "status": 200, "duration_ms": 0.6, "event": "http_request", "request_id": "99c8c2bb-907f-49b5-a86e-94bc4966437f", "level": "info", "timestamp": "2026-12-31T15:24:05.001741Z"}
+{"duration_ms": 0.7, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "99c8c2bb-907f-49b5-a86e-94bc4966437f", "level": "info", "timestamp": "2026-12-31T15:24:05.001848Z"}
+tab -> HTTP/1.1 200 OK | x-request-id: 99c8c2bb-907f-49b5-a86e-94bc4966437f | value echoed: False
+STDLIB uvicorn.error WARNING Invalid HTTP request received.
+ff_uuid -> HTTP/1.1 400 Bad Request |  | value echoed: False
+STDLIB uvicorn.error WARNING Invalid HTTP request received.
+nul -> HTTP/1.1 400 Bad Request |  | value echoed: False
+STDLIB uvicorn.error WARNING Invalid HTTP request received.
+esc_uuid -> HTTP/1.1 400 Bad Request |  | value echoed: False
+probe: fuse GET /v1/echo -> other 5
+{"method": "GET", "path": "/v1/echo", "status": 200, "duration_ms": 0.6, "event": "http_request", "request_id": "6804634d-5417-4520-b079-5e5b3d47891c", "level": "info", "timestamp": "2026-12-31T15:24:05.004324Z"}
+{"duration_ms": 0.7, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "6804634d-5417-4520-b079-5e5b3d47891c", "level": "info", "timestamp": "2026-12-31T15:24:05.004428Z"}
+braced -> HTTP/1.1 200 OK | x-request-id: 6804634d-5417-4520-b079-5e5b3d47891c | value echoed: False
+probe: fuse GET /v1/echo -> other 6
+{"method": "GET", "path": "/v1/echo", "status": 200, "duration_ms": 0.5, "event": "http_request", "request_id": "ec406a9a-d64c-446c-b01f-2caafac3b7e9", "level": "info", "timestamp": "2026-12-31T15:24:05.005382Z"}
+{"duration_ms": 0.6, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "ec406a9a-d64c-446c-b01f-2caafac3b7e9", "level": "info", "timestamp": "2026-12-31T15:24:05.005455Z"}
+repeated(bad first) -> HTTP/1.1 200 OK | x-request-id: ec406a9a-d64c-446c-b01f-2caafac3b7e9
+BADMARK in any log line: False
+uuid.UUID( 'ea3ee787-a8a7-4e28-b798-814dce3ae8d4' ) -> ea3ee787-a8a7-4e28-b798-814dce3ae8d4 | canonical check keeps it: True
+uuid.UUID( 'EA3EE787-A8A7-4E28-B798-814DCE3AE8D4' ) -> ea3ee787-a8a7-4e28-b798-814dce3ae8d4 | canonical check keeps it: True
+uuid.UUID( 'ea3ee787a8a74e28b798814dce3ae8d4' ) -> ea3ee787-a8a7-4e28-b798-814dce3ae8d4 | canonical check keeps it: False
+uuid.UUID( '{ea3ee787-a8a7-4e28-b798-814dce3ae8d4}' ) -> ea3ee787-a8a7-4e28-b798-814dce3ae8d4 | canonical check keeps it: False
+uuid.UUID( 'urn:uuid:ea3ee787-a8a7-4e28-b798-814dce3ae8d4' ) -> ea3ee787-a8a7-4e28-b798-814dce3ae8d4 | canonical check keeps it: False
+uuid.UUID( 'ea3ee787a8a74e28b798814dce3ae8d\x0c' ) -> 0ea3ee78-7a8a-74e2-8b79-8814dce3ae8d | canonical check keeps it: False
+uuid.UUID( ' a3ee787a8a74e28b798814dce3ae8d4' ) -> 0a3ee787-a8a7-4e28-b798-814dce3ae8d4 | canonical check keeps it: False
+uuid.UUID( 'ea3ee787a8_74e28b798814dce3ae8d4' ) -> 0ea3ee78-7a87-4e28-b798-814dce3ae8d4 | canonical check keeps it: False
+
+########## keep-alive context leak (two requests, one connection)
+probe: fuse POST /v1/chat -> chat 1
+{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 1.1, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "12667bbd-48ee-4da2-bae2-38459a353fb2", "level": "info", "timestamp": "2026-12-31T15:24:05.007448Z"}
+{"duration_ms": 1.5, "contextvars": ["request_id", "tenant_id", "user_hash"], "log_ids_in_state": ["tenant_id", "user_hash"], "event": "probe_after_app", "user_hash": "582c36ede23e8de3", "request_id": "12667bbd-48ee-4da2-bae2-38459a353fb2", "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "level": "info", "timestamp": "2026-12-31T15:24:05.007871Z"}
+{"method": "GET", "path": "/healthz", "status": 200, "duration_ms": 0.5, "event": "http_request", "request_id": "9d7a0a7a-925b-4b10-be1b-99e60b86da55", "level": "info", "timestamp": "2026-12-31T15:24:06.009312Z"}
+{"duration_ms": 1.0, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "9d7a0a7a-925b-4b10-be1b-99e60b86da55", "level": "info", "timestamp": "2026-12-31T15:24:06.009765Z"}
+['{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 1.1, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "12667bbd-48ee-4da2-bae2-38459a353fb2", "level": "i', '{"method": "GET", "path": "/healthz", "status": 200, "duration_ms": 0.5, "event": "http_request", "request_id": "9d7a0a7a-925b-4b10-be1b-99e60b86da55", "level": "info", "timestamp": "2026-12-31T15:24:06.009312Z"}']
+
+########## body limit
+probe: fuse POST /v1/chat -> chat 2
+{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 1.9, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "5419448d-71d7-4b15-ae36-a1ea612c7573", "level": "info", "timestamp": "2026-12-31T15:24:06.013554Z"}
+{"duration_ms": 2.7, "contextvars": ["request_id", "tenant_id", "user_hash"], "log_ids_in_state": ["tenant_id", "user_hash"], "event": "probe_after_app", "user_hash": "582c36ede23e8de3", "request_id": "5419448d-71d7-4b15-ae36-a1ea612c7573", "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "level": "info", "timestamp": "2026-12-31T15:24:06.014285Z"}
+bytes=16384 chunked=False: HTTP/1.1 200 OK | x-request-id: 5419448d-71d7-4b15-ae36-a1ea612c7573
+probe: fuse POST /v1/chat -> chat 3
+{"method": "POST", "path": "/v1/chat", "status": 413, "duration_ms": 0.1, "event": "http_request", "request_id": "fb912518-e991-4f97-a4b5-16037b91f9e4", "level": "info", "timestamp": "2026-12-31T15:24:06.015138Z"}
+bytes=16385 chunked=False: HTTP/1.1 413 Request Entity Too Large | x-request-id: fb912518-e991-4f97-a4b5-16037b91f9e4
+probe: fuse POST /v1/chat -> chat 4
+{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 1.0, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "b8650d24-82a7-4ead-b130-da57e8f21a07", "level": "info", "timestamp": "2026-12-31T15:24:06.016750Z"}
+{"duration_ms": 1.4, "contextvars": ["request_id", "tenant_id", "user_hash"], "log_ids_in_state": ["tenant_id", "user_hash"], "event": "probe_after_app", "user_hash": "582c36ede23e8de3", "request_id": "b8650d24-82a7-4ead-b130-da57e8f21a07", "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "level": "info", "timestamp": "2026-12-31T15:24:06.017188Z"}
+bytes=16384 chunked=True: HTTP/1.1 200 OK | x-request-id: b8650d24-82a7-4ead-b130-da57e8f21a07
+probe: fuse POST /v1/chat -> chat 5
+{"method": "POST", "path": "/v1/chat", "status": 413, "duration_ms": 0.1, "event": "http_request", "request_id": "27e85744-8496-45fe-b7e9-e6c4a84d9b1c", "level": "info", "timestamp": "2026-12-31T15:24:06.017928Z"}
+bytes=16385 chunked=True: HTTP/1.1 413 Request Entity Too Large | x-request-id: 27e85744-8496-45fe-b7e9-e6c4a84d9b1c
+probe: fuse POST /v1/chat -> chat 6
+{"method": "POST", "path": "/v1/chat", "status": 413, "duration_ms": 0.1, "event": "http_request", "request_id": "7ddd3841-9b1b-4e1f-80b0-15dc9e880542", "level": "info", "timestamp": "2026-12-31T15:24:06.018998Z"}
+bytes=200000 chunked=True: HTTP/1.1 413 Request Entity Too Large | x-request-id: 7ddd3841-9b1b-4e1f-80b0-15dc9e880542
+
+########## fuse: per task 6, workers 2, fixed clock
+probe: fuse POST /v1/chat -> chat 1
+{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 0.8, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "6a733f1d-1ccb-4183-aa3f-b938a7725d6c", "level": "info", "timestamp": "2026-12-31T15:24:06.020396Z"}
+{"duration_ms": 1.3, "contextvars": ["request_id", "tenant_id", "user_hash"], "log_ids_in_state": ["tenant_id", "user_hash"], "event": "probe_after_app", "user_hash": "582c36ede23e8de3", "request_id": "6a733f1d-1ccb-4183-aa3f-b938a7725d6c", "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "level": "info", "timestamp": "2026-12-31T15:24:06.020862Z"}
+chat 1 HTTP/1.1 200 OK | x-request-id: 6a733f1d-1ccb-4183-aa3f-b938a7725d6c
+probe: fuse POST /v1/chat -> chat 2
+{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 0.8, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "45dac3f2-b819-4211-bfb9-065daa215a37", "level": "info", "timestamp": "2026-12-31T15:24:06.022220Z"}
+{"duration_ms": 1.1, "contextvars": ["request_id", "tenant_id", "user_hash"], "log_ids_in_state": ["tenant_id", "user_hash"], "event": "probe_after_app", "user_hash": "582c36ede23e8de3", "request_id": "45dac3f2-b819-4211-bfb9-065daa215a37", "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "level": "info", "timestamp": "2026-12-31T15:24:06.022587Z"}
+chat 2 HTTP/1.1 200 OK | x-request-id: 45dac3f2-b819-4211-bfb9-065daa215a37
+probe: fuse POST /v1/chat -> chat 3
+{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 0.8, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "2fcd96a9-71bd-46e9-9c51-2bececbe9987", "level": "info", "timestamp": "2026-12-31T15:24:06.023913Z"}
+{"duration_ms": 1.2, "contextvars": ["request_id", "tenant_id", "user_hash"], "log_ids_in_state": ["tenant_id", "user_hash"], "event": "probe_after_app", "user_hash": "582c36ede23e8de3", "request_id": "2fcd96a9-71bd-46e9-9c51-2bececbe9987", "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "level": "info", "timestamp": "2026-12-31T15:24:06.024313Z"}
+chat 3 HTTP/1.1 200 OK | x-request-id: 2fcd96a9-71bd-46e9-9c51-2bececbe9987
+probe: fuse POST /v1/chat -> chat 4
+{"method": "POST", "path": "/v1/chat", "status": 429, "duration_ms": 0.1, "event": "http_request", "request_id": "d9108f69-490b-4af8-8e9e-82c9bbb19be9", "level": "info", "timestamp": "2026-12-31T15:24:06.024960Z"}
+chat 4 HTTP/1.1 429 Too Many Requests | retry-after: 45 ; x-request-id: d9108f69-490b-4af8-8e9e-82c9bbb19be9
+probe: fuse POST /v1/chat -> chat 5
+{"method": "POST", "path": "/v1/chat", "status": 429, "duration_ms": 0.1, "event": "http_request", "request_id": "3e1872d8-0067-4a5c-9a41-e8543ee76541", "level": "info", "timestamp": "2026-12-31T15:24:06.025589Z"}
+chat 5, no token HTTP/1.1 429 Too Many Requests | retry-after: 45 ; x-request-id: 3e1872d8-0067-4a5c-9a41-e8543ee76541
+probe: fuse GET /v1/chat/62ec7e62-6a07-42ae-9e80-475bf90d2dae/events -> resume 1
+{"reason": "no bearer token", "status": 401, "path": "/v1/chat/62ec7e62-6a07-42ae-9e80-475bf90d2dae/events", "event": "auth_rejected", "request_id": "f2f96b53-68cf-49e5-8c42-b26476485385", "level": "warning", "timestamp": "2026-12-31T15:24:06.026655Z"}
+{"method": "GET", "path": "/v1/chat/62ec7e62-6a07-42ae-9e80-475bf90d2dae/events", "status": 401, "duration_ms": 0.7, "event": "http_request", "request_id": "f2f96b53-68cf-49e5-8c42-b26476485385", "level": "info", "timestamp": "2026-12-31T15:24:06.026715Z"}
+{"duration_ms": 0.7, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "f2f96b53-68cf-49e5-8c42-b26476485385", "level": "info", "timestamp": "2026-12-31T15:24:06.026793Z"}
+resume HTTP/1.1 401 Unauthorized | x-request-id: f2f96b53-68cf-49e5-8c42-b26476485385
+probe: fuse GET /v1/echo -> other 1
+{"method": "GET", "path": "/v1/echo", "status": 200, "duration_ms": 0.8, "event": "http_request", "request_id": "523ae2e0-e1b6-4e0e-bffd-bcbfdcbb68b8", "level": "info", "timestamp": "2026-12-31T15:24:06.028032Z"}
+{"duration_ms": 0.9, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "523ae2e0-e1b6-4e0e-bffd-bcbfdcbb68b8", "level": "info", "timestamp": "2026-12-31T15:24:06.028128Z"}
+other HTTP/1.1 200 OK | x-request-id: 523ae2e0-e1b6-4e0e-bffd-bcbfdcbb68b8
+{"method": "GET", "path": "/healthz", "status": 200, "duration_ms": 0.1, "event": "http_request", "request_id": "bd6df7c3-b7c4-4064-9436-1fd54fc96215", "level": "info", "timestamp": "2026-12-31T15:24:06.028666Z"}
+{"duration_ms": 0.2, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "bd6df7c3-b7c4-4064-9436-1fd54fc96215", "level": "info", "timestamp": "2026-12-31T15:24:06.028763Z"}
+{"method": "GET", "path": "/healthz", "status": 200, "duration_ms": 0.2, "event": "http_request", "request_id": "303d315f-d6fe-4f17-80f8-56ba91ce9806", "level": "info", "timestamp": "2026-12-31T15:24:06.029613Z"}
+{"duration_ms": 0.4, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "303d315f-d6fe-4f17-80f8-56ba91ce9806", "level": "info", "timestamp": "2026-12-31T15:24:06.029783Z"}
+{"method": "GET", "path": "/healthz", "status": 200, "duration_ms": 0.1, "event": "http_request", "request_id": "6aac70b3-7ccc-432b-b9c4-fd02290afdd5", "level": "info", "timestamp": "2026-12-31T15:24:06.030514Z"}
+{"duration_ms": 0.2, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "6aac70b3-7ccc-432b-b9c4-fd02290afdd5", "level": "info", "timestamp": "2026-12-31T15:24:06.030616Z"}
+{"method": "GET", "path": "/healthz", "status": 200, "duration_ms": 0.1, "event": "http_request", "request_id": "ec06aac1-eb5d-4a22-b8c5-2a4299351097", "level": "info", "timestamp": "2026-12-31T15:24:06.031205Z"}
+{"duration_ms": 0.2, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "ec06aac1-eb5d-4a22-b8c5-2a4299351097", "level": "info", "timestamp": "2026-12-31T15:24:06.031283Z"}
+{"method": "GET", "path": "/healthz", "status": 200, "duration_ms": 0.1, "event": "http_request", "request_id": "3165bd99-3231-46ef-948f-594c2c555abc", "level": "info", "timestamp": "2026-12-31T15:24:06.031751Z"}
+{"duration_ms": 0.1, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "3165bd99-3231-46ef-948f-594c2c555abc", "level": "info", "timestamp": "2026-12-31T15:24:06.031818Z"}
+healthz x5 last HTTP/1.1 200 OK | x-request-id: 3165bd99-3231-46ef-948f-594c2c555abc
+probe: fuse POST /v1/chat/ -> other 2
+{"method": "POST", "path": "/v1/chat/", "status": 307, "duration_ms": 0.1, "event": "http_request", "request_id": "bb49408c-0b9f-4a10-b7e0-f3a8fea06fdc", "level": "info", "timestamp": "2026-12-31T15:24:06.032406Z"}
+{"duration_ms": 0.2, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "bb49408c-0b9f-4a10-b7e0-f3a8fea06fdc", "level": "info", "timestamp": "2026-12-31T15:24:06.032475Z"}
+match POST /v1/chat/ HTTP/1.1 307 Temporary Redirect | location: http://t/v1/chat ; x-request-id: bb49408c-0b9f-4a10-b7e0-f3a8fea06fdc
+probe: fuse HEAD /v1/chat/29e0ce31-0498-483e-a060-61dc1a20b4b2/events -> other 3
+{"method": "HEAD", "path": "/v1/chat/29e0ce31-0498-483e-a060-61dc1a20b4b2/events", "status": 405, "duration_ms": 0.1, "event": "http_request", "request_id": "1b11e05a-dd97-41f9-847f-efb39643d9a0", "level": "info", "timestamp": "2026-12-31T15:24:06.033047Z"}
+{"duration_ms": 0.2, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "1b11e05a-dd97-41f9-847f-efb39643d9a0", "level": "info", "timestamp": "2026-12-31T15:24:06.033119Z"}
+match HEAD /v1/chat/29e0ce31-0498-483e-a060-61dc1a20b4b2/events HTTP/1.1 405 Method Not Allowed | allow: GET ; x-request-id: 1b11e05a-dd97-41f9-847f-efb39643d9a0
+probe: fuse OPTIONS /v1/chat -> other 4
+{"method": "OPTIONS", "path": "/v1/chat", "status": 429, "duration_ms": 0.1, "event": "http_request", "request_id": "7fae0acb-d842-467f-a013-a7e171474f11", "level": "info", "timestamp": "2026-12-31T15:24:06.033695Z"}
+match OPTIONS /v1/chat HTTP/1.1 429 Too Many Requests | retry-after: 45 ; x-request-id: 7fae0acb-d842-467f-a013-a7e171474f11
+probe: fuse GET /v1/chat/116acd2d-6c45-43dc-89c5-e76299eb5d40/events/ -> other 5
+{"method": "GET", "path": "/v1/chat/116acd2d-6c45-43dc-89c5-e76299eb5d40/events/", "status": 429, "duration_ms": 0.1, "event": "http_request", "request_id": "1e33bcf4-dba1-4267-90d6-7a5e6be1d260", "level": "info", "timestamp": "2026-12-31T15:24:06.034204Z"}
+match GET /v1/chat/116acd2d-6c45-43dc-89c5-e76299eb5d40/events/ HTTP/1.1 429 Too Many Requests | retry-after: 45 ; x-request-id: 1e33bcf4-dba1-4267-90d6-7a5e6be1d260
+probe: fuse POST /v1/chat -> chat 6
+{"method": "POST", "path": "/v1/chat", "status": 429, "duration_ms": 0.1, "event": "http_request", "request_id": "bb05968c-2a8c-48f3-b972-cf21fa78060f", "level": "info", "timestamp": "2026-12-31T15:24:06.034881Z"}
+match POST /v1/%63hat HTTP/1.1 429 Too Many Requests | retry-after: 45 ; x-request-id: bb05968c-2a8c-48f3-b972-cf21fa78060f
+{"method": "POST", "path": "//v1/chat", "status": 404, "duration_ms": 0.1, "event": "http_request", "request_id": "fbd57724-3eb0-41af-9207-ee82dda3d064", "level": "info", "timestamp": "2026-12-31T15:24:06.035473Z"}
+{"duration_ms": 0.2, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "fbd57724-3eb0-41af-9207-ee82dda3d064", "level": "info", "timestamp": "2026-12-31T15:24:06.035542Z"}
+match POST //v1/chat HTTP/1.1 404 Not Found | x-request-id: fbd57724-3eb0-41af-9207-ee82dda3d064
+{"method": "GET", "path": "/v1", "status": 404, "duration_ms": 0.1, "event": "http_request", "request_id": "f5bec8d2-125b-4e57-93b3-4fb8acb27e07", "level": "info", "timestamp": "2026-12-31T15:24:06.036079Z"}
+{"duration_ms": 0.1, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "f5bec8d2-125b-4e57-93b3-4fb8acb27e07", "level": "info", "timestamp": "2026-12-31T15:24:06.036143Z"}
+match GET /v1 HTTP/1.1 404 Not Found | x-request-id: f5bec8d2-125b-4e57-93b3-4fb8acb27e07
+probe: fuse GET /v1/chat -> other 6
+{"method": "GET", "path": "/v1/chat", "status": 429, "duration_ms": 0.1, "event": "http_request", "request_id": "fae0b8d5-dfdc-403d-93ad-151d210e3e98", "level": "info", "timestamp": "2026-12-31T15:24:06.036612Z"}
+match GET /v1/chat HTTP/1.1 429 Too Many Requests | retry-after: 45 ; x-request-id: fae0b8d5-dfdc-403d-93ad-151d210e3e98
+probe: fuse POST /v1/chat -> chat 1
+{"method": "POST", "path": "/v1/chat", "status": 200, "duration_ms": 0.8, "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "user_hash": "582c36ede23e8de3", "event": "http_request", "request_id": "aa823279-7533-4899-a904-aed52dc357c0", "level": "info", "timestamp": "2026-12-31T15:24:06.037793Z"}
+{"duration_ms": 1.1, "contextvars": ["request_id", "tenant_id", "user_hash"], "log_ids_in_state": ["tenant_id", "user_hash"], "event": "probe_after_app", "user_hash": "582c36ede23e8de3", "request_id": "aa823279-7533-4899-a904-aed52dc357c0", "tenant_id": "a9319901-5804-442a-9a0d-60bd574cfe06", "level": "info", "timestamp": "2026-12-31T15:24:06.038175Z"}
+next minute chat HTTP/1.1 200 OK | x-request-id: aa823279-7533-4899-a904-aed52dc357c0
+
+########## second app has its own counters
+probe: Edge.__init__ id 4478899824 app.state has settings: False
+probe: fuse GET /v1/echo -> other 1
+{"method": "GET", "path": "/v1/echo", "status": 200, "duration_ms": 2.6, "event": "http_request", "request_id": "6d58d4d2-b412-49cc-b005-99d44b3d796f", "level": "info", "timestamp": "2026-12-31T15:24:06.056018Z"}
+{"duration_ms": 2.7, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "6d58d4d2-b412-49cc-b005-99d44b3d796f", "level": "info", "timestamp": "2026-12-31T15:24:06.056115Z"}
+app1 counts: {'chat': 1} | app2 counts: {'other': 1} | same object: False
+
+########## variant: edge re-raises
+probe: Edge.__init__ id 4478906976 app.state has settings: False
+probe: fuse GET /v1/boom -> other 1
+{"method": "GET", "path": "/v1/boom", "duration_ms": 5.5, "response_started": false, "event": "unhandled_error", "request_id": "79906166-a4df-4cff-90ae-80c7b8b6ffbd", "level": "error", "timestamp": "2026-12-31T15:24:06.423223Z"}
+{"error_type": "RuntimeError", "detail": "SECRET-EXC-TEXT", "path": "/v1/boom", "event": "unhandled_error", "request_id": "79906166-a4df-4cff-90ae-80c7b8b6ffbd", "level": "error", "timestamp": "2026-12-31T15:24:06.423354Z", "exception": "Traceback (most recent call last):\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py\", line 164, in __call__\n    await self.app(scope, receive, _send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py\", line 164, in __call__\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py\", line 80, in __call__\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py\", line 182, in __call__\n    await self.app(scope, receive_app, send_wrapped)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py\", line 697, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 2965, in app\n    await route.handle(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 1381, in handle\n    await super().handle(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py\", line 303, in handle\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 179, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 165, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 769, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 388, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py\", line 250, in boom\n    raise RuntimeError(\"SECRET-EXC-TEXT\")\nRuntimeError: SECRET-EXC-TEXT"}
+STDLIB uvicorn.error ERROR Exception in ASGI application
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/uvicorn/protocols/http/httptools_impl.py", line 421, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/uvicorn/middleware/proxy_headers.py", line 56, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py", line 182, in __call__
+    await self.app(scope, receive_app, send_wrapped)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 697, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1381, in handle
+    await super().handle(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 303, in handle
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 388, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py", line 250, in boom
+    raise RuntimeError("SECRET-EXC-TEXT")
+RuntimeError: SECRET-EXC-TEXT
+/v1/boom HTTP/1.1 500 Internal Server Error | x-request-id: 79906166-a4df-4cff-90ae-80c7b8b6ffbd | error lines: 3 ['{"method": "GET", "path": "/v1/boom", "duration_ms": 5.5, "response_started": false, "event": "unhan', '{"error_type": "RuntimeError", "detail": "SECRET-EXC-TEXT", "path": "/v1/boom", "event": "unhandled_', 'STDLIB uvicorn.error ERROR Exception in ASGI application'] | SECRET in output: True
+probe: fuse GET /v1/late -> other 2
+{"method": "GET", "path": "/v1/late", "status": 200, "duration_ms": 1.1, "event": "http_request", "request_id": "15335928-07bf-4ef5-b2ec-62e163f7e028", "level": "info", "timestamp": "2026-12-31T15:24:06.630140Z"}
+{"method": "GET", "path": "/v1/late", "duration_ms": 1.7, "response_started": true, "event": "unhandled_error", "request_id": "15335928-07bf-4ef5-b2ec-62e163f7e028", "level": "error", "timestamp": "2026-12-31T15:24:06.630711Z"}
+{"error_type": "RuntimeError", "detail": "SECRET-EXC-TEXT", "path": "/v1/late", "event": "unhandled_error", "request_id": "15335928-07bf-4ef5-b2ec-62e163f7e028", "level": "error", "timestamp": "2026-12-31T15:24:06.630882Z", "exception": "Traceback (most recent call last):\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py\", line 164, in __call__\n    await self.app(scope, receive, _send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py\", line 164, in __call__\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py\", line 80, in __call__\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py\", line 182, in __call__\n    await self.app(scope, receive_app, send_wrapped)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py\", line 697, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 2965, in app\n    await route.handle(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 1381, in handle\n    await super().handle(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py\", line 303, in handle\n    await self.app(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 179, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py\", line 166, in app\n    await response(scope, receive, send)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py\", line 280, in __call__\n    async with create_collapsing_task_group() as task_group:\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/keshav/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/contextlib.py\", line 231, in __aexit__\n    await self.gen.athrow(value)\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_utils.py\", line 112, in create_collapsing_task_group\n    raise exc from exc.__cause__ or context\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/anyio/_core/_tasks.py\", line 327, in _run_coro\n    retval = await self._coro\n             ^^^^^^^^^^^^^^^^\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py\", line 283, in wrap\n    await func()\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py\", line 255, in stream_response\n    async for chunk in self.body_iterator:\n  File \"/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py\", line 255, in gen\n    raise RuntimeError(\"SECRET-EXC-TEXT\")\nRuntimeError: SECRET-EXC-TEXT"}
+STDLIB uvicorn.error ERROR Exception in ASGI application
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/uvicorn/protocols/http/httptools_impl.py", line 421, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/uvicorn/middleware/proxy_headers.py", line 56, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py", line 182, in __call__
+    await self.app(scope, receive_app, send_wrapped)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 697, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1381, in handle
+    await super().handle(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 303, in handle
+    await self.app(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 166, in app
+    await response(scope, receive, send)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py", line 280, in __call__
+    async with create_collapsing_task_group() as task_group:
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/keshav/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/contextlib.py", line 231, in __aexit__
+    await self.gen.athrow(value)
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 112, in create_collapsing_task_group
+    raise exc from exc.__cause__ or context
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/anyio/_core/_tasks.py", line 327, in _run_coro
+    retval = await self._coro
+             ^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py", line 283, in wrap
+    await func()
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/copy/backend/.venv/lib/python3.12/site-packages/starlette/responses.py", line 255, in stream_response
+    async for chunk in self.body_iterator:
+  File "/private/tmp/claude-501/s/498598513722/scratchpad/order_run/order_probe.py", line 255, in gen
+    raise RuntimeError("SECRET-EXC-TEXT")
+RuntimeError: SECRET-EXC-TEXT
+/v1/late HTTP/1.1 200 OK | x-request-id: 15335928-07bf-4ef5-b2ec-62e163f7e028 | error lines: 3 ['{"method": "GET", "path": "/v1/late", "duration_ms": 1.7, "response_started": true, "event": "unhand', '{"error_type": "RuntimeError", "detail": "SECRET-EXC-TEXT", "path": "/v1/late", "event": "unhandled_', 'STDLIB uvicorn.error ERROR Exception in ASGI application'] | SECRET in output: True
+
+########## variant: scope copy vs in place, driver with no scope['state'] (httpx.ASGITransport)
+probe: Edge.__init__ id 4478957184 app.state has settings: False
+probe: fuse GET /v1/who -> other 1
+{"method": "GET", "path": "/v1/who", "status": 200, "duration_ms": 2.3, "event": "http_request", "request_id": "32e510c3-1aea-4885-8231-d07f1bd41f01", "level": "info", "timestamp": "2026-12-31T15:24:07.028239Z"}
+{"duration_ms": 2.4, "contextvars": ["request_id"], "log_ids_in_state": [], "event": "probe_after_app", "request_id": "32e510c3-1aea-4885-8231-d07f1bd41f01", "level": "info", "timestamp": "2026-12-31T15:24:07.028343Z"}
+copy_scope = True ['{"method": "GET", "path": "/v1/who", "status": 200, "duration_ms": 2.3, "event": "http_request", "request_id": "32e510c3-1aea-4885-8231-d07f1bd41f01", "level": "info", "timestamp": "2026-12-31T15:24:07.028239Z"}']
+probe: Edge.__init__ id 4478906592 app.state has settings: False
+probe: contextvars present at entry, before clear: ['request_id']
+probe: fuse GET /v1/who -> other 1
+{"method": "GET", "path": "/v1/who", "status": 200, "duration_ms": 1.7, "tenant_id": "T-from-route", "event": "http_request", "request_id": "383bd549-7c54-4cbb-8427-179fa0bf19e2", "level": "info", "timestamp": "2026-12-31T15:24:07.033320Z"}
+{"duration_ms": 1.8, "contextvars": ["request_id"], "log_ids_in_state": ["tenant_id"], "event": "probe_after_app", "request_id": "383bd549-7c54-4cbb-8427-179fa0bf19e2", "level": "info", "timestamp": "2026-12-31T15:24:07.033374Z"}
+copy_scope = False ['{"method": "GET", "path": "/v1/who", "status": 200, "duration_ms": 1.7, "tenant_id": "T-from-route", "event": "http_request", "request_id": "383bd549-7c54-4cbb-8427-179fa0bf19e2", "level": "info", "timestamp": "2026-12-31T15:24:07.033320Z"}']

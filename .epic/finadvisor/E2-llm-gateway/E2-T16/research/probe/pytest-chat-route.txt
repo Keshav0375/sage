@@ -1,0 +1,41 @@
+=== BASELINE ===
+...                                                                      [100%]
+3 passed in 0.29s
+exit=0
+
+=== WITH CANDIDATE C ===
+F..                                                                      [100%]
+=================================== FAILURES ===================================
+_______________________________ test_http_errors _______________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10af7c980>
+capsys = <_pytest.capture.CaptureFixture object at 0x10af7cc80>
+
+    async def test_http_errors(
+        monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        calls: list[str] = []
+        store = FakeStore(calls)
+        app = build_app(calls=calls, store=store)
+        async with client_of(app) as client:
+    
+            async def post(headers: dict[str, str] = KEY, **kwargs: Any) -> httpx.Response:
+                return await client.post("/v1/chat", headers=headers, **kwargs)
+    
+            # 16,385 bytes, not characters.
+            long = await post(json={"message": "\u00e9" * 8192 + "a"})
+            check_error(long, 413, "INPUT_TOO_LONG", False)
+            assert "open_turn" not in calls
+            fits = await post(json={"message": "\u00e9" * 8192})
+>           assert fits.status_code == 200
+E           assert 413 == 200
+E            +  where 413 = <Response [413 Request Entity Too Large]>.status_code
+
+tests/unit/test_chat_route.py:73: AssertionError
+----------------------------- Captured stdout call -----------------------------
+2026-12-31 10:26:58 [info     ] http_request                   duration_ms=0.3 method=POST path=/v1/chat status=413
+2026-12-31 10:26:58 [info     ] http_request                   duration_ms=0.2 method=POST path=/v1/chat status=413
+=========================== short test summary info ============================
+FAILED tests/unit/test_chat_route.py::test_http_errors - assert 413 == 200
+1 failed, 2 passed in 0.30s
+exit=1

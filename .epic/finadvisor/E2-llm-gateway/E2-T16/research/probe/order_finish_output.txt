@@ -1,0 +1,8 @@
+probe: Edge.__init__ id 4553494736 app.state has settings: False
+{"path": "/v1/late", "response_started": true, "event": "unhandled_error", "level": "error", "timestamp": "2026-12-31T15:28:36.541883Z"}
+FINISH /v1/late: ends with terminating chunk: True | error lines: 1 ['{"path": "/v1/late", "response_started": true, "event": "unhandled_error", "level": "error", "timestamp": "2026-12-31T15']
+probe: Edge.__init__ id 4553042176 app.state has settings: False
+probe: fuse POST /v1/chat -> chat 1
+half body: tasks while open: 1
+half body: tasks after close: 0 | error lines: []
+half body: log lines: []
