@@ -1,14 +1,14 @@
 ---
 status: "running"
 stage: "review"
-attempt: {"research": 1, "plan": 4, "build": 1, "review": 1}
-visits: {"research": 2, "plan": 4, "build": 1, "review": 1}
-last_failures: [{"stage": "plan", "slug": "plan-missing-criterion", "reason": "edits, SQL and statement orders match research.md, but four money rules can break with every planned test green."}, {"stage": "plan", "slug": "plan-missing-criterion", "reason": "two money rules have no test that can go red. The four gaps of attempt 1 are closed, and no edit, order or test was lost."}, {"stage": "plan", "slug": "plan-missing-criterion", "reason": "four money rules have no test that goes red. Both attempt-2 gaps are closed, and the attempt-3 additions agree with research."}]
+attempt: {"research": 1, "plan": 4, "build": 1, "review": 2}
+visits: {"research": 2, "plan": 4, "build": 2, "review": 2}
+last_failures: [{"stage": "plan", "slug": "plan-missing-criterion", "reason": "edits, SQL and statement orders match research.md, but four money rules can break with every planned test green."}, {"stage": "plan", "slug": "plan-missing-criterion", "reason": "two money rules have no test that can go red. The four gaps of attempt 1 are closed, and no edit, order or test was lost."}, {"stage": "plan", "slug": "plan-missing-criterion", "reason": "four money rules have no test that goes red. Both attempt-2 gaps are closed, and the attempt-3 additions agree with research."}, {"stage": "review", "slug": "usage-details-unbounded", "reason": "cached_tokens and cache_write_tokens from a reply are priced with no upper bound (transport.py:154-155)"}]
 area: ["database", "ai", "backend"]
 branch: "feat/E2-T13-budget-guard-ledger-export"
-sha: "1bb30724670bffdda7a19878dfa3667e814a3d4f"
-results: {"build": {"result": "pass", "sha": "1bb30724670bffdda7a19878dfa3667e814a3d4f", "agent": "a33b8fca25d970131"}}
+sha: "9f5e6bcd4a15480dc42640913bd8904839c6d080"
+results: {"build": {"result": "pass", "sha": "9f5e6bcd4a15480dc42640913bd8904839c6d080", "agent": "aaa256f380be0cdb4"}}
 pr: null
-mark: 9807717
+mark: 9945213
 ---
-E2-T13 is running at stage review. Last failure in plan: plan-missing-criterion: four money rules have no test that goes red. Both attempt-2 gaps are closed, and the attempt-3 additions agree with research.
+E2-T13 is running at stage review. Last failure in review: usage-details-unbounded: cached_tokens and cache_write_tokens from a reply are priced with no upper bound (transport.py:154-155)

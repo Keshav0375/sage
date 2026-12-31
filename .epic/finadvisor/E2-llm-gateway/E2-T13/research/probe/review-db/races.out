@@ -1,0 +1,8 @@
+A reserve|settle: rounds=300 {'reserved': 300, 'open_after_race(settle ran first)': 226} open=0 diffs=[] idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[0]
+B settle|settle same transport: rounds=300 turns_with_2_estimates=0 open=0 diffs=[] idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[0, 0]
+B2 settle|settle other transport: rounds=300 turns_with_2_estimates=0 open=0 diffs=[] idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[0, 0]
+C dead|settle: rounds=300 {'estimates=1': 173, 'settle won(less)': 224, 'estimates=0': 127, 'whole_amount(dead won)': 76} open=0 diffs=[] idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[0, 0]
+D top_up|settle: rounds=300 {'top_up=False': 147, 'top_up=True': 153} open=0 diffs=[] idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[0]
+D2 top_up|dead: rounds=300 {'top_up=True,estimate=0.040000': 212, 'top_up=False,estimate=0.020000': 88} open=0 diffs=[] idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[0, 0]
+D3 20 parallel reserve+top_up at limit 0.1: rounds=300 {'ok': 463, 'top_up_False': 389, 'refused': 1537, 'top_up_True': 74} open=0 diffs=[] idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[0, 0]
+H last-month close|this-month reserve: rounds=300 rows_of_other_months=0 open=0 diffs=[] idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[0, 0]

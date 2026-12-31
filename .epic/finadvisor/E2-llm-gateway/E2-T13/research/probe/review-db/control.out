@@ -1,0 +1,2 @@
+plain session (no budget code) second cancel +1: points=4 next-call failures=[(2, 0, 'InterfaceError'), (3, 0, 'InterfaceError')]
+plain session (no budget code) second cancel +2: points=4 next-call failures=[]

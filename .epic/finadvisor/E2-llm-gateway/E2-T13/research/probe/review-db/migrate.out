@@ -1,0 +1,114 @@
+upgrade 0009 exit=0
+upgrade head exit=0
+rev|ledger rows|new tables|budget column|ledger policies|0010|1000|2|1|5
+downgrade -1 exit=0
+rev|ledger rows|new tables|budget column|ledger policies|0009|1000|0|0|2
+upgrade head exit=0
+rev|ledger rows|new tables|budget column|ledger policies|0010|1000|2|1|5
+      relname       | relrowsecurity | relforcerowsecurity | pg_get_userbyid 
+--------------------+----------------+---------------------+-----------------
+ llm_ledger         | t              | t                   | fa_owner
+ budget_reservation | t              | t                   | fa_owner
+ tenants            | t              | t                   | fa_owner
+ tenant_budget      | t              | t                   | fa_owner
+(4 rows)
+
+     tablename      |         policyname          | permissive  |           roles            |  cmd   |                                                      qual                                                      |                          with_check                          
+--------------------+-----------------------------+-------------+----------------------------+--------+----------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------
+ budget_reservation | budget_reservation_app      | PERMISSIVE  | {fa_app}                   | ALL    | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)                                                   | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)
+ budget_reservation | budget_reservation_eval     | PERMISSIVE  | {fa_eval}                  | ALL    | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)                                                   | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)
+ budget_reservation | budget_reservation_eval_pin | RESTRICTIVE | {fa_eval}                  | ALL    | (tenant_id = '00000000-0000-7000-8000-000000000002'::uuid)                                                     | (tenant_id = '00000000-0000-7000-8000-000000000002'::uuid)
+ budget_reservation | budget_reservation_worker   | PERMISSIVE  | {fa_worker}                | ALL    | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)                                                   | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)
+ llm_ledger         | llm_ledger_insert           | PERMISSIVE  | {fa_app}                   | INSERT |                                                                                                                | true
+ llm_ledger         | llm_ledger_insert_eval      | PERMISSIVE  | {fa_eval}                  | INSERT |                                                                                                                | (tenant_id = '00000000-0000-7000-8000-000000000002'::uuid)
+ llm_ledger         | llm_ledger_insert_worker    | PERMISSIVE  | {fa_worker}                | INSERT |                                                                                                                | true
+ llm_ledger         | llm_ledger_read             | PERMISSIVE  | {fa_app,fa_eval}           | SELECT | true                                                                                                           | 
+ llm_ledger         | llm_ledger_read_worker      | PERMISSIVE  | {fa_worker}                | SELECT | true                                                                                                           | 
+ tenant_budget      | tenant_budget_app           | PERMISSIVE  | {fa_app}                   | ALL    | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)                                                   | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)
+ tenant_budget      | tenant_budget_eval          | PERMISSIVE  | {fa_eval}                  | ALL    | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)                                                   | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)
+ tenant_budget      | tenant_budget_eval_pin      | RESTRICTIVE | {fa_eval}                  | ALL    | (tenant_id = '00000000-0000-7000-8000-000000000002'::uuid)                                                     | (tenant_id = '00000000-0000-7000-8000-000000000002'::uuid)
+ tenant_budget      | tenant_budget_worker        | PERMISSIVE  | {fa_worker}                | ALL    | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)                                                   | (tenant_id = (current_setting('app.tenant_id'::text))::uuid)
+ tenants            | tenants_eval_pin            | RESTRICTIVE | {fa_eval}                  | SELECT | (id = ANY (ARRAY['00000000-0000-7000-8000-000000000002'::uuid, '00000000-0000-7000-8000-000000000001'::uuid])) | 
+ tenants            | tenants_select              | PERMISSIVE  | {fa_app,fa_eval,fa_worker} | SELECT | ((id = (current_setting('app.tenant_id'::text))::uuid) OR (id = '00000000-0000-7000-8000-000000000001'::uuid)) | 
+ tenants            | tenants_update_worker       | PERMISSIVE  | {fa_worker}                | UPDATE | (id = (current_setting('app.tenant_id'::text))::uuid)                                                          | (id = (current_setting('app.tenant_id'::text))::uuid)
+(16 rows)
+
+                                                                   Access privileges
+ Schema |     Name      | Type  |     Access privileges      | Column privileges |                              Policies                               
+--------+---------------+-------+----------------------------+-------------------+---------------------------------------------------------------------
+ public | tenant_budget | table | fa_owner=arwdDxtm/fa_owner+|                   | tenant_budget_app:                                                 +
+        |               |       | fa_app=arw/fa_owner       +|                   |   (u): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |               |       | fa_worker=arw/fa_owner    +|                   |   (c): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |               |       | fa_eval=arw/fa_owner       |                   |   to: fa_app                                                       +
+        |               |       |                            |                   | tenant_budget_worker:                                              +
+        |               |       |                            |                   |   (u): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |               |       |                            |                   |   (c): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |               |       |                            |                   |   to: fa_worker                                                    +
+        |               |       |                            |                   | tenant_budget_eval:                                                +
+        |               |       |                            |                   |   (u): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |               |       |                            |                   |   (c): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |               |       |                            |                   |   to: fa_eval                                                      +
+        |               |       |                            |                   | tenant_budget_eval_pin (RESTRICTIVE):                              +
+        |               |       |                            |                   |   (u): (tenant_id = '00000000-0000-7000-8000-000000000002'::uuid)  +
+        |               |       |                            |                   |   (c): (tenant_id = '00000000-0000-7000-8000-000000000002'::uuid)  +
+        |               |       |                            |                   |   to: fa_eval
+(1 row)
+
+                                                                     Access privileges
+ Schema |        Name        | Type  |     Access privileges      | Column privileges |                              Policies                               
+--------+--------------------+-------+----------------------------+-------------------+---------------------------------------------------------------------
+ public | budget_reservation | table | fa_owner=arwdDxtm/fa_owner+|                   | budget_reservation_app:                                            +
+        |                    |       | fa_app=arwd/fa_owner      +|                   |   (u): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |                    |       | fa_worker=arwd/fa_owner   +|                   |   (c): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |                    |       | fa_eval=arwd/fa_owner      |                   |   to: fa_app                                                       +
+        |                    |       |                            |                   | budget_reservation_worker:                                         +
+        |                    |       |                            |                   |   (u): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |                    |       |                            |                   |   (c): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |                    |       |                            |                   |   to: fa_worker                                                    +
+        |                    |       |                            |                   | budget_reservation_eval:                                           +
+        |                    |       |                            |                   |   (u): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |                    |       |                            |                   |   (c): (tenant_id = (current_setting('app.tenant_id'::text))::uuid)+
+        |                    |       |                            |                   |   to: fa_eval                                                      +
+        |                    |       |                            |                   | budget_reservation_eval_pin (RESTRICTIVE):                         +
+        |                    |       |                            |                   |   (u): (tenant_id = '00000000-0000-7000-8000-000000000002'::uuid)  +
+        |                    |       |                            |                   |   (c): (tenant_id = '00000000-0000-7000-8000-000000000002'::uuid)  +
+        |                    |       |                            |                   |   to: fa_eval
+(1 row)
+
+                                                                Access privileges
+ Schema |    Name    | Type  |     Access privileges      | Column privileges |                             Policies                              
+--------+------------+-------+----------------------------+-------------------+-------------------------------------------------------------------
+ public | llm_ledger | table | fa_owner=arwdDxtm/fa_owner+|                   | llm_ledger_read (r):                                             +
+        |            |       | fa_app=ar/fa_owner        +|                   |   (u): true                                                      +
+        |            |       | fa_eval=ar/fa_owner       +|                   |   to: fa_app, fa_eval                                            +
+        |            |       | fa_worker=ar/fa_owner      |                   | llm_ledger_insert (a):                                           +
+        |            |       |                            |                   |   (c): true                                                      +
+        |            |       |                            |                   |   to: fa_app                                                     +
+        |            |       |                            |                   | llm_ledger_read_worker (r):                                      +
+        |            |       |                            |                   |   (u): true                                                      +
+        |            |       |                            |                   |   to: fa_worker                                                  +
+        |            |       |                            |                   | llm_ledger_insert_worker (a):                                    +
+        |            |       |                            |                   |   (c): true                                                      +
+        |            |       |                            |                   |   to: fa_worker                                                  +
+        |            |       |                            |                   | llm_ledger_insert_eval (a):                                      +
+        |            |       |                            |                   |   (c): (tenant_id = '00000000-0000-7000-8000-000000000002'::uuid)+
+        |            |       |                            |                   |   to: fa_eval
+(1 row)
+
+                                                                                            Access privileges
+ Schema |  Name   | Type  |     Access privileges      |    Column privileges    |                                                       Policies                                                        
+--------+---------+-------+----------------------------+-------------------------+-----------------------------------------------------------------------------------------------------------------------
+ public | tenants | table | fa_owner=arwdDxtm/fa_owner+| id:                    +| tenants_select (r):                                                                                                  +
+        |         |       | fa_app=r/fa_owner         +|   fa_worker=r/fa_owner +|   (u): ((id = (current_setting('app.tenant_id'::text))::uuid) OR (id = '00000000-0000-7000-8000-000000000001'::uuid))+
+        |         |       | fa_eval=r/fa_owner         | corpus_epoch:          +|   to: fa_app, fa_eval, fa_worker                                                                                     +
+        |         |       |                            |   fa_worker=rw/fa_owner+| tenants_update_worker (w):                                                                                           +
+        |         |       |                            | active_embed_gen:      +|   (u): (id = (current_setting('app.tenant_id'::text))::uuid)                                                         +
+        |         |       |                            |   fa_worker=rw/fa_owner+|   (c): (id = (current_setting('app.tenant_id'::text))::uuid)                                                         +
+        |         |       |                            | monthly_budget_usd:    +|   to: fa_worker                                                                                                      +
+        |         |       |                            |   fa_worker=r/fa_owner  | tenants_eval_pin (RESTRICTIVE) (r):                                                                                  +
+        |         |       |                            |                         |   (u): (id = ANY (ARRAY['00000000-0000-7000-8000-000000000002'::uuid, '00000000-0000-7000-8000-000000000001'::uuid]))+
+        |         |       |                            |                         |   to: fa_eval
+(1 row)
+
+SET
+UPDATE 0

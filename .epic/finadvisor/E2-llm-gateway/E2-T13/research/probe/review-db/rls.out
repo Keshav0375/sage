@@ -1,0 +1,86 @@
+fa_app scope=own B tenant_budget select -> rows=0
+fa_app scope=own B tenant_budget insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "tenant
+fa_app scope=own B tenant_budget update -> UPDATE 0
+fa_app scope=own B tenant_budget delete -> InsufficientPrivilegeError: permission denied for table tenant_budget
+fa_app scope=own B budget_reservation select -> rows=0
+fa_app scope=own B budget_reservation insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "budget
+fa_app scope=own B budget_reservation update -> UPDATE 0
+fa_app scope=own B budget_reservation delete -> DELETE 0
+fa_app scope=own public tenant_budget select -> rows=0
+fa_app scope=own public tenant_budget insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "tenant
+fa_app scope=own public tenant_budget update -> UPDATE 0
+fa_app scope=own public tenant_budget delete -> InsufficientPrivilegeError: permission denied for table tenant_budget
+fa_app scope=own public budget_reservation select -> rows=0
+fa_app scope=own public budget_reservation insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "budget
+fa_app scope=own public budget_reservation update -> UPDATE 0
+fa_app scope=own public budget_reservation delete -> DELETE 0
+fa_app UNSET select * from tenant_budget -> InvalidTextRepresentationError
+fa_app UNSET select * from budget_reservation -> InvalidTextRepresentationError
+fa_app update tenants set monthly_budget_usd=999 -> InsufficientPrivilegeError
+fa_app update llm_ledger set cost_usd=0 -> InsufficientPrivilegeError
+fa_app delete from llm_ledger -> InsufficientPrivilegeError
+fa_app delete from tenant_budget -> InsufficientPrivilegeError
+fa_worker scope=own B tenant_budget select -> rows=0
+fa_worker scope=own B tenant_budget insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "tenant
+fa_worker scope=own B tenant_budget update -> UPDATE 0
+fa_worker scope=own B tenant_budget delete -> InsufficientPrivilegeError: permission denied for table tenant_budget
+fa_worker scope=own B budget_reservation select -> rows=0
+fa_worker scope=own B budget_reservation insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "budget
+fa_worker scope=own B budget_reservation update -> UPDATE 0
+fa_worker scope=own B budget_reservation delete -> DELETE 0
+fa_worker scope=own public tenant_budget select -> rows=0
+fa_worker scope=own public tenant_budget insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "tenant
+fa_worker scope=own public tenant_budget update -> UPDATE 0
+fa_worker scope=own public tenant_budget delete -> InsufficientPrivilegeError: permission denied for table tenant_budget
+fa_worker scope=own public budget_reservation select -> rows=0
+fa_worker scope=own public budget_reservation insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "budget
+fa_worker scope=own public budget_reservation update -> UPDATE 0
+fa_worker scope=own public budget_reservation delete -> DELETE 0
+fa_worker UNSET select * from tenant_budget -> InvalidTextRepresentationError
+fa_worker UNSET select * from budget_reservation -> InvalidTextRepresentationError
+fa_worker update tenants set monthly_budget_usd=999 -> InsufficientPrivilegeError
+fa_worker update llm_ledger set cost_usd=0 -> InsufficientPrivilegeError
+fa_worker delete from llm_ledger -> InsufficientPrivilegeError
+fa_worker delete from tenant_budget -> InsufficientPrivilegeError
+fa_eval scope=own B tenant_budget select -> rows=0
+fa_eval scope=own B tenant_budget insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "tenant
+fa_eval scope=own B tenant_budget update -> UPDATE 0
+fa_eval scope=own B tenant_budget delete -> InsufficientPrivilegeError: permission denied for table tenant_budget
+fa_eval scope=own B budget_reservation select -> rows=0
+fa_eval scope=own B budget_reservation insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "budget
+fa_eval scope=own B budget_reservation update -> UPDATE 0
+fa_eval scope=own B budget_reservation delete -> DELETE 0
+fa_eval scope=victim B tenant_budget select -> rows=0
+fa_eval scope=victim B tenant_budget insert -> InsufficientPrivilegeError: new row violates row-level security policy "tenant_budget_ev
+fa_eval scope=victim B tenant_budget update -> UPDATE 0
+fa_eval scope=victim B tenant_budget delete -> InsufficientPrivilegeError: permission denied for table tenant_budget
+fa_eval scope=victim B budget_reservation select -> rows=0
+fa_eval scope=victim B budget_reservation insert -> InsufficientPrivilegeError: new row violates row-level security policy "budget_reservati
+fa_eval scope=victim B budget_reservation update -> UPDATE 0
+fa_eval scope=victim B budget_reservation delete -> DELETE 0
+fa_eval scope=own public tenant_budget select -> rows=0
+fa_eval scope=own public tenant_budget insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "tenant
+fa_eval scope=own public tenant_budget update -> UPDATE 0
+fa_eval scope=own public tenant_budget delete -> InsufficientPrivilegeError: permission denied for table tenant_budget
+fa_eval scope=own public budget_reservation select -> rows=0
+fa_eval scope=own public budget_reservation insert -> InsufficientPrivilegeError: new row violates row-level security policy for table "budget
+fa_eval scope=own public budget_reservation update -> UPDATE 0
+fa_eval scope=own public budget_reservation delete -> DELETE 0
+fa_eval scope=victim public tenant_budget select -> rows=0
+fa_eval scope=victim public tenant_budget insert -> InsufficientPrivilegeError: new row violates row-level security policy "tenant_budget_ev
+fa_eval scope=victim public tenant_budget update -> UPDATE 0
+fa_eval scope=victim public tenant_budget delete -> InsufficientPrivilegeError: permission denied for table tenant_budget
+fa_eval scope=victim public budget_reservation select -> rows=0
+fa_eval scope=victim public budget_reservation insert -> InsufficientPrivilegeError: new row violates row-level security policy "budget_reservati
+fa_eval scope=victim public budget_reservation update -> UPDATE 0
+fa_eval scope=victim public budget_reservation delete -> DELETE 0
+fa_eval UNSET select * from tenant_budget -> InvalidTextRepresentationError
+fa_eval UNSET select * from budget_reservation -> InvalidTextRepresentationError
+fa_eval update tenants set monthly_budget_usd=999 -> InsufficientPrivilegeError
+fa_eval update llm_ledger set cost_usd=0 -> InsufficientPrivilegeError
+fa_eval delete from llm_ledger -> InsufficientPrivilegeError
+fa_eval delete from tenant_budget -> InsufficientPrivilegeError
+fa_worker reserve True top_up True left 0 ledger [(False, '0.000020000'), (True, '0.000033250')] dead_left 0
+fa_eval reserve True top_up True left 0 ledger [(False, '0.000020000'), (True, '0.000033250')] dead_left 0
+fa_app reserve True top_up True left 0 ledger [(False, '0.000020000'), (True, '0.000033250')] dead_left 0
+fa_eval reserve on firm tenant: None

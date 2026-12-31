@@ -1,0 +1,39 @@
+17.10 (Debian 17.10-1.pgdg12+1) alembic 0010
+== largest call gpt-6.1-terra
+settle ok 
+  rows=[(2147483647, 2147483647, '15676.63062310', False)] used_usd=15676.630624 open=0
+recompute ok 
+  rows=[(2147483647, 2147483647, '15676.63062310', False)] used_usd=15676.630624 open=0
+== largest call gpt-6.2-sol
+settle ok 
+  rows=[(2147483647, 2147483647, '31353.26124620', False)] used_usd=31353.261247 open=0
+recompute ok 
+  rows=[(2147483647, 2147483647, '31353.26124620', False)] used_usd=31353.261247 open=0
+== prompt_tokens=2^31
+  missing_usd None
+settle ok 
+  rows=[(0, 0, '0.015000', True)] used_usd=0.015000 open=0
+recompute ok 
+  rows=[(0, 0, '0.015000', True)] used_usd=0.015000 open=0
+== completion_tokens=2^31
+  missing_usd None
+settle ok 
+  rows=[(0, 0, '0.015000', True)] used_usd=0.015000 open=0
+recompute ok 
+  rows=[(0, 0, '0.015000', True)] used_usd=0.015000 open=0
+== largest estimate: reservation of the largest limit, append fails
+settle ok 
+  rows=[(0, 0, '999999.999999', True)] used_usd=999999.999999 open=0
+recompute ok 
+== limit 5, 64 turns open at once, one largest call each gpt-6.1-terra
+  after settle 1, a new reserve: None
+  settle 64 RAISED DBAPIError <class 'asyncpg.exceptions.NumericValueOutOfRangeError'>: numeric field overflow
+DETAIL:  
+  used_usd 987627.744312 open 1
+  recompute ok 
+== limit 5, 32 turns open at once, one largest call each gpt-6.2-sol
+  after settle 1, a new reserve: None
+  settle 32 RAISED DBAPIError <class 'asyncpg.exceptions.NumericValueOutOfRangeError'>: numeric field overflow
+DETAIL:  
+  used_usd 971951.113657 open 1
+  recompute ok 

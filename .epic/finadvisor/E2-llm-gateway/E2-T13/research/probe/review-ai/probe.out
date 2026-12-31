@@ -1,0 +1,196 @@
+
+## ok
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 1000, 100, '0.0015', False)]
+ missing_usd at settle: 0 | used_usd: 0.001670 | open reservations: 0
+
+## 429 with retry-after then ok
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 1000, 100, '0.0015', False)]
+ missing_usd at settle: 0 | used_usd: 0.001670 | open reservations: 0
+
+## 429 without retry-after
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ['error:UNAVAILABLE'] status failed
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False)]
+ missing_usd at settle: 0 | used_usd: 0.000170 | open reservations: 0
+
+## 500 proxied then ok
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 1000, 100, '0.0015', False), ('estimated', 0, 0, '0.00982125', True)]
+ missing_usd at settle: 0.00982125 | used_usd: 0.011492 | open reservations: 0
+
+## 500 proxied twice
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057), ('answer', 3057)]
+ events: ['error:UNAVAILABLE'] status failed
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('estimated', 0, 0, '0.0196425', True)]
+ missing_usd at settle: 0.01964250 | used_usd: 0.019813 | open reservations: 0
+
+## 500 with x-kong-response-latency
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057), ('answer', 3057)]
+ events: ['error:UNAVAILABLE'] status failed
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False)]
+ missing_usd at settle: 0 | used_usd: 0.000170 | open reservations: 0
+
+## 502 awselb
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057), ('answer', 3057)]
+ events: ['error:UNAVAILABLE'] status failed
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False)]
+ missing_usd at settle: 0 | used_usd: 0.000170 | open reservations: 0
+
+## connect error twice
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057), ('answer', 3057)]
+ events: ['error:UNAVAILABLE'] status failed
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False)]
+ missing_usd at settle: 0 | used_usd: 0.000170 | open reservations: 0
+
+## read timeout before headers, twice
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057), ('answer', 3057)]
+ events: ['error:UNAVAILABLE'] status failed
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('estimated', 0, 0, '0.0196425', True)]
+ missing_usd at settle: 0.01964250 | used_usd: 0.019813 | open reservations: 0
+
+## 200 then read timeout before first token, then ok
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 3057, 1200, '0.00982125', True), ('gpt-6.1-t', 1000, 100, '0.0015', False)]
+ missing_usd at settle: 0 | used_usd: 0.011492 | open reservations: 0
+
+## read timeout after first token
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'error:UPSTREAM_INTERRUPTED'] status interrupted
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 3057, 1200, '0.00982125', True)]
+ missing_usd at settle: 0 | used_usd: 0.009992 | open reservations: 0
+
+## cut stream
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'error:UPSTREAM_INTERRUPTED'] status interrupted
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 3057, 1200, '0.00982125', True)]
+ missing_usd at settle: 0 | used_usd: 0.009992 | open reservations: 0
+
+## 200 no usage (all three)
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 79, 0, '0.00000158', True), ('gpt-6-lun', 1201, 1000, '0.000650125', True), ('gpt-6.1-t', 3057, 1200, '0.00982125', True)]
+ missing_usd at settle: 0 | used_usd: 0.010473 | open reservations: 0
+
+## embed 500 x3
+ sent : [('embeddings', 79), ('embeddings', 79), ('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 1000, 100, '0.0015', False), ('estimated', 0, 0, '0.00000474', True)]
+ missing_usd at settle: 0.00000474 | used_usd: 0.001655 | open reservations: 0
+
+## embed read timeout x3
+ sent : [('embeddings', 79), ('embeddings', 79), ('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 1000, 100, '0.0015', False), ('estimated', 0, 0, '0.00000474', True)]
+ missing_usd at settle: 0.00000474 | used_usd: 0.001655 | open reservations: 0
+
+## embed hang past 350ms
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 1000, 100, '0.0015', False), ('estimated', 0, 0, '0.00000158', True)]
+ missing_usd at settle: 0.00000158 | used_usd: 0.001652 | open reservations: 0
+
+## cache fill
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 1000, 100, '0.0015', False)]
+ missing_usd at settle: 0 | used_usd: 0.001670 | open reservations: 0
+
+## cache hit cancels the embed
+ sent : []
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('settle', None, True)]
+ rows : []
+ missing_usd at settle: 0 | used_usd: 0.001670 | open reservations: 0
+
+## rerank timeout
+ sent : [('embeddings', 79), ('aux', 1201)]
+ events: ['degraded:retrieval_only', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'done:retrieval_only'] status complete
+ budget: [('reserve', '0.014725', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('estimated', 0, 0, '0.000650125', True)]
+ missing_usd at settle: 0.000650125 | used_usd: 0.000671 | open reservations: 0
+
+## client disconnect
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 1000, 100, '0.0015', False)]
+ missing_usd at settle: 0 | used_usd: 0.001670 | open reservations: 0
+
+## turn deadline while answering
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'error:UPSTREAM_INTERRUPTED'] status interrupted
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 3057, 1200, '0.00982125', True)]
+ missing_usd at settle: 0 | used_usd: 0.009992 | open reservations: 0
+
+## turn deadline before answer headers
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ['error:UPSTREAM_INTERRUPTED'] status failed
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('estimated', 0, 0, '0.00982125', True)]
+ missing_usd at settle: 0.00982125 | used_usd: 0.009992 | open reservations: 0
+
+## shutdown while answering
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ["delta:'Alpha.'", 'error:UPSTREAM_INTERRUPTED'] status interrupted
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('gpt-6.1-t', 3057, 1200, '0.00982125', True)]
+ missing_usd at settle: 0 | used_usd: 0.009992 | open reservations: 0
+
+## reserve refused (limit 0)
+ sent : []
+ events: ['degraded:retrieval_only', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'done:retrieval_only'] status complete
+ budget: [('reserve', '0.014725', False), ('settle', None, True)]
+ rows : []
+ missing_usd at settle: 0 | used_usd: 0.000000 | open reservations: 0
+
+## answer top_up refused (limit 0.015)
+ sent : [('embeddings', 79), ('aux', 1201)]
+ events: ['degraded:retrieval_only', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'done:retrieval_only'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', False), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False)]
+ missing_usd at settle: 0 | used_usd: 0.000170 | open reservations: 0
+
+## rerank excess top_up refused (limit 0.015)
+ sent : [('embeddings', 96065)]
+ events: ['degraded:retrieval_only', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'done:retrieval_only'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.006123', False), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False)]
+ missing_usd at settle: 0 | used_usd: 0.000020 | open reservations: 0
+
+## rerank refused but answer allowed, floor set
+ sent : [('embeddings', 96065)]
+ events: ['degraded:retrieval_only', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'delta:passage', 'done:retrieval_only'] status complete
+ budget: [('reserve', '0.014725', True), ('top_up', '0.035373', False), ('top_up', '0.249354', False), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False)]
+ missing_usd at settle: 0 | used_usd: 0.000020 | open reservations: 0
+
+## retry top_up refused (limit 0.024872)
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ['error:UNAVAILABLE'] status failed
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('top_up', '0.009821', False), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('estimated', 0, 0, '0.00982125', True)]
+ missing_usd at settle: 0.00982125 | used_usd: 0.009992 | open reservations: 0
