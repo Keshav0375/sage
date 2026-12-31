@@ -1,2 +1,37 @@
 patched
 ### integration (as CI, no Valkey and no Kafka here)
+.ssssss.......sssssssssss.sssssss...................s................... [ 47%]
+...................ssss................................................. [ 94%]
+.........                                                                [100%]
+124 passed, 29 skipped, 993 deselected in 189.32s (0:03:09)
+### not integration
+........................................................................ [  7%]
+........................................................................ [ 14%]
+........................................................................ [ 21%]
+........................................................................ [ 29%]
+........................................................................ [ 36%]
+........................................................................ [ 43%]
+........................................................................ [ 50%]
+........................................................................ [ 58%]
+........................................................................ [ 65%]
+........................................................................ [ 72%]
+........................................................................ [ 79%]
+........................................................................ [ 87%]
+........................................................................ [ 94%]
+.......................................................                  [100%]
+=============================== warnings summary ===============================
+tests/test_lifespan.py::test_lifespan_puts_one_valkey_client_on_state_and_closes_it
+tests/test_lifespan.py::test_lifespan_builds_and_closes_the_clients
+tests/test_tracing.py::test_lifespan_boots_without_langfuse_keys
+tests/test_tracing.py::test_lifespan_initialises_and_shuts_down_the_tracer
+tests/unit/test_cell_directory.py::test_signature_checked[None]
+  /private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/src/db/rls.py:76: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    superuser, *attributes, member_of = (await conn.execute(text(_ROLE_SQL))).one()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+991 passed, 155 deselected, 5 warnings in 42.52s
+### ruff and mypy on the migration
+All checks passed!
+10 files already formatted
