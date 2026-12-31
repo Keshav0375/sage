@@ -5,12 +5,12 @@ type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E2-T11", "E2-T14"]
 arch_refs: ["deep-dive/08-security-and-privacy.md#83-network-and-iam-d18-d19-d20-d22", "deep-dive/08-security-and-privacy.md#86-edge-without-kong-ingest-scan-and-the-numeric-gate", "decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only", "deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/06-interfaces-and-contracts.md#66-configuration-keys", "deep-dive/08-security-and-privacy.md#811-config-keys-failure-modes-and-done-checks", "deep-dive/16-everything-as-code.md#162-what-is-code"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":483,"id":7315800995,"node_id":"I_kwDOSfd6OM8AAAABtA5Dow","url":"https://github.com/Keshav0375/FinAdvisor/issues/483"}
-branch: null
-pr: null
+branch: "feat/E2-T16-api-edge-middleware"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/548"
 updated: "2026-12-27"
 ---
 ## Summary
