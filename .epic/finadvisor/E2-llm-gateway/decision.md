@@ -99,3 +99,4 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T11 build 2: shutdown grace is 4 s and the cancel wait 9 s (was 5 and 8); the sum of 13 s does not change (88d58d9)
 - E2-T14 research: the limit is a decorator dependency on POST /v1/chat, after 401 and before 422 and the Idempotency-Key check, so every POST with a valid token and decodable JSON counts (E2-T14/research.md Decisions 1, 2)
 - E2-T14 research: ApiError gets a headers field for Retry-After; the rate check catches Exception, not only ValkeyError, so an unknown client error still allows (E2-T14/research.md Decisions 3, 4)
+- E2-T14 ship: PR 547 merged as dff6d7f; backend, compose, kong and security gates are green on the PR and on master (D14; gh check-runs of dff6d7f)
