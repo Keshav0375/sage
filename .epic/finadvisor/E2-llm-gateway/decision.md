@@ -123,3 +123,6 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T13 review: cached and written token counts of a reply must be within prompt_tokens, else the call is priced at its byte bound; one bad reply could lock a tenant for good (commit 9f5e6bc, E2-T13/review.md)
 - E2-T13 ship: PR 550 was held as a draft until every check had a result, then set ready so that pr-ticket turns auto-merge on again; the required list leaves out coverage and the gates (D14; owner step: branch_rules.py)
 - E2-T13 ship: PR 550 merged as eac206a at 22:19:50Z after all 18 PR checks passed; backend, compose, kong and security gates are green on master (D14; gh check-runs of eac206a)
+- E2-T12 research: breaker, shed level and slot live in the gateway instance, role answer only; Kong own 429 is told by its x-kong-response-latency header and starts no level (E2-T12/research.md)
+- E2-T12 research: a luna 429 slow_down is "low", any other luna 429 is "refused"; if terra was never sent, the D20 top-up pays the luna call (E2-T12/research.md)
+- E2-T12 research: the httpx limit of 100 connections is lifted, else 100 held streams starve the rerank; beyond the ticket, name it in the PR (E2-T12/research.md)
