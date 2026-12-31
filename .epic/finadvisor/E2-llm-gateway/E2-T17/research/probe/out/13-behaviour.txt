@@ -1,0 +1,51 @@
+exit 0
+PASS cursor size 1: every row once  [28]
+PASS cursor size 3: every row once  [28]
+PASS cursor size 20: every row once  [28]
+PASS cursor order equals ORDER BY
+PASS a millisecond cursor would break it  [1 of 28 seen]
+PASS moved unread row is skipped by this walk
+PASS moved read row is not repeated
+PASS both are on a fresh page 1
+PASS touch by another user changes 0 rows
+PASS no message: title is null
+PASS title is 80 characters of the first user message  [80]
+PASS messages page walk: oldest first, question before answer  [['éé', 'an', 'q0', 'a0', 'q1', 'a1', 'q2', 'a2']]
+PASS same tenant: list omits
+PASS same tenant: one is empty
+PASS same tenant: page is empty
+PASS same tenant: delete returns no row
+PASS same tenant: feedback target is empty
+PASS same tenant: upsert with own user_id refused  [42501 new row violates row-level security policy for table "feedback"]
+PASS same tenant: upsert with the victim's user_id refused  [42501 new row violates row-level security policy for table "feedback"]
+PASS other tenant: list omits
+PASS other tenant: one is empty
+PASS other tenant: page is empty
+PASS other tenant: delete returns no row
+PASS other tenant: feedback target is empty
+PASS other tenant: upsert with own user_id refused  [42501 new row violates row-level security policy for table "feedback"]
+PASS other tenant: upsert with the victim's user_id refused  [42501 new row violates row-level security policy for table "feedback"]
+PASS others wrote nothing
+PASS others deleted nothing
+PASS target: own assistant message
+PASS target: a user message is refused
+PASS upsert twice: one row, last wins  [[(-1, 'second')]]
+PASS page: feedback_score on the answer only
+PASS parallel: second post blocks on the first
+PASS parallel: one row  [[(-1, 'two')]]
+PASS delete returns the id
+PASS second delete returns no row
+PASS deleted: list omits
+PASS deleted: one is empty
+PASS deleted: has_conversation is empty
+PASS deleted: feedback target is empty
+PASS deleted: message rows stay
+PASS display_name null when not set
+PASS display_name read as fa_app
+PASS display_name of another user is hidden
+PASS two rows of one transaction share created_at  [1]
+PASS ids increase inside each process
+PASS PostgreSQL uuid order equals ULID string order
+PASS merged order never goes back in milliseconds
+INFO milliseconds used by both processes: 6; order switches inside one ms: 35
+exit 0

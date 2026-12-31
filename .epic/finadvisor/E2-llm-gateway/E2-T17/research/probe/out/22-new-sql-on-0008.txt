@@ -1,0 +1,8 @@
+===== new-image-on-0008 page_first force_custom_plan ERROR UndefinedColumnError: column m.steps does not exist
+===== new-image-on-0008 page_first force_generic_plan ERROR UndefinedColumnError: column m.steps does not exist
+===== new-image-on-0008 list_typical force_custom_plan ERROR UndefinedColumnError: column c.deleted_at does not exist
+===== new-image-on-0008 list_typical force_generic_plan ERROR UndefinedColumnError: column c.deleted_at does not exist
+===== new-image-on-0008 has_conversation force_custom_plan ERROR UndefinedColumnError: column "deleted_at" does not exist
+===== new-image-on-0008 has_conversation force_generic_plan ERROR UndefinedColumnError: column "deleted_at" does not exist
+===== new-image-on-0008 display_name force_custom_plan ERROR UndefinedColumnError: column "display_name" does not exist
+===== new-image-on-0008 display_name force_generic_plan ERROR UndefinedColumnError: column "display_name" does not exist

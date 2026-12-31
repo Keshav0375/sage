@@ -1,0 +1,5 @@
+PASS old code: startup role and policy check on 0009
+PASS old code: save, history, replay on 0009 ['q?', 'A.'] 2
+rows, with created_at, with steps: (2, 2, 0)
+old code moves updated_at: False
+exit 0

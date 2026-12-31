@@ -1,0 +1,13 @@
+exit 0
+ conv  |  msg   |  fb  | usr  
+-------+--------+------+------
+ 50000 | 500190 | 5000 | 1000
+(1 row)
+
+ version_num 
+-------------
+ 0008
+(1 row)
+
+SCHEMA AFTER DOWN EQUALS 0008
+re-upgrade exit 0

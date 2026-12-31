@@ -1,0 +1,52 @@
+--- conversations=2 per=4 analyze=False seqscan=on
+history ['Index Scan:messages_conversation_idx', 'Bitmap Index Scan:conversations_pkey', 'Index Scan:messages_conversation_idx', 'Bitmap Index Scan:conversations_pkey']
+replay ['Index Scan:turn_events_pkey', 'Index Scan:messages_turn_idx', 'Bitmap Index Scan:conversations_pkey']
+page ['Index Scan:messages_conversation_idx', 'Bitmap Index Scan:conversations_pkey', 'Index Scan:feedback_tenant_id_user_id_message_id_key']
+list ['Index Scan:conversations_list_idx', 'Index Scan:messages_conversation_idx', 'Bitmap Index Scan:conversations_pkey']
+--- conversations=2 per=4 analyze=False seqscan=off
+history ['Index Scan:messages_conversation_idx', 'Bitmap Index Scan:conversations_pkey', 'Index Scan:messages_conversation_idx', 'Bitmap Index Scan:conversations_pkey']
+replay ['Index Scan:turn_events_pkey', 'Index Scan:messages_turn_idx', 'Bitmap Index Scan:conversations_pkey']
+page ['Index Scan:messages_conversation_idx', 'Bitmap Index Scan:conversations_pkey', 'Index Scan:feedback_tenant_id_user_id_message_id_key']
+list ['Index Scan:conversations_list_idx', 'Index Scan:messages_conversation_idx', 'Bitmap Index Scan:conversations_pkey']
+--- conversations=2 per=4 analyze=True seqscan=on
+history ['Seq Scan:messages', 'Seq Scan:conversations', 'Index Scan:messages_turn_idx', 'Seq Scan:conversations']
+replay ['Seq Scan:turn_events', 'Index Scan:messages_turn_idx', 'Seq Scan:conversations']
+page ['Index Scan:messages_conversation_idx', 'Seq Scan:conversations', 'Seq Scan:feedback']
+list ['Seq Scan:conversations', 'Seq Scan:messages', 'Seq Scan:conversations']
+--- conversations=2 per=4 analyze=True seqscan=off
+history ['Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey', 'Index Scan:messages_turn_idx', 'Index Scan:conversations_pkey']
+replay ['Index Scan:turn_events_pkey', 'Index Scan:messages_turn_idx', 'Index Scan:conversations_pkey']
+page ['Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey', 'Index Scan:feedback_pkey']
+list ['Index Scan:conversations_list_idx', 'Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey']
+--- conversations=2000 per=10 analyze=False seqscan=on
+history ['Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey', 'Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey']
+replay ['Index Scan:turn_events_pkey', 'Index Scan:messages_turn_idx', 'Index Scan:conversations_pkey']
+page ['Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey', 'Index Scan:feedback_tenant_id_user_id_message_id_key']
+list ['Index Scan:conversations_list_idx', 'Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey']
+--- conversations=2000 per=10 analyze=False seqscan=off
+history ['Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey', 'Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey']
+replay ['Index Scan:turn_events_pkey', 'Index Scan:messages_turn_idx', 'Index Scan:conversations_pkey']
+page ['Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey', 'Index Scan:feedback_tenant_id_user_id_message_id_key']
+list ['Index Scan:conversations_list_idx', 'Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey']
+--- conversations=2000 per=10 analyze=True seqscan=on
+history ['Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey', 'Index Scan:messages_turn_idx', 'Index Scan:conversations_pkey']
+replay ['Seq Scan:turn_events', 'Index Scan:messages_turn_idx', 'Index Scan:conversations_pkey']
+page ['Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey', 'Seq Scan:feedback']
+list ['Index Scan:conversations_list_idx', 'Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey']
+--- conversations=2000 per=10 analyze=True seqscan=off
+history ['Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey', 'Index Scan:messages_turn_idx', 'Index Scan:conversations_pkey']
+replay ['Index Scan:turn_events_pkey', 'Index Scan:messages_turn_idx', 'Index Scan:conversations_pkey']
+page ['Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey', 'Index Scan:feedback_pkey']
+list ['Index Scan:conversations_list_idx', 'Index Scan:messages_conversation_idx', 'Index Scan:conversations_pkey']
+### mutation: the three indexes dropped
+DROP INDEX
+--- conversations=2 per=4 analyze=True seqscan=off
+history ['Index Scan:messages_pkey', 'Index Scan:conversations_pkey', 'Index Scan:messages_pkey', 'Index Scan:conversations_pkey']
+replay ['Index Scan:turn_events_pkey', 'Index Scan:messages_pkey', 'Index Scan:conversations_pkey']
+page ['Index Scan:messages_pkey', 'Index Scan:conversations_pkey', 'Index Scan:feedback_pkey']
+list ['Index Scan:conversations_pkey', 'Index Scan:messages_pkey', 'Index Scan:conversations_pkey']
+--- conversations=2000 per=10 analyze=True seqscan=on
+history ['Index Scan:messages_pkey', 'Index Scan:conversations_pkey', 'Index Scan:messages_pkey', 'Index Scan:conversations_pkey']
+replay ['Seq Scan:turn_events', 'Seq Scan:messages', 'Index Scan:conversations_pkey']
+page ['Index Scan:messages_pkey', 'Index Scan:conversations_pkey', 'Seq Scan:feedback']
+list ['Seq Scan:conversations', 'Index Scan:messages_pkey', 'Index Scan:conversations_pkey']
