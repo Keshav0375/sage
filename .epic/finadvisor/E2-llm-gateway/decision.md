@@ -103,3 +103,4 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T16 research: D10 falls back to our own byte count in a plain ASGI EdgeMiddleware; Starlette max_body_size answers plain text when the length is declared and ChatRoute turns the chunked case into 422 (measured; E2-T16/research/body-limit.md)
 - E2-T16 research: MAX_MESSAGE_BYTES is bound to request_max_bytes here, 2 lines (E2-T16/research.md)
 - E2-T16 research: JSON logs use WriteLoggerFactory because lines of 2 workers break each other (measured; E2-T16/research/order-sse-workers.md)
+- E2-T16 ship: compose was red once on PR 548 because host port 38100 was in use on the runner (ephemeral range); the failed job was run again, no code change (run 52999831112, follow-ups/E2-T16-compose-check-ports.md)

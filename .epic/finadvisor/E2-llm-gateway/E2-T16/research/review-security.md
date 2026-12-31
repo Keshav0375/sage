@@ -1,4 +1,69 @@
 verdict: PASS
+sha: a18dc194074ee58fa1ec8621b236003e5fd01fe9
+
+PASS. The first result (1e6ce2c) holds at a18dc19: the only change is 30 lines of tests, the source is byte-identical, and the new lines hold no secret, weaken no gate and hide no gap in arch 08 8.3 row 4 or row 5. No blocker, no fix.
+
+`git rev-parse HEAD`: `a18dc194074ee58fa1ec8621b236003e5fd01fe9`
+`git status --short`: empty (before and after the probes)
+`git log --oneline 1e6ce2c..a18dc19`:
+```
+a18dc19 fix: E2-T16 test the body read stops and the method half of the fuse groups
+```
+`git diff 1e6ce2c a18dc19 --stat`:
+```
+ backend/tests/unit/test_edge.py | 30 ++++++++++++++++++++++++++++++
+ 1 file changed, 30 insertions(+)
+```
+`git diff 1e6ce2c a18dc19 -- . ':!backend/tests/unit/test_edge.py'`: empty output.
+
+`gitleaks git --log-opts=1e6ce2c..a18dc19 --config .gitleaks.toml --redact`: `1 commits scanned.` `scanned ~1281 bytes (1.28 KB)` `no leaks found`.
+
+## New lines
+- test_endless_body: a POST with no token, endless 4,096 B chunks: 5 reads, 413, app not called. With `content-length: 16385`: 0 reads, 413. The read stub raises after 8 calls, so a removed stop fails and does not hang. It covers both stops of row 4 (edge.py:123, :129).
+- test_fuse additions: GET /v1/chat is not counted as chat and POST on the events path is not counted as resume; both land in "other" (row 5). Both are added asserts; no existing assert or setting is changed or removed.
+- `tests/unit/test_edge.py` at a18dc19: 10 passed (scratch copy). Mutation checks not repeated (the code part does them).
+
+## Live check (a18dc19, `git archive` copy, real uvicorn socket on 127.0.0.1, real create_app() and real get_principal, no token, endless chunked POST /v1/chat)
+
+| Connection header | status | body bytes sent when the reply came | app receive calls / bytes | after the reply |
+|---|---|---|---|---|
+| close | 413 INPUT_TOO_LONG | 20,480 (+165 head) | 5 / 20,480 | server closed the connection; app read no more |
+| keep-alive | 413 | 20,480 (+170 head) | 5 / 20,480 | app read no more; the socket stayed open and took 2,002,944 more bytes |
+
+So "the server stops reading" is true of the api, not of the socket on keep-alive: uvicorn drains and drops the rest (`httptools_impl.py` `on_body` returns once the response is complete; nothing is buffered).
+
+## The five notes (source unchanged; line numbers are those of edge.py at a18dc19; the first report's numbers for some were off)
+
+| severity | file:line | defect | state | how it fails | fix |
+|---|---|---|---|---|---|
+| note | backend/src/api/edge.py:102 | limit and fuse test `scope["path"]`, the router strips `root_path` | still open | only if a root_path is set; grep of src, Dockerfile and compose finds no root_path or mount | test `get_route_path(scope)` if one is ever set |
+| note | backend/src/api/edge.py:122-129 | body read before auth with no time limit | still open | a client that declares a body and sends nothing is held; the size is bounded, and the bound now has a test | none needed now |
+| note | backend/src/api/edge.py:92-99, :141 | `started` set before the start message is logged and sent | still open | injected fault only; no exception text reaches the client | set `started` after `send` |
+| note | backend/src/api/edge.py:86 | log `path` is client text, decoded | still open | JSON-escaped, one line; may hold personal data | E7-T18 |
+| note | backend/src/api/edge.py:140 | `unhandled_error` keeps exception text | still open | arch 08 8.5; same as the base | E7-T18 |
+
+One addition, not from the new lines and not a fix:
+
+| severity | file:line | defect | how it fails | fix |
+|---|---|---|---|---|
+| note | backend/src/api/edge.py:130-135 | after the 413 a keep-alive connection is not closed | an unauthenticated client can keep sending; costs bandwidth and CPU on the task, no memory, no paid call | none needed for row 4; optional `Connection: close` on the refusal |
+
+## Checked and fine
+- Secrets -> gitleaks above; the new lines hold only `b"a" * 4096` and header literals.
+- Gate weakened -> test-only diff, insertions only.
+- Source -> empty diff outside test_edge.py.
+
+## Not checked
+- The first report's path, header, request-id and log probes -> not repeated, same source.
+- Mutation of the new tests -> the code part.
+- Docker, compose, Linux, ALB/CloudFront, backend-gate, lint and mypy -> not run.
+- pip-audit, npm audit, trivy -> no lock or Dockerfile change.
+
+Probe: /private/tmp/claude-501/s/498598513722/scratchpad/t16-security-2/probe/live.py
+
+## First review (1e6ce2c)
+
+verdict: PASS
 sha: 1e6ce2ca0e9bde40ebec6d722c431f68bef2ae44
 
 PASS. No blocker and no fix: no probe got a forged identity header to a route, got past the 16 KiB limit or the fuse on a served /v1 route, mixed request ids, or put exception text in a reply.
