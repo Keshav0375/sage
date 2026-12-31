@@ -1,0 +1,9 @@
+On branch master
+nothing to commit, working tree clean
+f12eb4bf9460f8470b2592764eb09ab8c97fb7ea6060761ea91d9aac1661fd54
+8bfe434321faf646d21f479a2c93ca420c2902a9120fdc5cca1c94b671b354f7
+127.0.0.1:5432 - no response
+127.0.0.1:5432 - accepting connections
+/opt/homebrew/opt/libpq/bin/psql
+/opt/homebrew/opt/libpq/bin/pg_dump
+pytest 9.0.3
