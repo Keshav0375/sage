@@ -1,102 +1,64 @@
 verdict: PASS
-sha: 3155e8a6e31a6bb6221e5af9bb008dd87a8a4b72
+sha: 47cabb823839bbb10336c06d9a874ccfeaadd6af
 
-No blocker and no fix finding. Four notes. All runs used stubs: no paid or live call.
+AI-behaviour lens on `git diff 3155e8a..47cabb8` (shed.py, transport.py, two test files). No blocker, no fix.
 
-| severity | file:line | defect | how it fails (stub input -> output) | fix |
+| severity | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| note | backend/src/llm_gateway/gateway.py:83 (shed.py:44, :99) | `optional_aux_allowed()` never lets a test call out. A level with no end time ends only on a healthy rerank or degrade reply. | aux reply low (or `slow_down`, or bare 429) with no reset header -> `False` at t=11, 100 and 1e7; `True` only after a later healthy aux reply. The api clears it by rerank traffic. A process with no rerank or degrade traffic keeps it on for good. No caller today (grep: only the definition). | When the first caller lands (summaries, online judge), let one optional call through every `TEST_AFTER_S`. |
-| note | backend/src/llm_gateway/shed.py:94-99 | The end time from a header has no cap. A healthy reply never clears a level that has an end time. | low reply whose reset header says 999999h, or 429 with retry-after 1e12 -> still on at t=1e7, also after a healthy reply. With the 429 form, terra 500 gives passages only for the life of the process. Needs a bad header from the provider. | Cap `wait`, for example at one day. |
-| note | backend/src/llm_gateway/gateway.py:214-218 | The one retry does not ask the shed ladder. The table says "terra short: do not call terra". | terra 429 `slow_down` with retry-after 1 -> calls `answer, answer`, level on. The retry is paid under `top_up`. The ticket's "retry rule applies first" allows it. | None needed; or skip the retry when the reply started a level. |
-| note | backend/src/llm_gateway/gateway.py:141-143, 160-162 | After a refused fallback `top_up` there is no `_raise_if_cancelled()`. | terra 429, `top_up` turns the cancel into `RuntimeError` -> the cancelled task returns normally with `retrieval_only`. No new call. `TenantBudget.top_up` would need a driver that turns a cancel into an `Exception` (not shown). | Call `_raise_if_cancelled()` again before the `retrieval_only` yield. |
+| note (N7, new in this round) | backend/src/llm_gateway/shed.py:73-78 | While a 429 level has an end time, every non-429 low reading is dropped, also one sent after the 429 (the turn's own retry). | Probe G: terra 429 `slow_down` `retry-after: 1`, the retry is a 200 with low tokens and reset `6m0s`. At t=1 the next turn calls terra (3155e8a: luna until 360 s). That reply's low reading starts the level again, so it costs one terra call (more if concurrent) per window. | None required. If wanted: a low reply may move the end later, never earlier. |
+| note (N8, same behaviour at 3155e8a) | backend/src/llm_gateway/shed.py:76-78 | A 429 over a 429 takes the newer end time, also a shorter one. The comment "must not shorten ... a 429's level" says more than the guard does. | Probe H: `retry-after: 60` at t=0, an older call's 429 `retry-after: 2` lands at t=5; terra is called at t=7. Same at base. | Keep the later end, or narrow the comment. |
+| note (N9) | backend/src/llm_gateway/shed.py:17-18,82 | `MAX_LEVEL_S` also caps `x-ratelimit-reset-tokens`; arch 12.15 and the ticket say a level ends at the header time. Not in decision.md. | A real limit over 1 h gives one extra call each hour, which 429s again. | One line in decision.md. |
 
-Also seen, too small for a row: a `Busy` turn is saved `failed` with the terra model id although no call went out (chat_pipeline/pipeline.py:685; run: no calls).
+Carried, unchanged code (gateway.py is not in the diff): N3, N5, N6 of attempt 3. N5 seen again (probe F: a terra `slow_down` with `retry-after: 1` is retried once, with its own top_up).
 
-## Money: each call path
-The budget fake records `reserve`, `top_up`, `settle` and calls in order. Amounts are USD for the stub bodies (gateway: terra 0.0073625, luna 0.000735875; pipeline: reserve 0.014725, D20 0.00946625, luna 0.00094625).
-
-| Path | Order recorded | Reservation that covers it |
-|---|---|---|
-| terra | reserve 0.014725, top_up 0.00946625, CALL answer, settle | pipeline D20 `top_up` of the full terra worst case (pipeline.py:678) |
-| terra retry | CALL answer, top_up 0.0073625, CALL answer | gateway `top_up` = terra worst case |
-| luna after a sent terra | ..., top_up 0.000735875, CALL degrade | gateway `top_up` = luna worst case |
-| luna after unsent terra, shed | CALL degrade, no top_up | the D20 terra amount, which is larger than the luna worst case |
-| luna after unsent terra, breaker | CALL degrade, no top_up | the same |
-| luna retry, after sent terra | top_up luna, CALL degrade, top_up 0.000735875, CALL degrade | its own `top_up` |
-| luna retry, after unsent terra | CALL degrade, top_up 0.000735875, CALL degrade | its own `top_up` |
-| breaker probe ok | CALL answer | the D20 amount |
-| breaker probe 500 | CALL answer, no retry, top_up luna, CALL degrade | D20, then luna `top_up` |
-| breaker probe 429 with retry-after | CALL answer, top_up 0.0073625, CALL answer | D20, then retry `top_up` |
-| shed test call ok | CALL answer | the D20 amount |
-| shed test call 500 | CALL answer, top_up terra, CALL answer, top_up luna, CALL degrade | D20 and two `top_up` |
-| every `top_up` refused | CALL answer, top_up 0.0073625 False, top_up 0.000735875 False, no degrade | no second call |
-| D20 refused | reserve, top_up False, no CALL, settle | passages only, saved model None |
-
-No path makes a paid call without cover.
-
-## Cancel: can a cancelled turn start a new paid call?
-No. In every run the number of calls was the same before and after the cancel.
-
-| Cancel point | Result |
-|---|---|
-| during send; same with a `ReadError` replacing the cancel | CancelledError, 1 call |
-| 429 body read; same replaced | CancelledError, 1 call |
-| retry `top_up` and fallback `top_up`: cancel passes, or is swallowed (returns True) | CancelledError, 1 call |
-| retry `top_up` turns the cancel into `RuntimeError` | CancelledError, 1 call |
-| fallback `top_up` turns the cancel into `RuntimeError` | returns normally, 1 call (note 4) |
-| backoff sleep | CancelledError, 1 call |
-| close after 500, after 429, and after a 200 with a read error before the first content; each also with close raising `ReadError` | CancelledError, 1 call |
-
-A real httpx read timeout (stub server, terra silent, client timeout 0.2 s) leaves no false cancel: it retries, then answers from luna.
-
-## Verifier, cache, saved model
-Full pipeline runs over the real gateway.
-
-| Case | Released | Saved model / status | Cache entries |
-|---|---|---|---|
-| terra ok | verified answer | terra / complete | 1 |
-| terra 500 twice, luna ok | `degraded`, verified answer | luna / complete | 0 |
-| luna: invented source S6 plus uncited sentence | `degraded`, refusal UNVERIFIED, no delta | luna / refused | 0 |
-| luna: cut JSON | `degraded`, error MALFORMED_OUTPUT | luna / failed | 0 |
-| luna 400 | `degraded`, error | luna / failed | 0 |
-| luna drop after delta | `degraded`, delta, UPSTREAM_INTERRUPTED, no further call | luna / interrupted | 0 |
-| terra drop after delta | delta, UPSTREAM_INTERRUPTED, no luna | terra / interrupted | 0 |
-| both 500 | two `degraded`, stored passage text only | None / complete | 0 |
-
-All luna deltas go through `_release` (the verifier). `cache_key` is set to None on each `DegradedEvent` and in `_passages_only`. No luna or passages-only answer was cached, saved as terra, or sent unchecked.
-
-## Shed table (ticket) and arch 12.12
-| Row | Stub run | Result |
-|---|---|---|
-| luna low or `slow_down` | aux low, or aux 429 `slow_down`, then terra 500 | optional `False`, degrade still called: match |
-| terra short | terra reply low; terra 429 `slow_down` | next turn `degrade` only: match (retry inside the same turn: note 3) |
-| terra short and luna refused | terra low, aux 429 | no model call, `retrieval_only`: match |
-| luna refused, terra healthy | aux 429 | terra answers. Matches the ticket row ("terra short and luna refused"). The arch line "real 429 from luna, or both refuse" can be read more strictly |
-| 12.12 terra 429/5xx before first content | 500 twice; 429 without retry-after | retry rule, then luna: match |
-| 12.12 429 does not open the breaker | ticket test in the 329-test run | match |
-| 12.12 fails mid-stream | drop after delta | UPSTREAM_INTERRUPTED, persisted, no cache: match |
-| 12.12 budget used up | D20 refused | passages only: match |
-
-## Recovery
-| Trigger | Result |
-|---|---|
-| reset header, or retry-after | ends at that time, not 0.1 s before (test_shed.py::test_recovery_from_header, passed) |
-| retry-after 0 | ends at once |
-| retry-after as an HTTP date, reset 2s | the date is ignored, the reset value ends it |
-| no header, terra | t=10 test call 500 -> luna; t=15 luna only; t=20 test call ok -> level off |
-| no header, luna refused | degrade may test after 10 s; a healthy aux reply after 10 s clears it |
-| stays on for good | only as in notes 1 and 2 |
+## Method
+Scratch copies of HEAD and 3155e8a under /private/tmp/claude-501/s/498598513722/scratchpad/e2t12-ai2 (`head/`, `base/`, `probe/probe.py`), worktree venv. Every turn ran through `pipeline.answer` with the real `LLMGateway` and `KongTransport` over a local socket stub, an injected `ManualClock`, a recording budget fake (its `settle` reads `missing_usd`) and a fake ledger. No paid call. D1 = `degraded(answer_model_unavailable)`, D2 = `degraded(retrieval_only)`.
 
 ## Checked and fine
-- Tests -> `tests/llm_gateway` and `tests/chat_pipeline` 329 passed; `tests/integration/test_degrade_stub_kong.py` 1 passed.
-- One way out, model ids -> grep of `llm_gateway` for provider hosts and keys, and of added src lines for model ids: no hit.
-- Changed cassette -> one more `/llm/degrade` 500 in a file marked `UNVERIFIED (hand-made)`; matches the 4 expected calls.
-- Prompt file, prompt version and cache key fields unchanged.
-- Worktree `git status` clean, HEAD unchanged at the end.
+
+**Older terra call lands low-token 200 (reset 120ms) after a 429 `slow_down`, `retry-after: 60`**
+| turn | t | routes | events | top_ups | missing_usd |
+|---|---|---|---|---|---|
+| 429 turn | 0 | answer, degrade | D1, done | 2 | 0 |
+| older call ends | 5 | its own answer call | done | 1 | 0 |
+| next | 5.2, 15, 59.9 | degrade | D1, done | 1 | 0 |
+| next | 60 | answer | done | 1 | 0 |
+3155e8a called `answer` at 5.2, so the defect of the last round is fixed.
+
+**Luna 429 `slow_down` on `/llm/degrade`** (terra 500): answer, answer, degrade; D1, D2, done; `optional_aux_allowed()` False. Next turn, terra still 500: answer, answer, degrade; D1, done. Matches ticket row "degrade call goes on" and arch 12.15.
+
+**Luna other 429 with terra short**
+| turn | t | routes | events |
+|---|---|---|---|
+| terra 200 low, reset 60s | 0 | answer | done |
+| luna `rate_limit_exceeded`, retry-after 60 | 0 | degrade | D1, D2, done |
+| both short | 0, 59.9 | none | D2, done |
+| both ended | 60 | answer | done |
+
+**Unread 429 body** (cut, dripped, over 64 KiB; all carry `slow_down`)
+| model | first turn | level after | next turn |
+|---|---|---|---|
+| terra, each of 3 | answer, degrade; D1, done (dripped: 1.0 s) | none | answer |
+| luna, each of 3 | answer, answer, degrade; D1, D2, done | refused, no end time | answer, answer (terra still 500), no degrade; D2, done |
+Code unknown: terra starts no level by itself (low headers still would), luna is "refused". This matches the ticket ("A 429 on terra starts it when its code is `slow_down`", "any real 429 from luna starts the luna level as refused") and decision.md line 127. Cost of the limit: a real `slow_down` in such a body is read as unknown, so terra gets no level and luna is refused until the 10 s test. At 3155e8a the dripped body was read in full after 3.2 s.
+
+**429 with `retry-after: 1`** (terra, whole and dripped, `slow_down` and `rate_limit_exceeded`): answer, answer, degrade in all four, 3 top_ups, same as 3155e8a. Dripped took 3.0 s (base 7.3 to 9.4 s). Retry that succeeds: answer, answer, done. The read adds at most 1 s per 429 attempt, so at most 4 s of the 60 s turn deadline.
+
+**Money**: each model call sent had its own top_up (first call by the D20 top_up in the pipeline, each retry and fallback one more); a skipped terra is covered by the D20 amount. 429 calls leave nothing open: the only non-zero `missing_usd` (0.018925) is in turns with two proxied terra 500s, and it is the same with and without a luna 429 (E2-T13 rule: a proxied 5xx is estimated).
+
+**Verifiers, events, cache**: parser.py, gateway.py and pipeline.py are not in the diff. The new read runs only for status 429, so no 200 stream byte takes a new path.
+
+**One way out, model ids**: the diff adds no URL, provider name or model id (grep of added lines empty; the `gpt-*` hits in prices.py and gate_thresholds.json are old).
+
+**Constants**: `ERROR_BODY_LIMIT_S`, `ERROR_BODY_MAX_BYTES`, `MAX_LEVEL_S` have no key in arch 12.10. They are safety bounds on input from the provider, not values an operator tunes, and sit beside `LEDGER_WAIT_S`, `TEST_AFTER_S`, `RETRY_BACKOFF_S`, which follow the same pattern. No breach of CLAUDE.md rule 2 by that reading. N9 is the one arch difference.
+
+**Tests**: `tests/llm_gateway` in the scratch copy of HEAD: 283 passed.
+
+**Worktree**: HEAD 47cabb8, `git status --porcelain` empty at the end.
+
+**Carried over from 3155e8a** (unchanged code, not run again except as seen above): slot acquire and release, breaker probe, no retry or fallback after the first token, cancel starts no new call, log content, luna answers not cached.
 
 ## Not checked
-- Real OpenAI headers, the `slow_down` code field and latency -> no key; UNVERIFIED (E9-T1).
-- That a real Kong 429 carries `x-kong-response-latency` -> no live Kong run; the code relies on Kong's default headers.
-- Real `TenantBudget` against Postgres under these paths -> budget fake only; budget.py is not changed.
-- Altered-quote and extra-number checks -> that verifier is E6-T1, not this ticket.
-- Cancel while waiting for a slot -> read only (`asyncio.timeout` around `acquire`, before any call).
+- Real OpenAI and Kong: the `slow_down` field, header names, how fast a real 429 body arrives. UNVERIFIED until E9-T1.
+- Real `TenantBudget` on Postgres: budget.py is unchanged.
+- Mutation runs of the new tests and the memory bound of a compressed 429 body: the code and security reviewers own them.

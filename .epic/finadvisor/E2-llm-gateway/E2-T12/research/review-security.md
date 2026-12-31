@@ -1,74 +1,44 @@
-verdict: FAIL 429-body-read-unbounded
-sha: 3155e8a6e31a6bb6221e5af9bb008dd87a8a4b72
-| severity (blocker, fix, note) | file:line | defect | how it fails | fix |
+verdict: PASS
+sha: 47cabb823839bbb10336c06d9a874ccfeaadd6af
+
+Range reviewed: 3155e8a..47cabb8 (attempt 2). F2 closed, N1 closed for plain and single-gzip bodies (nested gzip is left, note), N2 closed. No blocker, no fix.
+
+| severity | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| fix | backend/src/llm_gateway/transport.py:226 | The new `await response.aread()` on a streamed 429 has no size limit and no total time limit. Before this diff the body was not read. Breaks 8.1 LLM10 (per-stage timeouts, body limits). No test covers it. | The upstream (OpenAI through Kong, not a tenant) sends a 429 whose body drips 1 byte every 4 s: the 5 s read timeout never fires. The call hangs until the caller cancels (60 s turn deadline in chat), with no degrade, no breaker count and no shed level, so each later turn repeats it and holds a slot. A 500 MB body took peak RSS from 93 to 1701 MB. A 306 KB gzip body (300 MB decoded) took it to 1115 MB. 100 slots multiply this. | Read at most about 64 KiB under a short total `asyncio.timeout` (about 1 s) through `aiter_bytes`; over the limit or time means "code unknown". Send `accept-encoding: identity`, or keep the cap on decoded chunks. Add a drip test and a large-body test. |
-| fix | backend/src/llm_gateway/shed.py:77-80 (also 98-110) | `retry-after` and `x-ratelimit-reset-tokens` have no upper bound. | One upstream reply with `retry-after: 1e308` (429) or `x-ratelimit-reset-tokens: 99999999999d` (low tokens) locks that model until the process restarts, for all tenants. A terra lock cannot lift, because terra is no longer called. A luna refusal lock also survives: later healthy or low rerank replies do not replace it (early return at 69-75; reproduced). Both locked means passages only. | Cap the wait, for example `min(wait, 3600)` (mark it ASSUMPTION), and test it. |
-| note | backend/src/llm_gateway/gateway.py:105-114, breaker.py | Slot, breaker and shed level are shared by all tenants of a process. This is wanted by the ticket and arch. | One tenant at its 120/min limit with very long streams could in theory fill the 100 slots, and others get `BUSY`. Not reproduced; no crafted-input path to a 5xx was found. | None now. E2-T14 limits are the per-tenant control. |
+| note (N1 rest) | backend/src/llm_gateway/transport.py:405-407 | The 64 KB cap is checked after httpx has decoded a whole network chunk. It limits what is kept, not what one decode step allocates or how long it takes. | OpenAI or Kong (not a user) sends 1.8 KB of `Content-Encoding: gzip, gzip`: RSS 79 -> 2460 MB, event loop stalled 0.86 s (the 1 s limit cannot interrupt a synchronous decode). Single gzip of 500 MB (510 KB on the wire): RSS 79 -> 280 MB. Plain 500 MB: 88 MB. 8.1 LLM10. | Optional: leave the body unread when `content-encoding` is set and is not one `gzip`, or send `accept-encoding: identity` and read `aiter_raw`. The 200 stream path decodes the same way (unchanged). |
+| note (C1) | backend/src/llm_gateway/transport.py:403-409 (cleanup is in httpcore 1.0.9 http11.py:238-250) | A native `task.cancel()` that lands in the one loop tick after the 1 s limit, while httpcore closes the cut-off read, interrupts that close (its anyio shield does not stop a native cancel). | Forced in a probe (`call_soon` after the limit's callback, tick 0 of 0-7): the turn ends as CancelledError, slot 1, probe free, no new call, but that one connection stays ACTIVE in the pool and open on the server until the client closes. Later calls work (3/3, on another connection); `max_connections=None`, so nothing starves. Ticks 1-7 and a cancel in the same tick as the limit leave no connection. The window is one tick and is a property of httpx/httpcore cleanup in general. | None. |
 
-## 429 body reproduction (local stub, real `KongTransport` + `build_http_client` + `LLMGateway`)
-
-| body | time | peak RSS | raised | result | bound |
-|---|---|---|---|---|---|
-| stalled (headers, no body) | 5.0 s | 104 MB | no | degrades to luna | 5 s per attempt (httpx default read timeout) |
-| stalled with `retry-after: 0` | 10.0 s | 104 MB | no | retry, then luna | 2 x 5 s per model, about 20 s if luna does the same (computed, not run) |
-| slow drip, 1 byte per 4 s | 60 s (my outer limit) | 104 MB | only my `TimeoutError` | no degrade | none in the gateway; only the 60 s turn deadline |
-| very large, 500 MB | 1.1 s | 1701 MB | no | degrades | none for size |
-| gzip bomb, 306 KB to 300 MB | 0.5 s | 1115 MB | no | degrades | none for size |
-| bad gzip | 0.0 s | 104 MB | no (`DecodingError` suppressed) | degrades | ok |
-| not JSON | 0.0 s | 104 MB | no | degrades | ok |
-| JSON nested 200,000 deep | 0.0 s | 105 MB | no (`RecursionError` caught) | degrades | ok |
-| cut connection | 0.0 s | 104 MB | no | degrades | ok |
-
-## Odd header values (`ShedLadder.observe` probed directly)
-
-- Nothing raised out of `observe()`.
-- `retry-after` of `-1`, `nan`, `inf`, `-inf`, `1e309`, 5000 digits, an HTTP date or empty: ignored. The level then has no end time: one test call every 10 s, and a healthy reply clears it. Not locked for good.
-- `retry-after: 1e308` and `1000000000`: accepted as is (finding 2). `0` starts no level. `1_000` and ` 5 ` are accepted by `float()`.
-- Reset of `-1s`, `nan`, `infs`, or 401, 5001 or 60000 digits: ignored (test mode), under 0.01 s each, so no regex backtracking problem. `99999999999d`: accepted (finding 2).
-- Limit or remaining as `nan`, `inf`, `1e9`, 5000 digits, or limit 0 or negative: ignored. A negative remaining counts as low (harmless).
-- `_retry_delay` (the retry sleep) stays capped at 1.5 s.
-
-## Log lines, events and exceptions added or changed
-
-| item | content | key, question, passage or answer possible |
+## F2, N1, N2
+| finding | state | evidence |
 |---|---|---|
-| `llm_degraded` (gateway.py, two sites) | constant reason | no |
-| `llm_call_failed` | role, status int or exception class name | no |
-| `budget_top_up_failed` (moved) | exception class name | no |
-| `turn_failed` (pipeline.py, now also `BUSY`) | class name and code | no |
-| `DegradedEvent`, SSE `degraded` | constant reason | no |
-| `DoneEvent(retrieval_only)` | constant | no |
-| SSE `error` `BUSY` | code and retryable | no |
-| `Busy` | no message, raised `from None` | no |
-| `_TierError(sent)` | a bool; raised outside `except`, so no `__context__`; never leaves the gateway | no |
-| `CancelledError` from `_raise_if_cancelled` | `from None` | no |
-| suppressed `httpx.RequestError` in `aread` | discarded, never logged | no |
-| exceptions in `_error_code` | caught, discarded | no |
+| F2 | closed | Real socket, real `KongTransport` and `build_http_client`. Time until `/llm/degrade` arrives: drip 1.03 s, stall after headers 1.01, stall half 1.01, endless chunk drip 1.01, endless empty gzip 1.01, cut (length and bad chunk) 0.00, bad gzip (also stalled) 0.00, >64 KB (whole, stalled, endless flood) 0.00. None raised out of `stream`; each ended `done/stop`; no ladder level for an unread body. 65536 bytes is read (level set), 65537 is not. With `retry-after: 1.5` the retry reads once more: 3.52 s to degrade (two 1 s reads + 1.5 s); the same on luna gives about 7 s worst case (computed), far under the 60 s turn deadline. |
+| N1 | closed for plain and single gzip; rest in the note above | Each case in its own process, server in another. Plain 500 MB: peak 88 MB (before: 1.7 GB). Gzip 500 MB decoded: 280 MB, 0.06 s (before: 1.1 GB for 300 MB). Bound left: what one decode of one network read makes, about 200 MB for one gzip layer; not bounded for stacked encodings. brotli and zstd are not installed. |
+| N2 | closed | `retry-after` 1e308, 999999999999, 3601 and `reset-tokens` 99999999999d, 999999h, 5000x`1h` (429 and low 200): `until=3600`, gone at 3600. inf, -inf, nan, negative, 1e400, `1e308s`, 400 or 5000 digits, empty, text: no end time, so a test call at 10 s and one healthy reply ends it. `0s`: no level. Extreme limit/remaining headers: no level, nothing raised. |
 
-No new span, metric or `str(exc)` in the diff.
+## Cancel (LLM_MAX_INFLIGHT=1, breaker half open so the call is the probe; answer and luna)
+| how | ends as | calls after cancel | slot, probing, next `start()` | connection |
+|---|---|---|---|---|
+| (a) `task.cancel()` in drip, stall half, stall after headers | CancelledError, 0.2 s | none | 1, False, probe | closed |
+| (b) outer `asyncio.timeout` | TimeoutError | none | 1, False, probe | closed |
+| (c) cancel inside the limit's callback, before and after it | CancelledError | none | 1, False, probe | closed |
+| (c) outer deadline inside the limit's callback, before and after | TimeoutError | none | 1, False, probe | closed |
+| (c) cancel one `call_soon` after the limit | CancelledError | none | 1, False, probe | one left ACTIVE (note C1) |
+| (d) `aclose()` while `__anext__` is in the read | RuntimeError "already running" (Python rule; cancel is the way); at the next event `aclose()` makes no further call | none | 1, False, probe | closed |
+
+Answer probe: in the read slot 0 and probing True; after the cancel the next turn called `/llm/answer`, ended `done`, breaker closed, slot 1. Luna probe (terra 500 twice, then luna 429 drip): calls stay `answer, answer, degrade`, top_ups 2, luna `start()` gives `probe`; the next turn was served by terra, so the luna probe was not sent again.
 
 ## Checked and fine
-- Secrets -> `gitleaks git --log-opts=origin/master..HEAD --config .gitleaks.toml --redact`: 2 commits, no leaks. New `.env.example`, compose keys and the cassette entry hold no secret.
-- Secret in output -> table above.
-- Identity spoofing -> no new request field; role and model come from Settings, and `stream` still checks the model against the role.
-- Authorization -> not applicable: no new route.
-- Text leak -> table above.
-- Injection -> no new SQL, shell, path or URL from outside input. The provider error code is only compared with `slow_down`.
-- Outbound requests -> same Kong base URL; `/degrade` comes from a fixed role. `trust_env=False` kept. The lifted connection limit is decided (E2-T12 research).
-- Unbounded paid calls -> at most 2 terra + 2 luna per turn. Retry and fallback need `top_up`, and a refusal or a `top_up` error makes no call. An unsent terra pays luna only from its own reservation (gateway.py:134).
-- Kong's own 429 -> starts no level (`x-kong-response-latency`, transport.py).
-- Slot -> released in `finally`; the queue wait is bounded by `LLM_QUEUE_WAIT_MS`.
-- Breaker probe -> `finish` runs in `finally`; a cancel gives `ok=None`, so the probe is not lost.
-- Exposure and CI trust -> no port, path or workflow change.
-- Tests -> `pytest tests/llm_gateway tests/chat_pipeline/test_busy.py`: 272 passed.
-- State at end -> `git status --porcelain` empty, HEAD 3155e8a unchanged. No paid or live call.
+- Connection after an early stop -> same client, 429 then 200 with a per-request body: 1820 serial pairs (big, big stalled, cap+1, cap exact, bad gzip, cut, flood, stall half, drip, stall headers) and 800 pairs at 20 in parallel; every reply was its own, 0 errors, 0 ACTIVE connections after, only idle keep-alive ones. `cap_exact` reused one connection; every cut-off case opened a new one. The read limit was set to 0.03 s for this run.
+- No text in logs or errors -> the diff adds no log call and raises nothing; canaries in key, question and 429 body: 0 hits in the output of the F2 and cancel runs.
+- Secrets -> `gitleaks git --log-opts=3155e8a..47cabb8 --config .gitleaks.toml --redact`: 1 commit, no leaks. New test values are fixtures.
+- Shed guard change (shed.py:72-81) -> a non-429 cannot shorten or weaken a 429's level; a level now lasts at most 3600 s. No request input reaches it.
+- Tests -> `tests/llm_gateway` in the scratch copy: 283 passed.
+- Worktree -> HEAD 47cabb8, `git status --porcelain` empty.
+- Carried over from 3155e8a (gateway.py and breaker.py unchanged): slot release in `finally`, lost-permit trials at acquire, no paid call without a reservation, no retry after the first token, no new call after a swallowed cancel.
 
 ## Not checked
-- pip-audit -> not run: pip-audit (not installed). Lock file and pyproject are unchanged.
-- trivy -> not run: trivy (not installed). No Dockerfile change.
-- npm audit -> not applicable: no frontend.
-- Integration test and compose check -> not run; the probes used a local stub.
-- Real Kong and OpenAI header and 429 behaviour -> UNVERIFIED, no key.
-- The stalled-body case on both models in one turn -> computed from the single-model runs.
-- Non-streamed body limits in `post_json` -> existed before this diff.
+- Real OpenAI and Kong bodies and headers -> no live or paid call (UNVERIFIED, stub only).
+- Mutation runs of the new tests -> the code reviewer's part.
+- pip-audit, npm audit, trivy -> not run; lock files and Dockerfiles did not change.
+- `make test-integration` -> not run.
+- Probes are left in /private/tmp/claude-501/s/498598513722/scratchpad/e2t12-security/probes.
