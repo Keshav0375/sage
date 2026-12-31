@@ -1,3 +1,81 @@
+verdict: PASS
+sha: a18dc194074ee58fa1ec8621b236003e5fd01fe9
+
+| severity | file:line | defect | how it fails | fix |
+|---|---|---|---|---|
+| - | - | No blocker or fix. The one fix of the first review is closed | - | - |
+
+## Identity of the change
+`git rev-parse HEAD`
+```
+a18dc194074ee58fa1ec8621b236003e5fd01fe9
+```
+`git status --short`
+```
+```
+(empty)
+
+`git diff 1e6ce2c a18dc19 --stat`
+```
+ backend/tests/unit/test_edge.py | 30 ++++++++++++++++++++++++++++++
+ 1 file changed, 30 insertions(+)
+```
+`git diff 1e6ce2c a18dc19 -- backend/src`
+```
+```
+(empty)
+
+## Mutations of backend/src/api/edge.py
+One `git archive a18dc19` copy per mutation (`t16-code-2/m-<name>`), one edit on the named line, restored and compared with the clean copy after the run. Script: /private/tmp/claude-501/s/498598513722/scratchpad/t16-code-2/mut.py. Command, from the copy's backend/, with the worktree's venv python:
+`PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=t16-code-2/plug python -m pytest -q -p no:cacheprovider -p where -s --tb=short --show-capture=no tests/unit/test_edge.py`
+
+| mutation | result | failing test id | assert or error line |
+|---|---|---|---|
+| (a) :129 `and len(body) <= limit` removed | red (1 failed, 9 passed) | test_edge.py::test_endless_body[headers0-5] | `assert (9, 500, []) == (5, 413, [])` (:300) |
+| (b) :123 `more = True` | red (1 failed, 9 passed) | test_edge.py::test_endless_body[headers1-0] | `assert (5, 413, []) == (0, 413, [])` (:300) |
+| (c) :58 `method == "POST" and` removed | red (1 failed, 9 passed) | test_edge.py::test_fuse | `assert 405 == 429` at :151, `(await client.post(events))` |
+| (d) :60 `method == "GET" and` removed | red (1 failed, 9 passed) | test_edge.py::test_fuse | `assert 405 == 429` at :151 |
+| extra: :129 `<=` to `<` | red (2 failed, 8 passed) | test_body_limit[True]; test_endless_body[headers0-5] | `assert 422 == 413`; `IndexError: list index out of range` |
+
+## Unchanged copy
+- `tests/unit/test_edge.py`: 10 passed.
+- `src` comes from the copy: a plugin outside the copy printed `sys.modules["src"].__path__` and `src.api.edge.__file__` at session end; both were under `t16-code-2/clean/backend/src` (and under `m-<name>/backend/src` in each mutation run). This matters because the venv has `finadvisor_backend.pth`, which points at the worktree. The red mutations show the same.
+
+## New test lines (test_edge.py:149-151 and :276-300)
+- Wrong reason: no. `test_endless_body` asserts read count, status and that the app was not called, and each stop has its own red case. The 5 reads follow from 4 x 4096 = 16384, which still passes, so the 5th read crosses the limit. In `test_fuse` the GET at :150 takes the only "other" slot and the POST at :151 must be refused; :150 alone (`!= 429`) is weak, :151 is what goes red for (c) and (d).
+- Hang: no. `receive` raises after 8 calls. The middleware catches that and sends 500, so it fails on the assert, as (a) shows.
+- Real clock: no. `test_fuse` patches `monotonic`. `test_endless_body` builds a new middleware and makes one request against a limit of 600.
+- Order: file reversed by the plugin, 10 passed; `test_endless_body` plus `test_fuse` alone, 20 of 20 runs `3 passed`. An exported `REQUEST_MAX_BYTES=999999` did not change `test_endless_body` (2 passed).
+- In the copy's backend/ (ruff 0.15.13):
+  - `ruff check --no-cache tests/unit/test_edge.py`: `All checks passed!`
+  - `ruff format --no-cache --check tests/unit/test_edge.py`: `1 file already formatted`
+  - `mypy --cache-dir=<scratch> src/`: `Success: no issues found in 53 source files` (plus the note `unused section(s): module = ['jose.*', 'pgvector.*']`)
+
+## Code findings of the first review
+| finding | state |
+|---|---|
+| fix, edge.py:123-129: no test held the two read stops | fixed (mutations a, b) |
+| note, edge.py:58-61: method half of the fuse groups untested | fixed (mutations c, d) |
+| note, edge.py:148-150: a cut stream gets the final chunk | still open, note |
+| note, edge.py:148: two `unhandled_error` lines with a declared Content-Length | still open, note |
+| note, edge.py:118-121: non-numeric Content-Length branch not covered | still open, note |
+| note, edge.py:88, :67: `log_ids` redundant | still open, note |
+| note, observability/logging.py:27: WriteLoggerFactory not held by a test | still open, note |
+| note, edge.py:126-127: no `http_request` line on disconnect during the body read | still open, note |
+| note, docker-compose.override.yml:11, backend/Dockerfile:57: one process, fuse still divides by API_WORKERS | still open, note |
+
+The source is unchanged, so these were not probed again.
+
+## Checked and fine
+- Scope: only test_edge.py changed since 1e6ce2c, +30 lines, no existing assert removed, no skip, noqa or type-ignore added by these lines.
+
+## Not checked
+- Full unit suite, integration, compose, Docker: the change is test-only in one file and no container was needed.
+- The wide probes and the criteria table of the first review: same source; see below.
+- backend-gate, diff-cover: only the PR run has them.
+
+## First review (1e6ce2c)
+
 FAIL body-read-bound-untested: the code behaves correctly in every run; one test is missing for the only memory bound of the body read (one fix, the rest are notes)
 
 verdict: FAIL body-read-bound-untested
