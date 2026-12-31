@@ -5,12 +5,12 @@ type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "S"
-status: "todo"
+status: "done"
 depends_on: ["E2-T11", "E2-T10"]
 arch_refs: ["deep-dive/06-interfaces-and-contracts.md#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "decision-logs.md#adr-064-request-limits-at-three-levels-and-https-to-the-origin"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":482,"id":7315800236,"node_id":"I_kwDOSfd6OM8AAAABtA5ArA","url":"https://github.com/Keshav0375/FinAdvisor/issues/482"}
-branch: null
-pr: null
+branch: "feat/E2-T14-api-request-limits"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/547"
 updated: "2026-12-27"
 ---
 ## Summary
