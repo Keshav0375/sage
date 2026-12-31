@@ -1,0 +1,54 @@
+bytes embed 109 109 identical
+bytes rerank 1348 1348 identical
+bytes answer 3238 3238 identical
+2026-12-31 16:36:54 [info     ] pii_redaction_complete         findings_count=2340 mode=regex
+redaction: question bytes 16380 -> 39780
+turn_amount_usd 0.01472500 reserved 0.015
+
+### plain question, 2 KB passages  (bytes embed 79, rerank 31257, answer 14871)
+| embed 1 | held 0.015000 | call 0.000002 | cumulative 0.000002 | margin 0.014999 |
+| embed 2 | held 0.015000 | call 0.000002 | cumulative 0.000004 | margin 0.014997 |
+| embed 3 | held 0.015000 | call 0.000002 | cumulative 0.000005 | margin 0.014996 |
+| rerank | held 0.015000 | call 0.004408 | cumulative 0.004412 | margin 0.010589 |
+| answer | held 0.039589 | call 0.024589 | cumulative 0.029001 | margin 0.010589 |
+| answer retry | held 0.064178 | call 0.024589 | cumulative 0.053590 | margin 0.010589 |
+
+### question 16384 B ascii  (bytes embed 16449, rerank 47627, answer 31241)
+| embed 1 | held 0.015000 | call 0.000329 | cumulative 0.000329 | margin 0.014672 |
+| embed 2 | held 0.015000 | call 0.000329 | cumulative 0.000658 | margin 0.014343 |
+| embed 3 | held 0.015000 | call 0.000329 | cumulative 0.000987 | margin 0.014014 |
+| rerank | held 0.015000 | call 0.006454 | cumulative 0.007441 | margin 0.007560 |
+| answer | held 0.060052 | call 0.045052 | cumulative 0.052492 | margin 0.007561 |
+| answer retry | held 0.105104 | call 0.045052 | cumulative 0.097543 | margin 0.007562 |
+
+### question 16384 B control chars  (bytes embed 98369, rerank 145931, answer 113161)
+| embed 1 | held 0.015000 | call 0.001968 | cumulative 0.001968 | margin 0.013033 |
+| embed 2 | held 0.015000 | call 0.001968 | cumulative 0.003935 | margin 0.011066 |
+| embed 3 | held 0.015000 | call 0.001968 | cumulative 0.005903 | margin 0.009098 |
+| rerank | held 0.024644 | call 0.018742 | cumulative 0.024644 | margin 0.000001 |
+| answer | held 0.172096 | call 0.147452 | cumulative 0.172095 | margin 0.000002 |
+| answer retry | held 0.319548 | call 0.147452 | cumulative 0.319547 | margin 0.000002 |
+
+### longest history (4 answered turns at both caps)  (bytes embed 79, rerank 31257, answer 932627)
+| embed 1 | held 0.015000 | call 0.000002 | cumulative 0.000002 | margin 0.014999 |
+| embed 2 | held 0.015000 | call 0.000002 | cumulative 0.000004 | margin 0.014997 |
+| embed 3 | held 0.015000 | call 0.000002 | cumulative 0.000005 | margin 0.014996 |
+| rerank | held 0.015000 | call 0.004408 | cumulative 0.004412 | margin 0.010589 |
+| answer | held 1.186784 | call 1.171784 | cumulative 1.176196 | margin 0.010589 |
+| answer retry | held 2.358568 | call 1.171784 | cumulative 2.347980 | margin 0.010589 |
+
+### six longest passages (8 KB)  (bytes embed 79, rerank 121257, answer 50871)
+| embed 1 | held 0.015000 | call 0.000002 | cumulative 0.000002 | margin 0.014999 |
+| embed 2 | held 0.015000 | call 0.000002 | cumulative 0.000004 | margin 0.014997 |
+| embed 3 | held 0.015000 | call 0.000002 | cumulative 0.000005 | margin 0.014996 |
+| rerank | held 0.015662 | call 0.015658 | cumulative 0.015662 | margin 0.000001 |
+| answer | held 0.085251 | call 0.069589 | cumulative 0.085251 | margin 0.000001 |
+| answer retry | held 0.154840 | call 0.069589 | cumulative 0.154840 | margin 0.000001 |
+
+### all of it  (bytes embed 98369, rerank 235931, answer 1066917)
+| embed 1 | held 0.015000 | call 0.001968 | cumulative 0.001968 | margin 0.013033 |
+| embed 2 | held 0.015000 | call 0.001968 | cumulative 0.003935 | margin 0.011066 |
+| embed 3 | held 0.015000 | call 0.001968 | cumulative 0.005903 | margin 0.009098 |
+| rerank | held 0.035894 | call 0.029992 | cumulative 0.035894 | margin 0.000001 |
+| answer | held 1.375541 | call 1.339647 | cumulative 1.375540 | margin 0.000002 |
+| answer retry | held 2.715188 | call 1.339647 | cumulative 2.715187 | margin 0.000002 |

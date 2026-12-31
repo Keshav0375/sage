@@ -1,0 +1,35 @@
+
+## rerank top_up blocked past the deadline
+ sent : [('embeddings', 96065)]
+ events: ['error:UPSTREAM_INTERRUPTED'] status failed
+ budget: [('reserve', '0.014725', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False)]
+ missing_usd at settle: 0 | used_usd: 0.000020 | open reservations: 0
+
+## answer top_up blocked past the deadline
+ sent : [('embeddings', 79), ('aux', 1201)]
+ events: ['error:UPSTREAM_INTERRUPTED'] status failed
+ budget: [('reserve', '0.014725', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False)]
+ missing_usd at settle: 0 | used_usd: 0.000170 | open reservations: 0
+
+## retry top_up blocked past the deadline
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057)]
+ events: ['error:UPSTREAM_INTERRUPTED'] status failed
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('estimated', 0, 0, '0.00982125', True)]
+ missing_usd at settle: 0.00982125 | used_usd: 0.009992 | open reservations: 0
+
+## cache hit while the embed is in flight
+ sent : [('embeddings', 79)]
+ events: ["delta:'Alpha.'", 'done:stop'] status complete
+ budget: [('reserve', '0.014725', True), ('settle', None, True)]
+ rows : [('estimated', 0, 0, '0.00000158', True)]
+ missing_usd at settle: 0.00000158 | used_usd: 0.001672 | open reservations: 0
+
+## retry top_up swallows the cancel (hypothetical)
+ sent : [('embeddings', 79), ('aux', 1201), ('answer', 3057), ('answer', 3057)]
+ events: ['error:UPSTREAM_INTERRUPTED'] status failed
+ budget: [('reserve', '0.014725', True), ('top_up', '0.009821', True), ('top_up', '0.009821', True), ('settle', None, True)]
+ rows : [('text-embe', 1000, 0, '0.00002', False), ('gpt-6-lun', 1000, 100, '0.00015', False), ('estimated', 0, 0, '0.00982125', True), ('gpt-6.1-t', 3057, 1200, '0.00982125', True)]
+ missing_usd at settle: 0.00982125 | used_usd: 0.009992 | open reservations: 0

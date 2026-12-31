@@ -1,0 +1,4 @@
+with calls in every turn {'turns': 900, 'exports': 131, 'imports': 131} imported_open_reservation_rows 0 open 0 diffs [] idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[0, 0]
+ after final import rows 1807 -> 1807 -> 1807 used changed False stable True
+also turns with no ledger row {'exports': 77, 'turns': 900, 'imports': 77} imported_open_reservation_rows 13 open 0 diffs [] idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[0, 0]
+ after final import rows 3033 -> 3033 -> 3033 used changed False stable True

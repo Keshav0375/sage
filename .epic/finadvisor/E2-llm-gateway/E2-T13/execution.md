@@ -111,3 +111,26 @@ None.
 - `drain` matches writes by `str(turn_id)`, the same key as `missing_usd` and `forget`.
 - Ledger rows read from the database go into `LedgerRow` with `strict=False`; file lines stay strict.
 - A line error names the line and the model field, else the pydantic error type, so a made-up key name is never logged.
+
+## Attempt 2 (review fix: usage-details-unbounded)
+
+sha: 9f5e6bc (on top of 1bb3072; not pushed)
+
+### Edits
+- `backend/src/llm_gateway/transport.py` `_counts`: returns None unless `0 <= cached <= tokens_in` and `0 <= written <= tokens_in`; the call is then priced at its byte bound, `estimated`. `_append` is its only caller, so stream and post_json are both covered.
+- `backend/tests/llm_gateway/test_transport_ledger.py`: `NO_USAGE` gets cached and written above the input (101), huge (1e15) and negative (6 cases); `test_detail_equal_to_prompt_tokens_is_priced` keeps a part equal to `prompt_tokens` priced (2 cases).
+
+### Commands (each through `worktree.py run E2-T13`)
+- before the fix, test_transport_ledger.py: the 6 new `NO_USAGE` cases failed (7 failed, 50 passed; the 7th was a wrong cached rate in the new equality test, corrected to 0.01)
+- after: test_transport_ledger.py: 57 passed
+- `ruff check .`: "All checks passed!"; `ruff format --check .`: "186 files already formatted"; `mypy src/`: "Success: no issues found in 57 source files"
+- `pytest -m "not integration" -q`: 1018 passed, 191 deselected
+- `make test-integration` on test_budget.py + test_ledger_export.py: 26 passed
+- not rerun at 9f5e6bc: full integration suite, coverage gate, compose and image checks
+- git status clean; no `sde-e2-t13` container or volume left
+
+### Findings fixed
+- usage-details-unbounded (review.md).
+
+### Decisions
+- A negative cached or written count is also unusable (before: clamped to 0 by `cost_usd`).

@@ -1,0 +1,4 @@
+limit 100 2 processes x 800 turns: [{'ok': 800, 'top_up=True': 393, 'abandoned': 82}, {'ok': 800, 'top_up=True': 396, 'abandoned': 82}]
+open 11 diffs [] used 3.998195 dup_estimates 0 idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[]
+limit 0.15 2 processes x 800 turns: [{'ok': 20, 'top_up=True': 7, 'abandoned': 1, 'refused': 780, 'top_up=False': 2}, {'ok': 24, 'refused': 776, 'top_up=True': 9, 'top_up=False': 3, 'abandoned': 5}]
+open 0 diffs [] used 0.140923 dup_estimates 0 idle_in_tx=0 deadlocks=0 limit_violations=0 pool_checkedout=[]

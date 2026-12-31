@@ -1,0 +1,105 @@
+[cached1e15] limit=5 row: gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+  settle=ok used_usd=0.000607 open=0
+0.015606375
+  with the reservation open: export=0 export=0 mtd=0
+  reserve after 6 min: ok used_usd=0.030607 open=1 dead: gpt-6-luna in=51 out=1200 cost=0.000606375 est=True; estimated in=0 out=0 cost=0.014393625 est=True
+  reserve with limit 999999: ok
+0.045606375
+  export, export, mtd: export=0 export=0 mtd=0
+[written1e15] limit=5 row: gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+  settle=ok used_usd=0.000607 open=0
+0.031212750
+  with the reservation open: export=0 export=0 mtd=0
+  reserve after 6 min: ok used_usd=0.030607 open=1 dead: gpt-6-luna in=51 out=1200 cost=0.000606375 est=True; estimated in=0 out=0 cost=0.014393625 est=True
+  reserve with limit 999999: ok
+0.091212750
+  export, export, mtd: export=0 export=0 mtd=0
+[stream1e15] limit=5 row: gpt-6.1-terra in=68 out=1200 cost=0.00608500 est=True
+  settle=ok used_usd=0.006085 open=0
+0.052297750
+  with the reservation open: export=0 export=0 mtd=0
+  reserve after 6 min: ok used_usd=0.036085 open=1 dead: gpt-6.1-terra in=68 out=1200 cost=0.00608500 est=True; estimated in=0 out=0 cost=0.00891500 est=True
+  reserve with limit 999999: ok
+0.142297750
+  export, export, mtd: export=0 export=0 mtd=0
+[maxterra] limit=5 row: gpt-6.1-terra in=2147483647 out=2147483647 cost=15676.63062310 est=False
+  settle=ok used_usd=15676.630624 open=0
+  second reserve: refused at limit 5; limit raised to 999999 for the dead-turn path
+31353.313543950
+  with the reservation open: export=0 export=0 mtd=3
+  reserve after 6 min: ok used_usd=31353.276248 open=1 dead: gpt-6.1-terra in=2147483647 out=2147483647 cost=15676.63062310 est=False
+  reserve with limit 999999: ok
+31353.433543950
+  export, export, mtd: export=0 export=0 mtd=3
+[maxsol] limit=5 row: gpt-6.2-sol in=2147483647 out=2147483647 cost=31353.26124620 est=False
+  settle=ok used_usd=31353.261247 open=0
+  second reserve: refused at limit 5; limit raised to 999999 for the dead-turn path
+94059.836036350
+  with the reservation open: export=0 export=0 mtd=3
+  reserve after 6 min: ok used_usd=62706.537494 open=1 dead: gpt-6.2-sol in=2147483647 out=2147483647 cost=31353.26124620 est=False
+  reserve with limit 999999: ok
+94059.986036350
+  export, export, mtd: export=0 export=0 mtd=3
+[prompt int32+1 json] settle=ok used=0.015000 open=0 | estimated in=0 out=0 cost=0.015000 est=True
+[prompt int32+1 stream] settle=ok used=0.015000 open=0 | estimated in=0 out=0 cost=0.015000 est=True
+[completion int32+1 json] settle=ok used=0.015000 open=0 | estimated in=0 out=0 cost=0.015000 est=True
+[completion int32+1 stream] settle=ok used=0.015000 open=0 | estimated in=0 out=0 cost=0.015000 est=True
+[prompt+cached+written 1e15 json] settle=ok used=0.015000 open=0 | estimated in=0 out=0 cost=0.015000 est=True
+[prompt+cached+written 1e15 stream] settle=ok used=0.015000 open=0 | estimated in=0 out=0 cost=0.015000 est=True
+[prompt 4000 digits json] settle=ok used=0.015000 open=0 | estimated in=0 out=0 cost=0.015000 est=True
+[prompt 4000 digits stream] settle=ok used=0.015000 open=0 | estimated in=0 out=0 cost=0.015000 est=True
+[prompt 5000 digits json] call raised ValueError; settle=ok used=0.000607 open=0 | gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+[prompt 5000 digits stream] settle=ok used=0.000609 open=0 | gpt-6-luna in=65 out=1200 cost=0.000608125 est=True
+[cached 5000 digits json] call raised ValueError; settle=ok used=0.000607 open=0 | gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+[cached 5000 digits stream] settle=ok used=0.000609 open=0 | gpt-6-luna in=65 out=1200 cost=0.000608125 est=True
+[cached int32+1 json] settle=ok used=0.000607 open=0 | gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+[cached int32+1 stream] settle=ok used=0.000609 open=0 | gpt-6-luna in=65 out=1200 cost=0.000608125 est=True
+[prompt float json] settle=ok used=0.000607 open=0 | gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+[prompt float stream] settle=ok used=0.000609 open=0 | gpt-6-luna in=65 out=1200 cost=0.000608125 est=True
+[completion float json] settle=ok used=0.000607 open=0 | gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+[completion float stream] settle=ok used=0.000609 open=0 | gpt-6-luna in=65 out=1200 cost=0.000608125 est=True
+[cached float json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[cached float stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[written float json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[written float stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[prompt bool json] settle=ok used=0.000607 open=0 | gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+[prompt bool stream] settle=ok used=0.000609 open=0 | gpt-6-luna in=65 out=1200 cost=0.000608125 est=True
+[completion bool json] settle=ok used=0.000607 open=0 | gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+[completion bool stream] settle=ok used=0.000609 open=0 | gpt-6-luna in=65 out=1200 cost=0.000608125 est=True
+[cached bool json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[cached bool stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[written bool json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[written bool stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[prompt string json] settle=ok used=0.000607 open=0 | gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+[prompt string stream] settle=ok used=0.000609 open=0 | gpt-6-luna in=65 out=1200 cost=0.000608125 est=True
+[completion string json] settle=ok used=0.000607 open=0 | gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+[completion string stream] settle=ok used=0.000609 open=0 | gpt-6-luna in=65 out=1200 cost=0.000608125 est=True
+[cached string json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[cached string stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[written string json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[written string stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[prompt null json] settle=ok used=0.000607 open=0 | gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+[prompt null stream] settle=ok used=0.000609 open=0 | gpt-6-luna in=65 out=1200 cost=0.000608125 est=True
+[completion null json] settle=ok used=0.000607 open=0 | gpt-6-luna in=51 out=1200 cost=0.000606375 est=True
+[completion null stream] settle=ok used=0.000609 open=0 | gpt-6-luna in=65 out=1200 cost=0.000608125 est=True
+[cached null json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[cached null stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[written null json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[written null stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[details list json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[details list stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[details int json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[details int stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[details string json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[details string stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[details null json] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+[details null stream] settle=ok used=0.000020 open=0 | gpt-6-luna in=100 out=20 cost=0.000020000 est=False
+0.133839500
+odd export, export, mtd: export=0 export=0 mtd=0
+[63 open turns] settle ok=63 failed=0 ['ok'] used_usd=987627.729312 open=0
+  reserve after 6 min: None; with the largest limit: ok; open=1
+987627.7442553
+  export, export, mtd: export=0 export=0 mtd=3
+[70 open turns] settle ok=63 failed=7 ['DBAPIError', 'ok'] used_usd=987627.834312 open=7
+  reserve after 6 min: None; with the largest limit: None; open=7
+  export, export, mtd: export=0 export=1 mtd=1
