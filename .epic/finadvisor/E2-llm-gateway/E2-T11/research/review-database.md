@@ -1,93 +1,38 @@
 verdict: PASS
-sha: 1622d86b08928ace29048b39b1056befc4c14bb1
+sha: 88d58d92d558c905397ebb3e2a2932748510e5d9
 
 | severity (blocker, fix, note) | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
-| note | backend/src/chat_pipeline/store.py:57-64 (_HISTORY), :85-91 (_SAVED); called from pipeline.py:420 | No index serves `messages` by `conversation_id` or `turn_id`; the `shortcut:` comment says so. Arch names no such index and the ticket adds no migration, so this is not a "fix". | As fa_app with 500,251 messages in one tenant, `EXPLAIN ANALYZE` shows `Seq Scan on messages` in both. History for a brand-new conversation took 484 ms (500,254 rows removed by filter), `_SAVED` took 145 ms. History runs on every turn, also the first one of a new conversation. | With the next migration (E2-T17): index `messages (tenant_id, conversation_id, id)` and `(tenant_id, turn_id)`. |
-| note | backend/src/chat_pipeline/pipeline.py:771-778; store.py:271-330 | `save` is safe to repeat but reports failure: the retry after a committed save raises. | fa_app, `save` committed with the reply lost, then `save` again: `UniqueViolationError messages_pkey`. End state is right (user + assistant, 1 outbox row, seq 0 `done`), but the pipeline logs `turn_save_failed` and returns before `answer_cache.put`. | `ON CONFLICT (tenant_id, id) DO NOTHING` on `_MESSAGE` and skip the outbox insert when it inserted nothing, or treat that violation as saved. |
-| note | backend/src/db/session.py:14-24 (not changed by this ticket) | The engine has no `pool_pre_ping`. | fa_app, idle pooled backends terminated: the first statement after it raised `ConnectionDoesNotExistError`, the next ones passed. After a Postgres restart one turn can get 503. | `pool_pre_ping=True`, or leave it. |
+| note | backend/src/main.py:130, backend/src/db/session.py:28-32 (added by E2-T11, not by the fix) | `dispose_engine` has no time limit. SQLAlchemy 2.0.49 closes an idle asyncpg connection with `close()` and no timeout. | Measured: Postgres paused, 1 or 5 idle pooled connections (the normal state): dispose not done after 60 s; lifespan exit with no running turn not done after 100 s, done right after the unpause. The process then ends only by SIGKILL at `stop_grace_period` 75 s. The "at most TURN_DEADLINE_S + 13 s" bound does not hold in this case. No row is lost. | `await bounded(dispose_engine(app.state.db), set(), 2.0)`. |
+| note | backend/src/chat_pipeline/store.py `open_turn` (`_limited(insert())`) | An `open_turn` whose COMMIT lands after its 503 leaves a conversation with no message and a seq 0 row `running` that no turn will finish. | Measured: the client retries the retryable 503 with the same key and body and gets 200, then `error UPSTREAM_INTERRUPTED` after 30.1 s; a second such retry did the same after 30.0 s. A new key works at once. No second conversation for the key. This is what the ticket orders for a dead producer; E4-T7 marks the row. | None now. |
+| note | backend/src/db/session.py:14-24 (engine, unchanged by the fix) | An abandoned call on an established connection keeps it until the server answers; there is no client-side `command_timeout`. | Measured: 15 in-flight calls abandoned on a paused Postgres: checked out 15, still 15 after 30 more s; each new POST and resume gets 503 after 10.0 s; all freed at the unpause. By reading: on a silent network loss they stay until TCP gives up. | Later, if wanted: `command_timeout` in `connect_args`. |
 
-No blocker and no fix.
+No blocker and no fix. Nothing left behind after an unpause: no lock, no open transaction, no leaked connection.
 
-## How it was run
-Copy of the tree (`git archive HEAD`) in scratchpad, probe file `backend/tests/integration/test_zz_probe.py`, Postgres 17 migrated from empty by the compose `migrate` job, project `fa-e2t11-rev-db`, ports 47410-47414. Store, app and pool logged in as `fa_app` (`current_user=fa_app, rolsuper=f, rolbypassrls=f`). `test_chat.py` + `test_retrieval_sql.py`: 37 passed.
+## What changed since 1622d86
+`git diff --stat 1622d86..HEAD`: 8 files, 390+, 92-: `chat_pipeline/pipeline.py`, `chat_pipeline/store.py`, `main.py`, and tests (`chat_pipeline/support.py`, `test_cache_rules.py`, `test_turn_limits.py`, `integration/test_chat.py`, `unit/test_chat_route.py`). No file outside the fix changed. No migration, RLS, grant or `src/db` change. No SQL statement text changed (by reading the diff); `seq0_status` and `replay` now read through `_row` with the same `_tx` scope. The first review's results carry over.
 
-Note for the factory: the given command does not work as written. `worktree.py run` sets `POSTGRES_HOST_PORT` and the other ports in the shell, which beats `--env-file`, so Postgres came up on 22113 while the tests looked at 47410. It worked with `-- env POSTGRES_HOST_PORT=47410 KAFKA_HOST_PORT=47411 API_HOST_PORT=47412 VALKEY_HOST_PORT=47413 KONG_LLM_HOST_PORT=47414 make ...`.
+## Checked and fine (all measured unless marked)
+Setup: copy of HEAD (`git archive`), Postgres 17 of compose project `e2t11r2-db` (ports 47520-47524), app logged in as `fa_app`, `DB_POOL_SIZE=5` (+10 overflow), real `Retriever`, fake model, `docker pause` / `unpause`.
 
-## Checked and fine
-
-### Scopes (rows each one saw or wrote, tenant A's turn and conversation; tenant B's fixture uses the same user id as A's owner)
-| query | owner | peer (same tenant) | tenant B | no `app.tenant_id` |
-|---|---|---|---|---|
-| seq0_status / _STATUS | `done` | None / [] | None / [] | raises |
-| replay / _SAVED | answer | None / [] | None / [] | raises |
-| context / _HISTORY | question, answer | [] | [] | raises |
-| _EXISTING | 1 row | [] | [] | raises |
-| _HAS_CONVERSATION; open_turn on A's conversation | 1; opened | []; NOT_FOUND, no row | []; NOT_FOUND, no row | raises |
-| _TENANTS(A) | 1 | 1 (own tenant) | [] | raises |
-| _PATCH_SEQ0 | 1 row | 0 rows | 0 rows | raises |
-| _SEQ0, _NEW_CONVERSATION with A's owner id | written | RLS refusal | RLS refusal | raises |
-| _MESSAGE into A's conversation | written | RLS refusal on `messages` | RLS refusal | raises |
-| _OUTBOX for tenant A | written | written | RLS refusal | raises |
-| save() of A's turn | written | RLS refusal, 0 rows, seq 0 unchanged | same | - |
-| save() with no question (patch only) | patched | 0 rows | 0 rows | - |
-| source_meta | row | row (tenant document, same tier) | {} | raises |
-| cited_chunks | found | found | None | raises |
-
-- "raises" is `invalid input syntax for type uuid: ""`: the statement fails and returns no row.
-- The owner check of `turn_events`, `conversations` and `messages` comes from RLS (`user_id = app.user_id`, `messages` through its conversation), since the SQL has only tenant predicates. `_OUTBOX` is tenant-only by policy; `save` stops at the first `messages` insert before it reaches it.
-- Peer calling `open_turn` with the owner's turn_id raised `NoResultFound`. Not reachable: `turn_id` is uuid5 of tenant, user and key.
-
-### Time and state
-- `SOURCE_META` carries both predicates on `chunks` (retriever.py, subquery `c`) and on `document_versions`; `answer_cache._CHUNKS` carries both on `chunks`.
-- `as_of` 2019: nothing. 2021-06-01, between versions: `doc_version` v1 (superseded, valid then). 2022-01-01 and 2025: v2.
-- Version covering `as_of` quarantined: the passage's own version is sent (ticket: "if none, send the passage's"), also when that one is the quarantined only version. `cited_chunks` still finds those chunks: chunks have no quarantine status, both as designed.
-- Chunk with closed `system_range`: absent from both at every date.
-- Compared with probe-data.md: the shipped `SOURCE_META`, seq 0, conversation and outbox SQL match what was probed; `_MESSAGE` adds `refusal_code`.
-
-### Concurrency (equal key, two sessions)
-| case | result | seq 0 | new conversations |
-|---|---|---|---|
-| same body | one new, one replay | 1 | 1 |
-| other body | one new, one `IDEMPOTENCY_KEY_REUSED` | 1, first hash | 1 |
-| first rolls back (404), second same body | second waits, then `NOT_FOUND` | 0 | 0 |
-| first rolls back, second other body, valid | second waits, then inserts | 1, second hash | 1 |
-| both unknown conversation | both `NOT_FOUND` | 0 | 0 |
-- `save` twice, two at once, and retried after a lost reply: one user and one assistant row, one outbox row, seq 0 `done`.
-- A lone surrogate would make `save` fail (`DataError`), but `parser.py:94` rejects it before release.
-
-### Pool (DB_POOL_SIZE=5, max_overflow=10, real Retriever, real lifespan)
-- 40 parallel turns: 0 connections checked out while all 40 waited in embed, again in rerank, again in the gateway. All 40 ended 200 with `done`, 80 messages, peak 15, 0 after. No deadlock.
-- 40 parallel cache hits with a retriever holding a connection mid-query: 40 `done`, peak 15, 0 after, no deadlock.
-- Most per turn: open_turn 1; checking (context) 1; searching 1, or 2 on a cache hit (retrieval plus `cited_chunks`, measured peak 2); deciding (source_meta) 1; answering 0; save 1. No path holds one connection while it waits for a second.
-- No transaction around a model call: `retriever.retrieve` embeds before its first statement, rerank runs after the retrieval session closed, the gateway call has no session.
-
-### Cancel, kill, dispose
-- `save` cancelled while blocked on a table lock: 0 checked out, no row. Cancelled twice: 0 checked out (the server backend stayed `active` until the lock went).
-- Cache hit cancelling a retrieval mid-query: 0 checked out after.
-- `pg_terminate_backend` mid-save: error raised, 0 checked out, the next `save` worked.
-- `docker kill` of Postgres with 15 transactions in flight and 5 waiting: errors raised, 0 checked out; `save` and `open_turn` while down raised; reads worked after restart.
-- `dispose_engine`: 0 fa_app backends, 0 checked in.
-
-### Skill probes
-| probe | result |
-|---|---|
-| Migration applies | from empty: yes. From origin/master with rows: does not apply, no new revision |
-| Single head, no rewrite | `git diff --stat origin/master -- backend/migrations` empty |
-| Old code still runs; RLS on; policies match; grants minimal; composite keys | do not apply: no schema, policy or grant change. Every new statement ran as fa_app under the existing grants |
-| Cross-tenant, unset settings | tables above |
-| Time filter | above |
-| Index use | first note |
-| Concurrency | above |
-| Connection held | none found |
-| Guards updated | `test_chat.py` ran; the integration count in `test_service_gate.py` is left to the code part |
-
-### Cleanup
-`git status --porcelain` of the worktree is empty. No container or volume of `fa-e2t11-rev-db` is left; its `migrate` image was removed.
+- `test_chat.py` at HEAD: 19 passed.
+- Abandon matrix, `open_turn`, `context`, `retrieve`, `save`, `replay`, `seq0_status`, frozen before the call (idle pooled connection; new connection), before statement 1, 2, 3 and at COMMIT, abandoned after 1 s through `bounded`:
+  - idle or in-flight connection: 1 checked out per call until the unpause;
+  - new connection needed: 0 (the cancelled connect frees itself);
+  - after the unpause, every case: 0 checked out, no task alive, no `fa_app` session `idle in transaction`, no lock (`pg_stat_activity`, `pg_locks`; a control with one open session did show it).
+- Tenant settings: after matrix and after pool exhaustion, `current_setting('app.tenant_id', true)` on 15 checkouts outside a transaction is NULL. By reading, `set_config(..., true)` is transaction-local (`auth/principal.py`).
+- Pool used up (15 held): POST 503 `UNAVAILABLE` in 10.0 s, resume 503 in 10.0 s, a checkout with no store limit fails at 30.0 s (pool timeout). After the unpause: 0 checked out, and a new turn ends `done` in 0.03 s.
+- Three whole turns frozen at `reserve`, `TURN_DEADLINE_S=5`: each stream ends `error UPSTREAM_INTERRUPTED` at 10.0 s; 3 connections checked out and 3 `_stages` tasks alive while paused; 0 and 0 after the unpause; seq 0 stays `running` (the save never reached the server).
+- Late `open_turn` commit: 503 at 10.0 s; after the unpause +1 conversation, +1 seq 0 `running`, +0 messages. Same key, other body: 409 at once. New key: `done` at once.
+- Late `save` commit, unpause after the turn ended, and unpause at 2.6 s during the retry: 1 user row, 1 assistant row, 1 outbox row, seq 0 `done`; the same key replays `meta`, `delta`/`citation` x2, `done` with no new row.
+- `dispose_engine` with 15 abandoned calls and no idle connection: 0.0 s. With idle connections: see the first note. A bare `asyncpg` `close(timeout=2)` on the paused server returns in 2.0 s.
+- Lifespan exit with one frozen turn and no idle connection, `TURN_DEADLINE_S=3`: 7.0 s, no task left, 0 checked out, no session after the unpause (the second cancel leaves nothing).
 
 ## Not checked
-- Peak with the background ledger writes of a real transport: the fakes make no ledger write. Each is its own short session, outside the turn's count.
-- A frozen (paused) Postgres, and the 2 s `_bounded` abandon against one.
-- The HNSW plan at real size: the retrieval SQL change only adds `distance` to the select list; `test_retrieval_sql.py` passed.
-- Budget tables (E2-T13), dead-turn job (E4-T7), `conversations.updated_at` and new message columns (E2-T17): out of scope.
-- Code, security and AI behaviour: other parts. 50 ms Valkey `xadd` timeouts appeared under 40 parallel turns (they cost resume only); not examined.
+- A network partition that drops packets (only `docker pause`).
+- The connections of the real ledger writes and of the auth lookup (`auth/principal.py` `_load`): fakes and a dependency override here; neither is in the fix.
+- A frozen Valkey: not this lens.
+- The skill's migration, RLS, grant, cross-tenant, time-filter and index probes were not run again: no schema or SQL change since 1622d86.
+
+## Cleanup
+Compose project `e2t11r2-db` removed with its volume and `migrate` image. `git status --short` of the worktree is empty. The probe copy stays in its `mktemp` folder.
