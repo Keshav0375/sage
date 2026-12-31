@@ -1,0 +1,174 @@
+# httpx classes
+refused        -> httpx.ConnectError | server_got_request=False
+connect_slow   -> httpx.ConnectTimeout | server_got_request=False
+close          -> httpx.RemoteProtocolError | server_got_request=True
+rst            -> httpx.ReadError | server_got_request=True
+cut_post       -> httpx.RemoteProtocolError | server_got_request=True
+               headers received, status 200
+cut_stream     -> httpx.RemoteProtocolError | server_got_request=True
+bad_gzip       -> httpx.DecodingError | server_got_request=True
+read_timeout   -> httpx.ReadTimeout | server_got_request=True
+early_close    -> httpx.ReadError | server_got_request=True
+server IncompleteReadError
+bad_header     -> httpx.LocalProtocolError | server_got_request=False
+bad_url        -> httpx.InvalidURL | server_got_request=False
+pool_timeout   -> httpx.PoolTimeout | server_got_request=False
+asyncio.wait(set()) -> ValueError
+# kong 3.9.5
+## upstream = stub provider
+aux        ok     -> 200 after 0.0s
+    headers={'content-type': 'application/json', 'content-length': '45', 'connection': 'keep-alive', 'ratelimit-reset': '35', 'x-ratelimit-limit-minute': '30', 'x-ratelimit-remaining-minute': '29', 'ratelimit-limit': '30', 'ratelimit-remaining': '29', 'server': 'stub-provider', 'x-kong-upstream-latency': '1', 'x-kong-proxy-latency': '7', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': '64c4f570c7689d64b06cb76ff4b5b92f'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "ok"}'
+aux        429    -> 429 after 0.0s
+    headers={'content-type': 'application/json', 'content-length': '46', 'connection': 'keep-alive', 'ratelimit-reset': '35', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '28', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '28', 'server': 'stub-provider', 'x-kong-upstream-latency': '1', 'x-kong-proxy-latency': '1', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': '6f17185adbe3f802d62d25785348b606'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "429"}'
+aux        500    -> 500 after 0.0s
+    headers={'content-type': 'application/json', 'content-length': '46', 'connection': 'keep-alive', 'ratelimit-reset': '35', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '27', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '27', 'server': 'stub-provider', 'x-kong-upstream-latency': '1', 'x-kong-proxy-latency': '1', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': '6f39ca65edbf1661b2d95558705d164f'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "500"}'
+aux        502    -> 502 after 0.0s
+    headers={'content-type': 'application/json', 'content-length': '46', 'connection': 'keep-alive', 'ratelimit-reset': '35', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '26', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '26', 'server': 'stub-provider', 'x-kong-upstream-latency': '1', 'x-kong-proxy-latency': '0', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': 'd8b06342300ed7354a244b6fb704bf7b'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "502"}'
+aux        503    -> 503 after 0.0s
+    headers={'content-type': 'application/json', 'content-length': '46', 'connection': 'keep-alive', 'ratelimit-reset': '35', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '25', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '25', 'server': 'stub-provider', 'x-kong-upstream-latency': '0', 'x-kong-proxy-latency': '1', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': '516c636152602839d4ec1831a73f7d74'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "503"}'
+aux        504    -> 504 after 0.0s
+    headers={'content-type': 'application/json', 'content-length': '46', 'connection': 'keep-alive', 'ratelimit-reset': '35', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '24', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '24', 'server': 'stub-provider', 'x-kong-upstream-latency': '1', 'x-kong-proxy-latency': '1', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': '46f6cd434410231cf8e91e5307369f30'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "504"}'
+aux        close  -> 502 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:25 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'ratelimit-reset': '35', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '23', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '23', 'content-length': '126', 'x-kong-upstream-latency': '5', 'x-kong-proxy-latency': '0', 'via': '1.1 kong/3.9.5', 'server': 'kong/3.9.5', 'x-kong-request-id': '4c5409133823f4072f78d107e1a59b43'}
+    body='{\n  "message":"An invalid response was received from the upstream server",\n  "request_id":"4c5409133823f4072f78d107e1a59b43"\n}'
+aux        cut    -> RemoteProtocolError after 0.0s
+aux        hang   -> 504 after 3.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:28 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'ratelimit-reset': '35', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '21', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '21', 'content-length': '102', 'x-kong-upstream-latency': '3010', 'x-kong-proxy-latency': '0', 'via': '1.1 kong/3.9.5', 'server': 'kong/3.9.5', 'x-kong-request-id': 'ca37452e982dc311bb4f94743a4f5d08'}
+    body='{\n  "message":"The upstream server is timing out",\n  "request_id":"ca37452e982dc311bb4f94743a4f5d08"\n}'
+embeddings ok     -> 200 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:28 GMT', 'content-type': 'application/json', 'transfer-encoding': 'chunked', 'connection': 'keep-alive', 'ratelimit-reset': '32', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '29', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '29', 'server': 'stub-provider', 'content-encoding': 'gzip', 'x-kong-llm-model': 'openai/text-embedding-3-small', 'x-kong-upstream-latency': '3', 'x-kong-proxy-latency': '4', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': '7311bc14917db96c8d97130fe34a867a'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "ok"}'
+embeddings 429    -> 429 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:28 GMT', 'content-type': 'application/json', 'transfer-encoding': 'chunked', 'connection': 'keep-alive', 'ratelimit-reset': '32', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '28', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '28', 'server': 'stub-provider', 'content-encoding': 'gzip', 'x-kong-upstream-latency': '3', 'x-kong-proxy-latency': '2', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': '7e3dd04d3f71696753a89c4957ee3310'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "429"}'
+embeddings 500    -> 500 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:28 GMT', 'content-type': 'application/json', 'transfer-encoding': 'chunked', 'connection': 'keep-alive', 'ratelimit-reset': '32', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '27', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '27', 'server': 'stub-provider', 'content-encoding': 'gzip', 'x-kong-upstream-latency': '2', 'x-kong-proxy-latency': '1', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': '707f401d9ecce7380ef3f20bc1eba37e'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "500"}'
+embeddings 502    -> 502 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:28 GMT', 'content-type': 'application/json', 'transfer-encoding': 'chunked', 'connection': 'keep-alive', 'ratelimit-reset': '32', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '26', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '26', 'server': 'stub-provider', 'content-encoding': 'gzip', 'x-kong-upstream-latency': '2', 'x-kong-proxy-latency': '3', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': 'f02c1072e2df0b3d682b21733623de35'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "502"}'
+embeddings 503    -> 503 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:28 GMT', 'content-type': 'application/json', 'transfer-encoding': 'chunked', 'connection': 'keep-alive', 'ratelimit-reset': '32', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '25', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '25', 'server': 'stub-provider', 'content-encoding': 'gzip', 'x-kong-upstream-latency': '4', 'x-kong-proxy-latency': '2', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': '27f02e59611540463d597d667344386c'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "503"}'
+embeddings 504    -> 504 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:28 GMT', 'content-type': 'application/json', 'transfer-encoding': 'chunked', 'connection': 'keep-alive', 'ratelimit-reset': '32', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '24', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '24', 'server': 'stub-provider', 'content-encoding': 'gzip', 'x-kong-upstream-latency': '4', 'x-kong-proxy-latency': '2', 'via': '1.1 kong/3.9.5', 'x-kong-request-id': '9938344e6cd14e6e54ead32ffc0d1922'}
+    body='{"usage": {"prompt_tokens": 5}, "mode": "504"}'
+embeddings close  -> 502 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:28 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'ratelimit-reset': '32', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '23', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '23', 'content-length': '126', 'x-kong-upstream-latency': '3', 'x-kong-proxy-latency': '1', 'via': '1.1 kong/3.9.5', 'server': 'kong/3.9.5', 'x-kong-request-id': '70a0f6373dabdf51c2a7f3663ad83b66'}
+    body='{\n  "message":"An invalid response was received from the upstream server",\n  "request_id":"70a0f6373dabdf51c2a7f3663ad83b66"\n}'
+embeddings cut    -> 200 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:28 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'ratelimit-reset': '32', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '22', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '22', 'content-length': '107', 'x-kong-upstream-latency': '1', 'x-kong-proxy-latency': '2', 'via': '1.1 kong/3.9.5', 'server': 'kong/3.9.5', 'x-kong-request-id': 'd5d8a2637df7875b7427996e49ea5e78'}
+    body='{\n  "message":"The upstream server responded with 200",\n  "request_id":"d5d8a2637df7875b7427996e49ea5e78"\n}'
+embeddings hang   -> 504 after 3.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:31 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'ratelimit-reset': '32', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '21', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '21', 'content-length': '102', 'x-kong-upstream-latency': '3011', 'x-kong-proxy-latency': '1', 'via': '1.1 kong/3.9.5', 'server': 'kong/3.9.5', 'x-kong-request-id': '0f75414801bfac7d2c35e5728db21116'}
+    body='{\n  "message":"The upstream server is timing out",\n  "request_id":"0f75414801bfac7d2c35e5728db21116"\n}'
+aux        bad_key -> 401 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:31 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'www-authenticate': 'Key', 'content-length': '81', 'x-kong-response-latency': '0', 'server': 'kong/3.9.5', 'x-kong-request-id': '413016657fdd813ce4a04526b1af5602'}
+    body='{\n  "message":"Unauthorized",\n  "request_id":"413016657fdd813ce4a04526b1af5602"\n}'
+nope       no_route -> 404 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:31 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'content-length': '103', 'x-kong-response-latency': '0', 'server': 'kong/3.9.5', 'x-kong-request-id': '1daa6975f3933832729bfa000dd77967'}
+    body='{\n  "message":"no Route matched with those values",\n  "request_id":"1daa6975f3933832729bfa000dd77967"\n}'
+aux kong_429 -> headers={'date': 'Thu, 31 Dec 2026 19:28:32 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'ratelimit-reset': '28', 'retry-after': '28', 'ratelimit-limit': '30', 'x-ratelimit-remaining-minute': '0', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '0', 'content-length': '92', 'x-kong-response-latency': '0', 'server': 'kong/3.9.5', 'x-kong-request-id': '15f70f411f21ed079796bd134c092279'} body='{\n  "message":"API rate limit exceeded",\n  "request_id":"15f70f411f21ed079796bd134c092279"\n}'
+## upstream = closed port (connection refused, nothing forwarded)
+aux        refused -> 502 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:34 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'x-ratelimit-remaining-minute': '29', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '29', 'ratelimit-reset': '26', 'ratelimit-limit': '30', 'content-length': '126', 'x-kong-upstream-latency': '9', 'x-kong-proxy-latency': '8', 'via': '1.1 kong/3.9.5', 'server': 'kong/3.9.5', 'x-kong-request-id': 'd4e7ae53781a3e6823535a3b98d40f1e'}
+    body='{\n  "message":"An invalid response was received from the upstream server",\n  "request_id":"d4e7ae53781a3e6823535a3b98d40f1e"\n}'
+embeddings refused -> 502 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:34 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'x-ratelimit-remaining-minute': '29', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '29', 'ratelimit-reset': '26', 'ratelimit-limit': '30', 'content-length': '126', 'x-kong-upstream-latency': '3', 'x-kong-proxy-latency': '2', 'via': '1.1 kong/3.9.5', 'server': 'kong/3.9.5', 'x-kong-request-id': '8e8e4001562892277b76995725c6de24'}
+    body='{\n  "message":"An invalid response was received from the upstream server",\n  "request_id":"8e8e4001562892277b76995725c6de24"\n}'
+## upstream = name that does not resolve (nothing forwarded)
+aux        no_dns -> 503 after 0.1s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:37 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'x-ratelimit-remaining-minute': '29', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '29', 'ratelimit-limit': '30', 'ratelimit-reset': '23', 'content-length': '91', 'x-kong-response-latency': '29', 'server': 'kong/3.9.5', 'x-kong-request-id': 'e655d11ea8ff0d288a82f802f8f2b92f'}
+    body='{\n  "message":"name resolution failed",\n  "request_id":"e655d11ea8ff0d288a82f802f8f2b92f"\n}'
+embeddings no_dns -> 503 after 0.0s
+    headers={'date': 'Thu, 31 Dec 2026 19:28:37 GMT', 'content-type': 'application/json; charset=utf-8', 'connection': 'keep-alive', 'x-ratelimit-remaining-minute': '29', 'x-ratelimit-limit-minute': '30', 'ratelimit-remaining': '29', 'ratelimit-limit': '30', 'ratelimit-reset': '23', 'content-length': '91', 'x-kong-response-latency': '5', 'server': 'kong/3.9.5', 'x-kong-request-id': 'edfaa9438da5a76935e3ed053d1e3540'}
+    body='{\n  "message":"name resolution failed",\n  "request_id":"edfaa9438da5a76935e3ed053d1e3540"\n}'
+## stub.log (requests that REACHED the upstream)
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=429
+UPSTREAM GOT /v1/chat/completions mode=500
+UPSTREAM GOT /v1/chat/completions mode=502
+UPSTREAM GOT /v1/chat/completions mode=503
+UPSTREAM GOT /v1/chat/completions mode=504
+UPSTREAM GOT /v1/chat/completions mode=close
+UPSTREAM GOT /v1/chat/completions mode=cut
+UPSTREAM GOT /v1/chat/completions mode=hang
+UPSTREAM GOT /v1/embeddings mode=ok
+UPSTREAM GOT /v1/embeddings mode=429
+UPSTREAM GOT /v1/embeddings mode=500
+UPSTREAM GOT /v1/embeddings mode=502
+UPSTREAM GOT /v1/embeddings mode=503
+UPSTREAM GOT /v1/embeddings mode=504
+UPSTREAM GOT /v1/embeddings mode=close
+UPSTREAM GOT /v1/embeddings mode=cut
+UPSTREAM GOT /v1/embeddings mode=hang
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+UPSTREAM GOT /v1/chat/completions mode=ok
+
+# frozen database
+== mode=pause cap=0 command_timeout=0
+  t= 1s checked_out=15 done={}
+  t= 7s checked_out=5 done={'TimeoutError': 35}
+  t=15s checked_out=5 done={'TimeoutError': 35}
+  t=25s checked_out=5 done={'TimeoutError': 35}
+  released: done={'TimeoutError': 40} still_pending=0 rows=0 checked_out=0
+  a new write after release: ok
+== mode=pause cap=5 command_timeout=0
+  t= 1s checked_out=5 done={}
+  t= 7s checked_out=5 done={'TimeoutError': 35}
+  t=15s checked_out=5 done={'TimeoutError': 35}
+  t=25s checked_out=5 done={'TimeoutError': 35}
+  released: done={'TimeoutError': 40} still_pending=0 rows=0 checked_out=0
+  a new write after release: ok
+== mode=pause cap=0 command_timeout=3
+  t= 1s checked_out=15 done={}
+  t= 7s checked_out=0 done={'TimeoutError': 40}
+  t=15s checked_out=0 done={'TimeoutError': 40}
+  t=25s checked_out=0 done={'TimeoutError': 40}
+  released: done={'TimeoutError': 40} still_pending=0 rows=0 checked_out=0
+  a new write after release: ok
+== mode=pause cap=5 command_timeout=3
+  t= 1s checked_out=5 done={}
+  t= 7s checked_out=0 done={'TimeoutError': 40}
+  t=15s checked_out=0 done={'TimeoutError': 40}
+  t=25s checked_out=0 done={'TimeoutError': 40}
+  released: done={'TimeoutError': 40} still_pending=0 rows=0 checked_out=0
+  a new write after release: InterfaceError
+== mode=lock cap=0 command_timeout=0
+  t= 1s checked_out=15 done={}
+  other table query at t=1s: NOT answered in 3s (3.00s)
+  t= 7s checked_out=0 done={'TimeoutError': 40}
+  released: done={'TimeoutError': 40} still_pending=0 rows=0 checked_out=0
+  a new write after release: ok
+== mode=lock cap=5 command_timeout=0
+  t= 1s checked_out=5 done={}
+  other table query at t=1s: ok (0.02s)
+  t= 7s checked_out=0 done={'TimeoutError': 40}
+  released: done={'TimeoutError': 40} still_pending=0 rows=0 checked_out=0
+  a new write after release: ok
+# leftover t13-gap- containers: ['t13-gap-pg']

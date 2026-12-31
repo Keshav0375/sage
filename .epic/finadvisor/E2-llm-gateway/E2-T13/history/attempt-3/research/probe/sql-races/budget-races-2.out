@@ -1,0 +1,21 @@
+docker server 29.4.0
+port 27432
+no usable poetry env; building /var/folders/8z/r4v8k6hx6tn67tv_3b1_68k80000gn/T//t13-sql-venv
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: /var/folders/8z/r4v8k6hx6tn67tv_3b1_68k80000gn/T/t13-sql-venv/bin/python3.12 -m pip install --upgrade pip
+python: /var/folders/8z/r4v8k6hx6tn67tv_3b1_68k80000gn/T//t13-sql-venv
+3.12.16 sqlalchemy 2.0.49 asyncpg 0.31.0
+=== s_orders
+PASS | settle FIRST, then top_up | blocked=True top_up=False used=0.002000 res=0
+PASS | dead-turn clean-up FIRST, then top_up | blocked=True top_up=False used=0.015000 res=0
+PASS | settle FIRST, then import | blocked=True used=0.003000 ledger=(1, Decimal('0.003'), 0)
+LIMIT same-db import of an old open row after a settle that wrote no ledger row: used=0.015000 (true spend 0)
+=== s_late_append
+PASS | a ledger append is not blocked by the budget lock and misses used_usd | append took 0.006s used=0.002000 ledger=(2, Decimal('0.007'), 0)
+=== s_one_statement_trap
+TRAP one-statement lock+read: row=None waited=0.82s reservations_after=1
+SUMMARY checks=4 failed=0
+probe exit 0
+--- leftovers (must be empty):
+--- end

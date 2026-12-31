@@ -1,0 +1,80 @@
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 196, in greenlet_spawn
+E         value = await result
+E                 ^^^^^^^^^^^^
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 563, in _prepare_and_execute
+E         self._handle_exception(error)
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 513, in _handle_exception
+E         self._adapt_connection._handle_exception(error)
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 797, in _handle_exception
+E         raise translated_error from error
+E     sqlalchemy.exc.DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) <class 'asyncpg.exceptions.DependentObjectsStillExistError'>: cannot drop column tenant_id of table llm_ledger because other objects depend on it
+E     DETAIL:  policy llm_ledger_insert_eval on table llm_ledger depends on column tenant_id of table llm_ledger
+E     HINT:  Use DROP ... CASCADE to drop the dependent objects too.
+E     [SQL: ALTER TABLE llm_ledger DROP COLUMN estimated, DROP COLUMN month, DROP COLUMN turn_id, DROP COLUMN tenant_id]
+E     (Background on this error at: https://sqlalche.me/e/20/dbapi)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/bin/python', '-m'...N month, DROP COLUMN turn_id, DROP COLUMN tenant_id]\n(Background on this error at: https://sqlalche.me/e/20/dbapi)\n').returncode
+________________ test_non_superuser_admin_migrates_up_and_down _________________
+tests/integration/test_rls_roles.py:404: in test_non_superuser_admin_migrates_up_and_down
+    assert found == [version]
+E   AssertionError: assert ['0010'] == ['0009']
+E     
+E     At index 0 diff: '0010' != '0009'
+E     Use -v to get more diff
+____________________________ test_all_tables_exist _____________________________
+tests/integration/test_v3_schema.py:544: in test_all_tables_exist
+    assert _scalars_sync(database, "SELECT version_num FROM alembic_version") == [HEAD]
+E   AssertionError: assert ['0010'] == ['0009']
+E     
+E     At index 0 diff: '0010' != '0009'
+E     Use -v to get more diff
+________________________ test_keys_checks_and_defaults _________________________
+tests/integration/test_v3_schema.py:618: in test_keys_checks_and_defaults
+    assert defaults == DEFAULTS
+E   AssertionError: assert {'conversatio... 'now()', ...} == {'conversatio... 'now()', ...}
+E     
+E     Omitting 18 identical items, use -vv to show
+E     Left contains 1 more item:
+E     {'tenants.monthly_budget_usd': '0'}
+E     Use -v to get more diff
+___________________________ test_migration_roundtrip ___________________________
+tests/integration/test_v3_schema.py:861: in test_migration_roundtrip
+    assert _scalars_sync(database, "SELECT version_num FROM alembic_version") == [HEAD]
+E   AssertionError: assert ['0010'] == ['0009']
+E     
+E     At index 0 diff: '0010' != '0009'
+E     Use -v to get more diff
+________ test_migrate_on_empty_database_reaches_head_and_is_idempotent _________
+tests/test_migrations.py:188: in test_migrate_on_empty_database_reaches_head_and_is_idempotent
+    assert _scalars_sync(database, "SELECT version_num FROM alembic_version") == [HEAD]
+E   AssertionError: assert ['0010'] == ['0009']
+E     
+E     At index 0 diff: '0010' != '0009'
+E     Use -v to get more diff
+_____________ test_stamp_then_migrate_adopts_a_schema_sql_database _____________
+tests/test_migrations.py:282: in test_stamp_then_migrate_adopts_a_schema_sql_database
+    assert _scalars_sync(database, "SELECT version_num FROM alembic_version") == [HEAD]
+E   AssertionError: assert ['0010'] == ['0009']
+E     
+E     At index 0 diff: '0010' != '0009'
+E     Use -v to get more diff
+___________________ test_answer_cache_dropped_and_roundtrip ____________________
+tests/test_migrations.py:335: in test_answer_cache_dropped_and_roundtrip
+    assert _scalars_sync(database, "SELECT version_num FROM alembic_version") == [HEAD]
+E   AssertionError: assert ['0010'] == ['0009']
+E     
+E     At index 0 diff: '0010' != '0009'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/integration/test_rls_roles.py::test_grants_are_exact - Assertion...
+FAILED tests/integration/test_rls_roles.py::test_owner_can_migrate_again - As...
+FAILED tests/integration/test_rls_roles.py::test_non_superuser_admin_migrates_up_and_down
+FAILED tests/integration/test_v3_schema.py::test_all_tables_exist - Assertion...
+FAILED tests/integration/test_v3_schema.py::test_keys_checks_and_defaults - A...
+FAILED tests/integration/test_v3_schema.py::test_migration_roundtrip - Assert...
+FAILED tests/test_migrations.py::test_migrate_on_empty_database_reaches_head_and_is_idempotent
+FAILED tests/test_migrations.py::test_stamp_then_migrate_adopts_a_schema_sql_database
+FAILED tests/test_migrations.py::test_answer_cache_dropped_and_roundtrip - As...
+SKIPPED [1] tests/conftest.py:93: Kafka not reachable: set KAFKA_BOOTSTRAP to the broker host:port
+9 failed, 153 passed, 1 skipped, 995 deselected in 207.69s (0:03:27)

@@ -1,14 +1,14 @@
 ---
 status: "running"
-stage: "plan"
-attempt: {"research": 1, "plan": 3}
-visits: {"research": 1, "plan": 3}
-last_failures: [{"stage": "plan", "slug": "plan-missing-criterion", "reason": "edits, SQL and statement orders match research.md, but four money rules can break with every planned test green."}, {"stage": "plan", "slug": "plan-missing-criterion", "reason": "two money rules have no test that can go red. The four gaps of attempt 1 are closed, and no edit, order or test was lost."}]
+stage: "research"
+attempt: {"research": 1, "plan": 4}
+visits: {"research": 2, "plan": 3}
+last_failures: [{"stage": "plan", "slug": "plan-missing-criterion", "reason": "edits, SQL and statement orders match research.md, but four money rules can break with every planned test green."}, {"stage": "plan", "slug": "plan-missing-criterion", "reason": "two money rules have no test that can go red. The four gaps of attempt 1 are closed, and no edit, order or test was lost."}, {"stage": "plan", "slug": "plan-missing-criterion", "reason": "four money rules have no test that goes red. Both attempt-2 gaps are closed, and the attempt-3 additions agree with research."}]
 area: ["database", "ai", "backend"]
 branch: "feat/E2-T13-budget-guard-ledger-export"
 sha: null
-results: {"research": {"result": "pass", "sha": "e4772899a45ae71b42dc0188782159494b68b7a8", "agent": "afa39e35e4f37fedd"}}
+results: {}
 pr: null
-mark: 9610180
+mark: 9637511
 ---
-E2-T13 is running at stage plan. Last failure in plan: plan-missing-criterion: two money rules have no test that can go red. The four gaps of attempt 1 are closed, and no edit, order or test was lost.
+E2-T13 is running at stage research. Last failure in plan: plan-missing-criterion: four money rules have no test that goes red. Both attempt-2 gaps are closed, and the attempt-3 additions agree with research.
