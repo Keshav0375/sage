@@ -126,3 +126,6 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T12 research: breaker, shed level and slot live in the gateway instance, role answer only; Kong own 429 is told by its x-kong-response-latency header and starts no level (E2-T12/research.md)
 - E2-T12 research: a luna 429 slow_down is "low", any other luna 429 is "refused"; if terra was never sent, the D20 top-up pays the luna call (E2-T12/research.md)
 - E2-T12 research: the httpx limit of 100 connections is lifted, else 100 held streams starve the rerank; beyond the ticket, name it in the PR (E2-T12/research.md)
+- E2-T12 plan: a luna answer is saved and metered as luna but never cached, because the cache key names terra (E2-T12/plan.md Decision 1)
+- E2-T12 plan: retrieval_only comes without answer_model_unavailable when luna is not tried (E2-T12/plan.md Decision 3)
+- E2-T12 plan: a failed send counts as sent, so the full luna amount is reserved; it over-reserves at worst (E2-T12/plan.md Decision 7)
