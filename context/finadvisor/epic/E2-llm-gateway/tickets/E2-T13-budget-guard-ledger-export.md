@@ -5,12 +5,12 @@ type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E2-T7", "E2-T11", "E2-T8", "E2-T9"]
 arch_refs: ["deep-dive/09-observability.md#95-spend-control", "deep-dive/05-data-model-and-storage.md#53-tables", "deep-dive/05-data-model-and-storage.md#54-roles-d13", "deep-dive/09-observability.md#921-config-keys", "deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#123-model-routing-d2-d31-adr-043-adr-055", "decision-logs.md#adr-062-budget-per-tenant-with-reservations"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":383,"id":7043463130,"node_id":"I_kwDOSfd6OM8AAAABo9K32g","url":"https://github.com/Keshav0375/FinAdvisor/issues/383"}
-branch: null
-pr: null
+branch: "feat/E2-T13-budget-guard-ledger-export"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/550"
 updated: "2026-12-27"
 ---
 ## Summary
