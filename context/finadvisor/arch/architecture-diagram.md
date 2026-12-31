@@ -2,11 +2,11 @@
 
 > Part of [architecture](architecture.md) · deep-dive index: [deep-dive/README.md](deep-dive/README.md)
 
-FinAdvisor on AWS, v3.3 (ADR-040 to ADR-077; [decision-v3.2](../library/research/r5/decision-v3.2.md), [decision-v3.3](../library/research/r6/decision-v3.3.md)). Users never reach Kong: it is a private service that only our code calls. Start with diagram 1: it shows the full path from the user to the response. Each later diagram opens one part of it.
+FinAdvisor on AWS, v3.3 (ADR-040 to ADR-077; [decision-v3.2](../library/research/r5/decision-v3.2.md), [decision-v3.3](../library/research/r6/decision-v3.3.md)). Users never reach Kong: it is a private service that only our code calls. Start with diagram 1: it shows the full system, from the user on the left to OpenAI on the right. Each later diagram opens one part of it.
 
 | # | Diagram | It answers | Detail |
 |---|---|---|---|
-| 1 | [Big picture](#1-big-picture-from-the-user-to-the-response) | How does a question become an answer? | [12](deep-dive/12-ai-system.md), [12-1](deep-dive/12-1-token-limits-and-cost.md) |
+| 1 | [Big picture](#1-big-picture-the-full-system) | What are the parts of the full system, and how does a question become an answer? | [04](deep-dive/04-components-and-responsibilities.md), [11](deep-dive/11-tech-stack.md) |
 | 2 | [Containers and data stores](#2-containers-and-data-stores) | What runs, and what does it talk to? | [04](deep-dive/04-components-and-responsibilities.md) |
 | 3 | [Chat request, step by step](#3-chat-request-step-by-step) | In what order do the calls happen? | [04-1](deep-dive/04-1-key-flows.md) |
 | 4 | [Document pipeline](#4-document-pipeline-from-the-source-to-the-index) | How does a document get into the index? | [05](deep-dive/05-data-model-and-storage.md) |
@@ -24,19 +24,33 @@ FinAdvisor on AWS, v3.3 (ADR-040 to ADR-077; [decision-v3.2](../library/research
 
 "Redis" in the pictures is Valkey, which uses the same commands (D41, ADR-058). It holds only the answer cache, the request limits and the stream for a resumed answer. Money and messages stay in Postgres.
 
-Colours: blue = user and edge, green = our code, orange = Kong, purple = OpenAI, yellow = data, grey = operations, red = refusal or failure. A thick arrow is the main path. A dotted arrow is a side path.
+Colours: blue = user and edge, green = our code, orange = Kong, purple = OpenAI (in diagram 1, all outside services), yellow = data, grey = operations, red = refusal or failure. A thick arrow is the main path. A dotted arrow is a side path. Diagram 1 has its own legend.
 
-## 1. Big picture: from the user to the response
+## 1. Big picture: the full system
 
-![FinAdvisor big picture: user, edge, api steps 1 to 8, Postgres, Kong, OpenAI, Langfuse and the document pipeline](diagrams/big-picture.svg)
+![FinAdvisor big picture, left to right: user, React frontend, edge, FastAPI backend, Kong AI gateway, OpenAI, and the databases and storage, with the document pipeline, delivery and monitoring below](diagrams/big-picture.svg)
 
-How to read it:
-1. The question goes through CloudFront with its firewall and the public load balancer (ALB) to the api. The response returns on the same path.
-2. The api does steps 1 to 8 in order. There is no agent loop. If the answer is in the cache, the api goes from step 3 to step 8.
-3. Each model call goes from the api through the internal ALB to Kong, then to OpenAI. Our code never calls OpenAI directly, and only Kong has the OpenAI key.
-4. The user gets a sentence only after step 8 verifies it. If the evidence is weak, the user gets a refusal, not a guess. The picture shows only the refusal of step 6. Steps 2, 7 and 8 can also refuse ([diagram 6](#6-retrieval-and-answer-decisions)).
-5. Kong is the AI gateway only. It has no user route, and no user request reaches it. The jobs of a user gateway (headers, limits, request id, access log) are in the api, the firewall and the public ALB. The document pipeline runs its own Kong next to the job.
-6. The document pipeline fills Postgres before the questions come. The api only reads that index.
+How to read it, block by block from left to right:
+
+| Block | Job | Main technology | More detail |
+|---|---|---|---|
+| User | Asks a question, reads a cited answer or a refusal | browser | [01](deep-dive/01-context-and-goals.md) |
+| Frontend | Shows login, chat, sources, history | React 19, TypeScript, Vite; files on S3 | [diagram 14](#14-frontend-and-backend-two-systems) |
+| Edge | The only way in: HTTPS, firewall, login | CloudFront, WAF, public ALB, Cognito | [08](deep-dive/08-security-and-privacy.md) |
+| Backend | Does the 8 steps, and the work after the answer | Python 3.12, FastAPI, ECS Fargate | [diagrams 2](#2-containers-and-data-stores), [3](#3-chat-request-step-by-step) and [6](#6-retrieval-and-answer-decisions) |
+| AI gateway | Sends each model call to OpenAI | internal ALB, Kong 3.9 | [diagram 7](#7-inside-kong) |
+| Database + storage | Keeps passages, chats, costs and files | Postgres 17 + pgvector, Redis (Valkey), S3, Athena | [05](deep-dive/05-data-model-and-storage.md) |
+| OpenAI | Embeds, reranks and writes | 3 models | [diagram 8](#8-when-openai-fails-or-the-budget-ends) |
+| Document pipeline | Fills the database before the questions come | ECS job with its own Kong | [diagram 4](#4-document-pipeline-from-the-source-to-the-index) |
+| Build and deploy | Creates, updates and rolls back the system | Terraform, GitHub Actions, ECR, SSM | [diagrams 10](#10-delivery-workflows) and [12](#12-docker-images-and-rollback) |
+| Watch | Shows what happened, the speed and the cost | CloudWatch, X-Ray, Langfuse | [diagram 9](#9-traces-metrics-and-cost) |
+
+1. **Input (blue):** the question goes from the React app through CloudFront and the public ALB to the api. The api does steps 1 to 8 in order. If the answer is in the cache, the api goes from step 3 to step 8.
+2. **Output (teal):** the answer returns on the same path, sentence by sentence. The user gets a sentence only after step 8 verifies it. If the evidence is weak, the user gets a refusal. Steps 2, 7 and 8 can also refuse ([diagram 6](#6-retrieval-and-answer-decisions)).
+3. **Model calls (orange):** our code never calls OpenAI directly, and only Kong has an OpenAI key. No user request reaches Kong.
+4. **Not in the picture, to keep it clear:** the worker also calls Kong to score answers, clears Redis and writes events to S3; the eval job has its own Kong, like the document pipeline. [Diagram 2](#2-containers-and-data-stores) shows these arrows.
+
+The picture shows the target design. Demo and production have the same blocks, but not the same sizes and networks ([diagram 5](#5-aws-deployment-demo), [diagram 11](#11-production-on-aws)).
 
 To change a diagram, edit its source file (this picture: [big-picture.py](diagrams/big-picture.py), the others: the `.mmd` file below each image). Then run [render.py](diagrams/render.py).
 
