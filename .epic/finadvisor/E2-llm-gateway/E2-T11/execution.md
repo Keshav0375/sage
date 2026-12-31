@@ -253,3 +253,81 @@ Nothing wrong. Notes for the code writer:
 - The gate refuses a single passage with a rerank score (the gap is 0 < `GATE_GAP_MIN`); this is `decide` as it was before this ticket, so two tests retrieve a second passage.
 - Not run: the full `make test-integration`, coverage limits, `check_compose.sh`.
 - Two stopped throwaway containers are left, `t11-tests-pg` and `t11-tests-vk` (`docker rm t11-tests-pg t11-tests-vk`).
+
+## Build, slice 7 and full proof
+
+## Attempt 1
+sha: 1622d86 (worktree clean; base of this build a54aa1c). origin/master c6484e5 is an ancestor of HEAD: `git fetch` showed no new commit, so nothing was merged. No test was changed (`git diff a54aa1c HEAD -- backend/tests tests` is empty).
+
+| Slice | Commit | Message |
+|---|---|---|
+| 7 | 1622d86 | `feat: E2-T11 add POST /v1/chat and the resume route, and wire the model clients in lifespan` |
+
+### Edits
+- New `backend/src/api/envelope.py` (`error_response`) and `backend/src/api/chat.py` (`ChatRoute`, `POST /v1/chat`, `GET /v1/chat/{turn_id}/events`).
+- `backend/src/main.py`: lifespan builds the second Valkey client, one HTTP client, transport, gateway, embedder, reranker and `app.state.chat`; logs `verification_off`; the shutdown wait is item 41 as written; then tracer, `dispose_engine`, both Valkey clients. FastAPI telemetry is off; the chat router is included; `auth_exception_handler` uses `error_response`.
+- `docs/repo-layout.md`: the rows of item 42.
+
+### Commands (all through `worktree.py run E2-T11`, on 1622d86)
+| Command | Result |
+|---|---|
+| `poetry check --lock && poetry install --with dev` | exit 0, "No dependencies to install or update" |
+| `ruff check .`, `ruff format --check .`, `mypy src/` | "All checks passed!", "171 files already formatted", "no issues found in 51 source files" |
+| `make test-unit` | 965 passed, 151 deselected, 5 warnings (all the un-awaited mock of a `MagicMock` engine, `db/rls.py:76`) |
+| `make test-integration` (slot integration) | 151 passed, 965 deselected |
+| unit and integration with `--cov`, then `coverage_gate.sh origin/master` | 965 and 151 passed; TOTAL 98.57%, diff coverage 97% (23 of 1058 lines missing); exit 0 |
+| `src.model_lifecycle`, `fit_gate.py --check`, `check_gate_committed.py` | exit 0; "thresholds match RERANK_MODEL=gpt-6-luna" |
+| `check_no_litellm.sh` | exit 0 |
+| `unittest discover -s tests/ci`, `-s tests/kong` | 72 OK, 16 OK |
+| `tests/compose/check_compose.sh` (slot compose) | exit 0; the api image built on the new lock; "api healthy", "/healthz and /readyz 200", "down -v left no containers or volumes" |
+
+The slice proof (`test_chat_route.py`, `test_lifespan.py`, `test_service_gate.py`, `test_import_rules.py`): 39 passed. `tests/integration/test_chat.py`: 19 passed.
+
+### Real uvicorn check (throwaway scripts in the scratchpad, not in the repo)
+`uvicorn.run(app, workers=1)` as `entrypoint api` runs it, as `fa_app`, real Postgres and Valkey, real retrieval, gateway, transport and ledger. Stubbed: a local server for `/llm/{embeddings,aux,answer}` that waits 2 s before each sentence, and `get_principal`. `SSE_PING_S=1`.
+
+1. `curl -N`, events one by one (headers `text/event-stream`, `cache-control: no-cache`, `x-accel-buffering: no`):
+```
+one + 0.05s data: {"stage": "deciding", "state": "done", ... "facts": {"answer": true, ...
+one + 1.05s : ping
+one + 2.06s : ping
+one + 2.06s event: delta
+one + 3.06s : ping
+one + 4.06s event: delta
+one + 5.07s : ping
+one + 6.07s event: delta
+one + 8.08s event: done
+```
+2. Dropped client (`--max-time 3`), the turn goes on:
+```
+curl exit 28 (dropped): curl: (28) Operation timed out after 3008 milliseconds with 1631 bytes received
+events the client got: 13, last: event: citation
+row right after the drop: []
+row 6 s later: [complete|Alpha. Beta. Gamma.|done]
+resume from Last-Event-ID 0:
+event: meta event: delta event: citation event: delta event: citation event: delta event: citation event: done
+```
+3. SIGTERM, client connected (uvicorn: "Waiting for connections to close", then the lifespan shutdown):
+```
+SIGTERM 19:09:05
+curl ended 19:09:10, last: event: done data: {"finish_reason": "stop"}
+api exit status 143 after 5 s
+```
+4. SIGTERM after the client dropped, so only the lifespan wait holds the process:
+```
+row at SIGTERM: []
+SIGTERM 19:09:13
+api exit status 143 after 6.0 s
+row after exit: [complete|Alpha. Beta. Gamma.|done]
+```
+The question text is in no line of the api log. UNVERIFIED (stub only): real OpenAI replies and latency.
+
+### Findings fixed
+None in `src/` of slices 1 to 6. The first runs of the check script failed on its own setup only (`127.0.0.1` is not an allowed http host for `KONG_LLM_BASE_URL`; seeded chunks had another embedding generation and no vector).
+
+### Decisions
+- Commit message in the `feat: <KEY> <what>` form, as in slice 6.
+- The route reads `sse_ping_s` from `app.state.chat.settings`.
+- `verification_off` is a warning, like `auth_not_configured`.
+- uvicorn waits for open connections before it starts the lifespan shutdown (no `timeout_graceful_shutdown`); both waits watch the same turns.
+- Left as found: the test writer's stopped containers `t11-tests-pg` and `t11-tests-vk` (`docker rm t11-tests-pg t11-tests-vk`).
