@@ -41,3 +41,34 @@ Differences from plan.md:
 - test_slot_freed ids also assert that the second stream waits while the slot is held, so they fail without a slot.
 
 Not exercised yet: assertions behind CLOCK and behind the `Busy` import have not run, including the 100-stream setup of test_queue_full_busy.
+
+## Attempt 1
+
+sha: 3155e8a6e31a6bb6221e5af9bb008dd87a8a4b72
+
+Edits (plan edits 1 to 8 and 10; edit 9 was already in the test commit):
+- `errors.py` `Busy`; `config.py` 4 keys and `EMBED_DIM` `le=1024`.
+- New `llm_gateway/breaker.py` and `shed.py`.
+- `transport.py`: no connection limit, `on_response` hook via `_observe`, `aread` on a streamed 429, `_kong_made` shared with `_unbilled`.
+- `gateway.py`: `_TierError`, `_tier`, `_answer`, slot, `optional_aux_allowed()`, `_raise_if_cancelled()`, `_top_up(request, amount_usd)`, `_events` typed `AsyncGenerator`.
+- `pipeline.py` (`Busy` code, luna model on `answer_model_unavailable`), `.env.example`, `docker-compose.yml`, `docs/repo-layout.md`.
+
+Tests changed by me: none. No test was wrong.
+
+Red-once proof (E2-T13 item 1): removed `AT TIME ZONE 'UTC'` from migration 0007, `make test-integration PYTEST='poetry run pytest tests/integration/test_llm_ledger.py -k test_backfill_as_owner'`: `1 failed, 1 deselected` (`date(2026, 11, 1) != date(2026, 12, 1)`). Restored with `git checkout`; `git diff origin/master -- backend/migrations` is empty.
+
+Commands (all through `worktree.py run E2-T12`):
+- targeted pytest set of plan.md: `502 passed`
+- `ruff check`, `ruff format --check`, `mypy src`: `All checks passed!`, `194 files already formatted`, `Success: no issues found in 59 source files`
+- `make test-unit`: `1068 passed, 192 deselected, 6 warnings` (warnings: un-awaited `AsyncMockMixin` in `db/rls.py`, a file this ticket does not touch)
+- `--slot integration make test-integration`: `192 passed, 1068 deselected`
+- model_lifecycle, `fit_gate.py --check`, `check_gate_committed.py`: exit 0 (`thresholds match RERANK_MODEL=gpt-6-luna`)
+- `scripts/check_no_litellm.sh`: exit 0
+- `--slot compose check_compose.sh`: exit 0 (`ok: down -v left no containers or volumes`)
+- `unittest discover -s tests/ci`: `Ran 72 tests`, `OK`
+
+No `sde-e2-t12*` container or volume is left.
+
+Decisions: none beyond plan.md. UNVERIFIED (stubs only, live check E9-T1): the `x-ratelimit-*` names and duration format, `error.code == "slow_down"`.
+
+PR text (plan "Also touched"): the httpx connection limit is lifted (beyond the ticket); S-K1 passed the `x-ratelimit-*` row, so headers drive the ladder.
