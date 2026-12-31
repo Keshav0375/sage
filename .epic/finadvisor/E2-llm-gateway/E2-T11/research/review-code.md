@@ -1,5 +1,48 @@
 verdict: PASS
-sha: 88d58d92d558c905397ebb3e2a2932748510e5d9
+sha: ef723512d291f7a60e81caa75391911c730f0680
+Third code review: only commit ef72351 (the step after the reviewed 88d58d9). No blocker, no fix, no new finding. The longer test limit does not hide a change of the src limits.
+
+| severity | file:line | defect | how it fails | fix |
+|---|---|---|---|---|
+| none new | | | the notes M1 to M4 carry over, below | |
+
+## Scope of the new part
+`git diff 88d58d9 --stat`:
+```
+ backend/tests/conftest.py              | 3 +++
+ backend/tests/integration/conftest.py  | 7 ++++---
+ backend/tests/integration/test_chat.py | 8 +++++++-
+ 3 files changed, 14 insertions(+), 4 deletions(-)
+```
+Nothing under `backend/src` changed (`git diff 88d58d9 --stat -- backend/src` is empty).
+
+## Checked and fine
+All runs used a copy of the worktree in the scratchpad (PYTHONPATH on the copy; `src.__file__` checked).
+
+| check | evidence |
+|---|---|
+| Unit limits, unmutated | `tests/unit/test_answer_cache_valkey.py tests/test_lifespan.py`: 5 passed |
+| Mutant: connect default 50 ms -> 1 s (`src/cache/valkey.py:11`) | red: test_build_valkey_options |
+| Mutant: socket default 50 ms -> 1 s (`src/cache/valkey.py:14`) | red: test_silent_server_is_a_miss, test_build_valkey_options |
+| Mutant: XREAD client 15 s -> 1 s (`src/chat_pipeline/turn_stream.py:29`) | red: test_lifespan_puts_one_valkey_client_on_state_and_closes_it |
+| Extra mutant: XREAD client loses the keyword (`src/main.py:92`), which under the patch would silently get 1 s | red: the same lifespan test |
+| Patch values while the app runs (probe test, `set_env` called twice) | `app.state.valkey` connect 1.0, socket 1.0; `app.state.valkey_stream` connect 1.0, socket 15.0 |
+| Patch is undone (next test, after one that used both the `valkey` fixture and `set_env`) | `_CONNECT_TIMEOUT_S` 0.05; `src.main.build_valkey is build_valkey` True (False during the first test) |
+| test_valkey_stopped | still `closed_port()` (test_chat.py:800) and still asserts `valkey_error`; passed |
+| tests/integration/test_chat.py on real Postgres and Valkey | 19 passed, plus the 2 probes (21 passed) |
+| Other user of the `valkey` fixture, tests/integration/test_answer_cache.py | 13 passed |
+| ruff check; ruff format --check; mypy src | `All checks passed!`; 171 files already formatted; no issues in 51 source files |
+| Containers | own compose project e2t11rv3, ports 25499 39099 26399; no container, volume or network left |
+| Worktree | HEAD ef72351, `git status --short` empty |
+
+## Not checked
+- The whole integration and unit suites: only tests changed, and the two integration files that use Valkey plus the two named unit files ran.
+- The CI runner itself: that 1 s is enough there was not reproduced.
+
+## Carried over from 88d58d9
+The report of the second review, unchanged apart from its verdict and sha lines. Its test counts are for 88d58d9.
+
+Verdict then: PASS at 88d58d92d558c905397ebb3e2a2932748510e5d9.
 Second code review (attempt 2). Paths are under `backend/`. F1 to F4 are fixed. No blocker, no fix; 4 new notes.
 
 | severity | file:line | defect | how it fails | fix |
@@ -9,7 +52,7 @@ Second code review (attempt 2). Paths are under `backend/`. F1 to F4 are fixed. 
 | note (M3) | src/chat_pipeline/pipeline.py:457 | An abandoned `reserve` can finish after `settle`. | Measured with a fake: `reserve` completes after the turn's `settle`; nothing settles it. No effect with `AlwaysAllowBudget`. | Follow-up for E2-T13 (its 5 min clean-up covers it). |
 | note (M4) | src/chat_pipeline/pipeline.py:397-398 | No test holds the strong reference to the abandoned task. | Mutant without `turns.add`: 263 pass; `finish(deps)` then returns at once, so the after-release asserts of `test_stage_that_never_unwinds` run before the stage comes back. The code is right. | Optional: `assert deps.turns` before `stuck.release.set()`. |
 
-## Scope of the new part
+### Scope of the new part
 `git diff --stat 1622d86..HEAD` (commits 2e63e7f, 88d58d9):
 ```
  backend/src/chat_pipeline/pipeline.py           |  92 ++++++++--------
@@ -24,7 +67,7 @@ Second code review (attempt 2). Paths are under `backend/`. F1 to F4 are fixed. 
 ```
 No file outside the fix changed. Read: the whole source diff. It is the deadline task, `bounded` moved to store.py (only change: it returns the result), `_limited` on open_turn / seq0_status / replay (same SQL, same transaction, same errors), the emit guard, and the two shutdown constants (4 + 9 = the same 13). No `noqa`, skip or `type: ignore` added in src. The first results on unchanged lines (29 criteria, lock diff, callers) can be carried over.
 
-## Mutants (own copy; chat_pipeline, llm_gateway, test_chat_route, test_lifespan = 263 pass unmutated; F3 on test_chat.py with real Postgres). All measured.
+### Mutants (own copy; chat_pipeline, llm_gateway, test_chat_route, test_lifespan = 263 pass unmutated; F3 on test_chat.py with real Postgres). All measured.
 | mutant | result |
 |---|---|
 | F1 stages awaited under `asyncio.timeout` | red: test_stage_that_never_unwinds (8 of 8), test_deadline_and_no_held_connection |
@@ -40,7 +83,7 @@ No file outside the fix changed. Read: the whole source diff. It is the deadline
 | no `_limited` on open_turn; on seq0_status; on replay (one each) | red: test_frozen_database |
 | shutdown constants back to 5 / 8 | red: test_shutdown_bound_fits_the_grace_period |
 
-## Checked and fine
+### Checked and fine
 | check | evidence |
 |---|---|
 | Abandoned stage, released after the 1 s (fakes; six stages x deadline, cancel) | measured: 0 events after the end, saved events = sent events, status `failed`, settle 1, no cache entry, no new paid call. Calls seen after release are the stuck call itself (reserve, gateway) or, in the retrieve fake only, the embed that the fake runs after its stuck part (the real retriever embeds before its SQL) |
@@ -55,7 +98,7 @@ No file outside the fix changed. Read: the whole source diff. It is the deadline
 | Integration at HEAD (own stack, copy of HEAD) | 151 passed |
 | Worktree | `git status --short` empty; compose project e2t11r2-code removed |
 
-## Not checked
+### Not checked
 - N1 to N7 of the first review were not re-raised. N1's window is about the same: the stage wait adds 1 s and the grace is 1 s shorter.
 - uvicorn's own connection drain before the lifespan shutdown (by reading only that it comes first).
 - A frozen Valkey; the built api image; live OpenAI, Kong, Cognito.
