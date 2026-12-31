@@ -2,6 +2,7 @@
 
 Paths are relative to the worktree `context/.runtime/sde/worktrees/E2-T16/`; `B/` = `backend/`. `R/` = `.epic/finadvisor/E2-llm-gateway/E2-T16/research/`.
 Parts: `R/body-limit.md`, `R/order-sse-workers.md`, `R/callers-tests-guards.md`, `R/whole-edge-run.md` (the first three put together and run against the whole unit suite). Where they differ, this file wins.
+Checked: `research-check.md`, PASS. After that check only its own non-blocking notes were added here (16.2 row, question cap, coverage, two extra test cases, E501, the 2-worker run).
 
 **Main result.** One plain ASGI class, `EdgeMiddleware`, does all jobs. A working probe, 148 lines, is `R/probe/whole_edge.py.txt`: ruff, format and mypy clean. On a copy of the repo the unit suite went from 981 passed to 979 passed (the ticket deletes 2 tests) with the edits below. The probe is a base for the editor, not merged code.
 
@@ -40,7 +41,7 @@ Parts: `R/body-limit.md`, `R/order-sse-workers.md`, `R/callers-tests-guards.md`,
 - "plain ASGI, not `BaseHTTPMiddleware`" (`decision-logs.md#adr-070-the-api-is-the-edge-and-kong-is-internal-only`).
 - "idle timeout 300 s (api keep-alive 305 s)" (`08#83`, network table). `API_WORKERS` = vCPU count (`deep-dive/06-interfaces-and-contracts.md#66-configuration-keys`; `decision-logs.md:229`).
 - 413 `INPUT_TOO_LONG` and 429 `RATE_LIMITED` with `Retry-After` (`06#61-http-api-v1-served-by-api-same-origin-as-the-spa-through-cloudfront`).
-- `deep-dive/16-everything-as-code.md#162-what-is-code`: only the local compose row applies.
+- `deep-dive/16-everything-as-code.md#162-what-is-code`: two rows apply. "Backend code, api edge jobs" (`:28`: `backend/src/`, CI `backend-static`, `backend-unit`, `backend-integration`, E2-T16) and "Local compose" (`:25`, because `docker-compose.yml` changes). Neither adds a file.
 - No conflict between ticket and arch. The UUID rule, one-minute windows and default `API_WORKERS=1` are ticket ASSUMPTIONs.
 
 ## Library facts
@@ -80,7 +81,7 @@ Observed on python 3.12.16, fastapi 0.168.1, starlette 1.11.2, uvicorn 0.47.0, s
 | `B/src/observability/logging.py` | delete `RequestContextMiddleware` and its imports; `:30` `structlog.WriteLoggerFactory()` and `:31` `cache_logger_on_first_use=False`, **both together** (Decision 8) |
 | `B/src/auth/principal.py:126-127` | the comment becomes wrong: the bound ids are now visible in the edge |
 | `B/src/entrypoint.py:35,70` | `workers=settings.api_workers, timeout_keep_alive=305`; help text without "one uvicorn process" |
-| `B/src/config.py`, after `:205` | `rate_limit_fuse_chat_per_min` 600, `rate_limit_fuse_resume_per_min` 600, `rate_limit_fuse_other_per_min` 1200, `request_max_bytes` 16384, `api_workers` 1; `int`, `_env(..., gt=0)` |
+| `B/src/config.py`, after `:205` | `rate_limit_fuse_chat_per_min` 600, `rate_limit_fuse_resume_per_min` 600, `rate_limit_fuse_other_per_min` 1200, `request_max_bytes` 16384, `api_workers` 1; `int`, `_env(..., gt=0)`. The comment of `request_max_bytes` says that it is also the question cap (Decision 6) |
 | `B/src/chat_pipeline/pipeline.py:75,291` | delete the literal; compare with `deps.settings.request_max_bytes` |
 | `.env.example`, after `:152` | the five keys with a comment |
 | `docker-compose.yml`, after `:62` | five bare `KEY:` lines (optional keys, defaults stay in `config.py`) |
@@ -103,11 +104,11 @@ Log lines by status: 200, 413 and 429 give one `http_request`. The fixed 500 giv
 
 ## Tests
 
-**Existing tests.** Observed in a full unit run with the source edits and no test edit: 8 red, no others.
+**Existing tests.** Observed in a full unit run with the source edits and no test edit: 8 red, no others (the checker's own run gave the same 8).
 
 | Test | Assert that fails | Edit |
 |---|---|---|
-| `B/tests/test_entrypoint.py:45` | exact kwargs | add `"timeout_keep_alive": 305` |
+| `B/tests/test_entrypoint.py:45` | exact kwargs | add `"timeout_keep_alive": 305`, then `ruff format` (one line is over 100 characters) |
 | `B/tests/test_logging.py:130-145` | `:135 == "custom-req-id"` | delete both middleware tests (ticket) |
 | `B/tests/unit/test_cell_directory.py:103,110` | `request_id` is `req-9` | use a UUID constant |
 | `B/tests/unit/test_cognito_jwt.py:425,429` (3 cases) | `request_id` is `req-9` | the same |
@@ -117,6 +118,7 @@ Log lines by status: 200, 413 and 429 give one `http_request`. The fixed 500 giv
 - No existing test reaches a fuse: the largest makes 14 `/v1` requests on one app.
 - No pinned list needs the five keys. `test_settings.py:314-324,409-418` only require that each `.env.example` key is in `config.py`. `check_compose.sh`, `tests/ci`, `TEST_ENV`, `.env.integration`, `test_service_gate.py`, workflows, Dockerfile, Makefile and `docker-compose.override.yml` need no change.
 - `httpx.ASGITransport` gives the whole response at the end: it cannot prove the ping.
+- `backend-gate` also needs 90% coverage on changed lines (`B/scripts/coverage_gate.sh`, `docs/ci.md:47`). The tests below do not reach two branches of the edge, so add one short case for each in `test_edge.py`: the client disconnects while the body is read (no response, route not called), and an exception after the response started (one `unhandled_error`, last chunk sent, nothing raised).
 
 **New tests, one per criterion:**
 
@@ -144,7 +146,7 @@ Log lines by status: 200, 413 and 429 give one `http_request`. The fixed 500 giv
 3. **Never re-raise.** A re-raise gave 3 error lines and exception text in two of them. This overrides the "re-raise if started" advice in `callers-tests-guards.md`: measured, the client gets the same last bytes as today, and there is 1 error line in place of 2.
 4. **UUID check is `str(uuid.UUID(v)) == v.lower()`**, and the value is returned as sent. `uuid.UUID` alone also accepts braces, `urn:uuid:` and a trailing control character (observed).
 5. **`http_request` at the response start, raw `scope["path"]`**: today's meaning. For a stream, a line at the end would appear only when it closes. The raw path can hold text put in place of `turn_id`; the field whitelist is E7-T18.
-6. **Bind `MAX_MESSAGE_BYTES` to `request_max_bytes` here.** The follow-up asks for it if small; it is 2 lines and `deps.settings` is in scope. With equal limits the inner 413 catches nothing over HTTP, because the JSON adds at least 14 bytes; it stays as a guard for direct callers of `answer()`. The largest message over HTTP becomes 16,370 bytes (less with escapes); this comes from the body limit, bound or not.
+6. **Bind `MAX_MESSAGE_BYTES` to `request_max_bytes` here.** The follow-up asks for it if small; it is 2 lines and `deps.settings` is in scope. With equal limits the inner 413 catches nothing over HTTP, because the JSON adds at least 14 bytes; it stays as a guard for direct callers of `answer()`. The largest message over HTTP becomes 16,370 bytes (less with escapes); this comes from the body limit, bound or not. The E2-T8 follow-up says to keep the 16 KB question cap, because the OR-word search fails with `stack depth limit exceeded` from about 14,600 words. The default keeps it: 16,384 bytes hold at most about 8,200 words. Raising `REQUEST_MAX_BYTES` now raises the question cap too, so the setting's comment says so. No upper bound in code: the ticket asks only for > 0.
 7. **Settings are read per request inside the `/v1/` branch**, from `scope["app"].state.settings`.
 8. **`WriteLoggerFactory` with `cache_logger_on_first_use=False` is in this ticket**, because this ticket makes 2 processes possible and they would break the JSON log. The factory alone turns 9 unit tests red (closed `capsys` file); both together: 979 passed. The cost of an uncached logger per call was not measured.
 9. **No fix for the endless restart** when all workers refuse to boot. The default of 1 keeps today's exit. Follow-up for the E7 deploy ticket: do not rely on the process exiting when `API_WORKERS > 1`.
@@ -152,10 +154,10 @@ Log lines by status: 200, 413 and 429 give one `http_request`. The fixed 500 giv
 
 ## Unverified
 
-- Integration tests (155 deselected), `tests/ci`, `check_compose.sh`, coverage, Docker and Linux were not run. By reading, the integration tests stay green: none sends `X-Request-Id` or pins 16,384. Demo value used: the unit `TEST_ENV`; no container.
-- The tests for criteria 1 to 4, 6 and 9 are not written; the behaviour behind 1 to 4 was observed with probes.
-- `API_WORKERS=2` with the final logger settings was not run as real processes; the glued lines were measured in a separate load probe.
+- Integration tests (155 deselected), `check_compose.sh`, coverage of the final tests, Docker and Linux were not run. By reading, the integration tests stay green: none sends `X-Request-Id` or pins 16,384. Demo value used: the unit `TEST_ENV`; no container. `tests/ci` was green in the checker's copy (72 tests).
+- The final tests for criteria 1 to 4, 6 and 9 are not written; the behaviour behind 1 to 4 was observed with probes.
+- `API_WORKERS=2` with the final logger settings: the checker ran it with real processes under a small load (42 JSON lines, 0 broken). Under heavy load only the separate log probe was run.
 - Shutdown with an open SSE stream and 2 workers: uvicorn waits for open connections before the lifespan wait. The sum against the 75 s grace was not measured; the order is the same with 1 worker today.
 - A body under the limit that never completes gets no answer from uvicorn (2 s observed, same as today).
 - `unhandled_error` keeps the traceback, which can hold exception text, as today. A response with a `Content-Length` that fails in the middle gives 3 error lines; no route in `src` does that.
-- How evenly connections spread over workers: a process may refuse before the task total is reached.
+- Connections do not spread evenly over workers: in the checker's run all requests reached one process, so a process may refuse before the task total is reached.

@@ -100,3 +100,6 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T14 research: the limit is a decorator dependency on POST /v1/chat, after 401 and before 422 and the Idempotency-Key check, so every POST with a valid token and decodable JSON counts (E2-T14/research.md Decisions 1, 2)
 - E2-T14 research: ApiError gets a headers field for Retry-After; the rate check catches Exception, not only ValkeyError, so an unknown client error still allows (E2-T14/research.md Decisions 3, 4)
 - E2-T14 ship: PR 547 merged as dff6d7f; backend, compose, kong and security gates are green on the PR and on master (D14; gh check-runs of dff6d7f)
+- E2-T16 research: D10 falls back to our own byte count in a plain ASGI EdgeMiddleware; Starlette max_body_size answers plain text when the length is declared and ChatRoute turns the chunked case into 422 (measured; E2-T16/research/body-limit.md)
+- E2-T16 research: MAX_MESSAGE_BYTES is bound to request_max_bytes here, 2 lines (E2-T16/research.md)
+- E2-T16 research: JSON logs use WriteLoggerFactory because lines of 2 workers break each other (measured; E2-T16/research/order-sse-workers.md)
