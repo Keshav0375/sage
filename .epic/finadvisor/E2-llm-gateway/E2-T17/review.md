@@ -1,51 +1,78 @@
-verdict: FAIL no-store-missing
-sha: 03373eaa5dc77f638a5fecece755f71d7858b096
+verdict: PASS
+sha: ec04a01b138c597d6c45a56a48b73b9213804267
 
-One small `fix` stands. No blocker: isolation, redaction, paging, concurrency and the migration all held on a real Postgres.
+The one finding of attempt 1 (`no-store-missing`) is closed. No blocker or fix stands.
 
 | severity | file:line | defect | how it fails | lens |
 |---|---|---|---|---|
-| fix | backend/src/api/conversations.py:15 and backend/src/api/me.py:15 (one place to fix: backend/src/api/edge.py:91-96) | The 6 new routes send no `Cache-Control`. Arch 17.10 (`17-frontend.md:194`): "`/v1/*` \| `no-store` from the api; CloudFront caching off \| personal data". | `GET /v1/conversations/{id}/messages` returns questions and answers, and nothing tells the browser not to store them, so on a shared machine they can stay in its cache after logout. No live path today (no SPA, no deployment). | security |
-
-Why it is not dropped or deferred: these are the first `/v1` routes that return saved personal data as JSON. No ticket builds the header. E7-T12:25 only takes it for granted ("the api sends `no-store`"), and no test checks it. A grep of the backend finds `Cache-Control` only on the chat stream.
-
-Smallest fix: in `tracked`, on `http.response.start`, for paths under `/v1/`: `MutableHeaders(scope=message).setdefault("Cache-Control", "no-store")`. `setdefault` keeps the `no-cache` of the chat stream, which E2-T11 fixes and `test_chat_route.py:175` pins. Add an assert on a new route that goes red without the line.
+| none | | | | |
 
 ## Result per lens
 | lens | verdict | report |
 |---|---|---|
-| sde:review-code | PASS, 3 notes | research/review-code.md |
-| sde:review-security | FAIL no-store-missing, 2 notes | research/review-security.md |
-| sde:review-database | PASS, 3 notes | research/review-database.md |
+| sde:review-code | PASS, 2 notes | research/review-code.md |
+| sde:review-security | PASS, 2 notes | research/review-security.md |
+| sde:review-database | PASS, 3 notes carried over | research/review-database.md |
 
-Run by the reviewers: `make test-unit` 993 passed; ruff, format and mypy clean; `tests/ci` 72 OK; the 5 integration files 71 passed; gitleaks no leaks.
+Run by the reviewers on ec04a01: `make test-unit` 993 passed; ruff, format and mypy clean; `tests/ci` 72 OK; the 5 integration files 71 passed on a real Postgres, no skips; gitleaks no leaks.
+
+## What changed since 03373ea
+`git diff --stat 03373ea ec04a01`: `backend/src/api/edge.py` (+13), `tests/integration/test_conversations.py`, `tests/unit/test_conversation_schemas.py`, `tests/unit/test_edge.py`. Nothing else, so the evidence of attempt 1 on isolation, redaction, paging, concurrency and the migration carries over (history/attempt-2/review.md and the `## Earlier report` part of each lens report).
 
 ## Questions of the header
-- **Another user's row, also for an admin caller: no.** Run as `fa_app` with role admin in the same tenant, and as a user of another tenant: the reads never return the target, `_DELETE` returns 0 rows, `_TOUCH` changes 0 rows, `_UPSERT` is refused by row-level security. Only the `users` policy has an admin branch, and `_DISPLAY_NAME` also tests the caller's id (principal.py:40). The admin case is proved in SQL, not by an HTTP test.
-- **Unredacted comment stored or logged: not as received.** Redaction runs before the first query and an error stores nothing (conversations.py:217-222). A 422, a database error and a redactor error log no text. Limit: the shared regex redactor, not in this diff, misses some patterns (follow-up 1).
-- **Order and page walk: correct.** Messages sort by the unique `id`, and the question's id is made first. The list sorts by `(updated_at, id)`. With equal times, 53 messages (50 + 3) and 25 conversations (20 + 5) each came back once.
-- **Two turns saving at once: safe.** Both had inserted before either updated the conversation: one waits, then both commit, with no deadlock and 4 messages. 30 saves at once: 0 failures, slowest 0.278 s against the 2 s limit.
-- **A delete that meets a save: stays deleted.** Before, during and after the save, `deleted_at` is kept and the owner gets 404. The rows are written and stay hidden, as plan.md decides. With a delete held open for 2.6 s (artificial) the save timed out at 2.0 s and wrote nothing.
-- **Vacuity.** All 8 tests of `test_conversations.py`, `test_delete_during_turn`, the 0009 roundtrip, `test_packed_steps` and `test_validation_and_cursor` went red when their code was broken in a copy. One case inside the last one cannot fail (first note below). Read only, not mutated: the changed asserts in `check_saved`, `test_foreign_conversation_404` and `test_meta_conversation_id`.
-- **Clean-up.** The worktree is unchanged; no container, network or volume of this review is left. Docker answered and was not restarted.
+**Does every /v1/ answer carry no-store? Yes, except the two chat streams, which keep `no-cache`.** Each answer below had exactly one `Cache-Control: no-store`.
+
+| status | evidence |
+|---|---|
+| 200 | `/v1/me`, list, one, messages: over real HTTP on a real Postgres (database report) and on a fake database (security report) |
+| 204 | DELETE and feedback: the same two probes |
+| 404 | hidden row on the 4 id routes, unknown path; `test_other_user_404` |
+| 422 | bad cursor, bad id, empty chat body; `test_validation_and_cursor` |
+| 429 | edge fuse and chat limiter; `test_request_id` for the fuse |
+| 413 | edge body limit; `test_request_id` |
+| 500 | only on a route added by the test or probe that raises. `ChatRoute` turns errors of the real routes into 503 |
+| 307, 401, 405, 421, 503 | security probe |
+
+`/healthz` has no such header, as before.
+
+**Does the chat stream still stream and keep no-cache? Yes.** Raw ASGI: the 200 start came first with one `no-cache`, then 18 body parts with `more_body=True`, then the empty end. `_no_store` (edge.py:49-57) edits only the start message and passes each message on. `X-Request-Id`, `set-cookie`, `location`, `allow` and `x-accel-buffering` were neither lost nor doubled.
+
+**Do the new asserts go red without the code? Yes.** Mutations in copies outside the worktree:
+
+| change | result |
+|---|---|
+| `_no_store` removed | red: test_edge.py:213 (413, 500 and 429, each alone too), test_conversation_schemas.py:58, test_conversations.py:162 (200) and :322 (404) |
+| `setdefault` made a plain set | red: test_chat_route.py:175, `'no-store' == 'no-cache'` |
+| the 500 path sent without the wrapper | red: test_edge.py:213 |
+| the `/v1/` test removed | red: test_edge.py:206, and :214 when :206 is taken out |
+| an admin read policy added on `conversations` | red only for the new admin caller of `test_other_user_404` (200 instead of 404) |
+| cursor `max_length` removed on the list route | red: test_conversation_schemas.py:57 |
+
+No committed assert covers `no-store` on a 204. The probes above show it, and one wrapper serves all statuses.
+
+**Clean-up.** The worktree was clean before and after for each reviewer, HEAD ec04a01. The containers, network, volumes and image of this review (`e2t17-dbrev2`) are gone. The `sde-e2-t17*` images were not made by this review and were left. Docker answered and was not restarted.
+
+## Earlier findings and notes
+- `no-store-missing` (fix): fixed.
+- Cursor length case that could not fail: fixed for the list route, see the first note below.
+- No admin among the strangers: fixed.
+- `updated_at` can move back by up to one save, and a delete between the check and the upsert leaves one hidden feedback row: unchanged, still notes.
 
 ## Notes (do not fail)
-- tests/unit/test_conversation_schemas.py:37: the 201-character cursor is also refused by the decoder, so the case stays green without `max_length`. Cheap to close in the same round: send a decodable cursor padded past 200 characters.
-- src/chat_pipeline/store.py:91: `now()` is the start of the transaction, so of two overlapping saves the one that commits last can move `updated_at` back by up to the 2 s save limit. The ticket asks for `now()`. Optional: `GREATEST(updated_at, now())`.
-- tests/integration/test_conversations.py:306: no admin among the strangers. Optional: add one to the loop.
-- src/conversations.py:224-227: a delete between the check and the upsert leaves one hidden feedback row of the caller.
+- tests/unit/test_conversation_schemas.py:41: the padded cursor goes only to the list route. With `max_length` removed from the messages route alone, the tests stay green. One more path closes it: `f"/v1/conversations/{uuid.uuid4()}/messages?cursor={too_long}"`.
+- src/api/edge.py:88: with `uvicorn --root-path /api` the path test misses, so personal data was sent without the header (the older fuse and body limit use the same test). Checked: nothing in the repo sets a root path or a mount. Matters only if a prefix is ever deployed.
 
 ## Dropped findings
-- `value.encode()` (conversations.py:124) can be removed with the test still green: the surrogate is still refused with 422, so nothing fails.
-- 0009:29 fails on duplicate feedback rows: no code on master writes feedback, so no such rows exist.
-- No HTTP test for a missing token or a wrong cell on each route: all 6 use the same `get_principal`, and a probe got 401 and 421 on all 6 with no database session opened.
+- Chat streams send `no-cache` where arch 17.10 says `no-store` (chat.py:61): not from this diff. Ticket E2-T11 line 28 asks for `no-cache` and a test pins it. Kept as follow-up 1.
+- `ADD UNIQUE` in 0009 fails on duplicate feedback rows: no code on master writes feedback, so none exist.
 
 ## Follow-ups (real, but outside this ticket)
-1. PII ticket: `RegexRedactor` (pii/fallback.py:24-29) stores `4111111111111111 john+tag@x.com` as `411111[PHONE_REDACTED] john+[EMAIL_REDACTED]`, and matches no names. Chat questions use it too.
-2. E3-T10: a forward walk does not show a concurrent turn that saves late with smaller ids. Load again from the first page after a turn ends.
-3. Sage arch text (already in plan.md): 05 5.3 and 06 6.1 do not have the new columns, `steps`, `INVALID_REQUEST` or the status of `GUARD_ERROR`.
+1. Settle arch 17.10 against E2-T11 line 28: `GET /v1/chat/{turn_id}/events` returns answer text, and `no-cache` lets a browser store it. Either `no-cache, no-store` on the streams, or an exception in 17.10. Before the SPA goes live.
+2. PII ticket: `RegexRedactor` (pii/fallback.py:24-29) leaves part of a card number without spaces and of a plus-address, and matches no names.
+3. E3-T10: load messages again from the first page after a turn ends; a forward walk can miss a turn that saves late.
+4. Sage arch text (already in plan.md): 05 5.3 and 06 6.1 do not have the new columns, `steps`, `INVALID_REQUEST` or the status of `GUARD_ERROR`.
 
 ## Not checked
-- `tests/compose/check_compose.sh` was read, not run: all ports are under 32768 and the head pin is 0009. `check_image.sh` was not run.
-- diff-cover, PR checks, the migration under live traffic, and a resume stream already open when the delete commits (read only: just a request authorised before the delete gets there).
-- execution.md was not read, although the header lists it: the reviewer role judges the code only.
+- `check_compose.sh`, `check_image.sh`, diff-cover and the PR checks were not run on ec04a01.
+- Kong and the api container were not in the path of the HTTP probes. No browser or CloudFront cache was tested.
+- pip-audit and trivy: not run, no lock file or Dockerfile in the diff.

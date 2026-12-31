@@ -1,4 +1,59 @@
 verdict: PASS
+sha: ec04a01b138c597d6c45a56a48b73b9213804267
+| severity (blocker, fix, note) | file:line | defect | how it fails | fix |
+|---|---|---|---|---|
+| note | backend/src/chat_pipeline/store.py:91 (run at :370) | carried over, file unchanged: `_TOUCH` writes the transaction start time | `updated_at` can move back by at most one save's lifetime | optional: `GREATEST(updated_at, now())` |
+| note | backend/src/conversations.py:224-227 | carried over: feedback reads, then writes, no lock | a delete between them leaves one hidden row of the caller's own | none needed |
+| note | backend/migrations/versions/0009_conversation_routes.py:29 | carried over: `ADD UNIQUE` fails over duplicate feedback rows | no code on master writes feedback, so no such data | none needed |
+
+No new finding on ec04a01.
+
+## New evidence (ec04a01)
+
+`git diff --stat 03373ea ec04a01`:
+```
+ backend/src/api/edge.py                         | 13 +++++++++++++
+ backend/tests/integration/test_conversations.py | 10 +++++++++-
+ backend/tests/unit/test_conversation_schemas.py | 12 +++++++++---
+ backend/tests/unit/test_edge.py                 | 11 +++++++++++
+ 4 files changed, 42 insertions(+), 4 deletions(-)
+```
+backend/migrations, backend/src/conversations.py, backend/src/chat_pipeline, backend/src/auth and backend/src/db are unchanged (`git diff --quiet` on those paths succeeds). The database part is the one passed at 03373ea, so its probes were not repeated.
+
+### Integration files (worktree, `--slot integration`, real Postgres)
+`test_conversations.py test_chat.py tests/test_migrations.py test_v3_schema.py test_leak_matrix.py`, `-m integration -rs`: `71 passed in 51.83s`, no skip line. (`test_migrations.py` is in `backend/tests/`, not `tests/integration/`.)
+
+### Copy of ec04a01 (`git archive`, imports checked to come from the copy)
+| run | change in the copy | result |
+|---|---|---|
+| A | `_no_store` and its call removed from edge.py | `2 failed`: test_me at :162 `assert None == 'no-store'` (200); test_other_user_404 at :322 `assert None == 'no-store'` (404) |
+| B | extra policy `ON conversations FOR SELECT TO fa_app USING (tenant matches AND current_setting('app.role') = 'admin')` | `1 failed`: colleague passes, then the admin gets `200 == 404` with the owner's conversation in the body |
+| C | same policy, admin caller skipped | `1 passed` |
+
+So the new admin caller is a real admin in the database session (the policy fires only on `app.role = 'admin'`), and only that case catches this break. `_ONE` and `_EXISTS` filter by tenant only, so RLS alone keeps the admin out.
+
+### Real HTTP (uvicorn on 127.0.0.1, the same app and middleware, real Postgres as in the tests)
+| request | status | Cache-Control |
+|---|---|---|
+| GET /v1/me | 200 | no-store |
+| GET /v1/conversations | 200 | no-store |
+| GET /v1/conversations/{c} | 200 | no-store |
+| GET /v1/conversations/{c}/messages | 200 | no-store |
+| POST /v1/messages/{m}/feedback | 204 (0 bytes) | no-store |
+| DELETE /v1/conversations/{c} | 204 (0 bytes) | no-store |
+| GET the deleted conversation | 404 | no-store |
+
+The caller identity is the test helper's (no real token), and Kong and the compose `api` container were not in the path.
+
+### Cleanup
+Worktree `git status --porcelain` empty before and after; nothing written in it. Own compose project `e2t17-dbrev2` (so no other reviewer's stack could be torn down): containers, network and both volumes removed by the make trap, image `e2t17-dbrev2-migrate` removed; a search of `ps -a`, `network ls`, `volume ls` and `images` for that name finds 0. Nothing else was touched. The copy and scripts are in the session scratchpad.
+
+### Not checked
+Unit tests (including the new ones in test_edge.py and test_conversation_schemas.py), lint, types, `check_compose.sh`, and `no-store` on streamed `/v1/chat` answers over real HTTP: outside this lens, not run.
+
+## Earlier report (03373ea)
+
+verdict: PASS
 sha: 03373eaa5dc77f638a5fecece755f71d7858b096
 | severity (blocker, fix, note) | file:line | defect | how it fails | fix |
 |---|---|---|---|---|
