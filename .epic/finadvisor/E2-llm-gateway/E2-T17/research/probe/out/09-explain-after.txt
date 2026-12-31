@@ -1,0 +1,452 @@
+===== after history force_custom_plan =====
+Sort  (cost=402.54..402.54 rows=1 width=262) (actual time=0.046..0.046 rows=8 loops=1)
+  Sort Key: m.id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=71
+  ->  Result  (cost=0.86..402.53 rows=1 width=262) (actual time=0.022..0.044 rows=8 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+        Buffers: shared hit=71
+        ->  Nested Loop  (cost=0.86..402.53 rows=1 width=262) (actual time=0.021..0.043 rows=8 loops=1)
+              Buffers: shared hit=71
+              ->  Limit  (cost=0.42..334.61 rows=4 width=32) (actual time=0.012..0.017 rows=4 loops=1)
+                    Buffers: shared hit=23
+                    ->  Result  (cost=0.42..3258.79 rows=39 width=32) (actual time=0.011..0.017 rows=4 loops=1)
+                          One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+                          Buffers: shared hit=23
+                          ->  Index Scan Backward using messages_conversation_idx on messages  (cost=0.42..3258.79 rows=39 width=32) (actual time=0.011..0.016 rows=4 loops=1)
+                                Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (conversation_id = 'a04afa9e-64bc-4449-17c9-6dc4f803af65'::uuid))
+                                Filter: ((model IS NOT NULL) AND (role = 'assistant'::text) AND (status = 'complete'::text) AND EXISTS(SubPlan 3))
+                                Rows Removed by Filter: 3
+                                Buffers: shared hit=23
+                                SubPlan 3
+                                  ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=4)
+                                        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = messages.tenant_id)
+                                        Buffers: shared hit=16
+                                        ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=4)
+                                              Index Cond: ((tenant_id = messages.tenant_id) AND (id = messages.conversation_id))
+                                              Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                              Buffers: shared hit=16
+              ->  Memoize  (cost=0.43..27.12 rows=1 width=278) (actual time=0.004..0.006 rows=2 loops=4)
+                    Cache Key: messages.turn_id
+                    Cache Mode: logical
+                    Hits: 0  Misses: 4  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                    Buffers: shared hit=48
+                    ->  Index Scan using messages_turn_idx on messages m  (cost=0.42..27.11 rows=1 width=278) (actual time=0.004..0.005 rows=2 loops=4)
+                          Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (turn_id = messages.turn_id))
+                          Filter: ((conversation_id = 'a04afa9e-64bc-4449-17c9-6dc4f803af65'::uuid) AND EXISTS(SubPlan 1))
+                          Buffers: shared hit=48
+                          SubPlan 1
+                            ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=8)
+                                  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                                  Buffers: shared hit=32
+                                  ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=8)
+                                        Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                        Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                        Buffers: shared hit=32
+Planning Time: 0.175 ms
+Execution Time: 0.063 ms
+===== after history force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after replay force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after replay force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after page_first force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after page_first force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after page_next force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after page_next force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after list_heavy_first force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after list_heavy_first force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after list_heavy_next force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after list_heavy_next force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after list_typical force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after list_typical force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after one force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after one force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after has_conversation force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after has_conversation force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after delete force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after delete force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after feedback_target force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after feedback_target force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after upsert force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after upsert force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after display_name force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after display_name force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after touch force_custom_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+
+===== after touch force_generic_plan ERROR InvalidSQLStatementNameError: prepared statement "__asyncpg_stmt_4__" does not exist
+HINT:  
+NOTE: pgbouncer with pool_mode set to "transaction" or
+"statement" does not support prepared statements properly.
+You have two options:
+
+* if you are using pgbouncer for connection pooling to a
+  single server, switch to the connection pool functionality
+  provided by asyncpg, it is a much better option for this
+  purpose;
+
+* if you have no option of avoiding the use of pgbouncer,
+  then you can set statement_cache_size to 0 when creating
+  the asyncpg connection object.
+

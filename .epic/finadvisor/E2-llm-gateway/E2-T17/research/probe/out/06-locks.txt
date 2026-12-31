@@ -1,0 +1,281 @@
+Timing is on.
+### filenodes before
+    relname    | pg_relation_filenode 
+---------------+----------------------
+ conversations |                17583
+ feedback      |                17754
+ messages      |                17602
+ users         |                17479
+(4 rows)
+
+Time: 0.535 ms
+### U1 add deleted_at
+BEGIN
+Time: 0.009 ms
+ALTER TABLE
+Time: 0.275 ms
+    relname    |        mode         
+---------------+---------------------
+ conversations | AccessExclusiveLock
+(1 row)
+
+Time: 0.586 ms
+    relname    | pg_relation_filenode 
+---------------+----------------------
+ conversations |                17583
+ feedback      |                17754
+ messages      |                17602
+ users         |                17479
+(4 rows)
+
+Time: 0.051 ms
+ROLLBACK
+Time: 0.026 ms
+### U2 add created_at, steps
+BEGIN
+Time: 0.004 ms
+ALTER TABLE
+Time: 0.461 ms
+ relname  |        mode         
+----------+---------------------
+ messages | AccessExclusiveLock
+(1 row)
+
+Time: 0.102 ms
+    relname    | pg_relation_filenode 
+---------------+----------------------
+ conversations |                17583
+ feedback      |                17754
+ messages      |                17602
+ users         |                17479
+(4 rows)
+
+Time: 0.045 ms
+ atthasmissing | stored 
+---------------+--------
+ t             | t
+(1 row)
+
+Time: 0.086 ms
+ROLLBACK
+Time: 0.009 ms
+### U3 add display_name
+BEGIN
+Time: 0.007 ms
+ALTER TABLE
+Time: 0.105 ms
+ relname |        mode         
+---------+---------------------
+ users   | AccessExclusiveLock
+(1 row)
+
+Time: 0.081 ms
+    relname    | pg_relation_filenode 
+---------------+----------------------
+ conversations |                17583
+ feedback      |                17754
+ messages      |                17602
+ users         |                17479
+(4 rows)
+
+Time: 0.037 ms
+ROLLBACK
+Time: 0.007 ms
+### U4 add unique
+BEGIN
+Time: 0.006 ms
+ALTER TABLE
+Time: 1.990 ms
+                  relname                  |        mode         
+-------------------------------------------+---------------------
+ feedback                                  | AccessExclusiveLock
+ feedback                                  | ShareLock
+ feedback_tenant_id_user_id_message_id_key | AccessExclusiveLock
+(3 rows)
+
+Time: 0.086 ms
+    relname    | pg_relation_filenode 
+---------------+----------------------
+ conversations |                17583
+ feedback      |                17754
+ messages      |                17602
+ users         |                17479
+(4 rows)
+
+Time: 0.041 ms
+ROLLBACK
+Time: 0.132 ms
+### U5 messages_conversation_idx
+BEGIN
+Time: 0.014 ms
+CREATE INDEX
+Time: 193.211 ms
+          relname          |        mode         
+---------------------------+---------------------
+ messages                  | ShareLock
+ messages_conversation_idx | AccessExclusiveLock
+(2 rows)
+
+Time: 0.350 ms
+ROLLBACK
+Time: 3.409 ms
+### U6 messages_turn_idx
+BEGIN
+Time: 0.016 ms
+CREATE INDEX
+Time: 122.899 ms
+      relname      |        mode         
+-------------------+---------------------
+ messages          | ShareLock
+ messages_turn_idx | AccessExclusiveLock
+(2 rows)
+
+Time: 0.227 ms
+ROLLBACK
+Time: 1.779 ms
+### U7 conversations_list_idx
+BEGIN
+Time: 0.008 ms
+ALTER TABLE
+Time: 0.118 ms
+COMMIT
+Time: 5.102 ms
+BEGIN
+Time: 0.016 ms
+CREATE INDEX
+Time: 15.330 ms
+        relname         |        mode         
+------------------------+---------------------
+ conversations          | ShareLock
+ conversations_list_idx | AccessExclusiveLock
+(2 rows)
+
+Time: 0.194 ms
+ROLLBACK
+Time: 0.556 ms
+### D (down) statements, after building everything inside one transaction
+BEGIN
+Time: 0.007 ms
+ALTER TABLE
+Time: 0.265 ms
+ALTER TABLE
+Time: 0.095 ms
+ALTER TABLE
+Time: 1.448 ms
+CREATE INDEX
+Time: 161.609 ms
+CREATE INDEX
+Time: 130.553 ms
+CREATE INDEX
+Time: 18.239 ms
+COMMIT
+Time: 6.622 ms
+BEGIN
+Time: 0.043 ms
+DROP INDEX
+Time: 0.369 ms
+    relname    |        mode         
+---------------+---------------------
+ conversations | AccessExclusiveLock
+(1 row)
+
+Time: 0.276 ms
+ROLLBACK
+Time: 0.021 ms
+BEGIN
+Time: 0.011 ms
+DROP INDEX
+Time: 0.128 ms
+ relname  |        mode         
+----------+---------------------
+ messages | AccessExclusiveLock
+(1 row)
+
+Time: 0.115 ms
+ROLLBACK
+Time: 0.021 ms
+BEGIN
+Time: 0.007 ms
+ALTER TABLE
+Time: 0.134 ms
+ relname  |        mode         
+----------+---------------------
+ feedback | AccessExclusiveLock
+(1 row)
+
+Time: 0.117 ms
+ROLLBACK
+Time: 0.017 ms
+BEGIN
+Time: 0.006 ms
+ALTER TABLE
+Time: 0.137 ms
+ relname |        mode         
+---------+---------------------
+ users   | AccessExclusiveLock
+(1 row)
+
+Time: 0.101 ms
+    relname    | pg_relation_filenode 
+---------------+----------------------
+ conversations |                17583
+ feedback      |                17754
+ messages      |                17602
+ users         |                17479
+(4 rows)
+
+Time: 0.085 ms
+ROLLBACK
+Time: 0.015 ms
+BEGIN
+Time: 0.006 ms
+ALTER TABLE
+Time: 0.215 ms
+ relname  |        mode         
+----------+---------------------
+ messages | AccessExclusiveLock
+(1 row)
+
+Time: 0.110 ms
+    relname    | pg_relation_filenode 
+---------------+----------------------
+ conversations |                17583
+ feedback      |                17754
+ messages      |                17602
+ users         |                17479
+(4 rows)
+
+Time: 0.053 ms
+ROLLBACK
+Time: 0.017 ms
+BEGIN
+Time: 0.006 ms
+ALTER TABLE
+Time: 0.146 ms
+    relname    |        mode         
+---------------+---------------------
+ conversations | AccessExclusiveLock
+(1 row)
+
+Time: 0.105 ms
+    relname    | pg_relation_filenode 
+---------------+----------------------
+ conversations |                17583
+ feedback      |                17754
+ messages      |                17602
+ users         |                17479
+(4 rows)
+
+Time: 0.035 ms
+ROLLBACK
+Time: 0.041 ms
+DROP INDEX
+Time: 5.022 ms
+ALTER TABLE
+Time: 1.904 ms
+ALTER TABLE
+Time: 1.660 ms
+ALTER TABLE
+Time: 1.642 ms
+ALTER TABLE
+Time: 1.549 ms

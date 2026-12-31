@@ -1,0 +1,152 @@
+/opt/homebrew/opt/libpq/bin/psql
+/opt/homebrew/opt/libpq/bin/pg_dump
+E                        ^^^^^^^^^^^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/migrations/env.py", line 37, in _run_async_migrations
+E                 await connection.run_sync(_do_run_migrations)
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/engine.py", line 888, in run_sync
+E                 return await greenlet_spawn(
+E                        ^^^^^^^^^^^^^^^^^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 203, in greenlet_spawn
+E                 result = context.switch(value)
+E                          ^^^^^^^^^^^^^^^^^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/migrations/env.py", line 24, in _do_run_migrations
+E                 context.run_migrations()
+E               File "<string>", line 8, in run_migrations
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/alembic/runtime/environment.py", line 970, in run_migrations
+E                 self.get_context().run_migrations(**kw)
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/alembic/runtime/migration.py", line 616, in run_migrations
+E                 step.migration_fn(**kw)
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/migrations/versions/0009_conversation_routes.py", line 22, in upgrade
+E                 op.execute("ALTER TABLE conversations ADD COLUMN deleted_at timestamptz")
+E               File "<string>", line 8, in execute
+E               File "<string>", line 3, in execute
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/alembic/operations/ops.py", line 2645, in execute
+E                 return operations.invoke(op)
+E                        ^^^^^^^^^^^^^^^^^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/alembic/operations/base.py", line 448, in invoke
+E                 return fn(self, operation)
+E                        ^^^^^^^^^^^^^^^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/alembic/operations/toimpl.py", line 256, in execute_sql
+E                 operations.migration_context.impl.execute(
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/alembic/ddl/impl.py", line 259, in execute
+E                 self._exec(sql, execution_options)
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/alembic/ddl/impl.py", line 252, in _exec
+E                 return conn.execute(construct, params)
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1419, in execute
+E                 return meth(
+E                        ^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 527, in _execute_on_connection
+E                 return connection._execute_clauseelement(
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1641, in _execute_clauseelement
+E                 ret = self._execute_context(
+E                       ^^^^^^^^^^^^^^^^^^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1846, in _execute_context
+E                 return self._exec_single_context(
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1986, in _exec_single_context
+E                 self._handle_dbapi_exception(
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2363, in _handle_dbapi_exception
+E                 raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1967, in _exec_single_context
+E                 self.dialect.do_execute(
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+E                 cursor.execute(statement, parameters)
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 585, in execute
+E                 self._adapt_connection.await_(
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 132, in await_only
+E                 return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 196, in greenlet_spawn
+E                 value = await result
+E                         ^^^^^^^^^^^^
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 563, in _prepare_and_execute
+E                 self._handle_exception(error)
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 513, in _handle_exception
+E                 self._adapt_connection._handle_exception(error)
+E               File "/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 797, in _handle_exception
+E                 raise translated_error from error
+E             sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) <class 'asyncpg.exceptions.DuplicateColumnError'>: column "deleted_at" of relation "conversations" already exists
+E             [SQL: ALTER TABLE conversations ADD COLUMN deleted_at timestamptz]
+E             (Background on this error at: https://sqlalche.me/e/20/f405)
+E             
+E           assert 1 == 0
+E            +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/498598513722/scratchpad/t17/repo/backend/.venv/bin/python', '-m', 'a...ABLE conversations ADD COLUMN deleted_at timestamptz]\n(Background on this error at: https://sqlalche.me/e/20/f405)\n').returncode
+
+tests/integration/test_rls_roles.py:264: AssertionError
+________________ test_non_superuser_admin_migrates_up_and_down _________________
+
+database = 'fa_t9_dbeaf36d9a15'
+conn = <asyncpg.connection.Connection object at 0x10e10c7d0>
+new_database = <function new_database.<locals>.create at 0x10df87560>
+
+    async def test_non_superuser_admin_migrates_up_and_down(
+        database: str,
+        conn: asyncpg.Connection,
+        new_database: Callable[[], str],
+    ) -> None:
+        """Simulates the RDS admin with a CREATEROLE database owner; it is not real RDS.
+    
+        `database` makes the cluster-wide roles exist.
+        """
+        target = await asyncio.to_thread(new_database)
+        async with _rds_like_admin(conn, target, owns_database=True) as (admin, run):
+            # A bad attribute this admin cannot clear must stop the migration.
+            await conn.execute("ALTER ROLE fa_eval BYPASSRLS")
+            try:
+                refused = run("src.entrypoint", "jobs", "migrate")
+            finally:
+                await conn.execute("ALTER ROLE fa_eval NOBYPASSRLS")
+            assert refused.returncode != 0
+            step = "_run(_role_statement(role, password))"
+            assert _logged_failure(refused) == ("42501", "0003", step)
+            assert "SCRAM" not in refused.stdout + refused.stderr
+    
+            for args, version in (
+                (("src.entrypoint", "jobs", "migrate"), HEAD),
+                (("alembic", "downgrade", "0002"), "0002"),
+                (("alembic", "upgrade", "head"), HEAD),
+            ):
+                result = run(*args)
+                assert result.returncode == 0, result.stdout + result.stderr
+                found = await asyncio.to_thread(
+                    _scalars_sync, target, "SELECT version_num FROM alembic_version"
+                )
+                # The superuser reads past RLS; the admin's own write is what is checked.
+>               assert found == [version]
+E               AssertionError: assert ['0009'] == ['0008']
+E                 
+E                 At index 0 diff: '0009' != '0008'
+E                 Use -v to get more diff
+
+tests/integration/test_rls_roles.py:404: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_migrations.py::test_migrate_on_empty_database_reaches_head_and_is_idempotent
+FAILED tests/test_migrations.py::test_stamp_then_migrate_adopts_a_schema_sql_database
+FAILED tests/test_migrations.py::test_answer_cache_dropped_and_roundtrip - As...
+FAILED tests/integration/test_v3_schema.py::test_all_tables_exist - Assertion...
+FAILED tests/integration/test_v3_schema.py::test_keys_checks_and_defaults - A...
+FAILED tests/integration/test_v3_schema.py::test_migration_roundtrip - Assert...
+FAILED tests/integration/test_leak_matrix.py::test_each_role_can_do_its_own_work
+FAILED tests/integration/test_rls_roles.py::test_owner_can_migrate_again - As...
+FAILED tests/integration/test_rls_roles.py::test_non_superuser_admin_migrates_up_and_down
+SKIPPED [1] tests/integration/test_chat.py:381: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:430: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:493: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:552: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:571: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:600: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:657: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:690: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:720: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:743: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:767: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:821: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:855: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:922: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:939: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:970: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:994: Valkey not reachable: VALKEY_URL is not set
+SKIPPED [1] tests/integration/test_chat.py:1037: Valkey not reachable: VALKEY_URL is not set
+9 failed, 103 passed, 18 skipped in 137.04s (0:02:17)

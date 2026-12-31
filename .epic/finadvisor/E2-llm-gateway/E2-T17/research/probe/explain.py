@@ -90,7 +90,10 @@ async def main() -> None:
     if mode == "before":
         for name in ("delete", "upsert", "display_name"):
             cases.pop(name)
-    app = await asyncpg.connect(host="127.0.0.1", port=port, user="fa_app", password=os.environ["APP_PASSWORD"], database=db)
+    app = await asyncpg.connect(
+        host="127.0.0.1", port=port, user="fa_app", password=os.environ["APP_PASSWORD"], database=db,
+        statement_cache_size=0,
+    )
     for name, (sql, params, user) in cases.items():
         if only and name not in only:
             continue
@@ -121,11 +124,12 @@ async def main() -> None:
             finally:
                 await tr.rollback()
             try:
-                await app.execute("DEALLOCATE ALL")
+                await app.execute("DEALLOCATE p")
             except Exception:
                 pass
     await app.close()
     await admin.close()
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -1,0 +1,34 @@
+ conv  |  msg   |  fb  | usr  
+-------+--------+------+------
+ 50000 | 500190 | 5000 | 1000
+(1 row)
+
+exit 0
+upgrade wall seconds (incl. python start): 1.80
+ conv  |  msg   |  fb  | usr  
+-------+--------+------+------
+ 50000 | 500190 | 5000 | 1000
+(1 row)
+
+ version_num 
+-------------
+ 0009
+(1 row)
+
+ distinct_created_at | steps_null 
+---------------------+------------
+                   1 |     500190
+(1 row)
+
+                  relname                  | pg_size_pretty 
+-------------------------------------------+----------------
+ conversations_list_idx                    | 3800 kB
+ conversations_pkey                        | 3120 kB
+ feedback_pkey                             | 312 kB
+ feedback_tenant_id_user_id_message_id_key | 344 kB
+ messages_conversation_idx                 | 32 MB
+ messages_pkey                             | 24 MB
+ messages_turn_idx                         | 16 MB
+(7 rows)
+
+ANALYZE

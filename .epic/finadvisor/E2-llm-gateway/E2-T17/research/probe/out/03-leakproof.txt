@@ -1,0 +1,12 @@
+    proname     |                           args                           | proleakproof 
+----------------+----------------------------------------------------------+--------------
+ texteq         | text, text                                               | t
+ timestamp_eq   | timestamp without time zone, timestamp without time zone | t
+ timestamp_lt   | timestamp without time zone, timestamp without time zone | t
+ timestamptz_eq | timestamp with time zone, timestamp with time zone       | t
+ uuid_cmp       | uuid, uuid                                               | t
+ uuid_eq        | uuid, uuid                                               | t
+ uuid_gt        | uuid, uuid                                               | t
+ uuid_lt        | uuid, uuid                                               | t
+(8 rows)
+

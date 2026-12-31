@@ -1,0 +1,702 @@
+===== after history force_custom_plan =====
+Sort  (cost=396.14..396.15 rows=1 width=262) (actual time=0.057..0.059 rows=8 loops=1)
+  Sort Key: m.id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=71
+  ->  Result  (cost=0.86..396.13 rows=1 width=262) (actual time=0.027..0.055 rows=8 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+        Buffers: shared hit=71
+        ->  Nested Loop  (cost=0.86..396.13 rows=1 width=262) (actual time=0.026..0.053 rows=8 loops=1)
+              Buffers: shared hit=71
+              ->  Limit  (cost=0.42..328.22 rows=4 width=32) (actual time=0.017..0.023 rows=4 loops=1)
+                    Buffers: shared hit=23
+                    ->  Result  (cost=0.42..1721.35 rows=21 width=32) (actual time=0.016..0.023 rows=4 loops=1)
+                          One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+                          Buffers: shared hit=23
+                          ->  Index Scan Backward using messages_conversation_idx on messages  (cost=0.42..1721.35 rows=21 width=32) (actual time=0.016..0.022 rows=4 loops=1)
+                                Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (conversation_id = 'a04afa9e-64bc-4449-17c9-6dc4f803af65'::uuid))
+                                Filter: ((model IS NOT NULL) AND (role = 'assistant'::text) AND (status = 'complete'::text) AND EXISTS(SubPlan 3))
+                                Rows Removed by Filter: 3
+                                Buffers: shared hit=23
+                                SubPlan 3
+                                  ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.003 rows=1 loops=4)
+                                        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = messages.tenant_id)
+                                        Buffers: shared hit=16
+                                        ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=4)
+                                              Index Cond: ((tenant_id = messages.tenant_id) AND (id = messages.conversation_id))
+                                              Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                              Buffers: shared hit=16
+              ->  Memoize  (cost=0.43..27.12 rows=1 width=278) (actual time=0.005..0.007 rows=2 loops=4)
+                    Cache Key: messages.turn_id
+                    Cache Mode: logical
+                    Hits: 0  Misses: 4  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                    Buffers: shared hit=48
+                    ->  Index Scan using messages_turn_idx on messages m  (cost=0.42..27.11 rows=1 width=278) (actual time=0.004..0.006 rows=2 loops=4)
+                          Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (turn_id = messages.turn_id))
+                          Filter: ((conversation_id = 'a04afa9e-64bc-4449-17c9-6dc4f803af65'::uuid) AND EXISTS(SubPlan 1))
+                          Buffers: shared hit=48
+                          SubPlan 1
+                            ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=8)
+                                  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                                  Buffers: shared hit=32
+                                  ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=8)
+                                        Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                        Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                        Buffers: shared hit=32
+Planning Time: 0.200 ms
+Execution Time: 0.076 ms
+===== after history force_generic_plan =====
+Sort  (cost=136.02..136.02 rows=1 width=262) (actual time=0.035..0.036 rows=8 loops=1)
+  Sort Key: m.id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=71
+  ->  Result  (cost=0.85..136.01 rows=1 width=262) (actual time=0.013..0.034 rows=8 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+        Buffers: shared hit=71
+        ->  Nested Loop  (cost=0.85..136.01 rows=1 width=262) (actual time=0.012..0.032 rows=8 loops=1)
+              Buffers: shared hit=71
+              ->  Limit  (cost=0.42..108.87 rows=1 width=32) (actual time=0.008..0.014 rows=4 loops=1)
+                    Buffers: shared hit=23
+                    ->  Result  (cost=0.42..108.87 rows=1 width=32) (actual time=0.008..0.013 rows=4 loops=1)
+                          One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+                          Buffers: shared hit=23
+                          ->  Index Scan Backward using messages_conversation_idx on messages  (cost=0.42..108.87 rows=1 width=32) (actual time=0.008..0.013 rows=4 loops=1)
+                                Index Cond: ((tenant_id = $1) AND (conversation_id = $2))
+                                Filter: ((model IS NOT NULL) AND (role = 'assistant'::text) AND (status = 'complete'::text) AND EXISTS(SubPlan 3))
+                                Rows Removed by Filter: 3
+                                Buffers: shared hit=23
+                                SubPlan 3
+                                  ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=4)
+                                        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = messages.tenant_id)
+                                        Buffers: shared hit=16
+                                        ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=4)
+                                              Index Cond: ((tenant_id = messages.tenant_id) AND (id = messages.conversation_id))
+                                              Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                              Buffers: shared hit=16
+              ->  Index Scan using messages_turn_idx on messages m  (cost=0.42..27.11 rows=1 width=278) (actual time=0.003..0.004 rows=2 loops=4)
+                    Index Cond: ((tenant_id = $1) AND (turn_id = messages.turn_id))
+                    Filter: ((conversation_id = $2) AND EXISTS(SubPlan 1))
+                    Buffers: shared hit=48
+                    SubPlan 1
+                      ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=8)
+                            One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                            Buffers: shared hit=32
+                            ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=8)
+                                  Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                  Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                  Buffers: shared hit=32
+Planning Time: 0.005 ms
+Execution Time: 0.050 ms
+===== after replay force_custom_plan =====
+Result  (cost=0.85..35.59 rows=1 width=276) (actual time=0.009..0.009 rows=1 loops=1)
+  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+  Buffers: shared hit=12
+  ->  Nested Loop  (cost=0.85..35.59 rows=1 width=349) (actual time=0.008..0.009 rows=1 loops=1)
+        Buffers: shared hit=12
+        ->  Index Scan using turn_events_pkey on turn_events e  (cost=0.42..8.46 rows=1 width=137) (actual time=0.003..0.003 rows=1 loops=1)
+              Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (turn_id = '50a025a9-cd1d-ee50-338b-b21b897e4981'::uuid) AND (seq = 0))
+              Filter: ((user_id = (current_setting('app.user_id'::text))::uuid) AND ((data ->> 'status'::text) = 'done'::text))
+              Buffers: shared hit=4
+        ->  Index Scan using messages_turn_idx on messages m  (cost=0.42..27.11 rows=1 width=276) (actual time=0.005..0.005 rows=1 loops=1)
+              Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (turn_id = '50a025a9-cd1d-ee50-338b-b21b897e4981'::uuid))
+              Filter: ((status = ANY ('{complete,refused}'::text[])) AND (role = 'assistant'::text) AND EXISTS(SubPlan 1))
+              Rows Removed by Filter: 1
+              Buffers: shared hit=8
+              SubPlan 1
+                ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+                      One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                      Buffers: shared hit=4
+                      ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+                            Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                            Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                            Buffers: shared hit=4
+Planning Time: 0.090 ms
+Execution Time: 0.017 ms
+===== after replay force_generic_plan =====
+Result  (cost=0.85..35.59 rows=1 width=276) (actual time=0.009..0.010 rows=1 loops=1)
+  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+  Buffers: shared hit=12
+  ->  Nested Loop  (cost=0.85..35.59 rows=1 width=349) (actual time=0.008..0.009 rows=1 loops=1)
+        Buffers: shared hit=12
+        ->  Index Scan using turn_events_pkey on turn_events e  (cost=0.42..8.46 rows=1 width=137) (actual time=0.003..0.003 rows=1 loops=1)
+              Index Cond: ((tenant_id = $1) AND (turn_id = $2) AND (seq = 0))
+              Filter: ((user_id = (current_setting('app.user_id'::text))::uuid) AND ((data ->> 'status'::text) = 'done'::text))
+              Buffers: shared hit=4
+        ->  Index Scan using messages_turn_idx on messages m  (cost=0.42..27.11 rows=1 width=276) (actual time=0.005..0.005 rows=1 loops=1)
+              Index Cond: ((tenant_id = $1) AND (turn_id = $2))
+              Filter: ((status = ANY ('{complete,refused}'::text[])) AND (role = 'assistant'::text) AND EXISTS(SubPlan 1))
+              Rows Removed by Filter: 1
+              Buffers: shared hit=8
+              SubPlan 1
+                ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+                      One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                      Buffers: shared hit=4
+                      ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+                            Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                            Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                            Buffers: shared hit=4
+Planning Time: 0.004 ms
+Execution Time: 0.019 ms
+===== after page_first force_custom_plan =====
+Limit  (cost=1.34..1134.70 rows=51 width=367) (actual time=0.010..0.109 rows=51 loops=1)
+  Buffers: shared hit=296
+  ->  Result  (cost=1.34..1845.82 rows=83 width=367) (actual time=0.010..0.107 rows=51 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+        Buffers: shared hit=296
+        ->  Merge Left Join  (cost=1.34..1845.82 rows=83 width=367) (actual time=0.009..0.104 rows=51 loops=1)
+              Merge Cond: (m.id = f.message_id)
+              Buffers: shared hit=296
+              ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..1720.93 rows=83 width=381) (actual time=0.005..0.064 rows=51 loops=1)
+                    Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (conversation_id = 'a04afa9e-64bc-4449-17c9-6dc4f803af65'::uuid) AND (id > '00000000-0000-0000-0000-000000000000'::uuid))
+                    Filter: EXISTS(SubPlan 1)
+                    Buffers: shared hit=231
+                    SubPlan 1
+                      ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=51)
+                            One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                            Buffers: shared hit=204
+                            ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=51)
+                                  Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                  Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                  Buffers: shared hit=204
+              ->  Result  (cost=0.29..124.17 rows=200 width=34) (actual time=0.003..0.032 rows=200 loops=1)
+                    One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+                    Buffers: shared hit=65
+                    ->  Index Scan using feedback_tenant_id_user_id_message_id_key on feedback f  (cost=0.29..124.17 rows=200 width=34) (actual time=0.003..0.022 rows=200 loops=1)
+                          Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (user_id = (current_setting('app.user_id'::text))::uuid))
+                          Buffers: shared hit=65
+Planning Time: 0.097 ms
+Execution Time: 0.118 ms
+===== after page_first force_generic_plan =====
+Limit  (cost=0.72..27.35 rows=1 width=367) (actual time=0.008..0.110 rows=51 loops=1)
+  Buffers: shared hit=334
+  ->  Result  (cost=0.72..53.98 rows=2 width=367) (actual time=0.008..0.108 rows=51 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+        Buffers: shared hit=334
+        ->  Nested Loop Left Join  (cost=0.72..53.98 rows=2 width=367) (actual time=0.007..0.105 rows=51 loops=1)
+              Buffers: shared hit=334
+              ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..37.32 rows=2 width=381) (actual time=0.005..0.062 rows=51 loops=1)
+                    Index Cond: ((tenant_id = $1) AND (conversation_id = $2) AND (id > $3))
+                    Filter: EXISTS(SubPlan 1)
+                    Buffers: shared hit=231
+                    SubPlan 1
+                      ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=51)
+                            One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                            Buffers: shared hit=204
+                            ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=51)
+                                  Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                  Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                  Buffers: shared hit=204
+              ->  Result  (cost=0.29..8.31 rows=1 width=34) (actual time=0.001..0.001 rows=0 loops=51)
+                    One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+                    Buffers: shared hit=103
+                    ->  Index Scan using feedback_tenant_id_user_id_message_id_key on feedback f  (cost=0.29..8.31 rows=1 width=34) (actual time=0.000..0.000 rows=0 loops=51)
+                          Index Cond: ((tenant_id = $1) AND (user_id = (current_setting('app.user_id'::text))::uuid) AND (message_id = m.id))
+                          Buffers: shared hit=103
+Planning Time: 0.005 ms
+Execution Time: 0.120 ms
+===== after page_next force_custom_plan =====
+Limit  (cost=0.72..25.22 rows=1 width=367) (actual time=0.008..0.101 rows=51 loops=1)
+  Buffers: shared hit=335
+  ->  Result  (cost=0.72..25.22 rows=1 width=367) (actual time=0.007..0.099 rows=51 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+        Buffers: shared hit=335
+        ->  Nested Loop Left Join  (cost=0.72..25.22 rows=1 width=367) (actual time=0.007..0.096 rows=51 loops=1)
+              Buffers: shared hit=335
+              ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..16.89 rows=1 width=381) (actual time=0.006..0.058 rows=51 loops=1)
+                    Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (conversation_id = 'a04afa9e-64bc-4449-17c9-6dc4f803af65'::uuid) AND (id > '01a0c459-93e8-5cd7-6c8a-f7e804e1f78f'::uuid))
+                    Filter: EXISTS(SubPlan 1)
+                    Buffers: shared hit=233
+                    SubPlan 1
+                      ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=51)
+                            One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                            Buffers: shared hit=204
+                            ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=51)
+                                  Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                  Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                  Buffers: shared hit=204
+              ->  Result  (cost=0.29..8.31 rows=1 width=34) (actual time=0.001..0.001 rows=0 loops=51)
+                    One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+                    Buffers: shared hit=102
+                    ->  Index Scan using feedback_tenant_id_user_id_message_id_key on feedback f  (cost=0.29..8.31 rows=1 width=34) (actual time=0.000..0.000 rows=0 loops=51)
+                          Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (user_id = (current_setting('app.user_id'::text))::uuid) AND (message_id = m.id))
+                          Buffers: shared hit=102
+Planning Time: 0.074 ms
+Execution Time: 0.109 ms
+===== after page_next force_generic_plan =====
+Limit  (cost=0.72..27.35 rows=1 width=367) (actual time=0.009..0.109 rows=51 loops=1)
+  Buffers: shared hit=335
+  ->  Result  (cost=0.72..53.98 rows=2 width=367) (actual time=0.009..0.108 rows=51 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+        Buffers: shared hit=335
+        ->  Nested Loop Left Join  (cost=0.72..53.98 rows=2 width=367) (actual time=0.008..0.105 rows=51 loops=1)
+              Buffers: shared hit=335
+              ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..37.32 rows=2 width=381) (actual time=0.007..0.064 rows=51 loops=1)
+                    Index Cond: ((tenant_id = $1) AND (conversation_id = $2) AND (id > $3))
+                    Filter: EXISTS(SubPlan 1)
+                    Buffers: shared hit=233
+                    SubPlan 1
+                      ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=51)
+                            One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                            Buffers: shared hit=204
+                            ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=51)
+                                  Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                  Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                  Buffers: shared hit=204
+              ->  Result  (cost=0.29..8.31 rows=1 width=34) (actual time=0.001..0.001 rows=0 loops=51)
+                    One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+                    Buffers: shared hit=102
+                    ->  Index Scan using feedback_tenant_id_user_id_message_id_key on feedback f  (cost=0.29..8.31 rows=1 width=34) (actual time=0.000..0.000 rows=0 loops=51)
+                          Index Cond: ((tenant_id = $1) AND (user_id = (current_setting('app.user_id'::text))::uuid) AND (message_id = m.id))
+                          Buffers: shared hit=102
+Planning Time: 0.004 ms
+Execution Time: 0.120 ms
+===== after list_heavy_first force_custom_plan =====
+Limit  (cost=0.42..1159.28 rows=21 width=64) (actual time=0.009..0.067 rows=21 loops=1)
+  Buffers: shared hit=178
+  ->  Result  (cost=0.42..114948.14 rows=2083 width=64) (actual time=0.009..0.066 rows=21 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+        Buffers: shared hit=178
+        ->  Index Scan Backward using conversations_list_idx on conversations c  (cost=0.42..1138.23 rows=2083 width=80) (actual time=0.004..0.005 rows=21 loops=1)
+              Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (user_id = (current_setting('app.user_id'::text))::uuid) AND (ROW(updated_at, id) < ROW('9999-12-31 00:00:00+00'::timestamp with time zone, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)))
+              Buffers: shared hit=10
+        SubPlan 3
+          ->  Limit  (cost=0.42..54.64 rows=1 width=48) (actual time=0.003..0.003 rows=1 loops=21)
+                Buffers: shared hit=168
+                ->  Result  (cost=0.42..108.85 rows=2 width=48) (actual time=0.003..0.003 rows=1 loops=21)
+                      One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = c.tenant_id)
+                      Buffers: shared hit=168
+                      ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..108.85 rows=2 width=255) (actual time=0.002..0.002 rows=1 loops=21)
+                            Index Cond: ((tenant_id = c.tenant_id) AND (conversation_id = c.id))
+                            Filter: ((role = 'user'::text) AND EXISTS(SubPlan 1))
+                            Buffers: shared hit=168
+                            SubPlan 1
+                              ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                    One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                                    Buffers: shared hit=84
+                                    ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                          Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                          Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                          Buffers: shared hit=84
+Planning Time: 0.076 ms
+Execution Time: 0.074 ms
+===== after list_heavy_first force_generic_plan =====
+Limit  (cost=0.42..3850.53 rows=69 width=64) (actual time=0.008..0.059 rows=21 loops=1)
+  Buffers: shared hit=178
+  ->  Result  (cost=0.42..38724.65 rows=694 width=64) (actual time=0.008..0.059 rows=21 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+        Buffers: shared hit=178
+        ->  Index Scan Backward using conversations_list_idx on conversations c  (cost=0.42..806.23 rows=694 width=80) (actual time=0.003..0.005 rows=21 loops=1)
+              Index Cond: ((tenant_id = $1) AND (user_id = (current_setting('app.user_id'::text))::uuid) AND (ROW(updated_at, id) < ROW($2, $3)))
+              Buffers: shared hit=10
+        SubPlan 3
+          ->  Limit  (cost=0.42..54.64 rows=1 width=48) (actual time=0.002..0.002 rows=1 loops=21)
+                Buffers: shared hit=168
+                ->  Result  (cost=0.42..108.85 rows=2 width=48) (actual time=0.002..0.002 rows=1 loops=21)
+                      One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = c.tenant_id)
+                      Buffers: shared hit=168
+                      ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..108.85 rows=2 width=255) (actual time=0.002..0.002 rows=1 loops=21)
+                            Index Cond: ((tenant_id = c.tenant_id) AND (conversation_id = c.id))
+                            Filter: ((role = 'user'::text) AND EXISTS(SubPlan 1))
+                            Buffers: shared hit=168
+                            SubPlan 1
+                              ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                    One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                                    Buffers: shared hit=84
+                                    ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                          Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                          Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                          Buffers: shared hit=84
+Planning Time: 0.004 ms
+Execution Time: 0.067 ms
+===== after list_heavy_next force_custom_plan =====
+Limit  (cost=0.42..1159.38 rows=21 width=64) (actual time=0.007..0.060 rows=21 loops=1)
+  Buffers: shared hit=178
+  ->  Result  (cost=0.42..113909.60 rows=2064 width=64) (actual time=0.007..0.059 rows=21 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+        Buffers: shared hit=178
+        ->  Index Scan Backward using conversations_list_idx on conversations c  (cost=0.42..1137.80 rows=2064 width=80) (actual time=0.003..0.004 rows=21 loops=1)
+              Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (user_id = (current_setting('app.user_id'::text))::uuid) AND (ROW(updated_at, id) < ROW('2026-10-01 13:45:25.346675+00'::timestamp with time zone, '98e6a3d6-720f-3453-e3bd-4e572cf45049'::uuid)))
+              Buffers: shared hit=10
+        SubPlan 3
+          ->  Limit  (cost=0.42..54.64 rows=1 width=48) (actual time=0.002..0.002 rows=1 loops=21)
+                Buffers: shared hit=168
+                ->  Result  (cost=0.42..108.85 rows=2 width=48) (actual time=0.002..0.002 rows=1 loops=21)
+                      One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = c.tenant_id)
+                      Buffers: shared hit=168
+                      ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..108.85 rows=2 width=255) (actual time=0.002..0.002 rows=1 loops=21)
+                            Index Cond: ((tenant_id = c.tenant_id) AND (conversation_id = c.id))
+                            Filter: ((role = 'user'::text) AND EXISTS(SubPlan 1))
+                            Buffers: shared hit=168
+                            SubPlan 1
+                              ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                    One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                                    Buffers: shared hit=84
+                                    ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                          Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                          Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                          Buffers: shared hit=84
+Planning Time: 0.076 ms
+Execution Time: 0.068 ms
+===== after list_heavy_next force_generic_plan =====
+Limit  (cost=0.42..3850.53 rows=69 width=64) (actual time=0.010..0.062 rows=21 loops=1)
+  Buffers: shared hit=178
+  ->  Result  (cost=0.42..38724.65 rows=694 width=64) (actual time=0.010..0.061 rows=21 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+        Buffers: shared hit=178
+        ->  Index Scan Backward using conversations_list_idx on conversations c  (cost=0.42..806.23 rows=694 width=80) (actual time=0.004..0.006 rows=21 loops=1)
+              Index Cond: ((tenant_id = $1) AND (user_id = (current_setting('app.user_id'::text))::uuid) AND (ROW(updated_at, id) < ROW($2, $3)))
+              Buffers: shared hit=10
+        SubPlan 3
+          ->  Limit  (cost=0.42..54.64 rows=1 width=48) (actual time=0.002..0.002 rows=1 loops=21)
+                Buffers: shared hit=168
+                ->  Result  (cost=0.42..108.85 rows=2 width=48) (actual time=0.002..0.002 rows=1 loops=21)
+                      One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = c.tenant_id)
+                      Buffers: shared hit=168
+                      ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..108.85 rows=2 width=255) (actual time=0.002..0.002 rows=1 loops=21)
+                            Index Cond: ((tenant_id = c.tenant_id) AND (conversation_id = c.id))
+                            Filter: ((role = 'user'::text) AND EXISTS(SubPlan 1))
+                            Buffers: shared hit=168
+                            SubPlan 1
+                              ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                    One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                                    Buffers: shared hit=84
+                                    ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                          Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                          Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                          Buffers: shared hit=84
+Planning Time: 0.005 ms
+Execution Time: 0.072 ms
+===== after list_typical force_custom_plan =====
+Limit  (cost=0.42..1187.00 rows=21 width=64) (actual time=0.008..0.063 rows=21 loops=1)
+  Buffers: shared hit=192
+  ->  Result  (cost=0.42..2712.60 rows=48 width=64) (actual time=0.007..0.063 rows=21 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+        Buffers: shared hit=192
+        ->  Index Scan Backward using conversations_list_idx on conversations c  (cost=0.42..90.00 rows=48 width=80) (actual time=0.003..0.006 rows=21 loops=1)
+              Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (user_id = (current_setting('app.user_id'::text))::uuid) AND (ROW(updated_at, id) < ROW('9999-12-31 00:00:00+00'::timestamp with time zone, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)))
+              Buffers: shared hit=24
+        SubPlan 3
+          ->  Limit  (cost=0.42..54.64 rows=1 width=48) (actual time=0.003..0.003 rows=1 loops=21)
+                Buffers: shared hit=168
+                ->  Result  (cost=0.42..108.85 rows=2 width=48) (actual time=0.002..0.002 rows=1 loops=21)
+                      One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = c.tenant_id)
+                      Buffers: shared hit=168
+                      ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..108.85 rows=2 width=255) (actual time=0.002..0.002 rows=1 loops=21)
+                            Index Cond: ((tenant_id = c.tenant_id) AND (conversation_id = c.id))
+                            Filter: ((role = 'user'::text) AND EXISTS(SubPlan 1))
+                            Buffers: shared hit=168
+                            SubPlan 1
+                              ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                    One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                                    Buffers: shared hit=84
+                                    ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                          Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                          Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                          Buffers: shared hit=84
+Planning Time: 0.081 ms
+Execution Time: 0.071 ms
+===== after list_typical force_generic_plan =====
+Limit  (cost=0.42..114.02 rows=2 width=64) (actual time=0.008..0.061 rows=21 loops=1)
+  Buffers: shared hit=192
+  ->  Result  (cost=0.42..909.23 rows=16 width=64) (actual time=0.008..0.060 rows=21 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+        Buffers: shared hit=192
+        ->  Index Scan Backward using conversations_list_idx on conversations c  (cost=0.42..35.03 rows=16 width=80) (actual time=0.003..0.005 rows=21 loops=1)
+              Index Cond: ((tenant_id = $1) AND (user_id = (current_setting('app.user_id'::text))::uuid) AND (ROW(updated_at, id) < ROW($2, $3)))
+              Buffers: shared hit=24
+        SubPlan 3
+          ->  Limit  (cost=0.42..54.64 rows=1 width=48) (actual time=0.002..0.002 rows=1 loops=21)
+                Buffers: shared hit=168
+                ->  Result  (cost=0.42..108.85 rows=2 width=48) (actual time=0.002..0.002 rows=1 loops=21)
+                      One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = c.tenant_id)
+                      Buffers: shared hit=168
+                      ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..108.85 rows=2 width=255) (actual time=0.002..0.002 rows=1 loops=21)
+                            Index Cond: ((tenant_id = c.tenant_id) AND (conversation_id = c.id))
+                            Filter: ((role = 'user'::text) AND EXISTS(SubPlan 1))
+                            Buffers: shared hit=168
+                            SubPlan 1
+                              ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                    One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                                    Buffers: shared hit=84
+                                    ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=21)
+                                          Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                          Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                          Buffers: shared hit=84
+Planning Time: 0.003 ms
+Execution Time: 0.069 ms
+===== after one force_custom_plan =====
+Result  (cost=0.41..63.08 rows=1 width=64) (actual time=0.008..0.008 rows=1 loops=1)
+  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+  Buffers: shared hit=12
+  ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=80) (actual time=0.002..0.003 rows=1 loops=1)
+        Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (id = 'a04afa9e-64bc-4449-17c9-6dc4f803af65'::uuid))
+        Filter: ((deleted_at IS NULL) AND (user_id = (current_setting('app.user_id'::text))::uuid))
+        Buffers: shared hit=4
+  SubPlan 3
+    ->  Limit  (cost=0.42..54.64 rows=1 width=48) (actual time=0.005..0.005 rows=1 loops=1)
+          Buffers: shared hit=8
+          ->  Result  (cost=0.42..108.85 rows=2 width=48) (actual time=0.005..0.005 rows=1 loops=1)
+                One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = c.tenant_id)
+                Buffers: shared hit=8
+                ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..108.85 rows=2 width=255) (actual time=0.004..0.004 rows=1 loops=1)
+                      Index Cond: ((tenant_id = c.tenant_id) AND (conversation_id = c.id))
+                      Filter: ((role = 'user'::text) AND EXISTS(SubPlan 1))
+                      Buffers: shared hit=8
+                      SubPlan 1
+                        ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=1)
+                              One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                              Buffers: shared hit=4
+                              ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=1)
+                                    Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                    Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                    Buffers: shared hit=4
+Planning Time: 0.066 ms
+Execution Time: 0.015 ms
+===== after one force_generic_plan =====
+Result  (cost=0.41..63.08 rows=1 width=64) (actual time=0.008..0.009 rows=1 loops=1)
+  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+  Buffers: shared hit=12
+  ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=80) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: ((tenant_id = $1) AND (id = $2))
+        Filter: ((deleted_at IS NULL) AND (user_id = (current_setting('app.user_id'::text))::uuid))
+        Buffers: shared hit=4
+  SubPlan 3
+    ->  Limit  (cost=0.42..54.64 rows=1 width=48) (actual time=0.005..0.005 rows=1 loops=1)
+          Buffers: shared hit=8
+          ->  Result  (cost=0.42..108.85 rows=2 width=48) (actual time=0.005..0.005 rows=1 loops=1)
+                One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = c.tenant_id)
+                Buffers: shared hit=8
+                ->  Index Scan using messages_conversation_idx on messages m  (cost=0.42..108.85 rows=2 width=255) (actual time=0.004..0.004 rows=1 loops=1)
+                      Index Cond: ((tenant_id = c.tenant_id) AND (conversation_id = c.id))
+                      Filter: ((role = 'user'::text) AND EXISTS(SubPlan 1))
+                      Buffers: shared hit=8
+                      SubPlan 1
+                        ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.002 rows=1 loops=1)
+                              One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                              Buffers: shared hit=4
+                              ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=1)
+                                    Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                                    Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                                    Buffers: shared hit=4
+Planning Time: 0.003 ms
+Execution Time: 0.017 ms
+===== after has_conversation force_custom_plan =====
+Result  (cost=0.41..8.44 rows=1 width=4) (actual time=0.003..0.003 rows=1 loops=1)
+  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+  Buffers: shared hit=4
+  ->  Index Scan using conversations_pkey on conversations  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+        Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (id = 'a04afa9e-64bc-4449-17c9-6dc4f803af65'::uuid))
+        Filter: ((deleted_at IS NULL) AND (user_id = (current_setting('app.user_id'::text))::uuid))
+        Buffers: shared hit=4
+Planning Time: 0.026 ms
+Execution Time: 0.006 ms
+===== after has_conversation force_generic_plan =====
+Result  (cost=0.41..8.44 rows=1 width=4) (actual time=0.003..0.004 rows=1 loops=1)
+  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+  Buffers: shared hit=4
+  ->  Index Scan using conversations_pkey on conversations  (cost=0.41..8.44 rows=1 width=0) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: ((tenant_id = $1) AND (id = $2))
+        Filter: ((deleted_at IS NULL) AND (user_id = (current_setting('app.user_id'::text))::uuid))
+        Buffers: shared hit=4
+Planning Time: 0.002 ms
+Execution Time: 0.007 ms
+===== after delete force_custom_plan =====
+Update on conversations  (cost=0.41..8.45 rows=1 width=14) (actual time=0.011..0.011 rows=1 loops=1)
+  Buffers: shared hit=15
+  ->  Result  (cost=0.41..8.45 rows=1 width=14) (actual time=0.003..0.003 rows=1 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+        Buffers: shared hit=6
+        ->  Index Scan using conversations_pkey on conversations  (cost=0.41..8.44 rows=1 width=6) (actual time=0.002..0.003 rows=1 loops=1)
+              Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (id = 'a04afa9e-64bc-4449-17c9-6dc4f803af65'::uuid))
+              Filter: ((deleted_at IS NULL) AND (user_id = (current_setting('app.user_id'::text))::uuid))
+              Buffers: shared hit=6
+Planning Time: 0.022 ms
+Execution Time: 0.016 ms
+===== after delete force_generic_plan =====
+Update on conversations  (cost=0.41..8.45 rows=1 width=14) (actual time=0.011..0.011 rows=1 loops=1)
+  Buffers: shared hit=15
+  ->  Result  (cost=0.41..8.45 rows=1 width=14) (actual time=0.003..0.004 rows=1 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+        Buffers: shared hit=6
+        ->  Index Scan using conversations_pkey on conversations  (cost=0.41..8.44 rows=1 width=6) (actual time=0.003..0.003 rows=1 loops=1)
+              Index Cond: ((tenant_id = $1) AND (id = $2))
+              Filter: ((deleted_at IS NULL) AND (user_id = (current_setting('app.user_id'::text))::uuid))
+              Buffers: shared hit=6
+Planning Time: 0.001 ms
+Execution Time: 0.018 ms
+===== after feedback_target force_custom_plan =====
+Result  (cost=0.85..25.35 rows=1 width=4) (actual time=0.006..0.006 rows=1 loops=1)
+  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+  Buffers: shared hit=12
+  ->  Nested Loop  (cost=0.85..25.35 rows=1 width=0) (actual time=0.005..0.006 rows=1 loops=1)
+        Buffers: shared hit=12
+        ->  Index Scan using messages_pkey on messages m  (cost=0.42..16.89 rows=1 width=32) (actual time=0.004..0.005 rows=1 loops=1)
+              Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (id = '01a0c450-6c32-c211-e7a9-4f1042633946'::uuid))
+              Filter: ((role = 'assistant'::text) AND EXISTS(SubPlan 1))
+              Buffers: shared hit=8
+              SubPlan 1
+                ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+                      One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                      Buffers: shared hit=4
+                      ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=1)
+                            Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                            Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                            Buffers: shared hit=4
+        ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=32) (actual time=0.001..0.001 rows=1 loops=1)
+              Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (id = m.conversation_id))
+              Filter: ((deleted_at IS NULL) AND (user_id = (current_setting('app.user_id'::text))::uuid))
+              Buffers: shared hit=4
+Planning Time: 0.087 ms
+Execution Time: 0.012 ms
+===== after feedback_target force_generic_plan =====
+Result  (cost=0.85..25.35 rows=1 width=4) (actual time=0.007..0.007 rows=1 loops=1)
+  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+  Buffers: shared hit=12
+  ->  Nested Loop  (cost=0.85..25.35 rows=1 width=0) (actual time=0.006..0.007 rows=1 loops=1)
+        Buffers: shared hit=12
+        ->  Index Scan using messages_pkey on messages m  (cost=0.42..16.89 rows=1 width=32) (actual time=0.005..0.005 rows=1 loops=1)
+              Index Cond: ((tenant_id = $1) AND (id = $2))
+              Filter: ((role = 'assistant'::text) AND EXISTS(SubPlan 1))
+              Buffers: shared hit=8
+              SubPlan 1
+                ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+                      One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                      Buffers: shared hit=4
+                      ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+                            Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                            Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                            Buffers: shared hit=4
+        ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=32) (actual time=0.001..0.001 rows=1 loops=1)
+              Index Cond: ((tenant_id = $1) AND (id = m.conversation_id))
+              Filter: ((deleted_at IS NULL) AND (user_id = (current_setting('app.user_id'::text))::uuid))
+              Buffers: shared hit=4
+Planning Time: 0.003 ms
+Execution Time: 0.015 ms
+===== after upsert force_custom_plan =====
+Insert on feedback  (cost=0.00..0.01 rows=0 width=0) (actual time=0.038..0.039 rows=0 loops=1)
+  Conflict Resolution: UPDATE
+  Conflict Arbiter Indexes: feedback_tenant_id_user_id_message_id_key
+  Tuples Inserted: 0
+  Conflicting Tuples: 1
+  Buffers: shared hit=31
+  ->  Result  (cost=0.00..0.01 rows=1 width=98) (actual time=0.000..0.000 rows=1 loops=1)
+  SubPlan 3
+    ->  Result  (cost=0.42..16.89 rows=1 width=0) (actual time=0.010..0.010 rows=1 loops=1)
+          One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = feedback.tenant_id)
+          Buffers: shared hit=8
+          ->  Index Scan using messages_pkey on messages m  (cost=0.42..16.89 rows=1 width=0) (actual time=0.010..0.010 rows=1 loops=1)
+                Index Cond: ((tenant_id = feedback.tenant_id) AND (id = feedback.message_id))
+                Filter: EXISTS(SubPlan 1)
+                Buffers: shared hit=8
+                SubPlan 1
+                  ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.004..0.004 rows=1 loops=1)
+                        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                        Buffers: shared hit=4
+                        ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=0) (actual time=0.003..0.003 rows=1 loops=1)
+                              Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                              Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                              Buffers: shared hit=4
+  SubPlan 8
+    ->  Result  (cost=0.42..16.89 rows=1 width=0) (actual time=0.005..0.005 rows=1 loops=1)
+          One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = feedback.tenant_id)
+          Buffers: shared hit=8
+          ->  Index Scan using messages_pkey on messages m_1  (cost=0.42..16.89 rows=1 width=0) (actual time=0.004..0.004 rows=1 loops=1)
+                Index Cond: ((tenant_id = feedback.tenant_id) AND (id = feedback.message_id))
+                Filter: EXISTS(SubPlan 6)
+                Buffers: shared hit=8
+                SubPlan 6
+                  ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.003..0.003 rows=1 loops=1)
+                        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m_1.tenant_id)
+                        Buffers: shared hit=4
+                        ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.003..0.003 rows=1 loops=1)
+                              Index Cond: ((tenant_id = m_1.tenant_id) AND (id = m_1.conversation_id))
+                              Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                              Buffers: shared hit=4
+Planning Time: 0.154 ms
+Execution Time: 0.057 ms
+===== after upsert force_generic_plan =====
+Insert on feedback  (cost=0.00..0.01 rows=0 width=0) (actual time=0.021..0.022 rows=0 loops=1)
+  Conflict Resolution: UPDATE
+  Conflict Arbiter Indexes: feedback_tenant_id_user_id_message_id_key
+  Tuples Inserted: 0
+  Conflicting Tuples: 1
+  Buffers: shared hit=31
+  ->  Result  (cost=0.00..0.01 rows=1 width=98) (actual time=0.000..0.000 rows=1 loops=1)
+  SubPlan 3
+    ->  Result  (cost=0.42..16.89 rows=1 width=0) (actual time=0.004..0.004 rows=1 loops=1)
+          One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = feedback.tenant_id)
+          Buffers: shared hit=8
+          ->  Index Scan using messages_pkey on messages m  (cost=0.42..16.89 rows=1 width=0) (actual time=0.003..0.004 rows=1 loops=1)
+                Index Cond: ((tenant_id = feedback.tenant_id) AND (id = feedback.message_id))
+                Filter: EXISTS(SubPlan 1)
+                Buffers: shared hit=8
+                SubPlan 1
+                  ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+                        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m.tenant_id)
+                        Buffers: shared hit=4
+                        ->  Index Scan using conversations_pkey on conversations c  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=1)
+                              Index Cond: ((tenant_id = m.tenant_id) AND (id = m.conversation_id))
+                              Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                              Buffers: shared hit=4
+  SubPlan 8
+    ->  Result  (cost=0.42..16.89 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+          One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = feedback.tenant_id)
+          Buffers: shared hit=8
+          ->  Index Scan using messages_pkey on messages m_1  (cost=0.42..16.89 rows=1 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+                Index Cond: ((tenant_id = feedback.tenant_id) AND (id = feedback.message_id))
+                Filter: EXISTS(SubPlan 6)
+                Buffers: shared hit=8
+                SubPlan 6
+                  ->  Result  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=1)
+                        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = m_1.tenant_id)
+                        Buffers: shared hit=4
+                        ->  Index Scan using conversations_pkey on conversations c_1  (cost=0.41..8.44 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=1)
+                              Index Cond: ((tenant_id = m_1.tenant_id) AND (id = m_1.conversation_id))
+                              Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+                              Buffers: shared hit=4
+Planning Time: 0.006 ms
+Execution Time: 0.040 ms
+===== after display_name force_custom_plan =====
+Result  (cost=0.28..8.32 rows=1 width=32) (actual time=0.002..0.002 rows=1 loops=1)
+  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+  Buffers: shared hit=3
+  ->  Index Scan using users_pkey on users  (cost=0.28..8.32 rows=1 width=32) (actual time=0.002..0.002 rows=1 loops=1)
+        Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (id = '24c9e15e-52af-c47c-225b-757e7bee1f9d'::uuid))
+        Filter: ((current_setting('app.role'::text) = 'admin'::text) OR (id = (current_setting('app.user_id'::text))::uuid) OR (idp_sub = NULLIF(current_setting('app.idp_sub'::text, true), ''::text)))
+        Buffers: shared hit=3
+Planning Time: 0.022 ms
+Execution Time: 0.005 ms
+===== after display_name force_generic_plan =====
+Result  (cost=0.28..8.32 rows=1 width=32) (actual time=0.005..0.005 rows=1 loops=1)
+  One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+  Buffers: shared hit=3
+  ->  Index Scan using users_pkey on users  (cost=0.28..8.32 rows=1 width=32) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: ((tenant_id = $1) AND (id = $2))
+        Filter: ((current_setting('app.role'::text) = 'admin'::text) OR (id = (current_setting('app.user_id'::text))::uuid) OR (idp_sub = NULLIF(current_setting('app.idp_sub'::text, true), ''::text)))
+        Buffers: shared hit=3
+Planning Time: 0.003 ms
+Execution Time: 0.011 ms
+===== after touch force_custom_plan =====
+Update on conversations  (cost=0.41..8.45 rows=0 width=0) (actual time=0.015..0.015 rows=0 loops=1)
+  Buffers: shared hit=18
+  ->  Result  (cost=0.41..8.45 rows=1 width=14) (actual time=0.004..0.005 rows=1 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = '11111111-1111-1111-1111-111111111111'::uuid)
+        Buffers: shared hit=6
+        ->  Index Scan using conversations_pkey on conversations  (cost=0.41..8.44 rows=1 width=6) (actual time=0.004..0.004 rows=1 loops=1)
+              Index Cond: ((tenant_id = '11111111-1111-1111-1111-111111111111'::uuid) AND (id = 'a04afa9e-64bc-4449-17c9-6dc4f803af65'::uuid))
+              Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+              Buffers: shared hit=6
+Planning Time: 0.023 ms
+Execution Time: 0.020 ms
+===== after touch force_generic_plan =====
+Update on conversations  (cost=0.41..8.45 rows=0 width=0) (actual time=0.010..0.010 rows=0 loops=1)
+  Buffers: shared hit=18
+  ->  Result  (cost=0.41..8.45 rows=1 width=14) (actual time=0.003..0.003 rows=1 loops=1)
+        One-Time Filter: ((current_setting('app.tenant_id'::text))::uuid = $1)
+        Buffers: shared hit=6
+        ->  Index Scan using conversations_pkey on conversations  (cost=0.41..8.44 rows=1 width=6) (actual time=0.002..0.003 rows=1 loops=1)
+              Index Cond: ((tenant_id = $1) AND (id = $2))
+              Filter: (user_id = (current_setting('app.user_id'::text))::uuid)
+              Buffers: shared hit=6
+Planning Time: 0.002 ms
+Execution Time: 0.015 ms

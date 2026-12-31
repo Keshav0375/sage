@@ -1,0 +1,17 @@
+INSERT 0 1
+INSERT 0 1000
+INSERT 0 50000
+INSERT 0 500000
+INSERT 0 190
+INSERT 0 250095
+INSERT 0 5000
+VACUUM
+   ?column?    | count  
+---------------+--------
+ feedback      |   5000
+ conversations |  50000
+ turn_events   | 250095
+ messages      | 500190
+(4 rows)
+
+ANALYZE
