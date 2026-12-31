@@ -1,0 +1,74 @@
+## Tests written
+
+sha: 8fb7cc385fdd611bd6b2fb3f09e85bb8f5013602
+
+Run: unit set `59 failed, 441 passed`; `make test-integration` `1 failed, 191 passed`. ruff check and format clean. Criteria numbers are those of plan.md.
+
+Short forms: CLOCK = `TypeError: LLMGateway.__init__() got an unexpected keyword argument 'clock'`; ERR = events are `error UNAVAILABLE` (or one call less) where degrade is expected. `LG/` = `backend/tests/llm_gateway/`.
+
+| Test | Criterion | Failure seen |
+|---|---|---|
+| LG/test_breaker.py: test_opens_after_5_in_30s, test_half_open_probe, test_window, test_429_does_not_open | 1 | CLOCK |
+| LG/test_breaker.py: test_drop_counts_when_caller_stops_at_error, test_dropped_probe_reopens, test_malformed_probe_closes, test_cancelled_probe_does_not_block, test_one_probe_at_a_time | 1 | CLOCK |
+| LG/test_degrade.py: test_terra_to_luna | 2 | ERR |
+| LG/test_degrade.py: test_open_breaker_skips_terra | 2 | CLOCK |
+| LG/test_degrade.py: test_retrieval_only | 3 | ERR |
+| LG/test_degrade.py: test_no_degrade_mid_stream | 3 | passes already: the mid-stream rule is E2-T6's |
+| LG/test_degrade.py: test_fallback_needs_top_up[allow_then_refuse, always_refuse] | 8 | ERR |
+| LG/test_degrade.py: test_transport_error_degrades | 9 | ERR |
+| LG/test_degrade.py: test_fallback_saved_cached_and_metered_as_luna | done-when | saved model is terra |
+| LG/test_degrade.py: test_cancel_starts_no_new_call[4 ids] | done-when | DID NOT RAISE CancelledError |
+| LG/test_degrade.py: test_skipped_terra_needs_no_top_up[shed, breaker] | done-when | CLOCK |
+| LG/test_degrade.py: test_terra_400_does_not_degrade | done-when | passes already: today's behaviour, a guard |
+| LG/test_concurrency.py: test_queue_full_busy, test_slot_held_through_degrade | 4 | no `Busy` in src.errors |
+| LG/test_concurrency.py: test_slot_freed[5 ids], test_cancel_releases, test_disconnect_frees_the_slot | 4 | second stream is not queued (no slot) |
+| LG/test_retry.py: test_client_has_no_connection_limit | 4 | 100 != sys.maxsize |
+| backend/tests/chat_pipeline/test_busy.py: test_error_busy | 5 | no `Busy` in src.errors |
+| LG/test_shed.py: test_terra_short_uses_luna[low_tokens, slow_down, at_20_percent], test_luna_short_stops_optional, test_both_refuse, test_kong_429_starts_no_level | 6 | CLOCK |
+| LG/test_shed.py: test_recovery_from_header[2 ids], test_recovery_after_10s, test_cancelled_test_call_does_not_block, test_late_low_reply_keeps_refused[2 ids] | 7 | CLOCK |
+| backend/tests/integration/test_degrade_stub_kong.py: test_degrade_and_shed_headers | 10 | turn 1 gives `['error']` |
+| backend/tests/test_settings.py: test_gateway_limit_settings | settings | no `llm_max_inflight` |
+| backend/tests/test_settings.py: test_embed_dim_capped | E2-T13 item 2 | 1025 accepted |
+| backend/tests/unit/test_cognito_jwt.py: test_https_jwks_url_is_accepted | E2-T13 item 3 | passes already: missing coverage, not missing behaviour |
+| backend/tests/integration/test_llm_ledger.py: test_backfill_as_owner (changed) | E2-T13 item 1 | passes already: the editor still has to prove it red once with `AT TIME ZONE 'UTC'` removed from 0007, then restore |
+
+Changed tests, all red now: test_retry.py (7 ids), test_retry_top_up.py::test_retry_needs_top_up, test_transport_ledger.py::test_interrupted_stream_upper_bound, test_cassettes.py[openai_answer_500_twice] (one `/llm/degrade` 500 entry added to the cassette), chat_pipeline/test_cache_rules.py::test_no_cache_write (red too, though the plan expected green: the saved model is terra today).
+
+Also: support.py has `ManualClock`, `gateway_over(clock=)`, `send_stream(headers=)`; `ADDED_INTEGRATION` has the new file (plan edit 9, done here).
+
+Differences from plan.md:
+- test_error_busy parses the SSE data as JSON. The plan's substring `"code":"BUSY","retryable":true` could never match: `sse.py` writes `json.dumps` with spaces.
+- test_slot_freed ids also assert that the second stream waits while the slot is held, so they fail without a slot.
+
+Not exercised yet: assertions behind CLOCK and behind the `Busy` import have not run, including the 100-stream setup of test_queue_full_busy.
+
+## Attempt 1
+
+sha: 3155e8a6e31a6bb6221e5af9bb008dd87a8a4b72
+
+Edits (plan edits 1 to 8 and 10; edit 9 was already in the test commit):
+- `errors.py` `Busy`; `config.py` 4 keys and `EMBED_DIM` `le=1024`.
+- New `llm_gateway/breaker.py` and `shed.py`.
+- `transport.py`: no connection limit, `on_response` hook via `_observe`, `aread` on a streamed 429, `_kong_made` shared with `_unbilled`.
+- `gateway.py`: `_TierError`, `_tier`, `_answer`, slot, `optional_aux_allowed()`, `_raise_if_cancelled()`, `_top_up(request, amount_usd)`, `_events` typed `AsyncGenerator`.
+- `pipeline.py` (`Busy` code, luna model on `answer_model_unavailable`), `.env.example`, `docker-compose.yml`, `docs/repo-layout.md`.
+
+Tests changed by me: none. No test was wrong.
+
+Red-once proof (E2-T13 item 1): removed `AT TIME ZONE 'UTC'` from migration 0007, `make test-integration PYTEST='poetry run pytest tests/integration/test_llm_ledger.py -k test_backfill_as_owner'`: `1 failed, 1 deselected` (`date(2026, 11, 1) != date(2026, 12, 1)`). Restored with `git checkout`; `git diff origin/master -- backend/migrations` is empty.
+
+Commands (all through `worktree.py run E2-T12`):
+- targeted pytest set of plan.md: `502 passed`
+- `ruff check`, `ruff format --check`, `mypy src`: `All checks passed!`, `194 files already formatted`, `Success: no issues found in 59 source files`
+- `make test-unit`: `1068 passed, 192 deselected, 6 warnings` (warnings: un-awaited `AsyncMockMixin` in `db/rls.py`, a file this ticket does not touch)
+- `--slot integration make test-integration`: `192 passed, 1068 deselected`
+- model_lifecycle, `fit_gate.py --check`, `check_gate_committed.py`: exit 0 (`thresholds match RERANK_MODEL=gpt-6-luna`)
+- `scripts/check_no_litellm.sh`: exit 0
+- `--slot compose check_compose.sh`: exit 0 (`ok: down -v left no containers or volumes`)
+- `unittest discover -s tests/ci`: `Ran 72 tests`, `OK`
+
+No `sde-e2-t12*` container or volume is left.
+
+Decisions: none beyond plan.md. UNVERIFIED (stubs only, live check E9-T1): the `x-ratelimit-*` names and duration format, `error.code == "slow_down"`.
+
+PR text (plan "Also touched"): the httpx connection limit is lifted (beyond the ticket); S-K1 passed the `x-ratelimit-*` row, so headers drive the ladder.
