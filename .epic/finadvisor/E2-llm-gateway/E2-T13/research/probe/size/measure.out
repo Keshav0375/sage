@@ -1,0 +1,30 @@
+2026-12-31 14:25:31 [info     ] pii_redaction_complete         findings_count=2340 mode=regex
+policy_file_bytes=1606
+schema_bytes=508
+models=gpt-6.1-terra,gpt-6-luna,gpt-6-luna,text-embedding-3-small out=1200 turn_amount=0.01472500 q_redacted_bytes=39784
+answer smallest: bytes=2782 httpx_bytes=2782 third=928 usd_bytes=0.00947750 usd_third=0.00716000
+answer usual: bytes=15575 httpx_bytes=15575 third=5192 usd_bytes=0.02546875 usd_third=0.01249000
+answer largest: bytes=116889 httpx_bytes=116889 third=38963 usd_bytes=0.15211125 usd_third=0.05470375
+answer largest_redacted: bytes=233889 httpx_bytes=233889 third=77963 usd_bytes=0.29836125 usd_third=0.10345375
+answer largest_ctl: bytes=526489 httpx_bytes=526489 third=175497 usd_bytes=0.66411125 usd_third=0.22537125
+degrade smallest: bytes=2779 httpx_bytes=2779 third=927 usd_bytes=0.000947375 usd_third=0.000715875
+degrade usual: bytes=15572 httpx_bytes=15572 third=5191 usd_bytes=0.002546500 usd_third=0.001248875
+degrade largest: bytes=116886 httpx_bytes=116886 third=38962 usd_bytes=0.015210750 usd_third=0.005470250
+degrade largest_redacted: bytes=233886 httpx_bytes=233886 third=77962 usd_bytes=0.029835750 usd_third=0.010345250
+degrade largest_ctl: bytes=526486 httpx_bytes=526486 third=175496 usd_bytes=0.066410750 usd_third=0.022537000
+rerank usual: bytes=32021 httpx_bytes=32021 third=10674 usd_bytes=0.004502625 usd_third=0.001834250
+embed1 usual: bytes=123 httpx_bytes=123 third=41 usd_bytes=0.00000246 usd_third=8.2E-7
+  embed3+rerank usual: usd=0.004510005 left_of_0.015=0.010489995
+  break_even_chunk_bytes usual: empty_rerank_bytes=1301 per_chunk=7642
+rerank largest: bytes=48347 httpx_bytes=48347 third=16116 usd_bytes=0.006543375 usd_third=0.002514500
+embed1 largest: bytes=16449 httpx_bytes=16449 third=5483 usd_bytes=0.00032898 usd_third=0.00010966
+  embed3+rerank largest: usd=0.007530315 left_of_0.015=0.007469685
+  break_even_chunk_bytes largest: empty_rerank_bytes=17627 per_chunk=6031
+rerank largest_redacted: bytes=71747 httpx_bytes=71747 third=23916 usd_bytes=0.009468375 usd_third=0.003489500
+embed1 largest_redacted: bytes=39849 httpx_bytes=39849 third=13283 usd_bytes=0.00079698 usd_third=0.00026566
+  embed3+rerank largest_redacted: usd=0.011859315 left_of_0.015=0.003140685
+  break_even_chunk_bytes largest_redacted: empty_rerank_bytes=41027 per_chunk=3723
+rerank largest_ctl: bytes=146651 httpx_bytes=146651 third=48884 usd_bytes=0.018831375 usd_third=0.006610500
+embed1 largest_ctl: bytes=98369 httpx_bytes=98369 third=32790 usd_bytes=0.00196738 usd_third=0.00065580
+  embed3+rerank largest_ctl: usd=0.024733515 left_of_0.015=-0.009733515
+  break_even_chunk_bytes largest_ctl: empty_rerank_bytes=115931 per_chunk=-3143

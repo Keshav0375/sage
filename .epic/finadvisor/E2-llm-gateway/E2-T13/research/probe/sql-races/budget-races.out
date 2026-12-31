@@ -1,0 +1,156 @@
+docker server 29.4.0
+port 27432
+no usable poetry env; building /var/folders/8z/r4v8k6hx6tn67tv_3b1_68k80000gn/T//t13-sql-venv
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[notice] To update, run: /var/folders/8z/r4v8k6hx6tn67tv_3b1_68k80000gn/T/t13-sql-venv/bin/python3.12 -m pip install --upgrade pip
+python: /var/folders/8z/r4v8k6hx6tn67tv_3b1_68k80000gn/T//t13-sql-venv
+3.12.16 sqlalchemy 2.0.49 asyncpg 0.31.0
+indexes on llm_ledger before: [('llm_ledger_pkey', 'CREATE UNIQUE INDEX llm_ledger_pkey ON public.llm_ledger USING btree (id)')]
+=== s_index
+--- SUM by turn_id, 500000 rows, no index (first)
+Aggregate  (cost=12322.11..12322.12 rows=1 width=32) (actual time=9.840..11.579 rows=1 loops=1)
+  Buffers: shared hit=8197
+  ->  Gather  (cost=1000.00..12322.10 rows=1 width=7) (actual time=0.199..11.573 rows=1 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=8197
+        ->  Parallel Seq Scan on llm_ledger  (cost=0.00..11322.00 rows=1 width=7) (actual time=5.325..8.521 rows=0 loops=3)
+              Filter: ((turn_id = '2361a60e-3642-1aa5-b33d-4d0366d8800a'::uuid) AND (tenant_id = '76369a2d-016f-7bbd-d447-684b65cb44af'::uuid))
+              Rows Removed by Filter: 166666
+              Buffers: shared hit=8197
+Planning:
+  Buffers: shared hit=84 read=1
+Planning Time: 0.176 ms
+Execution Time: 11.602 ms
+--- SUM by turn_id, 500000 rows, no index (warm)
+Aggregate  (cost=12322.11..12322.12 rows=1 width=32) (actual time=8.830..10.204 rows=1 loops=1)
+  Buffers: shared hit=8197
+  ->  Gather  (cost=1000.00..12322.10 rows=1 width=7) (actual time=0.172..10.200 rows=1 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=8197
+        ->  Parallel Seq Scan on llm_ledger  (cost=0.00..11322.00 rows=1 width=7) (actual time=4.779..7.649 rows=0 loops=3)
+              Filter: ((turn_id = '2361a60e-3642-1aa5-b33d-4d0366d8800a'::uuid) AND (tenant_id = '76369a2d-016f-7bbd-d447-684b65cb44af'::uuid))
+              Rows Removed by Filter: 166666
+              Buffers: shared hit=8197
+Planning Time: 0.046 ms
+Execution Time: 10.218 ms
+CREATE INDEX took 0.077s
+--- SUM by turn_id, 500000 rows, with index
+Aggregate  (cost=20.25..20.26 rows=1 width=32) (actual time=0.027..0.027 rows=1 loops=1)
+  Buffers: shared hit=1 read=3
+  ->  Bitmap Heap Scan on llm_ledger  (cost=4.45..20.25 rows=1 width=7) (actual time=0.022..0.023 rows=1 loops=1)
+        Recheck Cond: (turn_id = '2361a60e-3642-1aa5-b33d-4d0366d8800a'::uuid)
+        Filter: (tenant_id = '76369a2d-016f-7bbd-d447-684b65cb44af'::uuid)
+        Rows Removed by Filter: 3
+        Heap Blocks: exact=1
+        Buffers: shared hit=1 read=3
+        ->  Bitmap Index Scan on llm_ledger_turn_idx  (cost=0.00..4.45 rows=4 width=0) (actual time=0.016..0.016 rows=4 loops=1)
+              Index Cond: (turn_id = '2361a60e-3642-1aa5-b33d-4d0366d8800a'::uuid)
+              Buffers: shared read=3
+Planning:
+  Buffers: shared hit=19 read=1
+Planning Time: 0.113 ms
+Execution Time: 0.039 ms
+--- SUM by turn_id, 500000 rows, with index (warm)
+Aggregate  (cost=20.25..20.26 rows=1 width=32) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=4
+  ->  Bitmap Heap Scan on llm_ledger  (cost=4.45..20.25 rows=1 width=7) (actual time=0.004..0.004 rows=1 loops=1)
+        Recheck Cond: (turn_id = '2361a60e-3642-1aa5-b33d-4d0366d8800a'::uuid)
+        Filter: (tenant_id = '76369a2d-016f-7bbd-d447-684b65cb44af'::uuid)
+        Rows Removed by Filter: 3
+        Heap Blocks: exact=1
+        Buffers: shared hit=4
+        ->  Bitmap Index Scan on llm_ledger_turn_idx  (cost=0.00..4.45 rows=4 width=0) (actual time=0.002..0.002 rows=4 loops=1)
+              Index Cond: (turn_id = '2361a60e-3642-1aa5-b33d-4d0366d8800a'::uuid)
+              Buffers: shared hit=3
+Planning Time: 0.017 ms
+Execution Time: 0.010 ms
+index size 7152 kB
+RECOMPUTE over 100000 ledger rows of one tenant-month: 0.062s
+=== s_env
+server_version = 17.10 (Debian 17.10-1.pgdg12+1)
+default_transaction_isolation = read committed
+client_connection_check_interval = 0
+deadlock_timeout = 1s
+PASS | app session | fa_app read committed statement_timeout=30s
+=== s_on_conflict
+PASS | ON CONFLICT DO NOTHING waits for uncommitted row: same tenant commit | waited=True inserted=False
+PASS | ON CONFLICT DO NOTHING waits for uncommitted row: same tenant rollback | waited=True inserted=True
+PASS | ON CONFLICT DO NOTHING waits for uncommitted row: OTHER tenant commit | waited=True inserted=False
+PASS | ON CONFLICT DO NOTHING waits: tenant_budget row | waited=True
+=== s_fk_rls
+PASS | reserve with FK to tenants as fa_app | 2026-12-01
+PASS | reserve with FK to tenants as fa_worker | 2026-12-01
+PASS | FK refuses unknown tenant as fa_app | 23503
+PASS | RLS hides another tenant's reservations | seen=0
+PASS | fa_app cannot FOR UPDATE tenants | 42501
+=== s_parallel
+PASS | 20 parallel reserves, room for 3 (x20) | bad=[]
+control REPEATABLE READ: {'40001': 19, 'ok': 1}, used=0.015000
+=== s_reserve_vs_settle
+PASS | reserve commits BEFORE settle | 0.000000 0
+PASS | reserve commits DURING settle (turn lock) | settled=True waited=0.84s used,res=(Decimal('0.000000'), 0)
+PASS | control without turn lock orphans the reservation | settled=False waited=0.00s used,res=(Decimal('0.015000'), 1)
+PASS | reserve AFTER settle, turn never reserved and no ledger row: accepted as new | 2026-12-01
+PASS | reserve cancelled during COMMIT then settle: commit lands | settled=True waited=0.01s used,res=(0, 0) task_cancelled=True busy=[]
+PASS | reserve cancelled during COMMIT then settle: commit aborted | settled=False waited=0.00s used,res=(0, 0) task_cancelled=True busy=[]
+PASS | reserve cancelled while waiting for the month row | used=0.015000 res=1 busy_while_blocked=[] busy_after=[]
+=== s_topup
+PASS | top_up against settle (x100) | top_up outcomes={True: 100, False: 0} bad=[]
+PASS | top_up against dead-turn clean-up (x100) | top_up outcomes={True: 100, False: 0} bad=[]
+PASS | top_up over the limit changes nothing | False 0.015000
+=== s_double
+PASS | two clean-ups of one dead turn (x100) | bad=[]
+PASS | settle twice in parallel (x100) | bad=[]
+PASS | late settle of a dead turn changes nothing | False 0.015000
+=== s_settle_cancel
+PASS | settle cancelled while waiting for the month row | before_retry=(Decimal('0.015000'), 1, 1) after=(Decimal('0.004000'), 0, 1) busy_while_blocked=[] busy_after=[]
+PASS | settle cancelled BEFORE COMMIT (idle in transaction) | before_retry=(Decimal('0.015000'), 1, 1) after=(Decimal('0.015000'), 0, 2) busy_after_cancel=[]
+PASS | settle cancelled during COMMIT, then settle again: commit lands | second_settled=False waited=0.01s final=(Decimal('0.004000'), 0, 1) task_cancelled=True busy=[]
+PASS | settle cancelled during COMMIT, then settle again: commit aborted | second_settled=True waited=0.01s final=(Decimal('0.004000'), 0, 1) task_cancelled=True busy=[]
+=== s_import
+PASS | import while the turn is open (same db) | used=0.015000 ledger=(1, Decimal('0.003'), 0)
+PASS | settle after that import | 0.003000
+PASS | import of the old file after settle (same db, no new row at settle) | used=0.003000 ledger=(1, Decimal('0.003'), 0)
+PASS | import into a db that does not know the turn | 0.015000
+PASS | import against settle (x100) | bad=[]
+PASS | import against reserve (x50) | bad=[]
+=== s_months_and_second
+PASS | last-month reservation next to today's | 
+PASS | top_up of a last-month reservation changes last month | 0.025000 0.015000
+PASS | dead turn of last month settled by a reserve of today | last=0.025000 this=0.030000 res=2 ledger=(2, Decimal('0.025000'), 1)
+PASS | second reserve, open turn_id | None 0.030000
+PASS | 10 parallel reserves of one turn_id | ok=1 used=0.045000
+PASS | second reserve, closed turn_id with ledger rows | None 0.031000
+PASS | second reserve, closed turn_id with no spend | 2026-12-01 0.031000
+=== s_rounding
+CAST(0.0000004 AS numeric(12,6)) = 0.000000
+CAST(0.0000005 AS numeric(12,6)) = 0.000001
+CAST(0.0147004 AS numeric(12,6)) = 0.014700
+money(0.0000004) = 0.000001  money(0.0147004) = 0.014701
+bound Decimal 0.0147004999 stored as 0.014700
+PASS | 1 turn(s) of 0.0000004 USD: settle == import | ledger_exact=4E-7 settle_used=0.000001 import_used=0.000001
+PASS | 10 turn(s) of 0.0000004 USD: settle == import | ledger_exact=0.0000040 settle_used=0.000010 import_used=0.000010
+PASS | dead turn with 0.0000004 spent: used = amount, import same | ledger=(2, Decimal('0.0150000'), 1) dead=0.015000 import=0.015000
+=== s_timeout
+PASS | statement_timeout=1000 cuts a wait on the month row lock | 57014 after 1.01s
+PASS | statement_timeout=1000 cuts a wait on the turn advisory lock | 57014 after 1.00s
+=== s_stress
+PASS | stress round 0 month 2026-12-01: used_usd == ledger per turn + open | used=0.303987 expected=0.303987 turns_with_rows=59 open=0
+PASS | stress round 0 month 2026-11-01: used_usd == ledger per turn + open | used=0.208045 expected=0.208045 turns_with_rows=40 open=0
+PASS | stress round 1 month 2026-12-01: used_usd == ledger per turn + open | used=0.311882 expected=0.311882 turns_with_rows=67 open=0
+PASS | stress round 1 month 2026-11-01: used_usd == ledger per turn + open | used=0.227683 expected=0.227683 turns_with_rows=39 open=0
+PASS | stress round 2 month 2026-12-01: used_usd == ledger per turn + open | used=0.375186 expected=0.375186 turns_with_rows=76 open=0
+PASS | stress round 2 month 2026-11-01: used_usd == ledger per turn + open | used=0.170287 expected=0.170287 turns_with_rows=33 open=0
+PASS | stress round 3 month 2026-12-01: used_usd == ledger per turn + open | used=0.348672 expected=0.348672 turns_with_rows=75 open=0
+PASS | stress round 3 month 2026-11-01: used_usd == ledger per turn + open | used=0.141428 expected=0.141428 turns_with_rows=35 open=0
+PASS | stress round 4 month 2026-12-01: used_usd == ledger per turn + open | used=0.370159 expected=0.370159 turns_with_rows=80 open=0
+PASS | stress round 4 month 2026-11-01: used_usd == ledger per turn + open | used=0.147988 expected=0.147988 turns_with_rows=31 open=0
+PASS | stress: no error (40P01 or other) in 750 turn lives + 150 imports | {}
+PASS | stress: used_usd never above the limit 0.6 | peak=0.598853
+SUMMARY checks=58 failed=0 []
+probe exit 0
+--- leftovers (must be empty):
+--- end
