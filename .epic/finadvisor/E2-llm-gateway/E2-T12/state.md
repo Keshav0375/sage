@@ -1,14 +1,14 @@
 ---
 status: "running"
-stage: "plan"
-attempt: {"research": 1, "plan": 1}
-visits: {"research": 1, "plan": 1}
-last_failures: []
+stage: "build"
+attempt: {"research": 1, "plan": 2, "build": 1}
+visits: {"research": 1, "plan": 2, "build": 1}
+last_failures: [{"stage": "plan", "slug": "plan-missing-criterion", "reason": "the named test for \"probe success closes the breaker\" passes on code that never closes it."}]
 area: ["ai", "backend"]
 branch: "feat/E2-T12-breaker-tier-degrade-concurrency"
 sha: null
-results: {"research": {"result": "pass", "sha": "eac206a56d5e678b78ce68bc26d23e1ec87f52c9", "agent": "a49f03eb0766ddd97"}}
+results: {}
 pr: null
-mark: 10244716
+mark: 10300729
 ---
-E2-T12 is running at stage plan.
+E2-T12 is running at stage build. Last failure in plan: plan-missing-criterion: the named test for "probe success closes the breaker" passes on code that never closes it.
