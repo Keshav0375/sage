@@ -72,3 +72,43 @@ No `sde-e2-t12*` container or volume is left.
 Decisions: none beyond plan.md. UNVERIFIED (stubs only, live check E9-T1): the `x-ratelimit-*` names and duration format, `error.code == "slow_down"`.
 
 PR text (plan "Also touched"): the httpx connection limit is lifted (beyond the ticket); S-K1 passed the `x-ratelimit-*` row, so headers drive the ladder.
+
+## Attempt 2
+
+sha: 47cabb823839bbb10336c06d9a874ccfeaadd6af
+
+Fix round for `review.md` (`FAIL late-reply-shortens-shed-level`). Four files; nothing else in the diff changed.
+
+Edits:
+- F1 `shed.py`: a level records that a 429 started it (`_Level.limited`). While it is on (before its end time, or the first 10 s when it has none), a reply that is not a 429 does not replace it. A `slow_down` 429 still does not weaken a refusal.
+- N2 `shed.py`: `MAX_LEVEL_S = 3600.0` bounds the end time from `retry-after` and from the reset header.
+- F2 and N1 `transport.py`: `_read_error_body` replaces `response.aread()` on a streamed 429. `ERROR_BODY_LIMIT_S = 1.0` in total, `ERROR_BODY_MAX_BYTES = 65_536` decoded; past either, the body stays unread and the code is unknown. A caller cancel is not caught.
+- F3, F4 and the tests of F1, F2, N1, N2: `tests/llm_gateway/test_shed.py` (real sockets through `stub_server` for the 429 body) and `test_breaker.py`.
+
+Each new test seen red (the fix line removed or changed, then restored):
+
+| Mutation | Test | Result |
+|---|---|---|
+| F1: no "429 level against non-429" guard | test_late_reply_keeps_a_429_level (terra and luna, with and without end time) | 4 failed |
+| F1: no refusal guard | test_slow_down_keeps_refused | 1 failed |
+| F4: `and not slow_down` dropped | test_luna_slow_down_keeps_degrade | 1 failed |
+| F4: `and self._opened is None` dropped | test_late_failure_does_not_extend_open_time | 1 failed |
+| N2: no `min` | test_huge_retry_after_is_capped | 1 failed |
+| F3: the body read removed | test_slow_down_over_http | 1 failed |
+| F2: `asyncio.timeout(None)` | test_dripped_429_body_is_cut_off | 1 failed at 2.5 s |
+| N1: no byte check | test_too_big_429_body_is_unknown | 1 failed |
+| F2: the read swallows the cancel and uncancels | test_cancel_during_429_body | 1 failed |
+
+The refusal-guard mutation first showed `1 passed`: stale bytecode (the mutated file had the same size and second as the one before). Rerun with the `.pyc` deleted: `1 failed`. A plain `suppress(CancelledError)` would not turn the cancel test red, because `_raise_if_cancelled` in the gateway catches it later.
+
+Commands (all through `worktree.py run E2-T12`):
+- `pytest tests/llm_gateway tests/chat_pipeline`: `341 passed`
+- `pytest tests/integration/test_degrade_stub_kong.py`: `1 passed`
+- `ruff check`, `ruff format --check`, `mypy src/`: `All checks passed!`, `194 files already formatted`, `Success: no issues found in 59 source files`
+- `make test-unit`: `1080 passed, 192 deselected, 6 warnings`
+- Not run this round: the full `make test-integration`, `check_compose.sh`, `tests/ci` (no integration count, compose or workflow file changed). No docker container or volume was made.
+
+Decisions:
+- The guard also means a later low 200 does not lengthen a 429's level; the next reply after it ends starts a new one.
+- `_read_error_body` sets `response._content` (what `aread` sets), because `aread` has no size limit.
+- The byte cap is checked after each decoded network chunk, so one gzip chunk can be larger than the cap before the read stops (not measured).
