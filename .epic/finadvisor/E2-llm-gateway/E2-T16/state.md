@@ -1,14 +1,14 @@
 ---
-status: "todo"
+status: "running"
 stage: "research"
-attempt: {}
-visits: {}
+attempt: {"research": 1}
+visits: {"research": 1}
 last_failures: []
 area: ["backend"]
 branch: "feat/E2-T16-api-edge-middleware"
 sha: null
 results: {}
 pr: null
-mark: 0
+mark: 7953484
 ---
-E2-T16 is todo at stage research.
+E2-T16 is running at stage research.
