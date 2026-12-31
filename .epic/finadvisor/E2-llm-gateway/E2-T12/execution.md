@@ -112,3 +112,26 @@ Decisions:
 - The guard also means a later low 200 does not lengthen a 429's level; the next reply after it ends starts a new one.
 - `_read_error_body` sets `response._content` (what `aread` sets), because `aread` has no size limit.
 - The byte cap is checked after each decoded network chunk, so one gzip chunk can be larger than the cap before the read stops (not measured).
+
+## Attempt 3
+
+sha: ab5322886fa3a802ed4e5e37038774130a53914c
+
+Fix round for `review.md` (`FAIL level-guard-halves-untested`, F6). Tests only; `git diff 47cabb8 -- backend/src` is empty.
+
+Edits: `backend/tests/llm_gateway/test_shed.py`, a `slow_down(retry_after)` reply helper and two tests.
+
+| Half of the guard removed (`shed.py:75-76`) | Test | Result |
+|---|---|---|
+| `level.until is not None or` | test_late_reply_after_10s_keeps_a_429_end_time | 1 failed, 24 passed |
+| `and not limited` | test_newer_429_moves_the_end_later | 1 failed, 24 passed |
+
+Each run used an empty `PYTHONPYCACHEPREFIX`; `shed.py` was restored with `git checkout` after each.
+
+Commands (all through `worktree.py run E2-T12`):
+- `pytest tests/llm_gateway/test_shed.py`: `25 passed`
+- `make test-unit`: `1082 passed, 192 deselected, 6 warnings`
+- `ruff check`, `ruff format --check`, `mypy src/`: `All checks passed!`, `194 files already formatted`, `Success: no issues found in 59 source files`
+- Not run: `make test-integration`, `check_compose.sh`, `tests/ci` (only a unit test file changed).
+
+Decisions: F5 needs no change (decision.md: between two 429s the newer one sets the end time). N7 and N8 are optional in the review and were not taken.

@@ -129,3 +129,6 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T12 plan: a luna answer is saved and metered as luna but never cached, because the cache key names terra (E2-T12/plan.md Decision 1)
 - E2-T12 plan: retrieval_only comes without answer_model_unavailable when luna is not tried (E2-T12/plan.md Decision 3)
 - E2-T12 plan: a failed send counts as sent, so the full luna amount is reserved; it over-reserves at worst (E2-T12/plan.md Decision 7)
+- E2-T12 review: a level lasts at most one hour (MAX_LEVEL_S), so a nonsense header cannot keep a model off for all tenants; a longer real limit gives a new 429 (E2-T12/review.md N2)
+- E2-T12 review: between two 429s the newer one sets the end time, also when it is earlier, because it is the latest word of the provider; only a reply that is not a 429 may not shorten the level (E2-T12/review.md F5, narrows plan Decision 9)
+- E2-T12 review: the error body of a 429 is read for at most 1 s and 64 KB, then its code is unknown (E2-T12/review.md F2)
