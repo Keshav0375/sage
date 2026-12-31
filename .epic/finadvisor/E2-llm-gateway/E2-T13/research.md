@@ -8,7 +8,7 @@ Attempt 2: the text of attempt 1 (`history/attempt-3/research.md`, checked PASS)
 - P5 `amount_usd > 0` and "closed marker": dropped. "Open" = any `budget_reservation` row (Decision 1).
 - P2 `Decimal("Infinity")` for a failed append: use `None` = "the whole rest" (Decision 4).
 - P2 "do not change the bytes / 3 row": changed here (Decision 6).
-- P6: rows R11, S31, X-cap2, E-another differ here, and W1 and E-recog are new.
+- P6: its row ids, its T2 data and its rows R11, S31, X-cap2, E-another, I-tenant differ here; L12, W1, E21 and I17 are new.
 
 ## Criteria
 
@@ -188,7 +188,7 @@ Recipes:
 
 ## Money rules and the test that goes red
 
-Source: P6, each row worked out by hand from the SQL and the algorithms; nothing ran (no code exists). Prices checked in `prices.py:24-29`. **This list is complete for the plan: the plan points to it instead of keeping its own table.** `C` in the last column = plan.md attempt 3 stays green or is unclear; the edit is in "Edits to plan.md attempt 3" below. No test is added: B stays 17, E stays 9.
+Source: P6, each row worked out by hand from the SQL and the algorithms. The checker ran the main numbers of SR, TU, ST, DT1, UM, T1, T2 and T9 on Postgres 17 (`research-check.md`); the rest did not run (no code exists). Prices checked in `prices.py:24-29`. **This list is complete for the plan: the plan points to it instead of keeping its own table.** `C` in the last column = plan.md attempt 3 stays green or is unclear; the edit is in "Edits to plan.md attempt 3" below. No test is added: B stays 17, E stays 9.
 
 B tests: FT `first_turn_of_new_month`, PR `parallel_reserves`, TU `top_up`, DT1 and DT2 `dead_turn` parts 1 and 2, ST `settle_twice`, FA `settle_failed_append`, PW `settle_waits_for_pending_write`, UZ `unreached_and_429_cost_zero`, UM `settle_usage_missing`, DZ `default_budget_zero`, SR `small_cost_rounds_up`, RS `reserve_against_settle`, SC `settle_cancelled`, DB `reserve_db_error`, GR `budget_grants_and_rls`.
 E tests: T1 `roundtrip_keeps_tenant_totals`, T2 `import_with_open_turn`, T3 `bad_line`, T4 `export_reads_one_snapshot`, T5 `export_merge_old_rows`, T6 `export_conflict`, T7 `import_unknown_tenant`, T8 `mtd_exit_codes`, T9 `import_runner_file`.
@@ -207,9 +207,9 @@ E tests: T1 `roundtrip_keeps_tenant_totals`, T2 `import_with_open_turn`, T3 `bad
 - **UM:** case 1 leaves used = c = `money(bound)`. Case 2 (cap): row 0.005, output 100,000, so bound > 0.05.
 - **SR:** one turn (0.015) with TWO rows of 0.0000002; settle; then two NULL-turn rows of 0.0000004; `recompute`.
 - **T1:** A = `UUID(int=1)`, B, public, eval. This month: A NULL-turn row 0.0000004; A open turn TA 0.015 with a row 0.0040004; B open TB 0.015, no row; eval open TE 0.015, no row; public row 0.003 with `request_id`, tokens 7/3; NULL-tenant row 0.002. Last month, `ts` = now: B row 0.001 with `turn_id` = TA (B's only ledger row); a NULL-tenant row; an open reservation of A. Source `used_usd`: A 0.015001, B 0.015, public 0.003, eval 0.015.
-- **T2:** tenant A: open turn 0.015, row 0.004. Tenant B: open turn T0 0.015, NO row. The patched-recompute case and the lock case of plan.md each use a tenant of their own.
+- **T2:** tenant A: open turn 0.015, row 0.004. Tenant B: open turn T0 0.015 with NO row, and one NULL-turn row 0.001 of LAST month, without which export never visits B and T0 is not in the file. The patched-recompute case and the lock case of plan.md each use a tenant of their own.
 - **T4:** TA 0.015, row 0.004; the wrapper adds a real row 0.002 and deletes the reservation.
-- **T5:** see E rows. `public` is used only for E-pub.
+- **T5:** see E rows. `public` is used only for E15.
 - **T9:** eval only. M1 (last month): turn row 0.001, NULL-turn row 0.0000004. M2 (this month): turn row 0.002, NULL-turn row 0.0000004. Target has open eval reservations of other turns: M1 0.010, M2 0.020.
 
 ### Scope and locks
@@ -227,6 +227,7 @@ E tests: T1 `roundtrip_keeps_tenant_totals`, T2 `import_with_open_turn`, T3 `bad
 | L9 | top_up: stored month locked before the check | no `FOR UPDATE`, today's month | TU held row | `_free` succeeds and False / NOWAIT fails | |
 | L10 | recompute: month row locked before the read | no `FOR UPDATE` | T2 lock case | 0.004 / 0.015 (the row itself is not updated by the holder, so the old snapshot stays) | |
 | L11 | tenant filter of `_LOCK_MONTH` | drop | NO TEST | RLS | |
+| L12 | `_LOCK_MONTH` locks ONE month (never two budget rows in one tx) | drop `month =` | DT2 | D1 gone while this month is held / still there | |
 
 ### reserve
 
@@ -312,7 +313,7 @@ E tests: T1 `roundtrip_keeps_tenant_totals`, T2 `import_with_open_turn`, T3 `bad
 | S13 | only above 0 | `>= 0`, no WHERE | ST (missing 0) | no `estimated` row / a row of 0 | |
 | S14 | the row: `openai`, `estimated`, 0, 0, tenant, turn, month, flag true | change one | DT1, assert each column | as listed / differs | C |
 | S15 | its id is new each time | constant | UM, two estimates | both settle / key error | |
-| S16 | random id, not the export's uuid5 | uuid5 in Python | NO TEST | matters only if the synthetic row is already there; I-known1 keeps it out of a database that has the reservation | |
+| S16 | random id, not the export's uuid5 | uuid5 in Python | NO TEST | matters only if the synthetic row is already there; I6 keeps it out of a database that has the reservation | |
 | S17 | `_SETTLE` releases the amount | drop `- amount` | ST | 0.004 / 0.024 | |
 | S18 | `_SETTLE` keeps other spend | `used_usd = (SUM)` | UM case 2 | c + 0.015 / 0.015 | |
 | S19 | `_SETTLE` rounds the SUM up (**defect 1**) | no `ceil` | SR: SUM 0.0000004 | 0.000001 / 0.000000 | C |
@@ -364,7 +365,7 @@ E tests: T1 `roundtrip_keeps_tenant_totals`, T2 `import_with_open_turn`, T3 `bad
 | X28 | no writes: return | `asyncio.wait` of nothing | UZ | settles / ValueError | |
 | X29 | shutdown drains | remove | LS | row there at exit / not | |
 | X30 | at most `DB_POOL_SIZE` writes inside `append` | no semaphore | CAP: pool + 3 | pool / pool + 3 | |
-| X31 | the wait for a slot is inside the limit L | semaphore outside | CAP: L = 0.5 s, gate shut, `drain(limit_s=0.75)` | no write pending / 3 pending until 2L | C |
+| X31 | the wait for a slot is inside the limit L | semaphore outside | CAP: all started at once, L = 0.5 s, gate shut, `drain(limit_s=0.75)` | no write pending / 3 pending until 2L | C |
 | X32 | each id parsed alone; a bad one is NULL | one `try` | BI: three cases, one bad field each | other two kept / row lost or all NULL | C |
 | X33 | input tokens = body bytes, in entry and in row | bytes / 3 | K; `bound()` tests | equal / a third | |
 | X34 | all input at the cache-write price | input price | K on terra or luna (1.25 against 1.00) | equal / lower | |
@@ -400,7 +401,7 @@ E tests: T1 `roundtrip_keeps_tenant_totals`, T2 `import_with_open_turn`, T3 `bad
 | E22 | old rows of other months stay | filter by month | T5: old last-month row 0.25, id unknown here | there / lost | C |
 | E23 | equal id: the database wins | old wins | T5: database 0.004, old 0.5 | "0.004" / "0.5" | C |
 | E24 | known: a ledger row with ANOTHER id | any id | T5: a last-month synthetic row that is in the old object and, same id, in this ledger; no other row of its turn | there / dropped, and the month filter does not bring it back | C |
-| E25 | known: reservation half, on export | drop | NO TEST | an open turn's old row has the same id as the new one, or the turn has ledger rows; the shared helper is proved by I6 | |
+| E25 | known: reservation half, on export | drop | NO TEST | with a key of one month (known limits): an open turn's old row has the same id as the new one, or the turn has ledger rows; the shared helper is proved by I6 | |
 | E26 | object read before the database | after | T6 | exit 1 / 0 | |
 | E27 | create with `IfNoneMatch="*"` | none | T6 create | writer's bytes stay / overwritten | |
 | E28 | replace with `IfMatch` | none | T6 replace | writer's bytes stay / overwritten | |
@@ -416,17 +417,18 @@ E tests: T1 `roundtrip_keeps_tenant_totals`, T2 `import_with_open_turn`, T3 `bad
 | I3 | the whole file is checked first | drop a check of P5 | T3, a good line before each bad one | exit 1, 0 rows / rows | |
 | I4 | file total fits `numeric(12,6)` | drop | T3: two rows "999999" | exit 1, 0 rows / rows, then an overflow | C |
 | I5 | known: ledger half | drop | T2: A settled, import again | 0.004 / 0.015 | |
-| I6 | known: reservation half (**defect 3**) | drop | T2: T0 has no row; after the import a real row 0.004, settle | no uuid5 row, 0.004 / 0.019 | C |
+| I6 | known: reservation half (**defect 3**) | drop | T2: T0's synthetic row is in the file (assert it); after the import a real row 0.004, settle | B this month 0.004, no uuid5 row / 0.019, one uuid5 row (measured) | C |
 | I7 | only synthetic rows of a known turn are skipped | skip all its rows, or by model | T2: file plus one row 0.001 of A's settled turn, random id, model `estimated` | 0.005 / 0.004 | C |
 | I8 | synthetic rows go in first | last | T1 | A 0.015001 / 0.004002 | |
 | I9 | one tx for all inserts | per tenant | T7, unknown tenant last | 0 rows / some | |
-| I10 | the tenant must exist | no check | T7 (no FK on the ledger) | exit 1 / 0 | |
+| I10 | the tenant must exist, checked before the inserts commit | no check | T7: exit 1 AND 0 ledger rows | exit 1, 0 rows / exit 1 from the `tenant_budget` FK at recompute, but the rows stay (measured) | |
 | I11 | NULL tenant: no check, no recompute | check it | T1 | exit 0 / 1 | |
 | I12 | `ON CONFLICT (id) DO NOTHING` | none | T1, second import | exit 0 / 1 | |
 | I13 | every column is written, `ts`, `month`, `estimated` too | leave one out | T1: export from source and from target to FRESH keys | equal bytes / differ | C |
 | I14 | inserts commit before recompute | recompute first, or inside | T1, empty target | totals / 0 | |
 | I15 | recompute each (tenant, month) of the file | only new rows | T1: used set to 0, import again | restored / 0 | |
 | I16 | one tx per (tenant, month) | one for all | NO TEST | only two imports at once can deadlock; one aborts, a rerun heals it | |
+| I17 | a month whose only row was skipped as known is recomputed too | leave it out | NO TEST | the reserve or settle that made the turn known already set that month: same value | |
 | M1 | `_ENSURE_MONTH` first | drop | T1 | row / no row | |
 | M2 | ledger part: this tenant | drop | T1 | B 0.015 / more | |
 | M3 | ledger part: this month | drop | T9 | M1 0.011001 / 0.013002 | |
@@ -435,7 +437,7 @@ E tests: T1 `roundtrip_keeps_tenant_totals`, T2 `import_with_open_turn`, T3 `bad
 | M6 | NULL-turn rows count | `NOT IN` | T9 | 0.011001 / 0.011 | |
 | M7 | group by `coalesce(turn_id, id)` | `turn_id` | SR | 0.000003 / 0.000002 | |
 | M8 | `ceil` per group | none; per row; on the total | SR | 0.000003 / 0.000001; 0.000004; 0.000002 | |
-| M9 | ledger part `coalesce` | drop | T2, B | 0.015 / NOT NULL error | |
+| M9 | ledger part `coalesce` | drop | T2, A open (its only row is left out) | 0.015 / NOT NULL error | |
 | M10 | reservation part `coalesce` | drop | SR | 0.000003 / NOT NULL error | |
 | M11 | open amounts are added | drop | T2, A open | 0.015 / 0 | |
 | M12 | reservations of the month | drop | T9 | 0.011001 / 0.031001 | |
@@ -477,7 +479,7 @@ Everything else in plan.md stays. Its table "Money rules" becomes a pointer to t
 | 4 K | `turn_id=` given and nothing bound; 500 with `server: awselb/2.0` stays; two ReadTimeouts on one turn: b1 + b2; then a 200 on it, drained: still b1 + b2 | X3, X16, X19, X20 |
 | 4 CR | a failed append and a ReadTimeout on one turn: None | X22 |
 | 4 BI | three cases, one bad field each | X32 |
-| 4 CAP | limit L patched to 0.5 s, gate shut, pool + 3 writes: at most pool inside `append`; `drain(limit_s=0.75)` leaves no pending write and `missing_usd` is None | X31 |
+| 4 CAP | limit L patched to 0.5 s, gate shut, pool + 3 writes started AT ONCE (`gather`): at most pool inside `append`; `drain(limit_s=0.75)` leaves no pending write and `missing_usd` is None | X31 |
 | 5 LS client test | also `chat.budget._transport is transport` | W1 |
 | 5 FT | last month's `used_usd` is 1, limit 100; assert the three contextvars | R24 |
 | 5 PR | last month's row at 0 exists | R11 |
@@ -487,14 +489,14 @@ Everything else in plan.md stays. Its table "Money rules" becomes a pointer to t
 | 5 UM | after the settle of case 1: `transport.missing_usd(turn) == 0` | S31 |
 | 6 R20 | `held == need`, not `>=` | D7 |
 | 7 T1 | data above; the whole synthetic row of TA; target A 0.015001, B 0.015, public 0.003, eval 0.015; both second exports go to fresh keys, and one more to the first key changes nothing | E9, E10, E11, I13 |
-| 7 T2 | tenant B's T0 with no row (I6); at the end A's file plus one row (I7) | I6, I7 |
+| 7 T2 | tenant B with T0 (no row) and one NULL-turn row 0.001 of last month; assert that T0's uuid5 row IS in the file; import: no row with that id in the ledger, B 0.015; real row 0.004, settle: B this month 0.004 (I6). At the end A's file plus one row (I7) | I6, I7 |
 | 7 T3 | a file of two rows "999999" | I4 |
 | 7 T5 | public open with no row; the rows of E12, E19, E20 to E24 | E12, E15, E19-E24 |
 | 7 T6 | old object `b"x\n"`: exit 1, bytes unchanged | E29 |
 | 7 T8 | default key under FT's clock | P7 |
 | 7 T9 | data above; import from a missing bucket: 1; export with no `--key` under FT's clock | I2, E1 |
 
-Traps: A20 needs a plain question (no control characters), or D8 loses its proof. The T9 amounts differ per month on purpose. In T5 only E15 uses `public`.
+Traps: A20 needs a plain question (no control characters), or D8 loses its proof. The T9 amounts differ per month on purpose. In T5 only E15 uses `public`. A tenant other than `public` and `eval` is exported only if it has a ledger row in some month or a synthetic row in the old object: give each such test tenant one.
 
 ## Same-file risk
 
@@ -528,7 +530,7 @@ Known limits, the first two named in P5: a tenant whose first turn ever is open 
 ## Unverified
 
 - The new code does not exist. The SQL was measured as a copy, 0010 on a copy of the worktree. The ticket's tests must prove both again.
-- The rule list is hand arithmetic. The D20 sizes are P3's measurements; U10 and S2 rely on a small table being read in heap order.
+- The rule list: the checker measured the main numbers with the SQL and a Python copy of export and import; transport, `mtd`, D20 and most export rows are hand arithmetic. The D20 sizes are P3's measurements; U10 and S2 rely on a small table being read in heap order.
 - OpenAI billing of failed, timed-out or cancelled calls: treated as billed. The tokenizer and hidden tokens of the served models: E9-T1.
 - ALB headers: AWS docs only. Demo value: a stub reply with `server: awselb/2.0`.
 - S3: moto only; its conditional put is not atomic.
