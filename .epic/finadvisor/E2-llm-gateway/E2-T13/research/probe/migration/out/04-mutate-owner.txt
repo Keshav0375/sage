@@ -1,0 +1,40 @@
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1986, in _exec_single_context
+E         self._handle_dbapi_exception(
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2363, in _handle_dbapi_exception
+E         raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1967, in _exec_single_context
+E         self.dialect.do_execute(
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+E         cursor.execute(statement, parameters)
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 585, in execute
+E         self._adapt_connection.await_(
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 132, in await_only
+E         return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 196, in greenlet_spawn
+E         value = await result
+E                 ^^^^^^^^^^^^
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 563, in _prepare_and_execute
+E         self._handle_exception(error)
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 513, in _handle_exception
+E         self._adapt_connection._handle_exception(error)
+E       File "/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 797, in _handle_exception
+E         raise translated_error from error
+E     sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) <class 'asyncpg.exceptions.InsufficientPrivilegeError'>: must be owner of table budget_reservation
+E     [SQL: DROP TABLE budget_reservation, tenant_budget]
+E     (Background on this error at: https://sqlalche.me/e/20/f405)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/private/tmp/claude-501/s/498598513722/scratchpad/t13-mig/repo/backend/.venv/bin/python', '-m'...\n[SQL: DROP TABLE budget_reservation, tenant_budget]\n(Background on this error at: https://sqlalche.me/e/20/f405)\n').returncode
+_________________________ test_owner_owns_every_table __________________________
+tests/integration/test_rls_roles.py:280: in test_owner_owns_every_table
+    assert [row[0] for row in owners] == ["fa_owner"]
+E   AssertionError: assert ['fa_owner', 'postgres'] == ['fa_owner']
+E     
+E     Left contains one more item: 'postgres'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/integration/test_rls_roles.py::test_owner_can_migrate_again - As...
+FAILED tests/integration/test_rls_roles.py::test_owner_owns_every_table - Ass...
+2 failed, 1 passed, 19 deselected in 6.55s
