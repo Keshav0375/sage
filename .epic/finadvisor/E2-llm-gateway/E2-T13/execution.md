@@ -59,3 +59,55 @@ Pins and lists moved: head 0010 (test_migrations, check_compose.sh, check_image.
 ### Not proven yet
 
 The bodies of B and E have not run past their first missing name: a wrong expected value or helper there shows only once the code exists. Send it back with the ticket or arch line.
+
+## Attempt 1
+
+sha: 1bb3072 (on top of the test commit 0d7eee1; not pushed)
+
+### Edits (plan.md 0 to 8 and "Also touched")
+
+- `migrations/versions/0010_tenant_budgets.py`: copy of `research/probe/0010_tenant_budgets.py`, unchanged. `db/rls.py` policy list.
+- `config.py`: `LedgerStoreSettings` base, `PREFLIGHT_LEDGER_MAX_USD=20`; `.env.example`, `docker-compose.yml`.
+- `meter.worst_case_usd`, `rerank.rerank_body`, `gateway._top_up` uses the bound.
+- `transport.py`: call entries filed before send, zero list, `drain`/`missing_usd`/`forget`, write cap, ids parsed one by one, bytes instead of bytes / 3.
+- `budget.py`: `TenantBudget`, the 13 statements of budget-sql-races.md (only `_LOCK_MONTH` wrapped to the line limit), `recompute`, `money`, `this_month`. `main.py`: wiring and `SHUTDOWN_DRAIN_S`.
+- `pipeline.py`: D20 top-ups for the answer and for the rerank excess.
+- `llm_gateway/ledger_export.py` (new).
+- `docs/testing.md` ("Tenant budget": a local tenant gets `monthly_budget_usd` by SQL), `docs/repo-layout.md`.
+
+### Commands (at 1bb3072 unless named; each through `worktree.py run E2-T13`)
+
+- `ruff check .`: "All checks passed!"; `ruff format --check .`: "186 files already formatted"; `mypy src/`: "Success: no issues found in 57 source files"
+- `pytest -m "not integration" -q`: 1010 passed, 191 deselected
+- `make test-integration` (full): 191 passed, 1010 deselected, 0 skipped
+- test_budget.py + test_ledger_export.py: 26 passed (17 + 9), 0 skipped
+- at 7b82494 (1bb3072 differs only in the except branch of the export's put):
+  - test_parallel_reserves, test_top_up, test_dead_turn, test_reserve_against_settle, test_settle_cancelled: "5 passed, 12 deselected" 5 times in a row
+  - coverage gate against origin/master: total 98.57%, changed lines 99% (ledger_export.py 2 lines missing)
+  - `check_no_litellm.sh`: exit 0; CI script tests: 72 OK; model_lifecycle, fit_gate --check, check_gate_committed: exit 0; `check_compose.sh`: exit 0
+  - `check_image.sh`: exit 1 in its dev-image pytest step (11 failed, 33 errors: no database, `make` or `kong/` in the image). `git archive origin/master` gives the identical failure list, so not from this ticket. The script stops there: its head pin (0010) was NOT run. No workflow calls this script.
+
+### Rules broken on purpose, then restored with `git checkout` (at 7b82494)
+
+| Broken | Test | Red with |
+|---|---|---|
+| no `ceil` in `_SETTLE` | test_small_cost_rounds_up | `0.000000 == 0.000001` |
+| no `drain` in `settle` | test_settle_waits_for_pending_write | two ledger rows for one call (unpack of 1 failed) |
+| no `FOR UPDATE` in `_LOCK_MONTH` | test_parallel_reserves | `15 == 3` |
+| `forget` inside the transaction (before COMMIT) | test_settle_cancelled | no `estimated` row (expected 1, got 0) |
+
+After the restore: tree clean, test_budget.py 17 passed.
+
+### Tests changed
+
+None.
+
+### Findings fixed (own review)
+
+- The export logged `ledger_export_conflict` for any S3 error on the put; now only for PreconditionFailed, ConditionalRequestConflict and NoSuchKey.
+
+### Decisions
+
+- `drain` matches writes by `str(turn_id)`, the same key as `missing_usd` and `forget`.
+- Ledger rows read from the database go into `LedgerRow` with `strict=False`; file lines stay strict.
+- A line error names the line and the model field, else the pydantic error type, so a made-up key name is never logged.

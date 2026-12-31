@@ -22,7 +22,7 @@ def box(x,y,w,h,k,t,lines=(),n=None,db=False):
     if n:
         o.append(f'<circle cx="{x+w/2}" cy="{y}" r="15" fill="{s}"/>'); text(x+w/2,y+5.5,str(n),16,700,'#fff')
 def line(p,k='#334155',w=2,dash=False,both=False):
-    m={'#1d4ed8':'b','#0f766e':'t','#c2410c':'o'}.get(k,'g')
+    m={'#1d4ed8':'b','#0f766e':'t','#c2410c':'o'}.get(k,'g')+('s' if k==B and w<4 else '')
     o.append(f'<path d="M'+' L'.join(f'{a},{b}' for a,b in p)+f'" fill="none" stroke="{k}" stroke-width="{w}" stroke-linejoin="round"'+(' stroke-dasharray="6 5"' if dash else '')+f' marker-end="url(#{m})"'+(f' marker-start="url(#{m})"' if both else '')+'/>')
 def lab(x,y,s,fill='#0f172a',w=600,a='middle',bg='#ffffff'):
     n=len(s)*7.3; x0={'middle':x-n/2,'start':x}[a]
@@ -49,7 +49,7 @@ text(270,128,'THE FINADVISOR SYSTEM',17,700,a='start'); text(505,128,'We build t
 # users
 block(30,150,180,590,'USER','','user')
 box(45,215,150,130,'user','Advisor',['at a wealth firm,','in a browser'])
-box(45,420,150,105,'user','INPUT',['a question,','and a date if','the rules changed'])
+box(45,420,150,105,'user','INPUT',['a question,','and a date to ask','about older rules'])
 box(45,560,150,130,'user','OUTPUT',['an answer: each','sentence has a','source and a quote,','or a clear refusal'])
 # frontend
 block(270,150,260,590,'FRONTEND','what the user sees','code')
@@ -77,7 +77,7 @@ box(1290,600,325,115,'code','worker service',['works after the answer:','saves e
 # ai gateway
 block(1750,150,300,260,'AI GATEWAY','private, no user can reach it','kong')
 box(1770,212,260,48,'user','Internal ALB')
-box(1770,292,260,100,'kong','Kong 3.9',['holds the only OpenAI key,','limits, one trace per call'])
+box(1770,292,260,100,'kong','Kong 3.9',['the only place with an','OpenAI key; limits, traces'])
 line([(1900,260),(1900,289)],O,3)
 # data
 block(1750,440,300,610,'DATABASE + STORAGE','','data')
@@ -93,17 +93,17 @@ for n,(t,l) in enumerate([('text-embedding-3-small',['text into vectors']),('gpt
 two(195,290,255,'','')
 lab(230,238,'ask',B,700,bg='#f8fafc'); lab(230,325,'read',T,700,bg='#f8fafc')
 two(510,630,245,'','')
-lab(570,205,'question',B,700,bg='#f8fafc'); lab(570,226,'POST /v1/chat',B,400,bg='#f8fafc'); lab(570,315,'answer',T,700,bg='#f8fafc')
+lab(570,205,'question',B,700,bg='#f8fafc'); lab(570,226,'/v1/chat',B,400,bg='#f8fafc'); lab(558,315,'answer',T,700,bg='#f8fafc')
 line([(705,325),(705,407)],B,4); line([(755,410),(755,328)],T,4)
 two(830,945,440,'','')
 lab(888,421,'question',B,700,bg='#f8fafc'); lab(888,510,'answer,',T,700,bg='#f8fafc'); lab(888,529,'as a stream',T,700,bg='#f8fafc')
 # side calls
-line([(630,312),(590,312),(590,505),(513,505)],G,2); lab(562,495,'files',bg='#f8fafc')
+line([(630,312),(590,312),(590,505),(513,505)],G,2); lab(590,400,'files',bg='#f8fafc')
 line([(510,350),(552,350),(552,665),(627,665)],G,2,True); lab(566,600,'log in',bg='#f8fafc')
 line([(945,552),(905,552),(905,665),(833,665)],G,2,True); lab(888,690,'login keys',bg='#f8fafc')
 line([(1615,236),(1767,236)],O,4); lab(1690,205,'model calls',O,700,bg='#f8fafc'); lab(1690,224,'steps 3, 5, 7',O,400,bg='#f8fafc')
-line([(1615,480),(1712,480),(1712,535),(1767,535)],G,2.5); lab(1690,446,'cache, limits',bg='#f8fafc'); lab(1690,465,'steps 1, 3',w=400,bg='#f8fafc')
-line([(1615,545),(1668,545),(1668,650),(1767,650)],G,2.5); lab(1690,592,'search, save',bg='#f8fafc'); lab(1690,611,'steps 4, 8',w=400,bg='#f8fafc')
+line([(1615,480),(1712,480),(1712,535),(1767,535)],G,2.5); lab(1690,446,'cache, limits',bg='#f8fafc'); lab(1690,465,'steps 1, 3, 8',w=400,bg='#f8fafc')
+line([(1615,545),(1668,545),(1668,650),(1767,650)],G,2.5); lab(1690,592,'search, save',bg='#f8fafc'); lab(1690,611,'steps 1, 3, 4, 8',w=400,bg='#f8fafc')
 line([(1615,692),(1767,692)],G,2); lab(1690,682,'read events',bg='#f8fafc')
 line([(2030,342),(2147,342)],O,4); lab(2100,312,'HTTPS',O,700,bg='#ffffff')
 # documents
@@ -142,4 +142,4 @@ for n,(k,t) in enumerate([('user','user, edge, network'),('code','our code'),('k
     y=822+35*n; f,s=C[k]; o.append(f'<rect x="2170" y="{y}" width="40" height="23" rx="5" fill="{f}" stroke="{s}" stroke-width="2"/>'); text(2222,y+17,t,15,a='start')
 def mk(i,c): return f'<marker id="{i}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>'
 def mkb(i,c): return mk(i,c).replace('="11"','="17"').replace('refX="8"','refX="7"')
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'big-picture.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="FinAdvisor big picture, left to right: user, React frontend, edge, FastAPI backend, Kong AI gateway, OpenAI, databases and storage, with the document pipeline, delivery and monitoring below"><defs>{mk("g","#334155")}{mkb("b",B)}{mkb("t",T)}{mk("o",O)}</defs><rect width="{W}" height="{H}" fill="#ffffff"/>\n'+'\n'.join(o)+'\n</svg>\n')
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'big-picture.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="FinAdvisor big picture, left to right: user, React frontend, edge, FastAPI backend, Kong AI gateway, OpenAI, databases and storage, with the document pipeline, delivery and monitoring below"><defs>{mk("g","#334155")}{mkb("b",B)}{mkb("t",T)}{mk("o",O)}{mk("bs",B)}</defs><rect width="{W}" height="{H}" fill="#ffffff"/>\n'+'\n'.join(o)+'\n</svg>\n')
