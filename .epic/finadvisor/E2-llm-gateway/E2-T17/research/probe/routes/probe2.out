@@ -1,0 +1,20 @@
+-1 OK -1
+1 OK 1
+0 refused ValidationError
+2 refused ValidationError
+1.0 refused ValidationError
+true refused ValidationError
+false refused ValidationError
+"1" refused ValidationError
+null refused ValidationError
+schema: {'enum': [-1, 1], 'title': 'Score', 'type': 'integer'}
+2026-12-31 11:48:51 [warning  ] request_failed                 error_type=AttributeError request_id=218ea7e1-7f4c-4055-941a-00e863365a72
+2026-12-31 11:48:51 [info     ] http_request                   duration_ms=23.0 method=POST path=/v1/probe request_id=218ea7e1-7f4c-4055-941a-00e863365a72 status=503
+no app.state.db score 0 -> 503 {"error":{"code":"UNAVAILABLE","message":"The service is temporarily unavailable
+2026-12-31 11:48:51 [warning  ] request_failed                 error_type=AttributeError request_id=11c1d833-66de-48a8-bab6-1378f1cd6ca9
+2026-12-31 11:48:51 [info     ] http_request                   duration_ms=0.4 method=POST path=/v1/probe request_id=11c1d833-66de-48a8-bab6-1378f1cd6ca9 status=503
+no app.state.db score 1 -> 503 {"error":{"code":"UNAVAILABLE","message":"The service is temporarily unavailable
+2026-12-31 11:48:51 [info     ] http_request                   duration_ms=1.0 method=POST path=/v1/probe request_id=44ed4232-db81-42be-9387-407a2bef107b status=422
+app.state.db = FakeDb() score 0 -> 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","reques
+2026-12-31 11:48:51 [info     ] http_request                   duration_ms=0.3 method=POST path=/v1/probe request_id=58949e1e-12eb-4c0f-8085-683dda840257 status=204
+app.state.db = FakeDb() score 1 -> 204 

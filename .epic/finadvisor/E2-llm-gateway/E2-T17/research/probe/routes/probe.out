@@ -1,0 +1,277 @@
+/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv
+
+=== versions
+fastapi 0.168.1
+starlette 1.11.2
+pydantic 2.13.4
+pydantic-core 2.46.4
+sqlalchemy 2.0.49
+httpx 0.28.1
+
+=== score declarations (OK = accepted, with the value and type it becomes)
+-- Literal[-1,1]
+   -1: OK -1 int
+   1: OK 1 int
+   0: refused ValidationError
+   2: refused ValidationError
+   1.0: OK 1 int
+   -1.0: OK -1 int
+   1.5: refused ValidationError
+   True: OK 1 int
+   False: refused ValidationError
+   '1': refused ValidationError
+   '-1': refused ValidationError
+   None: refused ValidationError
+-- Literal[-1,1]+Field(strict=True)
+   cannot build: RuntimeError Unable to apply constraint 'strict' to schema of type 'literal'
+-- StrictInt+ge/le+nonzero
+   -1: OK -1 int
+   1: OK 1 int
+   0: refused ValidationError
+   2: refused ValidationError
+   1.0: refused ValidationError
+   -1.0: refused ValidationError
+   1.5: refused ValidationError
+   True: refused ValidationError
+   False: refused ValidationError
+   '1': refused ValidationError
+   '-1': refused ValidationError
+   None: refused ValidationError
+-- int strict+ge/le+nonzero
+   -1: OK -1 int
+   1: OK 1 int
+   0: refused ValidationError
+   2: refused ValidationError
+   1.0: refused ValidationError
+   -1.0: refused ValidationError
+   1.5: refused ValidationError
+   True: refused ValidationError
+   False: refused ValidationError
+   '1': refused ValidationError
+   '-1': refused ValidationError
+   None: refused ValidationError
+
+=== comment without our validator: does pydantic itself refuse NUL or a lone surrogate?
+{"comment":"a\u0000b"} -> accepted 'a\x00b'
+{"comment":"a\ud800b"} -> refused ValidationError ['comment', "  Input should be a valid string, unable to parse raw data as a unicode string [type=string_unicode, input_value='a\\ud800b', input_type=str]"]
+
+=== get_principal_session: order of commit, response and dependency exit
+
+=== cursor
+length 104 round trip True
+empty: 422 (JSONDecodeError)
+bad base64: 422 (Error)
+bad padding: 422 (Error)
+non-ascii: 422 (ValueError)
+not utf-8: 422 (UnicodeDecodeError)
+bad JSON: 422 (JSONDecodeError)
+number: 422 (TypeError)
+null: 422 (TypeError)
+object: 422 (ValueError)
+one item: 422 (ValueError)
+ints: 422 (TypeError)
+nulls: 422 (TypeError)
+int id: 422 (AttributeError)
+null id: 422 (TypeError)
+naive date: 422 (ValueError)
+date only: 422 (ValueError)
+year 99999: 422 (ValueError)
+under year 1 in UTC: 422 (OverflowError)
+over year 9999 in UTC: 422 (OverflowError)
+NUL in date: ACCEPTED (datetime.datetime(2026, 1, 1, 0, 0, tzinfo=datetime.timezone.utc), UUID('c12f77ba-5214-424e-adc4-a66ddbaea2de'))
+NUL in id: 422 (ValueError)
+surrogate in id: 422 (ValueError)
+deep nesting: 422 (RecursionError)
+5000 digits: 422 (ValueError)
+fuzz escaped: 0
+
+=== redactor: output length and time for inputs of at most 2000 characters
+2026-12-31 11:46:32 [info     ] pii_redaction_complete         findings_count=0 mode=regex
+empty: in 0 out 0 0.1 ms
+2026-12-31 11:46:32 [info     ] pii_redaction_complete         findings_count=286 mode=regex
+emails: in 2000 out 4861 0.2 ms
+2026-12-31 11:46:32 [info     ] pii_redaction_complete         findings_count=222 mode=regex
+8 digits: in 2000 out 3996 0.3 ms
+2026-12-31 11:46:32 [info     ] pii_redaction_complete         findings_count=1 mode=regex
+digits only: in 2000 out 2006 0.3 ms
+2026-12-31 11:46:32 [info     ] pii_redaction_complete         findings_count=1 mode=regex
+email backtracking: in 2000 out 17 0.1 ms
+2026-12-31 11:46:32 [info     ] pii_redaction_complete         findings_count=0 mode=regex
+dots: in 2000 out 2000 0.1 ms
+2026-12-31 11:46:32 [info     ] pii_redaction_complete         findings_count=0 mode=regex
+word-at: in 2000 out 2000 6.5 ms
+
+=== scope_session: after_begin on a second transaction (real function, sqlite stand-in)
+['SELECT set_config', 'SELECT 1', 'SELECT set_config', 'SELECT 2']
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=19.0 method=POST path=/v1/in-handler request_id=23d6eef4-36b3-4b06-8873-889683661677 status=204
+/v1/in-handler commit ok -> 204 ['open', 'commit', 'handler returns', 'http.response.start 204', 'http.response.body ', 'close (rollback of the rest)']
+2026-12-31 11:46:32 [warning  ] request_failed                 error_type=OperationalError request_id=b317191b-0664-4dac-be0c-8abf7d56d5bd
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.4 method=POST path=/v1/in-handler request_id=b317191b-0664-4dac-be0c-8abf7d56d5bd status=503
+/v1/in-handler commit fails -> 503 ['open', 'commit', 'http.response.start 503', 'http.response.body ', 'close (rollback of the rest)']
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.4 method=POST path=/v1/in-exit request_id=ea7d3c34-5ff4-4073-acb3-ddcf5d836aa7 status=204
+/v1/in-exit commit ok -> 204 ['open', 'handler returns', 'http.response.start 204', 'http.response.body ', 'commit', 'close (rollback of the rest)']
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.3 method=POST path=/v1/in-exit request_id=5e46027d-8d20-4ee8-a1a8-f75757e3894d status=204
+2026-12-31 11:46:32 [error    ] unhandled_error                duration_ms=0.3 method=POST path=/v1/in-exit request_id=5e46027d-8d20-4ee8-a1a8-f75757e3894d
+Traceback (most recent call last):
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/src/api/edge.py", line 137, in __call__
+    await self.app(scope, receive, tracked)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 697, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 2965, in app
+    await route.handle(scope, receive, send)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1922, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 3051, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1951, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 161, in app
+    async with AsyncExitStack() as request_stack:
+               ^^^^^^^^^^^^^^^^
+  File "/Users/keshav/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/contextlib.py", line 754, in __aexit__
+    raise exc_details[1]
+  File "/Users/keshav/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/contextlib.py", line 737, in __aexit__
+    cb_suppress = await cb(*exc_details)
+                  ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/keshav/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/contextlib.py", line 217, in __aexit__
+    await anext(self.gen)
+  File "/Users/keshav/Projects/sage/context/.runtime/sde/worktrees/E2-T17/backend/.venv/lib/python3.12/site-packages/fastapi/concurrency.py", line 64, in _asynccontextmanager_with_shielded_exit
+    async with cm as value:
+               ^^
+  File "/Users/keshav/.local/share/uv/python/cpython-3.12.16-macos-aarch64-none/lib/python3.12/contextlib.py", line 217, in __aexit__
+    await anext(self.gen)
+  File "/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T17/research/probe/routes/probe.py", line 333, in commit_on_exit
+    await db.commit()
+  File "/Users/keshav/Projects/sage/.epic/finadvisor/E2-llm-gateway/E2-T17/research/probe/routes/probe.py", line 321, in commit
+    raise OperationalError("COMMIT", {}, Exception("lost"))
+sqlalchemy.exc.OperationalError: (builtins.Exception) lost
+[SQL: COMMIT]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+/v1/in-exit commit fails -> 204 ['open', 'handler returns', 'http.response.start 204', 'http.response.body ', 'commit', 'close (rollback of the rest)']
+
+=== no token: what comes first, 401 or 422?
+2026-12-31 11:46:32 [warning  ] auth_rejected                  path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback reason='no bearer token' request_id=bb1022c3-2e7d-4995-aee5-ad054ed17c64 status=401
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=3.5 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=bb1022c3-2e7d-4995-aee5-ad054ed17c64 status=401
+[anon] valid: 401 {"error":{"code":"UNAUTHENTICATED","message":"Authentication is required.","request_id":"bb1022c3-2e7d-4995-aee5-ad054ed17c64","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=c046803c-0ca1-4ecf-be2e-5242abd9c483 status=422
+[anon] broken JSON: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"c046803c-0ca1-4ecf-be2e-5242abd9c483","retryable":false}}
+2026-12-31 11:46:32 [warning  ] auth_rejected                  path=/v1/messages/nope/feedback reason='no bearer token' request_id=9e3c6844-d955-439f-837f-76ec4fc75dc6 status=401
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/nope/feedback request_id=9e3c6844-d955-439f-837f-76ec4fc75dc6 status=401
+[anon] bad path uuid: 401 {"error":{"code":"UNAUTHENTICATED","message":"Authentication is required.","request_id":"9e3c6844-d955-439f-837f-76ec4fc75dc6","retryable":false}}
+2026-12-31 11:46:32 [warning  ] auth_rejected                  path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback reason='no bearer token' request_id=00ab97b6-d07b-48e4-b18c-176b5fa50dcd status=401
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=00ab97b6-d07b-48e4-b18c-176b5fa50dcd status=401
+[anon] unknown field: 401 {"error":{"code":"UNAUTHENTICATED","message":"Authentication is required.","request_id":"00ab97b6-d07b-48e4-b18c-176b5fa50dcd","retryable":false}}
+2026-12-31 11:46:32 [warning  ] auth_rejected                  path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback reason='no bearer token' request_id=2a28a181-c947-484d-9952-ab40080c6b71 status=401
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=2a28a181-c947-484d-9952-ab40080c6b71 status=401
+[anon] score 0: 401 {"error":{"code":"UNAUTHENTICATED","message":"Authentication is required.","request_id":"2a28a181-c947-484d-9952-ab40080c6b71","retryable":false}}
+2026-12-31 11:46:32 [warning  ] auth_rejected                  path=/v1/conversations reason='no bearer token' request_id=b0adbc1c-2c35-4183-9e96-ca9991a35ac7 status=401
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=GET path=/v1/conversations request_id=b0adbc1c-2c35-4183-9e96-ca9991a35ac7 status=401
+[anon] long cursor: 401 {"error":{"code":"UNAUTHENTICATED","message":"Authentication is required.","request_id":"b0adbc1c-2c35-4183-9e96-ca9991a35ac7","retryable":false}}
+2026-12-31 11:46:32 [warning  ] auth_rejected                  path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback reason='no bearer token' request_id=19921873-3b3f-4edf-b369-a6d57cc3cbae status=401
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=19921873-3b3f-4edf-b369-a6d57cc3cbae status=401
+[anon] Basic scheme: 401 {"error":{"code":"UNAUTHENTICATED","message":"Authentication is required.","request_id":"19921873-3b3f-4edf-b369-a6d57cc3cbae","retryable":false}}
+
+=== signed in
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.3 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=1058edeb-2707-4c50-9967-ff7681cad1b5 status=204
+[user] valid: 204 
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.2 method=POST path=/v1/messages/nope/feedback request_id=a7613d79-f31c-4a28-8dee-2d56d8eb357d status=422
+[user] bad path uuid: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"a7613d79-f31c-4a28-8dee-2d56d8eb357d","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.2 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=dfa2ee0d-8f4a-48af-b540-f389529cf789 status=422
+[user] unknown field: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"dfa2ee0d-8f4a-48af-b540-f389529cf789","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=64a899d9-ddda-4582-8ddc-bfc8d77a0f24 status=422
+[user] score 0: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"64a899d9-ddda-4582-8ddc-bfc8d77a0f24","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=f32af23c-c570-4c07-b5a4-42dd8c17574e status=422
+[user] score "1": 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"f32af23c-c570-4c07-b5a4-42dd8c17574e","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=140b212d-dbcb-428b-be1e-ae3ee5850c30 status=422
+[user] score 1.0: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"140b212d-dbcb-428b-be1e-ae3ee5850c30","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=45820fee-49a9-4423-a185-94bb64555473 status=422
+[user] score true: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"45820fee-49a9-4423-a185-94bb64555473","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=94a6a8d1-b6d8-47ca-b848-8875879339e8 status=422
+[user] score missing: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"94a6a8d1-b6d8-47ca-b848-8875879339e8","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=4e6eed0f-db4e-4be3-bae5-e72900a5706b status=204
+[user] comment 2000: 204 
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=623e729d-aad3-437c-97a5-efb4e86e7603 status=422
+[user] comment 2001: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"623e729d-aad3-437c-97a5-efb4e86e7603","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=53aaf4c4-f4b8-43e7-a0b6-2b802c734514 status=204
+[user] comment 2000 astral: 204 
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=63ed47b6-2d38-4332-8abe-e04fd965015e status=422
+[user] comment NUL: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"63ed47b6-2d38-4332-8abe-e04fd965015e","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=32df2f95-aac0-46c9-8695-9b39340ae1ae status=422
+[user] lone surrogate: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"32df2f95-aac0-46c9-8695-9b39340ae1ae","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.0 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=83d63f27-f131-4051-a1e7-d9385cdd0390 status=422
+[user] broken JSON: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"83d63f27-f131-4051-a1e7-d9385cdd0390","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=bb3a65da-282e-45be-99a2-696ead847e6d status=422
+[user] not utf-8: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"bb3a65da-282e-45be-99a2-696ead847e6d","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.2 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=d7d7f60c-b864-44a0-abbe-5b49884a7362 status=422
+[user] deep nesting: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"d7d7f60c-b864-44a0-abbe-5b49884a7362","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.2 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=11f805fc-6a3b-43b4-8b47-a6eff45f44b2 status=422
+[user] array body: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"11f805fc-6a3b-43b4-8b47-a6eff45f44b2","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.2 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=7f77d558-8c2c-4397-a81a-c5e8c4e7e065 status=422
+[user] empty body: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"7f77d558-8c2c-4397-a81a-c5e8c4e7e065","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.2 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=4689f11a-5bd4-433f-bb7a-c57f5eb299e4 status=422
+[user] no content-type: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"4689f11a-5bd4-433f-bb7a-c57f5eb299e4","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.2 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=ed9741f4-08a8-4b80-90cf-16beaf6d5d37 status=422
+[user] text/plain: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"ed9741f4-08a8-4b80-90cf-16beaf6d5d37","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.0 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=07de7e54-323f-4ae5-b960-17ccb86d8ed3 status=413
+[user] body over 16 KB: 413 {"error":{"code":"INPUT_TOO_LONG","message":"The request is too large.","request_id":"07de7e54-323f-4ae5-b960-17ccb86d8ed3","retryable":false}}
+2026-12-31 11:46:32 [warning  ] request_failed                 error_type=OperationalError request_id=b54005d4-516d-4c88-b6e8-92aacfafd2ee
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.2 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=b54005d4-516d-4c88-b6e8-92aacfafd2ee status=503
+[user] database error: 503 {"error":{"code":"UNAVAILABLE","message":"The service is temporarily unavailable.","request_id":"b54005d4-516d-4c88-b6e8-92aacfafd2ee","retryable":tru
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=d0a6b691-afc9-4bf1-820d-ba49961f2762 status=503
+[user] ApiError 503: 503 {"error":{"code":"GUARD_ERROR","message":"The text could not be checked.","request_id":"d0a6b691-afc9-4bf1-820d-ba49961f2762","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=GET path=/v1/conversations request_id=9868228c-413f-4d19-9504-4c6fa2e310ba status=422
+[user] long cursor: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"9868228c-413f-4d19-9504-4c6fa2e310ba","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.2 method=GET path=/v1/conversations request_id=4ead7546-c472-4fb3-8bae-da856da90276 status=200
+[user] empty cursor: 200 {"cursor":""}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.2 method=DELETE path=/v1/conversations/cf733c79-7b17-448a-970d-abfc114e0f87 request_id=3493b7a3-3b28-45c7-a7f6-84602acc30c8 status=204
+[user] delete: 204 
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=DELETE path=/v1/conversations/nope request_id=7c27a0e9-b258-4082-8957-21dad0abedec status=422
+[user] delete bad uuid: 422 {"error":{"code":"INVALID_REQUEST","message":"The request is not valid.","request_id":"7c27a0e9-b258-4082-8957-21dad0abedec","retryable":false}}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=GET path=/v1/steps-plain request_id=2ae6bb90-4b90-4ff5-9b86-8872f573dac6 status=200
+[user] steps plain: 200 {"title":null,"steps":[{"stage":"searching","state":"done","duration_ms":3,"facts":{"cached":false,"passages":null,"scored":null,"kept":null,"answer":
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=GET path=/v1/steps-unset request_id=089ea7af-f0d6-46b5-a1e7-a40034ab6289 status=200
+[user] steps exclude_unset: 200 {"title":null,"steps":[{"stage":"searching","state":"done","duration_ms":3,"facts":{"cached":false}},{"stage":"answering","state":"skipped","duration_
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=GET path=/v1/steps-plain request_id=2e5eba68-104b-4dac-8a62-074dcacce735 status=200
+/v1/steps-plain steps equal stored: False {'title': None, 'steps': [{'stage': 'searching', 'state': 'done', 'duration_ms': 3, 'facts': {'cached': False, 'passages': None, 'scored': None, 'kept': None, 'answer': None, 'sources': None, 'dropped': None}}, {'stage': 'answering', 'state': 'skipped', 'duration_ms': 0, 'facts': None}], 'citations': [], 'created_at': '2026-01-02T03:04:05.000006Z'}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.0 method=GET path=/v1/steps-unset request_id=6ff628b4-25a2-49c7-b79b-a3da11b48f29 status=200
+/v1/steps-unset steps equal stored: True {'title': None, 'steps': [{'stage': 'searching', 'state': 'done', 'duration_ms': 3, 'facts': {'cached': False}}, {'stage': 'answering', 'state': 'skipped', 'duration_ms': 0}], 'citations': [], 'created_at': '2026-01-02T03:04:05.000006Z'}
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.2 method=DELETE path=/v1/conversations/cf733c79-7b17-448a-970d-abfc114e0f87 request_id=9e5012f1-63d1-4531-b858-290e4dee185b status=204
+204 headers: {'x-request-id': '9e5012f1-63d1-4531-b858-290e4dee185b'} body: b''
+2026-12-31 11:46:32 [info     ] http_request                   duration_ms=0.1 method=POST path=/v1/messages/cf733c79-7b17-448a-970d-abfc114e0f87/feedback request_id=65b61b73-931f-458f-b0c8-b5a0628d6d78 status=204
+204 (no response_class) headers: {'content-type': 'application/json', 'x-request-id': '65b61b73-931f-458f-b0c8-b5a0628d6d78'} body: b''
+
+=== openapi
+post /v1/messages/{message_id}/feedback create_feedback security: [{'HTTPBearer': []}]
+     204 Successful Response None
+     401 Unauthorized {'$ref': '#/components/schemas/ErrorEnvelope'}
+     404 Not Found {'$ref': '#/components/schemas/ErrorEnvelope'}
+     421 Misdirected Request {'$ref': '#/components/schemas/ErrorEnvelope'}
+     422 Unprocessable Entity {'$ref': '#/components/schemas/ErrorEnvelope'}
+     429 Too Many Requests {'$ref': '#/components/schemas/ErrorEnvelope'}
+     503 Service Unavailable {'$ref': '#/components/schemas/ErrorEnvelope'}
+delete /v1/conversations/{conversation_id} delete_conversation security: [{'HTTPBearer': []}]
+     204 Successful Response None
+     401 Unauthorized {'$ref': '#/components/schemas/ErrorEnvelope'}
+     404 Not Found {'$ref': '#/components/schemas/ErrorEnvelope'}
+     421 Misdirected Request {'$ref': '#/components/schemas/ErrorEnvelope'}
+     422 Unprocessable Entity {'$ref': '#/components/schemas/ErrorEnvelope'}
+     429 Too Many Requests {'$ref': '#/components/schemas/ErrorEnvelope'}
+     503 Service Unavailable {'$ref': '#/components/schemas/ErrorEnvelope'}
+securitySchemes: {'HTTPBearer': {'type': 'http', 'scheme': 'bearer'}}
+schema names: ['ChatRequest', 'Citation', 'ErrorBody', 'ErrorEnvelope', 'FeedbackIn', 'HTTPValidationError', 'SourceRef', 'Status', 'StatusFacts', 'Steps', 'ValidationError']
