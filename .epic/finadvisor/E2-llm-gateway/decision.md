@@ -97,3 +97,5 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T11 plan: a skipped step carries duration_ms 0; a guard failure saves no message rows; settle runs also with no reservation (E2-T11/plan.md Decisions)
 - E2-T11 build 2: the turn deadline holds on a frozen database: the stages run in their own task and are abandoned 1 s after the cancel; the shutdown bound stays turn_deadline_s + 13 s (measured on a paused Postgres; E2-T11/execution.md)
 - E2-T11 build 2: shutdown grace is 4 s and the cancel wait 9 s (was 5 and 8); the sum of 13 s does not change (88d58d9)
+- E2-T14 research: the limit is a decorator dependency on POST /v1/chat, after 401 and before 422 and the Idempotency-Key check, so every POST with a valid token and decodable JSON counts (E2-T14/research.md Decisions 1, 2)
+- E2-T14 research: ApiError gets a headers field for Retry-After; the rate check catches Exception, not only ValkeyError, so an unknown client error still allows (E2-T14/research.md Decisions 3, 4)
