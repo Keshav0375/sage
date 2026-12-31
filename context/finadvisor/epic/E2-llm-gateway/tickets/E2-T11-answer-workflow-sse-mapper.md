@@ -5,12 +5,12 @@ type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E2-T6", "E2-T9", "E2-T10"]
 arch_refs: ["deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#128-sse-contract-d5", "deep-dive/06-interfaces-and-contracts.md#62-sse-event-contract-d5", "deep-dive/06-interfaces-and-contracts.md#63-model-facing-contract-d1-d3-d37", "deep-dive/12-ai-system.md#1212-failure-modes-summary-per-stage-table-in-122", "deep-dive/04-components-and-responsibilities.md#413-valkey-container-valkey-in-demo-elasticache-in-prod-d41-adr-058", "deep-dive/09-observability.md#95-spend-control", "deep-dive/12-ai-system.md#1211-confidence-gate-d7", "deep-dive/12-ai-system.md#126-caching-d4-d8-adr-048", "deep-dive/05-data-model-and-storage.md#53-tables"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":390,"id":7043469936,"node_id":"I_kwDOSfd6OM8AAAABo9LScA","url":"https://github.com/Keshav0375/FinAdvisor/issues/390"}
-branch: null
-pr: null
+branch: "feat/E2-T11-answer-workflow-sse-mapper"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/546"
 updated: "2026-12-27"
 ---
 ## Summary
