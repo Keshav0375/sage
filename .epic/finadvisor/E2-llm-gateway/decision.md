@@ -95,3 +95,5 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T11 plan: save, cache put and settle each get 2 s (STORE_LIMIT_S, ASSUMPTION) and are abandoned after it; settle and the end mark also run after a shutdown cancel (E2-T11/plan.md item 28)
 - E2-T11 plan: shutdown waits at most turn_deadline_s + 13 s (73 s by default, under stop_grace_period 75s); a larger TURN_DEADLINE_S needs a larger grace (E2-T11/plan.md item 41)
 - E2-T11 plan: a skipped step carries duration_ms 0; a guard failure saves no message rows; settle runs also with no reservation (E2-T11/plan.md Decisions)
+- E2-T11 build 2: the turn deadline holds on a frozen database: the stages run in their own task and are abandoned 1 s after the cancel; the shutdown bound stays turn_deadline_s + 13 s (measured on a paused Postgres; E2-T11/execution.md)
+- E2-T11 build 2: shutdown grace is 4 s and the cancel wait 9 s (was 5 and 8); the sum of 13 s does not change (88d58d9)
