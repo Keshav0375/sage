@@ -174,3 +174,82 @@ Against a throwaway `pipeline.py` in a scratch copy (not in the repo): `tests/ch
 - `FakeDb` yields a session with `sync_session`, `begin`, `commit`, `rollback` only; the fake retriever runs no SQL.
 - There is no pytest timeout: a wrong pipeline can hang a test instead of failing it. Run with `-o faulthandler_timeout=20` to see which.
 - Nothing wrong found in the plan.
+
+## Build, slice 6
+
+## Attempt 1
+sha: 6cb524b (worktree clean; base of this build c31004b). One file added, `backend/src/chat_pipeline/pipeline.py`. No test was changed.
+
+| Slice | Commit | Message |
+|---|---|---|
+| 6 | 6cb524b | `feat: E2-T11 add the answer workflow with the eight events` |
+
+### Edits
+- `ChatRequest`, `GuardResult`, `VerifyResult`, `VerifySentence`, `check_input`, `verify_sentence`, `ChatDeps`, `answer`, `resume`, signatures as plan item 25.
+- One function per stage: `_checking`, `_reserve`, `_searching` (`_retrieve`, `_lookup`), `_cached`, `_reranking`, `_deciding`, `_answering`, `_release`, `_finish`, `_passages_only`, `_save_and_cache`. `_run` has the nesting of plan item 28. `_Turn` holds the state, `emit`, the status events, `refuse` and `fail`.
+
+### Commands (all through `worktree.py run E2-T11`)
+| Command | Result |
+|---|---|
+| `pytest tests/chat_pipeline -q -o faulthandler_timeout=20`, 5 runs | 41 passed each time |
+| the same with `-s`, output searched for "never retrieved", "never awaited", "Traceback" | 0 matches |
+| `ruff check .`, `ruff format --check .`, `mypy src/` | pass; 167 files formatted; no issues in 49 source files |
+| `make test-unit` | 962 passed, 132 deselected, 4 warnings (the older un-awaited mock in the lifespan tests, `db/rls.py:76`) |
+
+Not run: `make test-integration`, coverage limits, `check_compose.sh`, `tests/ci` (the plan's full run after slice 7). The pipeline has not run against real Postgres or Valkey: `test_chat.py` comes with slice 7.
+
+### Findings fixed
+None: a first build. ruff (one long line) and mypy (one `Literal` index type) were fixed before the commit.
+
+### Decisions
+- Commit message in the `feat: <KEY> <what>` form of the editor's instructions, not the plan's `[Fin-E2T11]` form of the earlier slices. `ship.py` writes the PR title.
+- `turn_failed` logs the class of the exception's cause, so a `GUARD_ERROR` names the class the redactor or the guard raised, not the private wrapper.
+- tenant and turn ids are bound before the stream writer task starts, so its `valkey_error` lines carry them.
+- The writer task and the retrieval task read their exception in a done callback, like the store calls.
+- "No session across a model call": `_retrieve` keeps its session object open while the retriever embeds, as plan item 30 says. No transaction or pooled connection exists then: the embed comes before the first statement (`retriever.py`).
+
+### For slice 7 and later
+- `ChatDeps.turns` holds the turn tasks and the running store calls; the shutdown wait covers both.
+- On a cache hit the stored payload is looked up by the `CitationEvent` the verifier returns. An E6-T1 verifier that returns a changed event, not the one it got, ends the hit with `error UNAVAILABLE`.
+
+## Tests, slice 7
+
+sha: a54aa1c (worktree clean; base 6cb524b; ruff check and format check pass). Only `backend/tests/` changed.
+
+| Test (`backend/tests/`) | Crit | Failure seen in the worktree |
+|---|---|---|
+| `integration/test_chat.py::test_failure_replay_resume` | 4 | `AttributeError`: `app.state` has no `chat` (no wiring) |
+| `::test_no_cache_write` | 5 | same |
+| `::test_cache_key_and_sources` | 7 | same |
+| `::test_db_down` | 8 | same |
+| `::test_citation_version_on_as_of` | 9 | same |
+| `::test_no_exception_text` | 11 | same |
+| `::test_citation_fields_from_store` | 12 | same |
+| `::test_new_conversation` | 13 | same |
+| `::test_foreign_conversation_404` | 14 | same |
+| `::test_meta_conversation_id` | 15 | same |
+| `::test_cache_hit_replay` | 16 | same |
+| `::test_valkey_stopped`, `::test_foreign_resume_404` | 19 | same |
+| `::test_shutdown_waits_for_turns` (finishes; own deadline; cancelled by shutdown) | 23 | same |
+| `::test_seq0_expires_at` | 24 | same |
+| `::test_turn_completed_outbox` | 25 | same |
+| `::test_meta_message_id` (stream replay and row replay) | 28 | same |
+| `::test_history_rows` | 29 | same |
+| `::test_concurrent_same_key` | 4 | same |
+| `unit/test_chat_route.py::test_http_errors` | carried | route missing (404 body, not the envelope) |
+| `unit/test_chat_route.py::test_stream_headers` | route | 404 |
+| `test_lifespan.py` (old test updated) | carried | `app.state` has no `valkey_stream` |
+| `test_lifespan.py::test_lifespan_builds_and_closes_the_clients` | carried | `src.main` has no `build_http_client` |
+
+`test_service_gate.py`: `integration/test_chat.py: 19`; its tests pass.
+
+### Check of the tests themselves
+Throwaway `api/chat.py`, `api/envelope.py` and `main.py` in a scratch copy (not in the repo), pgvector 0.8.5-pg17 and Valkey 8.1.13: `test_chat.py` 19 passed, 4 runs in a row, about 15 s; the route and lifespan tests and `test_service_gate.py` pass. No defect found in `src/` of slices 1 to 6.
+
+### Found in the plan and in src
+Nothing wrong. Notes for the code writer:
+- Names the tests use: `app.state.chat`, `app.state.valkey_stream`, and in `src.main` the module names `build_http_client`, `build_valkey`, `log`, `SHUTDOWN_GRACE_S` (patched to 0 to force the shutdown cancel). The unit route test sets both `app.state.chat` and `app.state.settings`, so the route may read `sse_ping_s` from either.
+- `build_valkey(settings)` then `build_valkey(settings, socket_timeout_s=15.0)`, in that order.
+- The gate refuses a single passage with a rerank score (the gap is 0 < `GATE_GAP_MIN`); this is `decide` as it was before this ticket, so two tests retrieve a second passage.
+- Not run: the full `make test-integration`, coverage limits, `check_compose.sh`.
+- Two stopped throwaway containers are left, `t11-tests-pg` and `t11-tests-vk` (`docker rm t11-tests-pg t11-tests-vk`).
