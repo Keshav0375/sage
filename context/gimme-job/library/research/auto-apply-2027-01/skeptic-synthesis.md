@@ -128,3 +128,46 @@ A planner would budget "reuse" for sources and answer checking, while the four A
 
 ## Not checked
 - The 12 claims already verified; links other than those in section 3; Reddit threads; Huntr, hackajob, FastApply, Ontario and OHRC pages (compared with evidence files only).
+
+## Recheck (attempt 2)
+
+CLAIMS PASS (this replaces the attempt 1 verdict at the top). synthesis.md read again in full (249 lines). Read-only.
+
+### Defects
+| D | Result | Line | Note |
+|---|---|---|---|
+| D1 | fixed | 156 | States the gate blocks short answers and an answer mode must be built. |
+| D2 | fixed | 192 | Slug list 0 of 12, Indeed off by default, employer-form matching marked unproven. |
+| D3 | fixed | 191 | Reason no longer rests on logins; one connected browser; benchmark stated. |
+| D4 | fixed | 57, 62 | Lever hCaptcha on checkbox or radio clicks added; the linked file was opened and supports it. |
+| D5 | fixed | 202, 203 | Non-localhost form, watched real application, consent, attestation and submit. |
+| D6 | fixed | 77, 193 | "Never submit, never send" rule change named; existing Gmail use marked read-only. |
+| D7 | fixed | 7 | Bot checks stated; unproven until spike 1. |
+| D8 | fixed | 12 | Correlation only; no gain shown for auto-apply tools. |
+| D9 | fixed | 185 | Evidence link plus "our judgement". |
+| D10 | fixed | 132 | No false conflict; the moved-task risk matches the Cowork docs. |
+| D11 | fixed | 68 | 15 MB per application; the Indeed screener page says the same, with 5 MB per file. |
+| D12 | fixed | 72 | The quote now starts at "unauthorized". |
+| D13 | fixed | 69 | Limits and the link dispute added; the linked report supports both. |
+| D14 | fixed | 179, 194 | Stall and remedy match the Desktop scheduled-task docs. |
+| D15 | fixed | 3, 65, 87, 118, 138, 147 | All five marks and wordings corrected. |
+
+### Done-when items 1-5
+| # | Result | Evidence |
+|---|---|---|
+| 1 | met | Sections B-H, confidence at lines 38, 53, 79, 102, 120, 151, 166. |
+| 2 | met | Lines 61-69, no blank cell, each "unknown" says what was tried. |
+| 3 | met | Lines 172-185: each row has an evidence link and a response. |
+| 4 | met | Lines 191-195, one pick each with a reason. |
+| 5 | met | 12 verdicts (lines 221-232), section O, 249 lines. |
+
+### New errors from the edits (2, neither changes a decision)
+1. Line 65: the added 2022 UVA link is dead (HTTP 404 by curl and WebFetch). The fact holds: the current copy says a verification email must be clicked to activate the account. Use https://hr.virginia.edu/sites/default/files/TALENT%20COE/Workday/REC-Applicant%20Process%20External.pdf and drop "2022". evidence-ats.md has the same dead link.
+2. Line 235: "Its warning" now follows the line 234 sentence about the later check, so it reads as that check's warning. It is the warning of the claims check (a639fdcf623e509b6). Move line 234 below line 235. The agent id on line 234 was not verified.
+
+### Index line
+Agrees with the synthesis (lines 7-11).
+
+### Notes for the planner (not defects in the edits' claims)
+- Line 191: if the dedicated profile is the only connected browser, other Claude in Chrome work on Keshav's signed-in profile (for example sage research agents) loses the browser. The synthesis does not state this cost.
+- Line 69: the linked hiring.cafe report (ChatGPT app server, not the Claude connector) also says heavy automated use is not supported and that tool responses leave out employer apply URLs. Spike 3 should expect discovery only.
