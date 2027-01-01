@@ -8,19 +8,22 @@
     "The plan states the limits that stop full automation (account bans, CAPTCHA, logins, file upload, unattended Chrome) and the answer to each",
     "No code is built before Keshav approves the plan"
   ],
-  "status": "active",
+  "status": "waiting_user",
   "policy_version": 11,
   "session": "db13a26b-f6ba-41f8-9775-85e0f4bde9df",
   "created": "2027-01-01T22:10:13.856Z",
-  "updated": "2027-01-01T22:27:26.705Z",
+  "updated": "2027-01-01T22:33:39.982Z",
   "steps": [
     {
       "id": "research",
       "title": "Research sources, apply automation, mail and dashboard",
       "owner": "boss:researcher",
-      "status": "running",
-      "artifacts": [],
-      "updated": "2027-01-01T22:10:17.272Z"
+      "status": "done",
+      "artifacts": [
+        "context/gimme-job/library/research/auto-apply-2027-01/synthesis.md"
+      ],
+      "verified_by": "aa85bbd59637e18ca",
+      "updated": "2027-01-01T22:33:39.982Z"
     },
     {
       "id": "plan",
@@ -43,10 +46,10 @@
       "started": 1798841433705,
       "deadline": 1798852233705,
       "status": "completed",
-      "usd": 2.2510082000000007,
-      "tokens": 2639374,
-      "ended": 1798842729128,
-      "verdict": "failed"
+      "usd": 2.4379766000000007,
+      "tokens": 3376518,
+      "ended": 1798842763268,
+      "verdict": "done"
     },
     "a29cfd537d475d888": {
       "id": "a29cfd537d475d888",
@@ -223,13 +226,18 @@
       "started": 1798842446705,
       "deadline": 1798843646705,
       "status": "completed",
-      "usd": 1.0540815000000001,
-      "tokens": 3069285,
-      "ended": 1798842691626,
-      "verdict": "failed"
+      "usd": 1.3233108000000002,
+      "tokens": 4304995,
+      "ended": 1798842813905,
+      "verdict": "done"
     }
   },
-  "usd": 9.152709605000005,
-  "approvals": [],
-  "next": "step research: brief boss:researcher"
+  "usd": 9.971383705000004,
+  "approvals": [
+    {
+      "question": "Approve the auto-apply plan: (1) LinkedIn and Indeed find-only, (2) permission to submit forms on employer sites without a review of each one, (3) a daily \"needs you\" list for jobs that stop, and start with the Chrome test?",
+      "at": "2027-01-01T22:32:46.823Z"
+    }
+  ],
+  "next": "Wait for Keshav to approve the plan and answer the 3 decisions; then brief boss:planner with the Chrome spike first"
 }
