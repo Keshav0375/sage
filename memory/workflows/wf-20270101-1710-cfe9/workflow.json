@@ -1,0 +1,123 @@
+{
+  "id": "wf-20270101-1710-cfe9",
+  "goal": "Give Keshav a researched plan for an auto-apply factory that finds jobs, applies end to end through Chrome, emails Keshav, labels the inbox daily and keeps a KPI dashboard.",
+  "done_when": [
+    "A cited synthesis covers job sources, apply automation, Gmail labelling, dashboard and scheduling, with GitHub, Reddit, Composio and article sources",
+    "A skeptic checked the main claims of the synthesis",
+    "The plan names what to reuse from gimme-job and what is new",
+    "The plan states the limits that stop full automation (account bans, CAPTCHA, logins, file upload, unattended Chrome) and the answer to each",
+    "No code is built before Keshav approves the plan"
+  ],
+  "status": "active",
+  "policy_version": 11,
+  "session": "db13a26b-f6ba-41f8-9775-85e0f4bde9df",
+  "created": "2027-01-01T22:10:13.856Z",
+  "updated": "2027-01-01T22:11:53.138Z",
+  "steps": [
+    {
+      "id": "research",
+      "title": "Research sources, apply automation, mail and dashboard",
+      "owner": "boss:researcher",
+      "status": "running",
+      "artifacts": [],
+      "updated": "2027-01-01T22:10:17.272Z"
+    },
+    {
+      "id": "plan",
+      "title": "Write the blueprint plan for approval",
+      "owner": "boss:planner",
+      "status": "pending",
+      "artifacts": []
+    }
+  ],
+  "agents": {
+    "af9a2a98fcb2ed1cf": {
+      "id": "af9a2a98fcb2ed1cf",
+      "type": "boss:researcher",
+      "role": "scope",
+      "depth": 1,
+      "model": "opus",
+      "effort": "medium",
+      "step": "research",
+      "attempt": 1,
+      "started": 1798841433705,
+      "deadline": 1798852233705,
+      "status": "running",
+      "usd": 0.4632944,
+      "tokens": 152647
+    },
+    "a29cfd537d475d888": {
+      "id": "a29cfd537d475d888",
+      "type": "boss:coordinator",
+      "role": "coordinator",
+      "parent": "af9a2a98fcb2ed1cf",
+      "depth": 2,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "research",
+      "attempt": 1,
+      "started": 1798841486365,
+      "deadline": 1798846886365,
+      "status": "running",
+      "usd": 0.23434870000000002,
+      "tokens": 119551
+    },
+    "aa8fbaec16b719a9f": {
+      "id": "aa8fbaec16b719a9f",
+      "type": "researcher:web-scout",
+      "role": "worker",
+      "parent": "ac80381be568c669d",
+      "depth": 3,
+      "model": "haiku",
+      "effort": "medium",
+      "step": "research.2",
+      "attempt": 1,
+      "started": 1798841498939,
+      "deadline": 1798842698939,
+      "status": "completed",
+      "usd": 0.02000624,
+      "tokens": 419827,
+      "ended": 1798841566267,
+      "verdict": "claim"
+    },
+    "a79a6111f1c8fc46e": {
+      "id": "a79a6111f1c8fc46e",
+      "type": "researcher:docs-reader",
+      "role": "worker",
+      "parent": "a105fbfaa29c37c5e",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "research",
+      "attempt": 1,
+      "started": 1798841499142,
+      "deadline": 1798842699142,
+      "status": "completed",
+      "usd": 0.5947654000000001,
+      "tokens": 1074776,
+      "ended": 1798841632959,
+      "verdict": "done"
+    },
+    "a621247df9f179a28": {
+      "id": "a621247df9f179a28",
+      "type": "researcher:docs-reader",
+      "role": "worker",
+      "parent": "a29cfd537d475d888",
+      "depth": 3,
+      "model": "sonnet",
+      "effort": "low",
+      "step": "research-ats",
+      "attempt": 1,
+      "started": 1798841513138,
+      "deadline": 1798842713138,
+      "status": "completed",
+      "usd": 0.7421208999999999,
+      "tokens": 2172668,
+      "ended": 1798841847269,
+      "verdict": "done"
+    }
+  },
+  "usd": 3.6956992950000003,
+  "approvals": [],
+  "next": "step research: brief boss:researcher"
+}
