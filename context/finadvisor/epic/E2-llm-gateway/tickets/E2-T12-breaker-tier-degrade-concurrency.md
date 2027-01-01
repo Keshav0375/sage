@@ -5,12 +5,12 @@ type: "story"
 epic: "E2"
 repo: "FinAdvisor"
 size: "M"
-status: "todo"
+status: "done"
 depends_on: ["E2-T6", "E2-T11"]
 arch_refs: ["deep-dive/12-ai-system.md#122-request-flow-and-per-stage-budget-d1-d9", "deep-dive/12-ai-system.md#123-model-routing-d2-d31-adr-043-adr-055", "deep-dive/12-ai-system.md#1210-config-keys-v31-target", "deep-dive/12-ai-system.md#1212-failure-modes-summary-per-stage-table-in-122", "decision-logs.md#adr-054-model-egress-through-kong-custom-langfuse-tracer-plugin", "decision-logs.md#adr-055-models-openai-with-ollama-for-local-use", "deep-dive/12-ai-system.md#1215-openai-token-limits-tiers-and-shed-ladder-d43-adr-060", "deep-dive/09-observability.md#95-spend-control", "decision-logs.md#adr-060-control-openai-tokens-not-slots"]
 issue: {"repo":"Keshav0375/FinAdvisor","number":376,"id":7043456444,"node_id":"I_kwDOSfd6OM8AAAABo9KdvA","url":"https://github.com/Keshav0375/FinAdvisor/issues/376"}
-branch: null
-pr: null
+branch: "feat/E2-T12-breaker-tier-degrade-concurrency"
+pr: "https://github.com/Keshav0375/FinAdvisor/pull/551"
 updated: "2026-12-27"
 ---
 ## Summary

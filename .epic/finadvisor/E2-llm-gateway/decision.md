@@ -132,3 +132,5 @@ Executors append below; do not rewrite earlier entries. Evidence is in `epico.md
 - E2-T12 review: a level lasts at most one hour (MAX_LEVEL_S), so a nonsense header cannot keep a model off for all tenants; a longer real limit gives a new 429 (E2-T12/review.md N2)
 - E2-T12 review: between two 429s the newer one sets the end time, also when it is earlier, because it is the latest word of the provider; only a reply that is not a 429 may not shorten the level (E2-T12/review.md F5, narrows plan Decision 9)
 - E2-T12 review: the error body of a 429 is read for at most 1 s and 64 KB, then its code is unknown (E2-T12/review.md F2)
+- E2-T12 accept: on a client disconnect the turn runs on, so its slot is freed when the turn ends, not at the disconnect (E2-T12/acceptance.md)
+- E2-T12 ship: PR 551 was held as a draft until all 18 checks passed, then merged as ff6bfc3 at 2027-01-01T00:04:51Z; backend, compose, kong and security gates are green on master (D14; gh check-runs of ff6bfc3)
