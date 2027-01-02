@@ -21,6 +21,8 @@ sent back.
 3. Run them:
    `python3 -I ${CLAUDE_PLUGIN_ROOT}/scripts/worktree.py run <KEY> -- sh -c 'cd backend && poetry run pytest <files>'`.
    They must fail for the right reason: missing behaviour, not an import typo or a missing service.
+   After a new plan some code can exist already: a test that passes for behaviour the code already has is
+   fine. Name it in your output; it is not a FAIL.
    Bash `timeout: 600000` on every test call; exit 3 `PENDING` means run the same command again (never in
    the background, never end your turn to wait).
 4. Commit: `test: <KEY> <what>`.

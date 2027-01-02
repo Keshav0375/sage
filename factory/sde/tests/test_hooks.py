@@ -137,14 +137,14 @@ class Hooks(unittest.TestCase):
             self.assertIsNone(self.bash(command), command)
         self.assertIsNone(self.bash("git push", agent_type="general-purpose"))
 
-    def agent_stop(self, loaded):
+    def agent_stop(self, loaded, agent_type="sde:researcher"):
         main = self.root / "t/s1.jsonl"
         tx = self.root / "t/s1/subagents/agent-a1.jsonl"
         lines = [{"type": "user", "message": {"content": prompt(skills="sde:research-code, sde:spike")}}]
         lines += [{"type": "assistant", "message": {"content": [
             {"type": "tool_use", "id": n, "name": "Skill", "input": {"skill": n}}]}} for n in loaded]
         self.write(tx, "".join(json.dumps(line) + "\n" for line in lines))
-        event = {"hook_event_name": "SubagentStop", "agent_id": "a1", "agent_type": "sde:researcher",
+        event = {"hook_event_name": "SubagentStop", "agent_id": "a1", "agent_type": agent_type,
                  "transcript_path": str(main), "agent_transcript_path": str(tx),
                  "last_assistant_message": "FAIL no-tests: password=hunter2\nmore"}
         self.hook("record", event)
@@ -385,6 +385,16 @@ class Hooks(unittest.TestCase):
         self.agent_stop([])
         sha = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         self.assertEqual(self.rows()[0]["sha"], sha)
+
+    def test_the_research_check_records_what_it_read(self):
+        sys.path.insert(0, str(PLUGIN / "scripts"))
+        import common
+
+        self.sde()
+        research = self.epic / "E2-T1/research.md"
+        self.write(research, "facts é\n")
+        self.agent_stop([], agent_type="sde:research-checker")
+        self.assertEqual(self.rows()[0]["checked"], common.file_hash(str(research)))
 
 
 if __name__ == "__main__":

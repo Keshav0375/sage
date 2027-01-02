@@ -32,6 +32,8 @@ Then grep every caller of each changed symbol and list them.
 
 - Unit (`backend/tests/unit/` or next to the area) for logic; integration
   (`backend/tests/integration/`, marked `integration`) for Postgres, Valkey, Kong and S3 borders.
+- For each criterion, name the code change that would make its test go red. A test that no change can
+  make red proves nothing; the plan check refuses it (E2: 9 of 10 plan fails).
 - Use the test names the ticket gives. Include the failure path: timeout, bad input, wrong tenant.
 - Stubs only at the outer border: stub OpenAI upstream, cassettes, moto. Never mock the unit under
   test or RLS.

@@ -31,7 +31,7 @@ Every tunable value is a field of `Settings` in `backend/src/config.py`, read th
 3. `docker-compose.yml`, block `x-backend-env`;
 4. `backend/tests/conftest.py` `TEST_ENV` when required, plus a case in
    `backend/tests/test_settings.py`;
-5. the job env in `.github/workflows/ci.yml` (from E2-T3: `ci-backend.yml`) when required, and
+5. the job env in `.github/workflows/ci-backend.yml` when required, and
    `backend/tests/docker/check_image.sh`.
 
 URL settings keep the https rule of `_url_safe`. Arch key names are exact:

@@ -7,6 +7,8 @@ integration_slots: 2     # integration test stacks at once
 epic_warn_usd: 300
 epic_stop_usd: 600       # past this: no new agent, only the rundown
 agents_per_epic: 1500    # same
+agents_without_cost: 20  # this many agents and no recorded cost: the money limit is blind, stop
 ci_timeout_min: 90
 job_timeout_min: 60      # a detached worktree.py run is killed past this
+silent_min: 60           # a running ticket with no event for this long is shown as SILENT
 stop_hook_blocks: 5      # keep_going pushes without a state change

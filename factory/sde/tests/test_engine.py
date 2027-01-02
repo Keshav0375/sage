@@ -1,5 +1,6 @@
 """The state machine, driven the way the SDE chat and the executors drive it."""
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -267,6 +268,53 @@ class Engine(Sde):
         self.work("E2-T1", "sde:editor", "build")
         self.engine("done", "E2", "E2-T1", "build", "--result", "pass")
 
+    def test_a_failed_test_writer_runs_again(self):
+        self.plan_epic()
+        self.drive("E2-T1", until="build")
+        self.work("E2-T1", "sde:test-writer", "build", "FAIL", "crash: x")
+        self.engine("done", "E2", "E2-T1", "build", "--result", "fail", "--failure", "crash: x")
+        self.assertEqual(self.action("E2-T1")["agent"], "sde:test-writer")
+        self.assertIn('"event": "stage_done", "ticket": "E2-T1", "stage": "build", "result": "fail", "slug": "crash"',
+                      self.events_file().read_text())
+
+    def test_an_edit_after_the_research_check_needs_a_new_check(self):
+        self.plan_epic()
+        self.action("E2-T1")
+        self.sh(self.action("E2-T1")["cmd"])
+        path = self.state_dir / "E2-T1/research.md"
+        self.write(path, "checked")
+        self.agent("sde:researcher", "E2-T1", "research")
+        self.event(ts="2026-12-29T10:00:00+00:00", event="SubagentStop", agent="chk", agent_type="sde:research-checker",
+                   ticket="E2-T1", stage="research", verdict="PASS", checked=hashlib.sha1(b"checked").hexdigest())
+        self.assertIn("--result pass", self.action("E2-T1")["cmd"])
+        path.write_text("edited")
+        self.assertEqual(self.action("E2-T1")["agent"], "sde:research-checker")
+        self.engine("done", "E2", "E2-T1", "research", "--result", "pass", code=2)
+
+    def test_past_a_limit_no_agent_of_any_kind_starts(self):
+        self.plan_epic()
+        self.drive("E2-T1", until="build")
+        self.set_limit("agents_per_epic", 1)
+        for agent, stage in (("sde:editor", "build"), ("sde:executor", "tickets")):
+            self.engine_refuses("brief", "E2", "E2-T1", stage, "--agent", agent)
+
+    def engine_refuses(self, *args):
+        done = self.run_script("engine.py", *args)
+        self.assertEqual(done.returncode, 2, done.stdout)
+
+    def test_no_recorded_cost_stops_the_run(self):
+        self.plan_epic()
+        self.set_limit("agents_without_cost", 20)
+        for _ in range(20):
+            self.agent("sde:reader", "-", "epico")
+        self.assertEqual(self.engine("next", "E2")["actions"], [{"do": "rundown"}])
+
+    def test_limits_equal_the_policy(self):
+        text = (PLUGIN / "limits.yaml").read_text()
+        profile = json.loads((PLUGIN.parents[1] / "context/policy.json").read_text())["profiles"]["sde"]
+        self.assertIn("\nloops: %d " % profile["max_attempts"], text)
+        self.assertIn("\ntickets_together: %d " % profile["main_max_concurrent"], text)
+
     def test_first_build_needs_the_editor_also_after_an_env_fail(self):
         self.plan_epic()
         self.drive("E2-T1", until="build")
@@ -527,7 +575,7 @@ class Engine(Sde):
         self.engine("brief", "E2", "E2-T1", "tickets", "--agent", "sde:executor")
         self.write(path, json.dumps(rows[1]) + "\n")
         self.assertEqual(self.engine("next", "E2")["actions"], [{"do": "rundown"}])
-        self.assertIn("no new executor",
+        self.assertIn("no new agent",
                       self.engine("brief", "E2", "E2-T1", "tickets", "--agent", "sde:executor", code=2))
 
     def test_a_shorter_events_file_resets_the_marks(self):  # point 15

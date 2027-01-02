@@ -38,7 +38,22 @@ def create(key):
             c.git(repo, "worktree", "add", path, branch)
         else:
             c.git(repo, "worktree", "add", "--no-track", "-b", branch, path, "origin/master")
+    install(path)
     return path
+
+
+def install(path):
+    """The backend dependencies, so that the first test of an agent runs. npm ci stays with the frontend commands."""
+    backend = os.path.join(path, "backend")
+    if not os.path.exists(os.path.join(backend, "poetry.lock")):
+        return
+    try:
+        r = c.sh(["poetry", "install", "--no-interaction"], cwd=backend, timeout=480)
+        problem = (r.stderr or r.stdout).strip()[-300:] if r.returncode else ""
+    except (OSError, subprocess.TimeoutExpired) as e:
+        problem = type(e).__name__
+    if problem:
+        print("the dependencies are not installed: run `poetry install` in backend/. %s" % problem, file=sys.stderr)
 
 
 def remove(key):
