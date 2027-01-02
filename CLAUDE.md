@@ -99,25 +99,17 @@ and this file. **Do not use a git worktree.** Work in this folder, in one sessio
 Always finish on `main`: the automatic sync below does nothing while another branch is open.
 
 - **State files commit themselves.** `plugins/boss/scripts/sync_state.py` publishes `context/`,
-  `memory/` and `.epic/` every 15 minutes. Do not commit them by hand. The exception is
-  `context/policy.json`: change it only on a branch with a PR. On `main` the sync publishes it without a review.
+  `memory/` and `.epic/` every 15 minutes. It keeps back files with secrets or personal data and files that are not text.
+  Do not commit state files by hand. The exception is
+  `context/policy.json`: change it only on a branch with a PR. The sync never publishes it.
 - **Product repos have their own flow.** There, only the scripts of builder and sde merge, after green
   checks. An sde run uses a worktree for each FinAdvisor ticket. That is correct there, and only there.
 - Keshav is the only author: no Claude attribution in commits or PRs.
 - To delete a file, move it to `~/.Trash`. The guard refuses `rm -rf`, force push and `reset --hard`.
 
-Checks (there is no CI, so run them yourself):
-
-```
-python3 -I plugins/boss/scripts/check_policy.py                 # policy and agent files agree
-claude plugin validate ./plugins/<name>                         # or ./factory/sde
-(cd plugins/boss && claude plugin test)                         # boss
-node --experimental-strip-types plugins/boss/tests/test_sde_policy.mjs
-python3 -I plugins/boss/tests/test_sync_state.py
-python3 -I factory/sde/scripts/engine.py check                  # sde blueprint
-python3 -I -m unittest discover -s factory/sde/tests            # sde, about 4 minutes
-(cd plugins/gimme-job && python3 -m unittest discover -s tests -t . -p 'test_*.py')
-```
+Checks: `./check.sh` runs all of them, about 5 minutes. `./check.sh fast` leaves out the long sde
+tests. GitHub runs the same file on each PR that changes code. Merge only when it is green. Code checks
+first: an agent reviews only what these checks cannot decide.
 
 ## Factories
 

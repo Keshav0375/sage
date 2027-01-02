@@ -9,7 +9,7 @@
       "type": "stdio",
       "command": "uvx",
       "args": [
-        "arxiv-mcp-server"
+        "arxiv-mcp-server==0.8.5"
       ],
       "alwaysLoad": false
     },
@@ -28,7 +28,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "reddit-mcp-buddy@latest"
+        "reddit-mcp-buddy@1.5.0"
       ],
       "alwaysLoad": false
     }
