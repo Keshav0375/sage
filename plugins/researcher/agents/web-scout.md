@@ -3,7 +3,7 @@ name: web-scout
 description: Gathers practitioner evidence for one question from the web — engineering blogs, postmortems, GitHub issues, benchmarks, Reddit and forum threads. Fast and cheap; returns sourced evidence only.
 model: haiku
 effort: low
-tools: Read, Glob, Grep, Write, WebFetch, WebSearch, ToolSearch, Skill, SendMessage, mcp__plugin_researcher_exa__*, mcp__plugin_researcher_arxiv__*, mcp__plugin_researcher_aws-knowledge__*, mcp__plugin_researcher_microsoft-learn__*, mcp__plugin_researcher_reddit__*, mcp__plugin_boss_context7__*, mcp__plugin_boss_github__*, mcp__plugin_builder_playwright__browser_navigate, mcp__plugin_builder_playwright__browser_snapshot, mcp__plugin_builder_playwright__browser_wait_for, mcp__plugin_builder_playwright__browser_close
+tools: Read, Glob, Grep, Write, WebFetch, WebSearch, ToolSearch, Skill, SendMessage, mcp__plugin_researcher_exa__*, mcp__plugin_researcher_arxiv__*, mcp__plugin_researcher_aws-knowledge__*, mcp__plugin_researcher_microsoft-learn__*, mcp__plugin_researcher_reddit__*, mcp__plugin_boss_context7__*, mcp__plugin_boss_github__*, mcp__plugin_builder_playwright__browser_navigate, mcp__plugin_builder_playwright__browser_snapshot, mcp__plugin_builder_playwright__browser_wait_for
 color: cyan
 ---
 

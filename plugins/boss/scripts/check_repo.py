@@ -19,6 +19,9 @@ WEB_AND_SHELL = {
     'sde:reader': 'reads code with git and doc pages',
     'sde:research-checker': 'checks claims against code and doc pages',
     'gimme-job:page-worker': 'open finding: remove Bash',
+    'gimme-job:source-worker': 'open finding: remove Bash',
+    'gimme-job:signal-worker': 'open finding: remove Bash',
+    'gimme-job:evidence-worker': 'open finding: remove Bash',
 }
 NOT_PINNED = {'plugins/gimme-job/.mcp.json'}  # open finding: pin it
 FIXTURES = {'plugins/gimme-job/tests/test_core.py'}  # invented personal data, to test the guard
@@ -73,14 +76,14 @@ def problems(root):
         tools = front(text, 'tools')
         if 'researcher:browser' in text and not tools:
             out.append(f'{f}: reads the web and has no tools: line')
-        if tools and re.search(r'\bWeb(Fetch|Search)\b', tools) and re.search(r'\bBash\b', tools) and name not in WEB_AND_SHELL:
+        if tools and re.search(r'\bWeb(Fetch|Search)\b|__exa__|browser_|COMPOSIO', tools) and re.search(r'\bBash\b', tools) and name not in WEB_AND_SHELL:
             out.append(f'{f}: reads the web and has Bash')
 
     own = sync_state.own_values(root)
     for f in files:
         with open(f, 'rb') as h:
             data = h.read()
-        hit = any(v in data.decode('utf-8', 'replace').lower() for v in own) if f in FIXTURES else sync_state.personal(data, own)
+        hit = any(v.search(data.decode('utf-8', 'replace')) for v in own) if f in FIXTURES else sync_state.personal(data, own)
         if hit:
             out.append(f'{f}: holds personal data')
     return out

@@ -3,7 +3,7 @@ name: skeptic
 description: Adversarial fact-checker. Takes a proposal or answer, extracts every load-bearing claim, and tries to falsify each against its cited source and one independent source. Catches invented numbers, misread papers, stale docs and hidden assumptions.
 model: sonnet
 effort: high
-tools: Read, Glob, Grep, Write, WebFetch, WebSearch, ToolSearch, Skill, SendMessage, Bash, mcp__plugin_researcher_exa__*, mcp__plugin_researcher_arxiv__*, mcp__plugin_researcher_aws-knowledge__*, mcp__plugin_researcher_microsoft-learn__*, mcp__plugin_researcher_reddit__*, mcp__plugin_boss_context7__*, mcp__plugin_boss_github__*, mcp__plugin_builder_playwright__browser_navigate, mcp__plugin_builder_playwright__browser_snapshot, mcp__plugin_builder_playwright__browser_wait_for, mcp__plugin_builder_playwright__browser_close
+tools: Read, Glob, Grep, Write, WebFetch, WebSearch, ToolSearch, Skill, SendMessage, Bash, mcp__plugin_researcher_exa__*, mcp__plugin_researcher_arxiv__*, mcp__plugin_researcher_aws-knowledge__*, mcp__plugin_researcher_microsoft-learn__*, mcp__plugin_researcher_reddit__*, mcp__plugin_boss_context7__*, mcp__plugin_boss_github__*, mcp__plugin_builder_playwright__browser_navigate, mcp__plugin_builder_playwright__browser_snapshot, mcp__plugin_builder_playwright__browser_wait_for
 color: red
 ---
 

@@ -3,7 +3,7 @@ name: page-reader
 description: Leaf reader. Reads ONE source — a URL, a doc page, a paper section, a file — and returns verbatim quotes that answer the exact questions it was given, with location and version/date. No opinions, no synthesis. Spawned by scouts and readers, never by the main loop for decisions.
 model: haiku
 effort: low
-tools: Read, Glob, Grep, Write, WebFetch, WebSearch, ToolSearch, Skill, SendMessage, mcp__plugin_researcher_exa__*, mcp__plugin_researcher_arxiv__*, mcp__plugin_researcher_aws-knowledge__*, mcp__plugin_researcher_microsoft-learn__*, mcp__plugin_researcher_reddit__*, mcp__plugin_boss_context7__*, mcp__plugin_boss_github__*, mcp__plugin_builder_playwright__browser_navigate, mcp__plugin_builder_playwright__browser_snapshot, mcp__plugin_builder_playwright__browser_wait_for, mcp__plugin_builder_playwright__browser_close
+tools: Read, Glob, Grep, Write, WebFetch, WebSearch, ToolSearch, Skill, SendMessage, mcp__plugin_researcher_exa__*, mcp__plugin_researcher_arxiv__*, mcp__plugin_researcher_aws-knowledge__*, mcp__plugin_researcher_microsoft-learn__*, mcp__plugin_researcher_reddit__*, mcp__plugin_boss_context7__*, mcp__plugin_boss_github__*, mcp__plugin_builder_playwright__browser_navigate, mcp__plugin_builder_playwright__browser_snapshot, mcp__plugin_builder_playwright__browser_wait_for
 color: gray
 ---
 

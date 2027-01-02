@@ -58,23 +58,28 @@ def main():
         # personal data, a file that is not text and the policy stay local too; an example number goes out
         os.makedirs(os.path.join(d, 'AutoApply'))
         with open(os.path.join(d, 'AutoApply', 'profile.toml'), 'w') as f:
-            f.write('[person]\nstreet = "12 Sample Street"\n')
+            f.write('[person]\nstreet = "12 Sample Street"\nphone = "+1 (416) ' + '867-5309"\npostal_code = "K1A' + ' 0B1"\n')
         write('memory/phone.md', 'call (416) ' + '867-5309\n')
         write('memory/street.md', 'at 12 sample street\n')
-        write('memory/postal.md', 'K1A' + ' 0B1\n')
+        write('memory/postal.md', 'k1a' + '0b1\n')
+        write('memory/digits.md', 'x=416' + '8675309\n')
+        write('memory/plus.md', '+1416' + '8675309\n')
+        write('memory/set.md', 'phone=212-' + '867-5309\n')
+        write('memory/ascii.txt', '%PDF-1.4 abc\n')
+        write('context/p/arch/diagrams/cv.pdf', '%PDF \0')
         write('memory/mail.md', 'someone@' + 'gmail.com\n')
         write('memory/cv.pdf', '%PDF \0')
         write('context/policy.json', '{}')
-        write('memory/new file.md', 'call (416) 555-0100\n')
+        write('memory/new file.md', 'call (416) 555-0100, id 1234168675309, M5V 2T6\n')
         out = run()
-        kept = ['memory/cv.pdf', 'memory/key.txt', 'memory/mail.md', 'memory/me.md', 'memory/phone.md', 'memory/postal.md', 'memory/street.md']
+        kept = ['context/p/arch/diagrams/cv.pdf', 'memory/ascii.txt', 'memory/cv.pdf', 'memory/digits.md', 'memory/key.txt', 'memory/mail.md', 'memory/me.md', 'memory/phone.md', 'memory/plus.md', 'memory/postal.md', 'memory/set.md', 'memory/street.md']
         assert out.endswith('kept back: ' + ', '.join(kept)), out
         assert 'merged 4 files' in out and 'memory/me.md' in out and 'memory/key.txt' in out, out
         tree = git('ls-tree', '-r', '--name-only', 'origin/main').splitlines()
         assert '.epic/finadvisor/state.md' in tree and 'memory/new file.md' in tree and 'memory/old.md' not in tree and 'memory/key.txt' not in tree, tree
         assert git('show', 'origin/main:plugins/p.py') == 'x'
         assert git('rev-parse', 'HEAD') == git('rev-parse', 'origin/main')
-        left = git('status', '--short').splitlines()
+        left = git('status', '--short', '-uall').splitlines()
         assert sorted(x.split()[-1] for x in left) == sorted([*kept, 'context/policy.json', 'plugins/p.py']), left
         assert 'nothing to publish' in run()
         assert 'not due' in run('--every-min', '15')

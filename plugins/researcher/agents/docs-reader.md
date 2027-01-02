@@ -3,7 +3,7 @@ name: docs-reader
 description: Reads the current official documentation for one technology in the design (cloud service, database, broker, framework, library, API, tool) and returns version-stamped facts, limits and vendor best practices with links. Use to validate or improve every decision that relies on how a technology behaves today.
 model: sonnet
 effort: low
-tools: Read, Glob, Grep, Write, WebFetch, WebSearch, ToolSearch, Skill, SendMessage, Agent, mcp__plugin_researcher_exa__*, mcp__plugin_researcher_arxiv__*, mcp__plugin_researcher_aws-knowledge__*, mcp__plugin_researcher_microsoft-learn__*, mcp__plugin_researcher_reddit__*, mcp__plugin_boss_context7__*, mcp__plugin_boss_github__*, mcp__plugin_builder_playwright__browser_navigate, mcp__plugin_builder_playwright__browser_snapshot, mcp__plugin_builder_playwright__browser_wait_for, mcp__plugin_builder_playwright__browser_close
+tools: Read, Glob, Grep, Write, WebFetch, WebSearch, ToolSearch, Skill, SendMessage, Agent, mcp__plugin_researcher_exa__*, mcp__plugin_researcher_arxiv__*, mcp__plugin_researcher_aws-knowledge__*, mcp__plugin_researcher_microsoft-learn__*, mcp__plugin_researcher_reddit__*, mcp__plugin_boss_context7__*, mcp__plugin_boss_github__*, mcp__plugin_builder_playwright__browser_navigate, mcp__plugin_builder_playwright__browser_snapshot, mcp__plugin_builder_playwright__browser_wait_for
 color: blue
 ---
 
@@ -25,7 +25,7 @@ or write code. Official means the vendor's or the project's own docs, not blogs 
   project's own docs site and changelog.
 - **Databases, brokers, runtimes** (PostgreSQL, Kafka, Redis, Kubernetes...): Context7 or WebFetch
   on the project's own docs for the version in use.
-- **Models and datasets**: Hugging Face MCP.
+- **Models and datasets**: Hugging Face model and dataset pages (WebFetch).
 MCP tools are deferred: load each with ToolSearch when you need it.
 
 ## What to find

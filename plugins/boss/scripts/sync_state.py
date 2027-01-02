@@ -11,11 +11,10 @@ files where gitleaks finds a secret, files with personal data, and files that ar
 import argparse, fcntl, json, os, re, subprocess, sys, tempfile, time, tomllib
 
 POLICY = 'context/policy.json'  # code: it goes to main only through a reviewed PR
-DIAGRAM = re.compile(r'context/[^/]+/arch/diagrams/')  # the only files that are not text and may go out
-# a phone number, a Canadian postal code, a private mailbox; 555 numbers are examples
+DIAGRAM = re.compile(r'context/[^/]+/arch/diagrams/[^/]+\.(png|svg)$')  # the only files that are not text and may go out
+# a North American phone number, a private mailbox; 555 numbers are examples
 PERSONAL = re.compile(
-    r'(?<![\w.\-/=])(?:\+?1[\s.-]?)?(?:\((?!555)\d{3}\)\s?|(?!555)\d{3}[\s.-])(?!555)\d{3}[\s.-]\d{4}(?![\w\-])'
-    r'|\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d\b'
+    r'(?<![\w.\-/])(?:\+?1[\s.-]?)?(?:\((?!555)\d{3}\)\s?|(?!555)\d{3}[\s.-])(?!555)\d{3}[\s.-]\d{4}(?![\w\-])'
     r'|\b[\w.+-]+@(?:gmail|outlook|hotmail|yahoo|icloud|proton(?:mail)?|live)\.\w+')
 STATE = ('context', 'memory', '.epic')
 
@@ -36,7 +35,7 @@ def is_ancestor(root, a, b):
 
 
 def own_values(root):
-    """The owner's email, phone, street and postal code, in lower case. They stay in memory: never print one."""
+    """Patterns of the owner's email, phone, street and postal code. They stay in memory: never print one."""
     out = [subprocess.run(['git', 'config', 'user.email'], cwd=root, capture_output=True, text=True).stdout]
     try:
         with open(os.path.expanduser('~/AutoApply/profile.toml'), 'rb') as f:
@@ -44,37 +43,45 @@ def own_values(root):
         out += [str(person.get(k) or '') for k in ('email', 'phone', 'street', 'postal_code')]
     except FileNotFoundError:
         pass
-    return [v.strip().lower() for v in out if len(v.strip()) > 5]
+    # the same value with other separators, or none, is the same value
+    parts = [re.findall(r'\d' if re.fullmatch(r'[\d\s().+-]+', v) else r'[^\W_]', v) for v in out]
+    return [re.compile(r'(?<![^\W_])(?:\+?1)?\W{0,3}' + r'[\W_]{0,3}'.join(p) + r'(?![^\W_])', re.I) for p in
+            (p[1:] if len(p) == 11 and p[0] == '1' else p for p in parts) if len(p) > 5]
 
 
 def personal(data, own=()):
     """True when the bytes of a file hold personal data."""
     text = data.decode('utf-8', 'replace')
-    return bool(PERSONAL.search(text)) or any(v in text.lower() for v in own)
+    return bool(PERSONAL.search(text)) or any(v.search(text) for v in own)
 
 
 def is_text(data):
+    if data.lstrip()[:5] == b'%PDF-':
+        return False  # a PDF can hold only ASCII
     try:
         return '\0' not in data.decode('utf-8')
     except UnicodeDecodeError:
         return False
 
 
-def unsafe(root, files):
-    """The files that must not go to the public repo."""
+def unsafe(root, files, env):
+    """The staged files that must not go to the public repo."""
     bad = set()
     own = own_values(root)
     with tempfile.TemporaryDirectory() as d:
         copy = os.path.realpath(os.path.join(d, 'files'))
         os.makedirs(copy)
+        # what the commit will hold: an agent can write the working file again at any moment
+        subprocess.run(['git', 'checkout-index', '-z', '--stdin', f'--prefix={copy}/'], cwd=root, input='\0'.join(files).encode(),
+                       env={**os.environ, **env}, check=True, capture_output=True)
         for f in files:
-            with open(os.path.join(root, f), 'rb') as src:
+            if os.path.islink(os.path.join(copy, f)):
+                bad.add(f)
+                continue
+            with open(os.path.join(copy, f), 'rb') as src:
                 data = src.read()
             if personal(data, own) or not (is_text(data) or DIAGRAM.match(f)):
                 bad.add(f)
-            os.makedirs(os.path.dirname(os.path.join(copy, f)), exist_ok=True)
-            with open(os.path.join(copy, f), 'wb') as dst:
-                dst.write(data)
         report = os.path.join(d, 'leaks.json')
         sh(root, 'gitleaks', 'dir', copy, '--no-banner', '--redact', '--ignore-gitleaks-allow', '--report-format', 'json', '--report-path', report, ok=(0, 1))
         with open(report) as r:
@@ -94,7 +101,7 @@ def build_commit(root, skip):
         # git refuses a path it does not know: a repo may have no .epic/ yet
         there = [s for s in STATE if os.path.exists(os.path.join(root, s)) or sh(root, 'git', 'ls-files', '--', s, env=env)]
         sh(root, 'git', 'add', '-A', '--', *there, *[f':(exclude){s}' for s in [POLICY, *skip]], env=env)
-        bad = unsafe(root, diff('--diff-filter=d'))
+        bad = unsafe(root, diff('--diff-filter=d'), env)
         for f in bad:
             sh(root, 'git', 'reset', '-q', 'HEAD', '--', f, env=env)
         files = diff()

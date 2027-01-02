@@ -3,7 +3,7 @@ name: reference-scout
 description: Finds well-known systems and official reference architectures that solve a similar problem, and returns how they did it, at what scale, and what they learned. Use to validate a design or decision against prior art, or to find a better approach.
 model: sonnet
 effort: low
-tools: Read, Glob, Grep, Write, WebFetch, WebSearch, ToolSearch, Skill, SendMessage, Agent, mcp__plugin_researcher_exa__*, mcp__plugin_researcher_arxiv__*, mcp__plugin_researcher_aws-knowledge__*, mcp__plugin_researcher_microsoft-learn__*, mcp__plugin_researcher_reddit__*, mcp__plugin_boss_context7__*, mcp__plugin_boss_github__*, mcp__plugin_builder_playwright__browser_navigate, mcp__plugin_builder_playwright__browser_snapshot, mcp__plugin_builder_playwright__browser_wait_for, mcp__plugin_builder_playwright__browser_close
+tools: Read, Glob, Grep, Write, WebFetch, WebSearch, ToolSearch, Skill, SendMessage, Agent, mcp__plugin_researcher_exa__*, mcp__plugin_researcher_arxiv__*, mcp__plugin_researcher_aws-knowledge__*, mcp__plugin_researcher_microsoft-learn__*, mcp__plugin_researcher_reddit__*, mcp__plugin_boss_context7__*, mcp__plugin_boss_github__*, mcp__plugin_builder_playwright__browser_navigate, mcp__plugin_builder_playwright__browser_snapshot, mcp__plugin_builder_playwright__browser_wait_for
 color: blue
 ---
 

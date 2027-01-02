@@ -15,11 +15,11 @@ reason: use another source.
 
 ## Steps
 1. Load the tools in one ToolSearch call:
-   `select:mcp__plugin_builder_playwright__browser_navigate,mcp__plugin_builder_playwright__browser_snapshot,mcp__plugin_builder_playwright__browser_wait_for,mcp__plugin_builder_playwright__browser_close`
+   `select:mcp__plugin_builder_playwright__browser_navigate,mcp__plugin_builder_playwright__browser_snapshot,mcp__plugin_builder_playwright__browser_wait_for`
 2. `browser_navigate`, then `browser_snapshot`. Other agents can share the browser, so check that the
    URL in the snapshot is yours before you quote.
 3. Record the URL, the date you read it and `via Playwright` with each quote.
-4. `browser_close` before you reply.
+4. Do not close the browser: another agent can be at work in it.
 
 ## Never
 - Sign in, type personal data, submit a form, post, buy, download, or accept terms.
