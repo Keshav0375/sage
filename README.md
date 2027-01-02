@@ -78,7 +78,9 @@ memory/                      what the factory did (see memory/README.md)
   resume/                    gimme-job data
 .epic/<project>/             sde factory runs: state, plans, ticket outputs (committed)
 plugins/                     the plugins above
+factory/PRINCIPLES.md        the rules for every factory
 factory/sde/                 the sde plugin
+check.sh                     every check that needs no AI
 ```
 
 Projects: [context/finadvisor](context/finadvisor), a multi-tenant compliance RAG assistant for
@@ -92,7 +94,7 @@ other repo, run once:
 
 ```
 /plugin marketplace add ~/Projects/sage
-/plugin install boss@hq factory@hq researcher@hq builder@hq gimme-job@hq observe@hq design-md@hq
+/plugin install boss@hq factory@hq researcher@hq builder@hq gimme-job@hq observe@hq design-md@hq sde@hq
 ```
 
 boss finds `context/` and `memory/` from its own folder; set its `sage_root` option in `/config`
@@ -102,6 +104,10 @@ only if the repo lives elsewhere. Set the `observe` option `trace_dir` to
 ## Develop
 
 ```
+./check.sh           # every check, about 5 minutes; GitHub runs it on each PR that changes code
+./check.sh fast      # without the long sde tests
+
+# one at a time:
 claude plugin validate ./plugins/<name>
 cd plugins/boss && claude plugin test
 python3 -I plugins/boss/scripts/check_policy.py

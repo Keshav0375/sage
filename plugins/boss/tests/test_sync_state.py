@@ -62,6 +62,9 @@ def main():
         write('memory/phone.md', 'call (416) ' + '867-5309\n')
         write('memory/street.md', 'at 12 sample street\n')
         write('memory/postal.md', 'k1a' + '0b1\n')
+        write('memory/json.jsonl', '{"t": "a\\n12 sample street"}\n')
+        write('memory/json2.jsonl', '{"t": "a\\n212-' + '867-5309"}\n')
+        write('memory/glued.md', 'tel416' + '8675309 and 12 Sample Streets\n')
         write('memory/digits.md', 'x=416' + '8675309\n')
         write('memory/plus.md', '+1416' + '8675309\n')
         write('memory/set.md', 'phone=212-' + '867-5309\n')
@@ -72,7 +75,7 @@ def main():
         write('context/policy.json', '{}')
         write('memory/new file.md', 'call (416) 555-0100, id 1234168675309, M5V 2T6\n')
         out = run()
-        kept = ['context/p/arch/diagrams/cv.pdf', 'memory/ascii.txt', 'memory/cv.pdf', 'memory/digits.md', 'memory/key.txt', 'memory/mail.md', 'memory/me.md', 'memory/phone.md', 'memory/plus.md', 'memory/postal.md', 'memory/set.md', 'memory/street.md']
+        kept = ['context/p/arch/diagrams/cv.pdf', 'memory/ascii.txt', 'memory/cv.pdf', 'memory/digits.md', 'memory/glued.md', 'memory/json.jsonl', 'memory/json2.jsonl', 'memory/key.txt', 'memory/mail.md', 'memory/me.md', 'memory/phone.md', 'memory/plus.md', 'memory/postal.md', 'memory/set.md', 'memory/street.md']
         assert out.endswith('kept back: ' + ', '.join(kept)), out
         assert 'merged 4 files' in out and 'memory/me.md' in out and 'memory/key.txt' in out, out
         tree = git('ls-tree', '-r', '--name-only', 'origin/main').splitlines()

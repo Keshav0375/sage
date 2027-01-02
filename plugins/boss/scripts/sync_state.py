@@ -45,13 +45,14 @@ def own_values(root):
         pass
     # the same value with other separators, or none, is the same value
     parts = [re.findall(r'\d' if re.fullmatch(r'[\d\s().+-]+', v) else r'[^\W_]', v) for v in out]
-    return [re.compile(r'(?<![^\W_])(?:\+?1)?\W{0,3}' + r'[\W_]{0,3}'.join(p) + r'(?![^\W_])', re.I) for p in
+    return [re.compile((r'(?<!\d)(?:1\W{0,3})?' if p[0].isdigit() else '') + r'[\W_]{0,3}'.join(p) + (r'(?!\d)' if p[-1].isdigit() else ''), re.I) for p in
             (p[1:] if len(p) == 11 and p[0] == '1' else p for p in parts) if len(p) > 5]
 
 
 def personal(data, own=()):
     """True when the bytes of a file hold personal data."""
-    text = data.decode('utf-8', 'replace')
+    # JSON writes a line end as a backslash and a letter; that letter is not part of a value
+    text = re.sub(r'\\[nrt]', ' ', data.decode('utf-8', 'replace'))
     return bool(PERSONAL.search(text)) or any(v.search(text) for v in own)
 
 
@@ -190,7 +191,7 @@ def main():
         try:
             print('sync:', sync(root, a.skip, run))
             return 0
-        except (Stop, OSError, ValueError) as e:
+        except (Stop, OSError, ValueError, subprocess.SubprocessError) as e:
             print('sync: FAILED', e)
             return 1
 
