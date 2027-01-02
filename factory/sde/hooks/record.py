@@ -42,6 +42,10 @@ def hook(event):
         if str(head.get("ticket") or "-") != "-":
             row["sha"] = lib.head_sha(s, head["ticket"])  # ship.py wants a PASS on the commit it ships
 
+        if event.get("agent_type") == "sde:research-checker":
+            # the researcher can write after this check: engine.py compares
+            row["checked"] = file_hash(os.path.join(lib.state_dir(s), str(head.get("ticket") or ""), "research.md"))
+
         text = str(event.get("last_assistant_message") or "").strip()
         verdict = re.match(r"\W*(PASS|FAIL|DONE)\b[\s*:]*(.*)", text.split("\n")[0]) if text else None
         if verdict:
@@ -51,6 +55,17 @@ def hook(event):
                 slug, colon, reason = verdict.group(2).partition(":")
                 row["failure"] = (lib.redact(slug) + colon + lib.redact(reason))[:200]
     lib.log(s, event, row)
+
+
+def file_hash(path):
+    """The same as file_hash in scripts/common.py."""
+    import hashlib
+
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return hashlib.sha1(f.read().encode()).hexdigest()
+    except OSError:
+        return None
 
 
 lib.run(hook)

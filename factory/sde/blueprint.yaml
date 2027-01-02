@@ -205,3 +205,11 @@ ticket_stages:
   ui_test:  {worker: sde:ui-tester, verdict: true, sha: true, only_areas: [frontend], output: ui-tests.md, extra: [ui-specs], pass: accept, fail: build}
   accept:   {worker: sde:acceptance-checker, verdict: true, sha: true, output: acceptance.md, pass: ship, fail: build}
   ship:     {worker: script, output: ship.md, pass: done, fail: build}
+
+# What must be true before a stage starts. `code` is the function that decides it; no gate asks a person or a model.
+gates:
+  - {name: epic-ready, before: epic_plan, needs: "epico.md says epic_ready and answers every open ticket", code: "engine.py:check_epico"}
+  - {name: plan-complete, before: tickets, needs: "execution.md holds every open ticket once, keeps each dependency, has no cycle", code: "engine.py:check_execution"}
+  - {name: budget, before: research, needs: "cost and agents are below limits.yaml, for each new agent of each stage", code: "engine.py:over_budget"}
+  - {name: accepted-commit, before: ship, needs: "reviewer, tester and acceptance-checker said PASS on exactly this commit", code: "common.py:unproven"}
+  - {name: ci-green, before: done, needs: "the PR is merged and every check ended without a fail", code: "ship.py:wait"}

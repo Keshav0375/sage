@@ -104,12 +104,28 @@ class Ship(Sde):
         self.assertEqual(self.drive("E2-T1")[0]["status"], "done")
         self.assertEqual(len(self.calls("pr", "create")), 1)
 
+    def test_a_merge_with_a_red_check_blocks_the_ticket(self):
+        self.gh_mode("merged-red")
+        self.ship(code=1)
+        self.assertIn('failure: "merged-red:', self.ship_md())
+        self.sh(self.action("E2-T1")["cmd"])
+        self.assertEqual(self.state("E2-T1")["status"], "blocked")
+        self.assertEqual(self.calls("issue", "close"), [])
+
+    def test_a_pr_that_a_person_closed_is_not_replaced(self):
+        self.gh_mode("close")
+        self.ship(code=1)
+        self.sh(self.action("E2-T1")["cmd"])
+        self.assertEqual(self.state("E2-T1")["status"], "blocked")
+        self.assertIsNone(self.action("E2-T1"))
+        self.assertEqual(len(self.calls("pr", "create")), 1)
+
     def test_timeout_then_run_again_on_the_merge_commit(self):
         self.master_moves("other.py", "1\n")
         self.set_limit("ci_timeout_min", 0.001)
         self.gh_mode("pending")
         self.ship(code=1)
-        self.assertIn("ci-timeout", self.ship_md())
+        self.assertIn("env-ci-timeout", self.ship_md())
         # a cut-off ship leaves a clean merge of master on top of the accepted commit: still shippable
         (self.state_dir / "E2-T1/ship.md").unlink()
         self.set_limit("ci_timeout_min", 1)

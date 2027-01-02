@@ -60,6 +60,9 @@ def main():
         if checks or time.time() > deadline - (a.timeout_min - 5) * 60:
             break
         time.sleep(20)
+    if not checks:
+        write(a.out, sha, 'CI_TIMEOUT', 'No check was reported in 5 min, so nothing proves this commit: see why CI did not start.')
+        return 2
     # 2. wait for them to finish
     while time.time() < deadline:
         checks = json.loads(sh('gh', 'pr', 'checks', a.pr, '--json', 'name,state,bucket,link').stdout or '[]')

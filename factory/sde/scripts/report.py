@@ -44,6 +44,14 @@ def line(row):
     return " ".join(str(row[k]) for k in ("ts", "event", "ticket", "stage", "agent_type", "spawn", "tool", "verdict") if row.get(k))
 
 
+def silent_min(rows):
+    """Minutes since the last event of these rows."""
+    last = [r["ts"] for r in rows if r.get("ts")][-1:]
+    if not last:
+        return 0
+    return (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(last[0])).total_seconds() / 60
+
+
 def table(folder, tail=8):
     es, states, rows = load(folder)
     out = ["SDE %s: %s, stage %s, %s, %s, %s" % (es["epic"], es["status"], es["stage"], money(es), elapsed(rows), es["run"]),
@@ -52,7 +60,10 @@ def table(folder, tail=8):
         mine = [r for r in rows if r.get("ticket") == key]
         agent = next((r["agent_type"] for r in reversed(mine) if str(r.get("agent_type")).startswith("sde:")), "")
         last = "%s %s" % (str(mine[-1].get("ts", ""))[11:19], mine[-1].get("event")) if mine else ""
-        n = ts["attempt"].get(ts["stage"], 1) - 1
+        quiet = silent_min(mine) if ts["status"] == "running" else 0
+        if quiet >= engine.LIMITS["silent_min"]:
+            last += "  SILENT for %d min: its agent can be dead" % quiet
+        n = loops(ts)
         out.append("%-8s %-8s %-9s %-22s %-6s %s" % (key, ts["status"], ts["stage"], agent,
                                                     "%d/%d" % (n, engine.LIMITS["loops"]), last))
     return "\n".join(out + [""] + [line(r) for r in rows[-tail:]])

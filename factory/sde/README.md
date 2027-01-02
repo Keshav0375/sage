@@ -82,7 +82,10 @@ Past the epic cost or agent limit nothing new starts and the run ends with the r
 ## Safety
 
 - Agents cannot run `git push`, `gh pr create|merge`, `gh issue close`, `terraform apply` or AWS
-  writes. Only `ship.py` pushes, and only the sha that passed acceptance, never with force.
+  writes. Only `ship.py` pushes: the commit that passed acceptance, with a clean merge of
+  `origin/master` on top when master moved (CI tests that merge), never with force.
+- A merge is not a pass. `ship.py` waits for every check; a red one after the merge, or a PR that a
+  person closed, blocks the ticket for a person.
 - Agents write in `.epic/finadvisor/**`; code goes only to the ticket worktrees.
 - The hooks act only in a chat that typed `SDE:`.
 

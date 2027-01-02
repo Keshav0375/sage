@@ -124,6 +124,8 @@ def enter(folder, es, key, ts, stage):
     ts["mark"] = c.events_size(folder, es["run"])
     if stage in ("research", "build"):
         ts["results"] = {}
+    if stage == "research":
+        ts["tests_written"] = False  # a new plan needs new tests
     if TICKET[stage].get("sha"):
         ts["sha"] = c.head(key)
     archive(os.path.join(c.epic_dir(folder), key), outputs(TICKET[stage]))
@@ -316,6 +318,7 @@ def settle(folder, es):
 
 # ---- budget and liveness ----
 
+
 def agent_count(folder, es):
     return len({r.get("agent") for r in c.events(folder, es["run"])
                 if str(r.get("agent_type")).startswith("sde:") and r.get("agent")})
@@ -324,6 +327,8 @@ def agent_count(folder, es):
 def over_budget(folder, es):
     spent = c.cost(es["sessions"], es["run"])
     agents = agent_count(folder, es)
+    if not spent and agents >= LIMITS["agents_without_cost"]:
+        return "%d agents ran and the boss plugin recorded no cost, so the money limit cannot work" % agents
     if spent >= LIMITS["epic_stop_usd"]:
         return "cost $%.2f reached the stop at $%s" % (spent, LIMITS["epic_stop_usd"])
     if agents >= LIMITS["agents_per_epic"]:
@@ -419,6 +424,9 @@ def stage_rows(folder, es, key, stage, stage_def, mark):
     if stage in ("plan", "epic_plan") and work:
         # a plan check that ended before the last maker did read an older plan
         checks = [r for r in checks if ran.index(r) > ran.index(work[-1])]
+    # a verdict holds for the text the checker read (record.py keeps its hash), not for a later edit
+    now = c.file_hash(os.path.join(c.epic_dir(folder), "" if key == "-" else key, stage_def["output"]))
+    checks = [r for r in checks if r.get("checked") in (None, now)]
     return ran, work, checks
 
 
@@ -486,8 +494,8 @@ def start(ref, session, plan):
             run = datetime.datetime.now().strftime("r%Y%m%d-%H%M%S-%f")[:-3]
             es = {"epic": c.epic_key(folder), "status": "running", "mode": "full", "stage": "facts", "run": run,
                   "sessions": [session], "replan": False, "tickets": {}, "attempt": {}, "last_failures": [],
-                  "mark": 0, "session_mark": 0}
-            archive(c.epic_dir(folder), ["rundown.md", "execution.md", "execution-check.md", "decision.md", "follow-ups"])
+                  "mark": 0, "session_mark": 0, "sage": c.git(c.root(), "rev-parse", "HEAD", check=False).stdout.strip()}
+            archive(c.epic_dir(folder), ["rundown.md", "execution.md", "execution-check.md", "follow-ups"])
             enter_epic(folder, es, "epico")
         else:
             clamp(folder, es["run"], es)
@@ -506,6 +514,7 @@ def start(ref, session, plan):
         os.makedirs(c.run_dir(folder, es["run"]), exist_ok=True)
         c.write(c.runtime("sessions", session + ".json"), json.dumps(
             {"epic": es["epic"], "run": es["run"], "mode": es["mode"], "folder": folder}))
+        c.log(folder, es["run"], event="run_started", session=session, stage=es["stage"], mode=es["mode"], sage=es.get("sage"))
     return {"epic": es["epic"], "folder": folder, "run": es["run"], "mode": es["mode"], "status": es["status"],
             "stage": es["stage"], "continued": continued, "github": facts["github"],
             "tickets": {k: t["status"] for k, t in facts["tickets"].items()}}
@@ -629,8 +638,9 @@ def ticket_action(ref, key):
 
 
 def first_build(ts, stage):
-    """Until a build has failed or reached review, it takes test-writer and editor; after that the editor alone."""
-    return stage == "build" and ts["attempt"].get("build", 1) == 1 and "review" not in ts["visits"]
+    """Until the test-writer wrote the tests of this plan, a build takes test-writer and editor; then the editor alone."""
+    # a state.md from before `tests_written` has no such field: there a review means that the tests exist
+    return stage == "build" and not ts.get("tests_written", "review" in ts["visits"])
 
 
 def judge(folder, es, key, stage, stage_def, mark, result):
@@ -658,6 +668,10 @@ def judge(folder, es, key, stage, stage_def, mark, result):
         if not own_fail and (verdict == "PASS" or (verdict == "DONE" and (stage_def.get("verdict") or check))):
             raise c.Refuse("%s said %s, not fail" % (decider.get("agent_type"), verdict))
     return decider.get("agent")
+
+
+# ship.md says so: a person closed the PR, or master has the change and a red check
+FOR_A_PERSON = ("pr-closed", "merged-red")
 
 
 def parse_failure(failure):
@@ -756,6 +770,10 @@ def done_ticket(folder, es, key, stage, result, failure):
         if result == "pass":
             need_output(base, stage_def)
         agent = judge(folder, es, key, stage, stage_def, ts["mark"], result)
+    if stage == "build":
+        writers = [r for r in stage_rows(folder, es, key, stage, stage_def, ts["mark"])[1] if r.get("agent_type") == "sde:test-writer"]
+        if writers and writers[-1].get("verdict") in ("DONE", "PASS"):
+            ts["tests_written"] = True
     if result == "pass" and stage_def.get("sha"):
         head = c.head(key)
         if not head:
@@ -784,7 +802,7 @@ def done_ticket(folder, es, key, stage, result, failure):
                 same += 1
             spent = ts["attempt"][stage] > LIMITS["loops"]
             target = "research" if same % LIMITS["same_failure"] == 0 else stage_def["fail"]
-        if spent:
+        if spent or slug in FOR_A_PERSON:
             set_status(folder, es, key, ts, "blocked")
             settle(folder, es)
         else:
@@ -811,6 +829,8 @@ def done(ref, key, stage, result, failure):
         es = need(folder)
         if es["status"] == "done":
             raise c.Refuse("the run is done")
+        slug = parse_failure(failure)[0] if failure else None
+        before = load(folder, key)["stage"] if key in es["tickets"] else es["stage"]
         extra = {}
         if key == "-":
             extra = done_epic(folder, es, stage, result, failure) or {}
@@ -818,6 +838,8 @@ def done(ref, key, stage, result, failure):
             extra = done_ticket(folder, es, key, stage, result, failure)
         save_epic(folder, es)
         ts = load(folder, key) if key != "-" else es
+        c.log(folder, es["run"], event="stage_done", ticket=key, stage=before, result=result, slug=slug,
+              to=ts["stage"], status=ts["status"])
     if key != "-" and ts["status"] == "blocked":
         extra.update(hold_prs(folder, [key]))
     return dict({"ok": True, "ticket": key, "status": ts["status"], "stage": ts["stage"], "epic_stage": es["stage"]}, **extra)
@@ -848,6 +870,7 @@ def block(ref, key, reason):
         set_status(folder, es, key, ts, "blocked")
         settle(folder, es)
         save_epic(folder, es)
+        c.log(folder, es["run"], event="ticket_blocked", ticket=key, stage=ts["stage"], reason=reason)
     return dict({"ok": True, "ticket": key, "status": "blocked", "epic_stage": es["stage"]}, **hold_prs(folder, [key]))
 
 
@@ -869,8 +892,9 @@ def brief(ref, key, stage, agent):
     allowed = c.stage_agents(BP, stage) | {"sde:reader"} | ({"sde:executor"} if key != "-" else set())
     if agent not in AGENTS or agent not in allowed:
         raise c.Refuse("wrong stage: %s is not a worker, check or helper of stage %s" % (agent, stage))
-    if agent == "sde:executor" and over_budget(folder, es):
-        raise c.Refuse("%s: no new executor" % over_budget(folder, es))
+    spent = over_budget(folder, es)
+    if spent:
+        raise c.Refuse("%s: no new agent" % spent)
     a, owner = AGENTS[agent], ts or es
     failures = owner["last_failures"]
     areas = (ts or {}).get("area", [])
@@ -942,6 +966,7 @@ def stop(ref):
         if es["status"] == "running":
             es["status"] = "stopped"
             save_epic(folder, es)
+            c.log(folder, es["run"], event="run_stopped", stage=es["stage"])
     held = hold_prs(folder, [k for k, s in es["tickets"].items() if s == "running"])
     return dict({"epic": es["epic"], "status": es["status"], "stage": es["stage"], "tickets": es["tickets"],
                  "continue": "SDE: %s" % es["epic"]}, **held)
@@ -969,7 +994,7 @@ def status(ref):
 def check():
     problems = []
     for name in ("tickets_together", "loops", "same_failure", "integration_slots", "epic_warn_usd", "epic_stop_usd",
-                 "agents_per_epic", "ci_timeout_min", "job_timeout_min", "stop_hook_blocks"):
+                 "agents_per_epic", "agents_without_cost", "ci_timeout_min", "job_timeout_min", "silent_min", "stop_hook_blocks"):
         if not isinstance(LIMITS.get(name), (int, float)) or LIMITS[name] <= 0:
             problems.append("limits.yaml: %s must be a number above 0" % name)
     for stages in (EPIC, TICKET):
@@ -979,6 +1004,15 @@ def check():
                     problems.append("blueprint.yaml: %s.%s names unknown stage %s" % (name, field, s[field]))
             for agent in c.stage_agents(BP, name) - set(AGENTS):
                 problems.append("blueprint.yaml: %s names unknown agent %s" % (name, agent))
+    gates = BP.get("gates") or []
+    if not gates:
+        problems.append("blueprint.yaml: no gates")
+    for g in gates:
+        if g.get("before") not in list(EPIC) + list(TICKET) + ["done"]:
+            problems.append("blueprint.yaml: gate %s stands before unknown stage %s" % (g.get("name"), g.get("before")))
+        script, _, function = str(g.get("code")).partition(":")
+        if not re.search(r"(?m)^def %s\(" % re.escape(function or "-"), c.read(os.path.join(c.SDE, "scripts", script))):
+            problems.append("blueprint.yaml: gate %s names missing code %s" % (g.get("name"), g.get("code")))
     skills = {BP["ci_fix_skill"]}
     for agent, a in AGENTS.items():
         for field in ("model", "effort", "skills", "inputs", "output", "goal", "done_when"):

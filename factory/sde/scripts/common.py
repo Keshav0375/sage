@@ -244,6 +244,23 @@ def events(folder, run, offset=0):
     return rows
 
 
+def log(folder, run, **row):
+    """Append one line to the run's events; empty fields are left out."""
+    row = dict(ts=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds"), **row)
+    os.makedirs(run_dir(folder, run), exist_ok=True)
+    fd = os.open(events_path(folder, run), os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    try:
+        # one write call, so lines of parallel agents do not mix
+        os.write(fd, (json.dumps({k: v for k, v in row.items() if v is not None}) + "\n").encode())
+    finally:
+        os.close(fd)
+
+
+def file_hash(path):
+    """The same as file_hash in hooks/record.py."""
+    return hashlib.sha1(read(path).encode()).hexdigest()
+
+
 def finished(rows):
     """Agents that ended, one dict each, in the order of their last stop. A stop that skill_check
     sent back does not count: the agent is still running."""
@@ -271,12 +288,14 @@ def unproven(folder, run, key, sha):
 
 
 def cost(sessions, run):
-    """USD of the sessions since the run began, from the boss events memory/events/<date>/<session>.jsonl."""
+    """USD of the sessions since the run began, from the boss events memory/events/<date>/<session>.jsonl
+    and its later parts <session>.<n>.jsonl."""
     began = datetime.datetime.strptime(run, "r%Y%m%d-%H%M%S-%f").astimezone(datetime.timezone.utc)
     since = began.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
     total = 0.0
     for session in sessions:
-        for path in glob.glob(os.path.join(root(), "memory", "events", "*", os.path.basename(session) + ".jsonl")):
+        base = os.path.join(root(), "memory", "events", "*", os.path.basename(session))
+        for path in glob.glob(base + ".jsonl") + glob.glob(base + ".[0-9]*.jsonl"):
             with open(path, encoding="utf-8", errors="replace") as f:
                 for line in f:
                     if '"model.called"' in line:
@@ -364,7 +383,8 @@ def fingerprint(key):
     at = head(key)
     if not at:
         return ""
-    dirty = subprocess.run(["git", "-C", worktree_path(key), "diff", "HEAD"], capture_output=True).stdout
+    dirty = b"".join(subprocess.run(["git", "-C", worktree_path(key), *a], capture_output=True).stdout
+                     for a in (["diff", "HEAD"], ["status", "--porcelain"]))
     return at + hashlib.sha1(dirty).hexdigest()
 
 

@@ -29,7 +29,7 @@ One test: `sh -c 'cd backend && poetry run pytest tests/unit/test_gate.py -q'`.
 
 Job `backend-static` also runs `python -m src.model_lifecycle`, `scripts/fit_gate.py --check` and
 `scripts/check_gate_committed.py` in `backend/`; they need that job's throwaway env (source:
-`.github/workflows/ci.yml`, `docs/ci.md`; E2-T3 moves the jobs to `ci-backend.yml`).
+`.github/workflows/ci-backend.yml`, `docs/ci.md`).
 
 Coverage gate, built by E2-T4: 80% of backend lines and 90% of changed lines (ASSUMPTION); a
 limit never goes down (`context/finadvisor/epic/plan.md`, section 1).

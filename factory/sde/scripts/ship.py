@@ -44,30 +44,36 @@ def logs(failed, repo):
 
 
 def wait(url, sha, minutes, repo, branch, running):
-    """Until the PR is merged. A red check, a conflict or the time limit fails."""
+    """Until the PR is merged and no check is red or still runs. A red check, a conflict or the time limit fails."""
     deadline = time.time() + minutes * 60
     poll = float(os.environ.get("SDE_POLL_S", "30"))
     while True:
         pr = gh_json("pr", "view", url, "--repo", repo, "--json", "state,mergeable,headRefOid") or {}
-        if pr.get("state") == "MERGED":
-            return
+        merged = pr.get("state") == "MERGED"
+        checks = gh_json("pr", "checks", url, "--repo", repo, "--json", "name,state,bucket,link") or []
+        failed = [x for x in checks if x["bucket"] in ("fail", "cancel")]
+        settled = bool(checks) and all(x["bucket"] != "pending" for x in checks)
+        # auto-merge waits only for the checks that master requires, so a merge alone is no proof
+        if merged and settled:
+            if not failed:
+                return
+            raise Failed("merged-red", "the PR merged and these checks failed, so master can be broken: %s"
+                         % ", ".join(x["name"] for x in failed), logs(failed, repo))
         # shortcut: pr-ticket turns auto-merge on a few seconds after the PR opens; a stop inside that
         # window can be undone by it. Check again here if that ever happens.
-        if not running():
+        if not merged and not running():
             raise c.Refuse(" ".join(["the run stopped or the ticket is blocked: nothing more ships"]
                                     + c.auto_merge_off(repo, branch)))
         if pr.get("state") == "CLOSED":
             raise Failed("pr-closed", "the PR was closed without a merge")
         if pr.get("mergeable") == "CONFLICTING":
             raise Failed("conflict", "the PR conflicts with master: merge origin/master and resolve it")
-        checks = gh_json("pr", "checks", url, "--repo", repo, "--json", "name,state,bucket,link") or []
-        failed = [x for x in checks if x["bucket"] in ("fail", "cancel")]
         # right after a push gh can still show the old head's checks
-        if failed and pr.get("headRefOid") == sha and all(x["bucket"] != "pending" for x in checks):
+        if failed and pr.get("headRefOid") == sha and settled:
             raise Failed("ci-" + failed[0]["name"].replace(" ", "-").replace(":", ""),
                          "checks failed: %s" % ", ".join(x["name"] for x in failed), logs(failed, repo))
         if time.time() >= deadline:
-            raise Failed("ci-timeout", "not merged after %s min" % minutes,
+            raise Failed("env-ci-timeout", "not merged with finished checks after %s min" % minutes,
                          "\n".join("- %s: %s" % (x["name"], x["state"]) for x in checks))
         time.sleep(poll)
 
@@ -96,14 +102,16 @@ def land(key, t, ts, path, running):
     # a run that was cut off after the auto-merge: nothing is left to push
     if merged_prs and (any(p["headRefOid"] == sha for p in merged_prs)
                        or c.git(path, "diff", "--quiet", "origin/master", "HEAD", check=False).returncode == 0):
-        return merged_prs[0]["url"], sha
+        url = merged_prs[0]["url"]
+        wait(url, sha, c.load_yaml("limits.yaml")["ci_timeout_min"], repo, branch, running)
+        return url, sha
     push = c.git(path, "push", "origin", "HEAD:refs/heads/" + branch, check=False)
     if push.returncode:
         slug = "push-rejected" if "rejected" in push.stderr else "env-push"
         raise Failed(slug, "git push failed (never forced): %s" % " ".join(push.stderr.split())[-200:])
     url = next((p["url"] for p in prs if p["state"] == "OPEN"), None)
     if url:
-        # a stop, block or ci-timeout turned auto-merge off; with nothing new to push no workflow turns it on
+        # a stop, block or env-ci-timeout turned auto-merge off; with nothing new to push no workflow turns it on
         c.gh("pr", "merge", url, "--auto", "--squash", "--repo", repo)
     else:
         body = c.read(os.path.join(c.SDE, "templates", "pr_body.md")).format(
@@ -140,7 +148,7 @@ def ship(ref, key, dry_run=False, job=None):
 
     with c.lock("ship"):
         if job:  # from here: waiting for another ship does not count
-            grace = float(os.environ.get("SDE_GRACE_MIN", "10"))  # so ci-timeout is reported before the kill
+            grace = float(os.environ.get("SDE_GRACE_MIN", "10"))  # so env-ci-timeout is reported before the kill
             c.deadline(job, key, c.load_yaml("limits.yaml")["ci_timeout_min"] + grace)
         epic = c.front(os.path.join(c.epic_dir(folder), "state.md"))
         ts = c.front(os.path.join(base, "state.md"))
@@ -174,7 +182,7 @@ def ship(ref, key, dry_run=False, job=None):
             url, sha = land(key, t, ts, path, running)
         except Failed as e:
             failure = c.redact(str(e))
-            held = c.auto_merge_off(t["issue"]["repo"], ts["branch"]) if failure.startswith("ci-timeout") else []
+            held = c.auto_merge_off(t["issue"]["repo"], ts["branch"]) if failure.startswith("env-ci-timeout") else []
             c.write_front(out, {"result": "fail", "failure": failure, "sha": c.head(key)},
                           "\n\n".join(["# %s ship" % key, failure, e.body, *held]))
             print(json.dumps({"result": "fail", "failure": failure, "out": out}))
