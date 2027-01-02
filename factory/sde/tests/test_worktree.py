@@ -84,6 +84,12 @@ class Worktree(Sde):
         self.wt(*args, code=7)  # the result was handed out once: a new call runs again
         self.assertEqual(log.read_text().split(), ["ran", "ran"])
 
+    def test_an_untracked_binary_file_or_repo_does_not_break_a_run(self):
+        self.wt("create", "E2-T1")
+        (self.worktree("E2-T1") / "shot.png").write_bytes(b"\x89PNG\xff\x00")
+        self.git(self.worktree("E2-T1"), "init", "-q", "nested")
+        self.assertEqual(self.wt("run", "E2-T1", "--", "echo", "fine").strip(), "fine")
+
     def test_a_result_of_older_code_is_not_returned(self):
         self.wt("create", "E2-T1")
         log = self.tmp / "runs.log"

@@ -386,7 +386,10 @@ def fingerprint(key):
     path = worktree_path(key)
     digest = hashlib.sha1(subprocess.run(["git", "-C", path, "diff", "HEAD"], capture_output=True).stdout)
     for name in git(path, "ls-files", "-z", "--others", "--exclude-standard").stdout.split("\0"):
-        digest.update(name.encode() + b"\0" + read(os.path.join(path, name)).encode() if name else b"")
+        digest.update(name.encode() + b"\0")
+        if os.path.isfile(os.path.join(path, name)):  # "" and a nested repo are folders
+            with open(os.path.join(path, name), "rb") as f:
+                digest.update(f.read())
     return at + digest.hexdigest()
 
 

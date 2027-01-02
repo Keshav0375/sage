@@ -112,6 +112,11 @@ class Ship(Sde):
         self.assertEqual(self.state("E2-T1")["status"], "blocked")
         self.assertEqual(self.calls("issue", "close"), [])
 
+    def test_a_cancelled_gate_after_the_merge_is_no_pass(self):
+        self.gh_mode("gate-cancelled")
+        self.ship(code=1)
+        self.assertIn('failure: "merged-red:', self.ship_md())
+
     def test_a_pr_closed_while_no_ship_runs_is_not_replaced(self):
         self.gh_mode("red")
         self.ship(code=1)

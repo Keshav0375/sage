@@ -52,8 +52,9 @@ def wait(url, sha, minutes, repo, branch, running):
         pr = gh_json("pr", "view", url, "--repo", repo, "--json", "state,mergeable,headRefOid") or {}
         merged = pr.get("state") == "MERGED"
         checks = gh_json("pr", "checks", url, "--repo", repo, "--json", "name,state,bucket,link") or []
-        # after the merge a cancelled check is a run that a newer one replaced; the gate jobs report a real one as fail
-        failed = [x for x in checks if x["bucket"] == "fail" or (x["bucket"] == "cancel" and not merged)]
+        # after the merge a cancelled job is a run that a newer one replaced; a cancelled gate proves nothing
+        failed = [x for x in checks if x["bucket"] == "fail"
+                  or (x["bucket"] == "cancel" and (not merged or x["name"].endswith("-gate")))]
         settled = bool(checks) and all(x["bucket"] != "pending" for x in checks)
         # auto-merge waits only for the checks that master requires, so a merge alone is no proof
         if merged and settled and not failed:
@@ -98,8 +99,12 @@ def land(key, t, ts, path, running):
     if c.git(path, "fetch", "origin", "master", check=False).returncode:
         raise Failed("env-fetch", "git fetch origin master failed")
     sha = c.git(path, "rev-parse", "HEAD").stdout.strip()
-    prs = gh_json("pr", "list", "--repo", repo, "--head", branch, "--base", "master", "--state", "all",
-                  "--json", "url,state,headRefOid")
+    for pause in (1, 2, None):  # a short gh outage must not use up the attempts of the ticket
+        prs = gh_json("pr", "list", "--repo", repo, "--head", branch, "--base", "master", "--state", "all",
+                      "--json", "url,state,headRefOid")
+        if prs is not None or pause is None:
+            break
+        time.sleep(pause * float(os.environ.get("SDE_POLL_S", "30")))
     if prs is None:
         raise Failed("env-gh", "gh pr list gave no answer")
     limit = c.load_yaml("limits.yaml")["ci_timeout_min"]

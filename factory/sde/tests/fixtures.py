@@ -50,14 +50,14 @@ elif args[:2] == ["pr", "view"]:
     pr = next(p for p in state["prs"] if p["url"] == args[2])
     if pr["state"] == "OPEN":
         pr["headRefOid"] = head(pr["headRefName"])
-        if mode in ("merge", "merged-red"):
+        if mode in ("merge", "merged-red", "gate-cancelled"):
             pr["state"] = "MERGED"
         if mode == "close":
             pr["state"] = "CLOSED"
     out = json.dumps(dict(pr, mergeable="CONFLICTING" if mode == "conflict" else "MERGEABLE"))
 elif args[:2] == ["pr", "checks"]:
-    bucket = {"red": "fail", "merged-red": "fail", "pending": "pending"}.get(mode, "pass")
-    out = json.dumps([{"name": "backend-unit", "state": bucket, "bucket": bucket,
+    bucket = {"red": "fail", "merged-red": "fail", "gate-cancelled": "cancel", "pending": "pending"}.get(mode, "pass")
+    out = json.dumps([{"name": "backend-gate" if mode == "gate-cancelled" else "backend-unit", "state": bucket, "bucket": bucket,
                        "link": "https://github.com/o/r/actions/runs/77/job/1"}])
     code = 1 if bucket == "fail" else 0
 elif args[:2] == ["run", "view"]:
@@ -125,7 +125,7 @@ class Sde(unittest.TestCase):
         return done.stdout.strip()
 
     def gh_mode(self, mode):
-        """merge | merged-red | red | pending | conflict | close: what the fake PR does next."""
+        """merge | merged-red | gate-cancelled | red | pending | conflict | close: what the fake PR does next."""
         (self.tmp / "mode").write_text(mode)
 
     def gh(self):
