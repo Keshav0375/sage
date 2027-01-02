@@ -21,7 +21,7 @@ def main():
         with open(os.path.join(bin_, 'gh'), 'w') as f:
             f.write(GH)
         os.chmod(os.path.join(bin_, 'gh'), 0o755)
-        env = {**os.environ, 'GH_DIR': d, 'PATH': bin_ + os.pathsep + os.environ['PATH']}
+        env = {**os.environ, 'GH_DIR': d, 'HOME': d, 'PATH': bin_ + os.pathsep + os.environ['PATH']}
 
         def git(*a):
             return subprocess.run(['git', *a], cwd=root, check=True, capture_output=True, text=True).stdout.rstrip()
@@ -55,14 +55,27 @@ def main():
         write('.epic/finadvisor/state.md', 'e\n')
         write('memory/me.md', 'owner@example.com\n')
         write('memory/key.txt', 'aws_key = "AKIA' + 'Z7QX4MNB2VRTLK5W"\n')
+        # personal data, a file that is not text and the policy stay local too; an example number goes out
+        os.makedirs(os.path.join(d, 'AutoApply'))
+        with open(os.path.join(d, 'AutoApply', 'profile.toml'), 'w') as f:
+            f.write('[person]\nstreet = "12 Sample Street"\n')
+        write('memory/phone.md', 'call (416) ' + '867-5309\n')
+        write('memory/street.md', 'at 12 sample street\n')
+        write('memory/postal.md', 'K1A' + ' 0B1\n')
+        write('memory/mail.md', 'someone@' + 'gmail.com\n')
+        write('memory/cv.pdf', '%PDF \0')
+        write('context/policy.json', '{}')
+        write('memory/new file.md', 'call (416) 555-0100\n')
         out = run()
+        kept = ['memory/cv.pdf', 'memory/key.txt', 'memory/mail.md', 'memory/me.md', 'memory/phone.md', 'memory/postal.md', 'memory/street.md']
+        assert out.endswith('kept back: ' + ', '.join(kept)), out
         assert 'merged 4 files' in out and 'memory/me.md' in out and 'memory/key.txt' in out, out
         tree = git('ls-tree', '-r', '--name-only', 'origin/main').splitlines()
         assert '.epic/finadvisor/state.md' in tree and 'memory/new file.md' in tree and 'memory/old.md' not in tree and 'memory/key.txt' not in tree, tree
         assert git('show', 'origin/main:plugins/p.py') == 'x'
         assert git('rev-parse', 'HEAD') == git('rev-parse', 'origin/main')
         left = git('status', '--short').splitlines()
-        assert sorted(x.split()[-1] for x in left) == ['memory/key.txt', 'memory/me.md', 'plugins/p.py'], left
+        assert sorted(x.split()[-1] for x in left) == sorted([*kept, 'context/policy.json', 'plugins/p.py']), left
         assert 'nothing to publish' in run()
         assert 'not due' in run('--every-min', '15')
 
@@ -77,6 +90,15 @@ def main():
         out = run()
         assert 'merged 1 files' in out, out
         assert git('show', 'origin/main:context/a.md') == 'four'
+
+        # a PR that a person closed is not replaced by a new one
+        write('context/a.md', 'five\n')
+        open(broken, 'w').close()
+        assert 'FAILED' in run()
+        os.remove(broken)
+        with open(os.path.join(d, 'state'), 'w') as f:
+            f.write('CLOSED')
+        assert 'closed by a person' in run() and git('show', 'origin/main:context/a.md') == 'four'
     print('ok')
 
 

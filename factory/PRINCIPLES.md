@@ -184,6 +184,11 @@ its own evidence.
 a commit, a screenshot.
 *Check:* a person can confirm the result later from the files alone, without the chat.
 
+**24. Code checks first.** If code can decide a question, code decides it: tests, types, lint, file
+hashes, paths, schemas, secrets, personal data. An agent starts only after these checks pass, and it
+judges only what code cannot. When an agent finds the same type of defect twice, write a check for it.
+*Check:* each gate lists its code checks, and no agent's brief asks for something that a check decides.
+
 ### Memory and improvement
 
 **15. Institutional memory: what happened and why.** Keep decisions, precedents, stories, past
