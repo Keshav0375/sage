@@ -135,7 +135,7 @@ class TestPiiGuard(unittest.TestCase):
     def test_scan_blocks_phone_email_pdf(self):
         from scripts import pii_guard
         d = Path(tempfile.mkdtemp())
-        (d / "a.md").write_text("call (647) 227-1538")
+        (d / "a.md").write_text("call (416) 555-0199")
         (d / "b.md").write_text("mail someone@gmail.com")
         (d / "c.md").write_text("clean text")
         (d / "r.pdf").write_bytes(b"%PDF")
