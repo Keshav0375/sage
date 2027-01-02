@@ -47,18 +47,23 @@ def wait(url, sha, minutes, repo, branch, running):
     """Until the PR is merged and no check is red or still runs. A red check, a conflict or the time limit fails."""
     deadline = time.time() + minutes * 60
     poll = float(os.environ.get("SDE_POLL_S", "30"))
+    settled_before = False
     while True:
         pr = gh_json("pr", "view", url, "--repo", repo, "--json", "state,mergeable,headRefOid") or {}
         merged = pr.get("state") == "MERGED"
         checks = gh_json("pr", "checks", url, "--repo", repo, "--json", "name,state,bucket,link") or []
-        failed = [x for x in checks if x["bucket"] in ("fail", "cancel")]
+        # after the merge a cancelled check is a run that a newer one replaced; the gate jobs report a real one as fail
+        failed = [x for x in checks if x["bucket"] == "fail" or (x["bucket"] == "cancel" and not merged)]
         settled = bool(checks) and all(x["bucket"] != "pending" for x in checks)
         # auto-merge waits only for the checks that master requires, so a merge alone is no proof
-        if merged and settled:
-            if not failed:
+        if merged and settled and not failed:
+            # a job behind `needs` appears only after its dependencies end: one more look
+            if settled_before:
                 return
+        elif merged and settled:
             raise Failed("merged-red", "the PR merged and these checks failed, so master can be broken: %s"
                          % ", ".join(x["name"] for x in failed), logs(failed, repo))
+        settled_before = merged and settled
         # shortcut: pr-ticket turns auto-merge on a few seconds after the PR opens; a stop inside that
         # window can be undone by it. Check again here if that ever happens.
         if not merged and not running():
@@ -92,18 +97,29 @@ def land(key, t, ts, path, running):
         raise Failed("dirty-tree", "the worktree has uncommitted or untracked files")
     if c.git(path, "fetch", "origin", "master", check=False).returncode:
         raise Failed("env-fetch", "git fetch origin master failed")
+    sha = c.git(path, "rev-parse", "HEAD").stdout.strip()
+    prs = gh_json("pr", "list", "--repo", repo, "--head", branch, "--base", "master", "--state", "all",
+                  "--json", "url,state,headRefOid")
+    if prs is None:
+        raise Failed("env-gh", "gh pr list gave no answer")
+    limit = c.load_yaml("limits.yaml")["ci_timeout_min"]
+    # a run that was cut off after the auto-merge. Before the merge of master: that could bring back a reverted change
+    url = next((p["url"] for p in prs if p["state"] == "MERGED" and p["headRefOid"] == sha), None)
+    if url:
+        wait(url, sha, limit, repo, branch, running)
+        return url, sha
+    states = {p["state"] for p in prs}
+    if "CLOSED" in states and "OPEN" not in states:
+        raise Failed("pr-closed", "a person closed the PR of this branch: reopen it to ship the ticket")
     if c.git(path, "merge", "--no-edit", "origin/master", check=False).returncode:
         c.git(path, "merge", "--abort", check=False)
         raise Failed("conflict", "origin/master does not merge cleanly: merge it in the worktree and resolve it")
     sha = c.git(path, "rev-parse", "HEAD").stdout.strip()
-    prs = gh_json("pr", "list", "--repo", repo, "--head", branch, "--base", "master", "--state", "all",
-                  "--json", "url,state,headRefOid") or []
     merged_prs = [p for p in prs if p["state"] == "MERGED"]
-    # a run that was cut off after the auto-merge: nothing is left to push
-    if merged_prs and (any(p["headRefOid"] == sha for p in merged_prs)
-                       or c.git(path, "diff", "--quiet", "origin/master", "HEAD", check=False).returncode == 0):
+    # everything of this branch is in master already: nothing is left to push
+    if merged_prs and c.git(path, "diff", "--quiet", "origin/master", "HEAD", check=False).returncode == 0:
         url = merged_prs[0]["url"]
-        wait(url, sha, c.load_yaml("limits.yaml")["ci_timeout_min"], repo, branch, running)
+        wait(url, sha, limit, repo, branch, running)
         return url, sha
     push = c.git(path, "push", "origin", "HEAD:refs/heads/" + branch, check=False)
     if push.returncode:
@@ -120,7 +136,7 @@ def land(key, t, ts, path, running):
         if r.returncode or not r.stdout.strip():
             raise Failed("pr-create", " ".join((r.stderr or r.stdout).split())[-200:])
         url = r.stdout.split()[-1]
-    wait(url, sha, c.load_yaml("limits.yaml")["ci_timeout_min"], repo, branch, running)
+    wait(url, sha, limit, repo, branch, running)
     return url, sha
 
 

@@ -112,6 +112,18 @@ class Ship(Sde):
         self.assertEqual(self.state("E2-T1")["status"], "blocked")
         self.assertEqual(self.calls("issue", "close"), [])
 
+    def test_a_pr_closed_while_no_ship_runs_is_not_replaced(self):
+        self.gh_mode("red")
+        self.ship(code=1)
+        self.sh(self.action("E2-T1")["cmd"])
+        data = self.gh()
+        data["prs"][0]["state"] = "CLOSED"
+        (self.tmp / "gh.json").write_text(json.dumps(data))
+        self.gh_mode("merge")
+        self.drive("E2-T1")
+        self.assertEqual(self.state("E2-T1")["status"], "blocked")
+        self.assertEqual(len(self.calls("pr", "create")), 1)
+
     def test_a_pr_that_a_person_closed_is_not_replaced(self):
         self.gh_mode("close")
         self.ship(code=1)

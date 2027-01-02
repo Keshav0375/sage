@@ -838,7 +838,8 @@ def done(ref, key, stage, result, failure):
             extra = done_ticket(folder, es, key, stage, result, failure)
         save_epic(folder, es)
         ts = load(folder, key) if key != "-" else es
-        c.log(folder, es["run"], event="stage_done", ticket=key, stage=before, result=result, slug=slug,
+        c.log(folder, es["run"], event="stage_done", ticket=key, stage=before,
+              result="stale" if extra.get("stale") else "fail" if extra.get("failure") else result, slug=slug,
               to=ts["stage"], status=ts["status"])
     if key != "-" and ts["status"] == "blocked":
         extra.update(hold_prs(folder, [key]))

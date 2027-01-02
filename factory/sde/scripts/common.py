@@ -383,9 +383,11 @@ def fingerprint(key):
     at = head(key)
     if not at:
         return ""
-    dirty = b"".join(subprocess.run(["git", "-C", worktree_path(key), *a], capture_output=True).stdout
-                     for a in (["diff", "HEAD"], ["status", "--porcelain"]))
-    return at + hashlib.sha1(dirty).hexdigest()
+    path = worktree_path(key)
+    digest = hashlib.sha1(subprocess.run(["git", "-C", path, "diff", "HEAD"], capture_output=True).stdout)
+    for name in git(path, "ls-files", "-z", "--others", "--exclude-standard").stdout.split("\0"):
+        digest.update(name.encode() + b"\0" + read(os.path.join(path, name)).encode() if name else b"")
+    return at + digest.hexdigest()
 
 
 def alive(folder):
