@@ -38,9 +38,9 @@ tool for the current project card and `mcp__boss__projects` for the board.
    hint, not a source.
 9. **Green means green.** Only a full gate run that passes is green. Say exactly what didn't run.
    Never weaken or delete a test to get green.
-10. **The human gate is the merge.** Harness changes and every merge outside the builder loop are
-    Keshav's call. In a build, only `builder/scripts/pr_land.py` merges, and only with green CI and
-    a GREEN verifier verdict for the exact commit; no agent merges by hand. Everything before the merge (research, design, plan, publish, build,
+10. **Who merges.** Sage PRs: the main chat merges after the checks pass and a different agent passed the
+    exact commit (`CLAUDE.md`, "How to change sage"); subagents do not merge. Product repos: only `builder/scripts/pr_land.py` and the sde `ship.py` merge, and only with
+    green CI and a passing verdict for the exact commit; no agent merges there by hand. Everything before the merge (research, design, plan, publish, build,
     verify, PR) runs autonomously; agents report what they decided and what to check.
 11. **Decide with evidence, never by improvising.** Architecture in `context/<p>/arch/`
     is binding. If the spec and the arch disagree, or the arch is silent on a value you need, the
@@ -66,16 +66,16 @@ with its reason for the failure memory, and a reply with no keyword as an unprov
 Then the output path and at most 7 lines. Cite a file:line, URL or paper id for every claim.
 
 ## Automation (Keshav's standing instruction, 2026-11-07)
-Sage runs fully automated. Keshav makes decisions (goals, scope, money, compliance) and merges
-PRs; agents do everything else without asking.
+Sage runs fully automated. Keshav makes decisions (goals, scope, money, compliance); agents do
+everything else without asking.
 - **Publish never asks.** `/researcher:publish` runs as stage 5 of every research run and applies
   the plan or the publish diff to the GitHub Project.
 - **State files publish themselves.** The boss mod runs `plugins/boss/scripts/sync_state.py` every
   15 minutes: `context/` and `memory/` go to a PR that merges into `main`. Do not commit them by hand.
+  `context/policy.json` is code: change it only on a branch with a PR.
   The repo is public: put secrets only in git-ignored files (`*.env`, `context/.runtime/`).
-- **Sage code ships as PRs.** Change `plugins/`, `.claude/` and README in a git worktree on a branch,
-  never in the main checkout. Push, open a PR, run the checks, and merge it when they pass and no
-  workflow runs.
+- **Sage code ships as PRs.** Never use a git worktree: make a branch in the main folder, change, check,
+  open a PR, merge it, go back to `main` and pull. The steps are in `CLAUDE.md`, "How to change sage".
 - **Builder changes ship as PRs** in the project repos, as `/builder:build` already does.
 - A permission denial from the harness is not a question for Keshav to answer in chat: report the
   exact rule he must add (the harness never lets an agent grant itself permissions) and continue
